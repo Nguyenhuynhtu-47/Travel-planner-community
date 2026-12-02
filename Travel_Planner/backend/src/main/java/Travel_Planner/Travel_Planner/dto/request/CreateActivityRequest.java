@@ -36,12 +36,6 @@ public class CreateActivityRequest {
     @Size(max = 255, message = "Địa chỉ tối đa 255 ký tự")
     private String locationAddress;
 
-    @Size(max = 150, message = "Tên địa điểm tùy chỉnh tối đa 150 ký tự")
-    private String customLocationName;
-
-    @Size(max = 255, message = "Địa chỉ tùy chỉnh tối đa 255 ký tự")
-    private String customAddress;
-
     @DecimalMin(value = "-90.0", message = "Tọa độ vĩ độ (latitude) phải nằm trong khoảng từ -90.0 đến 90.0")
     @DecimalMax(value = "90.0", message = "Tọa độ vĩ độ (latitude) phải nằm trong khoảng từ -90.0 đến 90.0")
     private BigDecimal latitude;
@@ -66,11 +60,4 @@ public class CreateActivityRequest {
     @DecimalMin(value = "0.0", message = "Chi phí không được âm")
     private BigDecimal cost;
 
-    public String getLocationName() {
-        return locationName != null ? locationName : customLocationName;
-    }
-
-    public String getLocationAddress() {
-        return locationAddress != null ? locationAddress : customAddress;
-    }
 }

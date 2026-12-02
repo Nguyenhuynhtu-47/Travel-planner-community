@@ -212,8 +212,8 @@ class ActivityLocationTest {
                 .name("Ghé quán Cà phê Faifo")
                 .description("Ngắm hoàng hôn trên tầng thượng")
                 .canonicalPlaceId(null)
-                .customLocationName("Faifo Coffee")
-                .customAddress("130 Trần Phú, Phường Minh An, Hội An")
+                .locationName("Faifo Coffee")
+                .locationAddress("130 Trần Phú, Phường Minh An, Hội An")
                 .latitude(new BigDecimal("15.8778450"))
                 .longitude(new BigDecimal("108.3289120"))
                 .placeId("osm_node_998877")
@@ -229,8 +229,8 @@ class ActivityLocationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Ghé quán Cà phê Faifo"))
                 .andExpect(jsonPath("$.place").doesNotExist())
-                .andExpect(jsonPath("$.customLocationName").value("Faifo Coffee"))
-                .andExpect(jsonPath("$.customAddress").value("130 Trần Phú, Phường Minh An, Hội An"))
+                .andExpect(jsonPath("$.locationName").value("Faifo Coffee"))
+                .andExpect(jsonPath("$.locationAddress").value("130 Trần Phú, Phường Minh An, Hội An"))
                 .andExpect(jsonPath("$.latitude").value(15.8778450))
                 .andExpect(jsonPath("$.longitude").value(108.3289120))
                 .andExpect(jsonPath("$.placeId").value("osm_node_998877"))
@@ -238,8 +238,8 @@ class ActivityLocationTest {
 
         Activity saved = activityRepository.findAll().get(0);
         assertNull(saved.getPlace());
-        assertEquals("Faifo Coffee", saved.getCustomLocationName());
-        assertEquals("130 Trần Phú, Phường Minh An, Hội An", saved.getCustomAddress());
+        assertEquals("Faifo Coffee", saved.getLocationName());
+        assertEquals("130 Trần Phú, Phường Minh An, Hội An", saved.getLocationAddress());
         assertEquals(new BigDecimal("15.8778450"), saved.getLatitude());
         assertEquals(new BigDecimal("108.3289120"), saved.getLongitude());
         assertEquals("osm_node_998877", saved.getPlaceId());
@@ -269,7 +269,7 @@ class ActivityLocationTest {
 
         Activity saved = activityRepository.findAll().get(0);
         assertNull(saved.getPlace());
-        assertNull(saved.getCustomLocationName());
+        assertNull(saved.getLocationName());
         assertEquals(new BigDecimal("15.8765000"), saved.getLatitude());
         assertEquals(new BigDecimal("108.3275000"), saved.getLongitude());
     }
@@ -281,8 +281,8 @@ class ActivityLocationTest {
                 .name("Nghỉ ngơi tự do tại khách sạn")
                 .description("Thư giãn, đọc sách")
                 .canonicalPlaceId(null)
-                .customLocationName(null)
-                .customAddress(null)
+                .locationName(null)
+                .locationAddress(null)
                 .latitude(null)
                 .longitude(null)
                 .build();
@@ -300,7 +300,7 @@ class ActivityLocationTest {
 
         Activity saved = activityRepository.findAll().get(0);
         assertNull(saved.getPlace());
-        assertNull(saved.getCustomLocationName());
+        assertNull(saved.getLocationName());
         assertNull(saved.getLatitude());
         assertNull(saved.getLongitude());
     }
@@ -397,7 +397,7 @@ class ActivityLocationTest {
     void createActivity_customNameWithoutCoordinates_throwsBadRequest() throws Exception {
         CreateActivityRequest request = CreateActivityRequest.builder()
                 .name("Địa điểm không có tọa độ")
-                .customLocationName("Quán Cà Phê Ảo")
+                .locationName("Quán Cà Phê Ảo")
                 .latitude(null)
                 .longitude(null)
                 .build();
@@ -482,8 +482,8 @@ class ActivityLocationTest {
         Activity activity = activityRepository.save(Activity.builder()
                 .itineraryDay(testDay)
                 .name("Ăn sáng bánh mì")
-                .customLocationName("Bánh Mì Phượng")
-                .customAddress("Phan Chu Trinh, Hội An")
+                .locationName("Bánh Mì Phượng")
+                .locationAddress("Phan Chu Trinh, Hội An")
                 .latitude(new BigDecimal("15.8770000"))
                 .longitude(new BigDecimal("108.3300000"))
                 .placeId("place_123")
@@ -536,8 +536,8 @@ class ActivityLocationTest {
         UpdateActivityRequest updateRequest = UpdateActivityRequest.builder()
                 .name("Đổi sang quán nước mót")
                 .canonicalPlaceId(null)
-                .customLocationName("Trà Thảo Mộc Mót Hội An")
-                .customAddress("150 Trần Phú, Hội An")
+                .locationName("Trà Thảo Mộc Mót Hội An")
+                .locationAddress("150 Trần Phú, Hội An")
                 .latitude(new BigDecimal("15.8774000"))
                 .longitude(new BigDecimal("108.3292000"))
                 .placeId("osm_node_554433")
@@ -552,15 +552,15 @@ class ActivityLocationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Đổi sang quán nước mót"))
                 .andExpect(jsonPath("$.place").doesNotExist())
-                .andExpect(jsonPath("$.customLocationName").value("Trà Thảo Mộc Mót Hội An"))
-                .andExpect(jsonPath("$.customAddress").value("150 Trần Phú, Hội An"))
+                .andExpect(jsonPath("$.locationName").value("Trà Thảo Mộc Mót Hội An"))
+                .andExpect(jsonPath("$.locationAddress").value("150 Trần Phú, Hội An"))
                 .andExpect(jsonPath("$.latitude").value(15.8774000))
                 .andExpect(jsonPath("$.longitude").value(108.3292000));
 
         Activity updated = activityRepository.findById(activity.getActivityId()).orElseThrow();
         assertNull(updated.getPlace());
-        assertEquals("Trà Thảo Mộc Mót Hội An", updated.getCustomLocationName());
-        assertEquals("150 Trần Phú, Hội An", updated.getCustomAddress());
+        assertEquals("Trà Thảo Mộc Mót Hội An", updated.getLocationName());
+        assertEquals("150 Trần Phú, Hội An", updated.getLocationAddress());
         assertEquals(new BigDecimal("15.8774000"), updated.getLatitude());
         assertEquals(new BigDecimal("108.3292000"), updated.getLongitude());
     }
@@ -571,7 +571,7 @@ class ActivityLocationTest {
         Activity activity = activityRepository.save(Activity.builder()
                 .itineraryDay(testDay)
                 .name("Hoạt động có vị trí")
-                .customLocationName("Địa điểm X")
+                .locationName("Địa điểm X")
                 .latitude(new BigDecimal("15.8770000"))
                 .longitude(new BigDecimal("108.3300000"))
                 .displayOrder(1)
@@ -595,7 +595,7 @@ class ActivityLocationTest {
 
         Activity updated = activityRepository.findById(activity.getActivityId()).orElseThrow();
         assertNull(updated.getPlace());
-        assertNull(updated.getCustomLocationName());
+        assertNull(updated.getLocationName());
         assertNull(updated.getLocationName());
         assertNull(updated.getLatitude());
         assertNull(updated.getLongitude());
@@ -936,20 +936,13 @@ class ActivityLocationTest {
     }
 
     @Test
-    @DisplayName("Hardening: Entity syncLocationFields enforces unidirectional authority (locationName cannot be overwritten by customLocationName)")
-    void activityEntity_unidirectionalAuthority_enforced() {
+    @DisplayName("Activity location snapshot uses only location name and address")
+    void activityEntity_usesCanonicalLocationFields() {
         Activity act = new Activity();
         act.setLocationName("Authoritative Name");
         act.setLocationAddress("Authoritative Address");
-        act.setCustomLocationName("Old Custom Name");
-        act.setCustomAddress("Old Custom Address");
-
-        act.syncLocationFields();
-
         org.junit.jupiter.api.Assertions.assertEquals("Authoritative Name", act.getLocationName());
         org.junit.jupiter.api.Assertions.assertEquals("Authoritative Address", act.getLocationAddress());
-        org.junit.jupiter.api.Assertions.assertEquals("Authoritative Name", act.getCustomLocationName());
-        org.junit.jupiter.api.Assertions.assertEquals("Authoritative Address", act.getCustomAddress());
     }
 
     @Test

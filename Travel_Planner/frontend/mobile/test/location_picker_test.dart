@@ -118,8 +118,8 @@ class FakeItineraryCrudRepository extends ItineraryCrudRepository {
       activityId: 100,
       name: request.name,
       displayOrder: 1,
-      customLocationName: request.customLocationName,
-      customAddress: request.customAddress,
+      locationName: request.locationName,
+      locationAddress: request.locationAddress,
       latitude: request.latitude,
       longitude: request.longitude,
       placeId: request.placeId,
@@ -140,8 +140,8 @@ class FakeItineraryCrudRepository extends ItineraryCrudRepository {
       activityId: activityId,
       name: request.name,
       displayOrder: 1,
-      customLocationName: request.customLocationName,
-      customAddress: request.customAddress,
+      locationName: request.locationName,
+      locationAddress: request.locationAddress,
       latitude: request.latitude,
       longitude: request.longitude,
       placeId: request.placeId,
@@ -759,11 +759,11 @@ void main() {
         expect(fakeCrudRepo.lastCreateRequest, isNotNull);
         expect(fakeCrudRepo.lastCreateRequest!.name, 'Ăn trưa Quán Ngon');
         expect(
-          fakeCrudRepo.lastCreateRequest!.customLocationName,
+          fakeCrudRepo.lastCreateRequest!.locationName,
           'Vị trí đã ghim',
         );
         expect(
-          fakeCrudRepo.lastCreateRequest!.customAddress,
+          fakeCrudRepo.lastCreateRequest!.locationAddress,
           '18 Phan Bội Châu, Hà Nội',
         );
         expect(
@@ -790,8 +790,8 @@ void main() {
           activityId: 55,
           name: 'Hoạt động đã có vị trí',
           displayOrder: 1,
-          customLocationName: 'Cà phê Giảng',
-          customAddress: '39 Nguyễn Hữu Huân, Hà Nội',
+          locationName: 'Cà phê Giảng',
+          locationAddress: '39 Nguyễn Hữu Huân, Hà Nội',
           latitude: 21.0333,
           longitude: 105.8540,
           placeId: 'node-cafe-1',
@@ -842,11 +842,11 @@ void main() {
         expect(fakeCrudRepo.lastUpdateRequest, isNotNull);
         expect(fakeCrudRepo.lastUpdateRequest!.name, 'Uống cà phê trứng Giảng');
         expect(
-          fakeCrudRepo.lastUpdateRequest!.customLocationName,
+          fakeCrudRepo.lastUpdateRequest!.locationName,
           'Cà phê Giảng',
         );
         expect(
-          fakeCrudRepo.lastUpdateRequest!.customAddress,
+          fakeCrudRepo.lastUpdateRequest!.locationAddress,
           '39 Nguyễn Hữu Huân, Hà Nội',
         );
         expect(fakeCrudRepo.lastUpdateRequest!.latitude, 21.0333);
@@ -929,7 +929,7 @@ void main() {
           activityId: 55,
           name: 'Hoạt động có custom location',
           displayOrder: 1,
-          customLocationName: 'Vị trí cần xóa',
+          locationName: 'Vị trí cần xóa',
           latitude: 10.0,
           longitude: 106.0,
         );
@@ -979,7 +979,7 @@ void main() {
 
         expect(fakeCrudRepo.lastUpdateRequest, isNotNull);
         expect(fakeCrudRepo.lastUpdateRequest!.destinationId, isNull);
-        expect(fakeCrudRepo.lastUpdateRequest!.customLocationName, isNull);
+        expect(fakeCrudRepo.lastUpdateRequest!.locationName, isNull);
         expect(fakeCrudRepo.lastUpdateRequest!.latitude, isNull);
         expect(fakeCrudRepo.lastUpdateRequest!.longitude, isNull);
       },
@@ -994,8 +994,8 @@ void main() {
           activityId: 1,
           name: 'Check-in ngọn hải đăng',
           displayOrder: 1,
-          customLocationName: 'Hải Đăng Vũng Tàu',
-          customAddress: 'Đỉnh núi Nhỏ, Vũng Tàu',
+          locationName: 'Hải Đăng Vũng Tàu',
+          locationAddress: 'Đỉnh núi Nhỏ, Vũng Tàu',
           latitude: 10.3341,
           longitude: 107.0745,
         );
@@ -1014,7 +1014,7 @@ void main() {
     );
 
     testWidgets(
-      'ActivityTimelineItem renders fallback label Vị trí đã ghim when customLocationName is null',
+      'ActivityTimelineItem renders fallback label Vị trí đã ghim when locationName is null',
       (tester) async {
         const activity = ActivityDetail(
           activityId: 2,

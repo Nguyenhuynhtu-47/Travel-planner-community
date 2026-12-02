@@ -16,8 +16,6 @@ class ActivityDetail {
   final PlaceSummary? place;
   final String? locationName;
   final String? locationAddress;
-  final String? customLocationName;
-  final String? customAddress;
   final double? latitude;
   final double? longitude;
   final String? placeId;
@@ -40,8 +38,6 @@ class ActivityDetail {
     this.place,
     this.locationName,
     this.locationAddress,
-    this.customLocationName,
-    this.customAddress,
     this.latitude,
     this.longitude,
     this.placeId,
@@ -82,14 +78,8 @@ class ActivityDetail {
       place: rawPlace is Map
           ? PlaceSummary.fromJson(Map<String, dynamic>.from(rawPlace))
           : null,
-      locationName: (json['locationName'] ?? json['customLocationName'])
-          ?.toString(),
-      locationAddress: (json['locationAddress'] ?? json['customAddress'])
-          ?.toString(),
-      customLocationName: (json['customLocationName'] ?? json['locationName'])
-          ?.toString(),
-      customAddress: (json['customAddress'] ?? json['locationAddress'])
-          ?.toString(),
+      locationName: json['locationName']?.toString(),
+      locationAddress: json['locationAddress']?.toString(),
       latitude: json['latitude'] is num
           ? (json['latitude'] as num).toDouble()
           : num.tryParse(json['latitude']?.toString() ?? '')?.toDouble(),
@@ -118,8 +108,6 @@ class ActivityDetail {
     place: place,
     locationName: locationName,
     locationAddress: locationAddress,
-    customLocationName: customLocationName,
-    customAddress: customAddress,
     latitude: latitude,
     longitude: longitude,
     placeId: placeId,
@@ -161,14 +149,12 @@ class ActivityDetail {
   double? get effectiveLongitude => longitude;
 
   /// Authoritative display location name: strictly from activity snapshot
-  /// (locationName takes precedence, falling back to legacy customLocationName for backward compatibility).
-  /// Does NOT borrow name from Destination catalog.
-  String? get effectiveLocationName => locationName ?? customLocationName;
+  /// Does NOT borrow name from the catalog.
+  String? get effectiveLocationName => locationName;
 
   /// Authoritative display address: strictly from activity snapshot
-  /// (locationAddress takes precedence, falling back to legacy customAddress for backward compatibility).
-  /// Does NOT borrow address from Destination catalog.
-  String? get effectiveAddress => locationAddress ?? customAddress;
+  /// Does NOT borrow address from the catalog.
+  String? get effectiveAddress => locationAddress;
 
   /// Effective image URL: activity snapshot image, fallback to place image, fallback to legacy destination image.
   String? get effectiveImageUrl =>

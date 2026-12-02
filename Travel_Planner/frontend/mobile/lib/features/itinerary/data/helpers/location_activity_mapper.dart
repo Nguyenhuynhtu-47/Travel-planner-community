@@ -47,8 +47,6 @@ class LocationActivityMapper {
         longitude: null, // Strictly null to respect backend invariant
         locationName: location.name,
         locationAddress: address,
-        customLocationName: location.name,
-        customAddress: address,
         placeId: location.placeId,
         locationProvider: 'PLACE_CATALOG',
         startTime: startTime,
@@ -80,8 +78,6 @@ class LocationActivityMapper {
       longitude: location.longitude,
       locationName: locName,
       locationAddress: address,
-      customLocationName: locName,
-      customAddress: address,
       placeId: pid,
       locationProvider: provider,
       startTime: startTime,

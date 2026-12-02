@@ -29,7 +29,7 @@ void main() {
       expect(activity.effectiveLongitude, 108.325983);
       expect(activity.effectiveLocationName, 'Chùa Cầu Hội An');
       expect(activity.effectiveAddress, 'Nguyễn Thị Minh Khai, Hội An');
-      expect(activity.customLocationName, isNull);
+      expect(activity.locationName, 'Chùa Cầu Hội An');
     });
 
     test('State 2: Custom Location model and effective getters', () {
@@ -37,8 +37,8 @@ void main() {
         activityId: 2,
         name: 'Ăn tối quán ven sông',
         displayOrder: 2,
-        customLocationName: 'Quán Cá Nướng Bờ Sông',
-        customAddress: 'Bờ Kè Sông Hàn, Đà Nẵng',
+        locationName: 'Quán Cá Nướng Bờ Sông',
+        locationAddress: 'Bờ Kè Sông Hàn, Đà Nẵng',
         latitude: 16.061234,
         longitude: 108.223456,
         placeId: 'custom-osm-12345',
@@ -87,8 +87,8 @@ void main() {
       expect(activity.activityId, 42);
       expect(activity.name, 'Hoạt động cũ');
       expect(activity.commentCount, 0);
-      expect(activity.customLocationName, isNull);
-      expect(activity.customAddress, isNull);
+      expect(activity.locationName, isNull);
+      expect(activity.locationAddress, isNull);
       expect(activity.latitude, isNull);
       expect(activity.longitude, isNull);
       // Hardened architecture: Activity snapshot is sole source of location data (coordinates, name, address).
@@ -130,8 +130,8 @@ void main() {
         'activityId': 88,
         'name': 'Cà phê sách',
         'displayOrder': 1,
-        'customLocationName': 'Nhà Sách Cá Chép',
-        'customAddress': '211 Võ Văn Tần, Q.3, TP.HCM',
+        'locationName': 'Nhà Sách Cá Chép',
+        'locationAddress': '211 Võ Văn Tần, Q.3, TP.HCM',
         'latitude': 10.774512,
         'longitude': 106.689234,
         'placeId': 'custom-place-888',
@@ -139,8 +139,8 @@ void main() {
       };
 
       final activity = ActivityDetail.fromJson(json);
-      expect(activity.customLocationName, 'Nhà Sách Cá Chép');
-      expect(activity.customAddress, '211 Võ Văn Tần, Q.3, TP.HCM');
+      expect(activity.locationName, 'Nhà Sách Cá Chép');
+      expect(activity.locationAddress, '211 Võ Văn Tần, Q.3, TP.HCM');
       expect(activity.latitude, 10.774512);
       expect(activity.longitude, 106.689234);
       expect(activity.placeId, 'custom-place-888');
@@ -149,22 +149,25 @@ void main() {
       expect(activity.effectiveLocationName, 'Nhà Sách Cá Chép');
     });
 
-    test('ActivityDetail.fromJson parses commentCount from the activity API', () {
-      final activity = ActivityDetail.fromJson({
-        'activityId': 89,
-        'name': 'Ăn trưa',
-        'displayOrder': 1,
-        'commentCount': 6,
-      });
+    test(
+      'ActivityDetail.fromJson parses commentCount from the activity API',
+      () {
+        final activity = ActivityDetail.fromJson({
+          'activityId': 89,
+          'name': 'Ăn trưa',
+          'displayOrder': 1,
+          'commentCount': 6,
+        });
 
-      expect(activity.commentCount, 6);
-    });
+        expect(activity.commentCount, 6);
+      },
+    );
 
     test('CreateActivityRequest.toJson serializes custom location fields', () {
       const req = CreateActivityRequest(
         name: 'Ăn trưa',
-        customLocationName: 'Bún Chả Hương Liên',
-        customAddress: '24 Lê Văn Hưu, Hà Nội',
+        locationName: 'Bún Chả Hương Liên',
+        locationAddress: '24 Lê Văn Hưu, Hà Nội',
         latitude: 21.0187,
         longitude: 105.8524,
         placeId: 'node-999',
@@ -173,8 +176,8 @@ void main() {
 
       final json = req.toJson();
       expect(json['name'], 'Ăn trưa');
-      expect(json['customLocationName'], 'Bún Chả Hương Liên');
-      expect(json['customAddress'], '24 Lê Văn Hưu, Hà Nội');
+      expect(json['locationName'], 'Bún Chả Hương Liên');
+      expect(json['locationAddress'], '24 Lê Văn Hưu, Hà Nội');
       expect(json['latitude'], 21.0187);
       expect(json['longitude'], 105.8524);
       expect(json['placeId'], 'node-999');
@@ -186,15 +189,15 @@ void main() {
       const req = UpdateActivityRequest(
         name: 'Chuyển sang Catalog Destination',
         destinationId: 99,
-        customLocationName: null,
-        customAddress: null,
+        locationName: null,
+        locationAddress: null,
         latitude: null,
         longitude: null,
       );
 
       final json = req.toJson();
       expect(json['destinationId'], 99);
-      expect(json['customLocationName'], isNull);
+      expect(json['locationName'], isNull);
       expect(json['latitude'], isNull);
       expect(json['longitude'], isNull);
     });
@@ -207,14 +210,16 @@ void main() {
       return UpdateActivityRequest(
         name: name,
         destinationId: selectedDestId,
-        customLocationName:
-            selectedDestId == null ? initial.customLocationName : null,
-        customAddress: selectedDestId == null ? initial.customAddress : null,
+        locationName: selectedDestId == null ? initial.locationName : null,
+        locationAddress: selectedDestId == null
+            ? initial.locationAddress
+            : null,
         latitude: selectedDestId == null ? initial.latitude : null,
         longitude: selectedDestId == null ? initial.longitude : null,
         placeId: selectedDestId == null ? initial.placeId : null,
-        locationProvider:
-            selectedDestId == null ? initial.locationProvider : null,
+        locationProvider: selectedDestId == null
+            ? initial.locationProvider
+            : null,
       );
     }
 
@@ -223,8 +228,8 @@ void main() {
         activityId: 10,
         name: 'Quán Ven Sông Cũ',
         displayOrder: 1,
-        customLocationName: 'Quán Cá Nướng',
-        customAddress: 'Bờ Kè Sông Hàn',
+        locationName: 'Quán Cá Nướng',
+        locationAddress: 'Bờ Kè Sông Hàn',
         latitude: 16.0612,
         longitude: 108.2234,
         placeId: 'custom-place-10',
@@ -241,8 +246,8 @@ void main() {
       final json = updateReq.toJson();
       expect(json['name'], 'Quán Ven Sông Mới Đổi Tên');
       expect(json['destinationId'], isNull);
-      expect(json['customLocationName'], 'Quán Cá Nướng');
-      expect(json['customAddress'], 'Bờ Kè Sông Hàn');
+      expect(json['locationName'], 'Quán Cá Nướng');
+      expect(json['locationAddress'], 'Bờ Kè Sông Hàn');
       expect(json['latitude'], 16.0612);
       expect(json['longitude'], 108.2234);
       expect(json['placeId'], 'custom-place-10');
@@ -254,7 +259,7 @@ void main() {
         activityId: 10,
         name: 'Quán Ven Sông',
         displayOrder: 1,
-        customLocationName: 'Quán Cá Nướng',
+        locationName: 'Quán Cá Nướng',
         latitude: 16.0612,
         longitude: 108.2234,
       );
@@ -268,7 +273,7 @@ void main() {
 
       final json = updateReq.toJson();
       expect(json['destinationId'], 45);
-      expect(json['customLocationName'], isNull);
+      expect(json['locationName'], isNull);
       expect(json['latitude'], isNull);
       expect(json['longitude'], isNull);
     });

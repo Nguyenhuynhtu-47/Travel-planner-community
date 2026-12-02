@@ -28,8 +28,6 @@ public class ActivityResponse {
     private PlaceResponse place;
     private String locationName;
     private String locationAddress;
-    private String customLocationName;
-    private String customAddress;
     private BigDecimal latitude;
     private BigDecimal longitude;
     private String placeId;

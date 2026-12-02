@@ -8,8 +8,6 @@ class UpdateActivityRequest {
   final double? cost;
   final String? locationName;
   final String? locationAddress;
-  final String? customLocationName;
-  final String? customAddress;
   final double? latitude;
   final double? longitude;
   final String? placeId;
@@ -27,8 +25,6 @@ class UpdateActivityRequest {
     this.cost,
     this.locationName,
     this.locationAddress,
-    this.customLocationName,
-    this.customAddress,
     this.latitude,
     this.longitude,
     this.placeId,
@@ -52,30 +48,8 @@ class UpdateActivityRequest {
           ? _ensureSeconds(endTime!.trim())
           : null,
       'cost': cost ?? 0.0,
-      'locationName':
-          (locationName != null && locationName!.trim().isNotEmpty)
-              ? locationName!.trim()
-              : (customLocationName != null && customLocationName!.trim().isNotEmpty)
-                  ? customLocationName!.trim()
-                  : null,
-      'locationAddress':
-          (locationAddress != null && locationAddress!.trim().isNotEmpty)
-              ? locationAddress!.trim()
-              : (customAddress != null && customAddress!.trim().isNotEmpty)
-                  ? customAddress!.trim()
-                  : null,
-      'customLocationName':
-          (customLocationName != null && customLocationName!.trim().isNotEmpty)
-              ? customLocationName!.trim()
-              : (locationName != null && locationName!.trim().isNotEmpty)
-                  ? locationName!.trim()
-                  : null,
-      'customAddress':
-          (customAddress != null && customAddress!.trim().isNotEmpty)
-              ? customAddress!.trim()
-              : (locationAddress != null && locationAddress!.trim().isNotEmpty)
-                  ? locationAddress!.trim()
-                  : null,
+      'locationName': locationName?.trim(),
+      'locationAddress': locationAddress?.trim(),
       'latitude': latitude,
       'longitude': longitude,
       'placeId': (placeId != null && placeId!.trim().isNotEmpty)

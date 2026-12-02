@@ -175,8 +175,8 @@ public class RouteServiceTest {
         act2 = activityRepository.save(Activity.builder()
                 .itineraryDay(day1)
                 .name("Ăn trưa Quán Nướng Chu")
-                .customLocationName("Quán Nướng Chu")
-                .customAddress("Phạm Ngũ Lão, Đà Lạt")
+                .locationName("Quán Nướng Chu")
+                .locationAddress("Phạm Ngũ Lão, Đà Lạt")
                 .latitude(new BigDecimal("11.9421230"))
                 .longitude(new BigDecimal("108.4354210"))
                 .displayOrder(2)
@@ -464,7 +464,7 @@ public class RouteServiceTest {
                     .name("Điểm 2")
                     .latitude(new BigDecimal("11.94212"))
                     .longitude(new BigDecimal("108.43542"))
-                    .customLocationName("Custom 2")
+                    .locationName("Custom 2")
                     .displayOrder(2)
                     .build());
 

@@ -98,8 +98,8 @@ void main() {
         endTime: '10:30',
         estimatedCost: 65000,
         displayOrder: 1,
-        customLocationName: 'Dinh Độc Lập',
-        customAddress: '135 Nam Kỳ Khởi Nghĩa, Bến Thành, Quận 1, TP.HCM',
+        locationName: 'Dinh Độc Lập',
+        locationAddress: '135 Nam Kỳ Khởi Nghĩa, Bến Thành, Quận 1, TP.HCM',
         latitude: 10.7769,
         longitude: 106.6953,
       );
@@ -141,7 +141,7 @@ void main() {
         endTime: '13:00',
         estimatedCost: 50000,
         displayOrder: 2,
-        customLocationName: 'Quán Cơm Tấm Ba Ghiền',
+        locationName: 'Quán Cơm Tấm Ba Ghiền',
       );
 
       await tester.pumpWidget(

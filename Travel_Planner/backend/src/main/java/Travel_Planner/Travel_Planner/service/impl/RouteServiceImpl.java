@@ -136,8 +136,7 @@ public class RouteServiceImpl implements RouteService {
             BigDecimal lat = activity.getLatitude();
             BigDecimal lon = activity.getLongitude();
             String locationName = activity.getLocationName() != null
-                    ? activity.getLocationName()
-                    : (activity.getCustomLocationName() != null ? activity.getCustomLocationName() : activity.getName());
+                    ? activity.getLocationName() : activity.getName();
 
             if (isValidCoordinate(lat, lon)) {
                 validWaypointResponses.add(RouteWaypointResponse.builder()
