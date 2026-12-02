@@ -73,6 +73,13 @@ public interface ItineraryRepository extends JpaRepository<Itinerary, Integer>, 
     int decrementFavoriteCount(@Param("itineraryId") Integer itineraryId);
 
     @Modifying(flushAutomatically = true)
+    @Query("update Itinerary i set i.viewCount = coalesce(i.viewCount, 0) + 1 where i.itineraryId = :itineraryId")
+    int incrementViewCount(@Param("itineraryId") Integer itineraryId);
+
+    @Query("select coalesce(i.viewCount, 0) from Itinerary i where i.itineraryId = :itineraryId")
+    Integer findViewCountByItineraryId(@Param("itineraryId") Integer itineraryId);
+
+    @Modifying(flushAutomatically = true)
     @Query("update Itinerary i set i.reuseCount = coalesce(i.reuseCount, 0) + 1 where i.itineraryId = :itineraryId")
     int incrementReuseCount(@Param("itineraryId") Integer itineraryId);
 }

@@ -45,7 +45,6 @@ public class ItineraryServiceImpl implements ItineraryService {
     private final SavedItineraryRepository savedItineraryRepository;
     private final CommentRepository commentRepository;
     private final ItineraryPlaceRepository itineraryPlaceRepository;
-    private final ActivityVisitRepository activityVisitRepository;
     private final FriendshipService blockAccess;
     private final ItineraryAccessGrantService accessGrantService;
     private final ItineraryCategoryRepository itineraryCategoryRepository;
@@ -93,26 +92,6 @@ public class ItineraryServiceImpl implements ItineraryService {
                 itineraryPlaceRepository, blockAccess, null);
     }
 
-    public ItineraryServiceImpl(
-            ItineraryRepository itineraryRepository,
-            RatingRepository ratingRepository,
-            ItineraryDayRepository itineraryDayRepository,
-            ActivityRepository activityRepository,
-            UserRepository userRepository,
-            PlaceRepository placeRepository,
-            FavoriteRepository favoriteRepository,
-            SavedItineraryRepository savedItineraryRepository,
-            CommentRepository commentRepository,
-            ItineraryPlaceRepository itineraryPlaceRepository,
-            FriendshipService blockAccess,
-            ItineraryAccessGrantService accessGrantService,
-            ActivityVisitRepository activityVisitRepository
-    ) {
-        this(itineraryRepository, ratingRepository, itineraryDayRepository, activityRepository, userRepository,
-                placeRepository, favoriteRepository, savedItineraryRepository, commentRepository,
-                itineraryPlaceRepository, blockAccess, accessGrantService, activityVisitRepository, null);
-    }
-
     @org.springframework.beans.factory.annotation.Autowired
     public ItineraryServiceImpl(
             ItineraryRepository itineraryRepository,
@@ -127,7 +106,6 @@ public class ItineraryServiceImpl implements ItineraryService {
             ItineraryPlaceRepository itineraryPlaceRepository,
             FriendshipService blockAccess,
             ItineraryAccessGrantService accessGrantService,
-            ActivityVisitRepository activityVisitRepository,
             ItineraryCategoryRepository itineraryCategoryRepository
     ) {
         this.itineraryRepository = itineraryRepository;
@@ -140,7 +118,6 @@ public class ItineraryServiceImpl implements ItineraryService {
         this.savedItineraryRepository = savedItineraryRepository;
         this.commentRepository = commentRepository;
         this.itineraryPlaceRepository = itineraryPlaceRepository;
-        this.activityVisitRepository = activityVisitRepository;
         this.blockAccess = blockAccess;
         this.accessGrantService = accessGrantService;
         this.itineraryCategoryRepository = itineraryCategoryRepository;
@@ -463,7 +440,7 @@ public class ItineraryServiceImpl implements ItineraryService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public ItineraryDetailResponse getItineraryDetail(Integer id, String currentUsername) {
         if (id == null) {
             throw new BadRequestException("Mã lịch trình không hợp lệ");
@@ -498,6 +475,14 @@ public class ItineraryServiceImpl implements ItineraryService {
             throw new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa");
         }
 
+        if (!isOwner) {
+            int updatedRows = itineraryRepository.incrementViewCount(id);
+            if (updatedRows == 0) {
+                throw new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa");
+            }
+            itinerary.setViewCount(itineraryRepository.findViewCountByItineraryId(id));
+        }
+
         Map<Integer, Double> ratingMap = fetchAverageRatings(List.of(itinerary.getItineraryId()));
         Double avgRating = ratingMap.getOrDefault(itinerary.getItineraryId(), 0.0);
 
@@ -515,17 +500,13 @@ public class ItineraryServiceImpl implements ItineraryService {
                 .flatMap(Collection::stream)
                 .toList();
         Map<Integer, Integer> activityCommentCounts = fetchActivityCommentCounts(allActivities);
-        // Visit progress belongs to the itinerary owner. Never expose legacy or other-user
-        // visit rows while someone is viewing a shared itinerary.
-        Set<Integer> visitedActivityIds = fetchVisitedActivityIds(
-                allActivities, isOwner ? viewerUserId : null);
-
+        // Visit progress belongs to the itinerary owner; other viewers receive false.
         List<ItineraryDayResponse> dayResponses = days.stream().map(day -> {
             List<Activity> dayActivities = activityMap.getOrDefault(day.getDayId(), Collections.emptyList());
             List<ActivityResponse> activityResponses = dayActivities.stream()
                     .map(activity -> mapToActivityResponse(activity,
                             activityCommentCounts.getOrDefault(activity.getActivityId(), 0),
-                            visitedActivityIds.contains(activity.getActivityId())))
+                            isOwner && Boolean.TRUE.equals(activity.getVisited())))
                     .toList();
             return ItineraryDayResponse.builder()
                     .dayId(day.getDayId())
@@ -1002,11 +983,6 @@ public class ItineraryServiceImpl implements ItineraryService {
         }
 
         // 1. Delete all activities belonging to this day first to respect foreign key constraint
-        if (activityVisitRepository != null) {
-            for (Integer activityId : activityIds) {
-                activityVisitRepository.deleteByActivityId(activityId);
-            }
-        }
         activityRepository.deleteByItineraryDay_DayId(dayId);
         synchronizeItineraryBudget(itinerary);
 
@@ -1142,9 +1118,6 @@ public class ItineraryServiceImpl implements ItineraryService {
         }
 
         int deletedOrder = activity.getDisplayOrder();
-        if (activityVisitRepository != null) {
-            activityVisitRepository.deleteByActivityId(activityId);
-        }
         activityRepository.delete(activity);
         activityRepository.flush();
         synchronizeItineraryBudget(itinerary);
@@ -1264,14 +1237,14 @@ public class ItineraryServiceImpl implements ItineraryService {
             throw new ForbiddenException("Chỉ chủ sở hữu mới có thể cập nhật trạng thái đã ghé thăm");
         }
 
-        activityVisitRepository.upsertVisitStatus(viewer.getUserId(), activityId, visited);
-        ActivityVisit visit = activityVisitRepository
-                .findByUser_UserIdAndActivity_ActivityId(viewer.getUserId(), activityId)
-                .orElseThrow(() -> new IllegalStateException("Không thể lưu trạng thái đã ghé thăm"));
+        int updatedRows = activityRepository.updateVisitedStatus(activityId, visited);
+        if (updatedRows == 0) {
+            throw new ResourceNotFoundException("Hoạt động không tồn tại hoặc không thuộc ngày này");
+        }
         return ActivityVisitResponse.builder()
                 .activityId(activity.getActivityId())
-                .visited(Boolean.TRUE.equals(visit.getVisited()))
-                .updatedAt(visit.getUpdatedAt())
+                .visited(visited)
+                .updatedAt(LocalDateTime.now())
                 .build();
     }
 
@@ -1303,28 +1276,20 @@ public class ItineraryServiceImpl implements ItineraryService {
 
     private List<ActivityResponse> mapToActivityResponses(List<Activity> activities, String currentUsername) {
         Map<Integer, Integer> commentCounts = fetchActivityCommentCounts(activities);
-        Integer viewerId = currentUsername == null || currentUsername.isBlank()
-                ? null
-                : userRepository.findByUsername(currentUsername).map(User::getUserId).orElse(null);
-        Set<Integer> visitedActivityIds = fetchVisitedActivityIds(activities, viewerId);
         return activities.stream()
                 .map(activity -> mapToActivityResponse(activity,
                         commentCounts.getOrDefault(activity.getActivityId(), 0),
-                        visitedActivityIds.contains(activity.getActivityId())))
+                        isActivityOwner(activity, currentUsername)
+                                && Boolean.TRUE.equals(activity.getVisited())))
                 .toList();
     }
 
-    private Set<Integer> fetchVisitedActivityIds(List<Activity> activities, Integer viewerId) {
-        if (viewerId == null || activityVisitRepository == null || activities == null || activities.isEmpty()) {
-            return Set.of();
-        }
-        List<Integer> activityIds = activities.stream()
-                .map(Activity::getActivityId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-        if (activityIds.isEmpty()) return Set.of();
-        return new HashSet<>(activityVisitRepository.findVisitedActivityIds(viewerId, activityIds));
+    private boolean isActivityOwner(Activity activity, String username) {
+        return username != null && !username.isBlank()
+                && activity.getItineraryDay() != null
+                && activity.getItineraryDay().getItinerary() != null
+                && activity.getItineraryDay().getItinerary().getUser() != null
+                && username.equals(activity.getItineraryDay().getItinerary().getUser().getUsername());
     }
 
     private Map<Integer, Integer> fetchActivityCommentCounts(List<Activity> activities) {

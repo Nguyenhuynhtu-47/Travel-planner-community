@@ -93,6 +93,10 @@ public class Activity {
     @Column(name = "display_order", nullable = false)
     private Integer displayOrder;
 
+    @Column(name = "visited", nullable = false, columnDefinition = "boolean default false")
+    @Builder.Default
+    private Boolean visited = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -105,6 +109,9 @@ public class Activity {
         this.updatedAt = LocalDateTime.now();
         if (this.cost == null) {
             this.cost = BigDecimal.ZERO;
+        }
+        if (this.visited == null) {
+            this.visited = false;
         }
     }
 

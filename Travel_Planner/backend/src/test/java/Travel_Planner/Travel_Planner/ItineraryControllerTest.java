@@ -30,6 +30,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -716,8 +717,30 @@ class ItineraryControllerTest {
         mockMvc.perform(get("/api/itineraries/" + trip.getItineraryId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.itineraryId").value(trip.getItineraryId()))
+                .andExpect(jsonPath("$.viewCount").value(101))
                 .andExpect(jsonPath("$.isFavorited").value(false))
                 .andExpect(jsonPath("$.isSaved").value(false))
                 .andExpect(jsonPath("$.userRating").value(nullValue()));
+
+        mockMvc.perform(get("/api/itineraries/" + trip.getItineraryId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.viewCount").value(102));
+
+        assertEquals(102, itineraryRepository.findById(trip.getItineraryId()).orElseThrow().getViewCount());
+    }
+
+    @Test
+    @DisplayName("26. Viewing own itinerary does not increment its view count")
+    void testGetOwnItineraryDetail_DoesNotIncrementViewCount() throws Exception {
+        Itinerary trip = createItinerary("Owner Detail Trip", "Nha Trang", "Nghỉ dưỡng", "Desc",
+                new BigDecimal("3000000.00"), 3, Visibility.PUBLIC, ItineraryStatus.ACTIVE, activeUser);
+        String token = "Bearer " + jwtTokenProvider.generateToken(activeUser);
+
+        mockMvc.perform(get("/api/itineraries/" + trip.getItineraryId())
+                        .header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.viewCount").value(100));
+
+        assertEquals(100, itineraryRepository.findById(trip.getItineraryId()).orElseThrow().getViewCount());
     }
 }

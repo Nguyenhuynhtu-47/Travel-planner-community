@@ -3,6 +3,7 @@ package Travel_Planner.Travel_Planner.repository;
 import Travel_Planner.Travel_Planner.model.Activity;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -12,6 +13,11 @@ import java.util.List;
 
 @Repository
 public interface ActivityRepository extends JpaRepository<Activity, Integer> {
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Activity activity set activity.visited = :visited where activity.activityId = :activityId")
+    int updateVisitedStatus(@Param("activityId") Integer activityId,
+                            @Param("visited") boolean visited);
     @EntityGraph(attributePaths = {"place"})
     List<Activity> findByItineraryDay_DayIdInOrderByDisplayOrderAsc(List<Integer> dayIds);
 

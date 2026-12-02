@@ -4,7 +4,6 @@ import Travel_Planner.Travel_Planner.dto.request.CreateActivityRequest;
 import Travel_Planner.Travel_Planner.dto.request.SavePlaceToItineraryRequest;
 import Travel_Planner.Travel_Planner.dto.request.UpdateActivityRequest;
 import Travel_Planner.Travel_Planner.model.Activity;
-import Travel_Planner.Travel_Planner.model.ActivityVisit;
 import Travel_Planner.Travel_Planner.model.Comment;
 import Travel_Planner.Travel_Planner.model.Itinerary;
 import Travel_Planner.Travel_Planner.model.ItineraryDay;
@@ -18,7 +17,6 @@ import Travel_Planner.Travel_Planner.model.enums.Role;
 import Travel_Planner.Travel_Planner.model.enums.UserStatus;
 import Travel_Planner.Travel_Planner.model.enums.Visibility;
 import Travel_Planner.Travel_Planner.repository.ActivityRepository;
-import Travel_Planner.Travel_Planner.repository.ActivityVisitRepository;
 import Travel_Planner.Travel_Planner.repository.CommentRepository;
 import Travel_Planner.Travel_Planner.repository.ItineraryDayRepository;
 import Travel_Planner.Travel_Planner.repository.ItineraryRepository;
@@ -41,6 +39,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import static org.hamcrest.Matchers.*;
@@ -66,9 +65,6 @@ class ActivityLocationTest {
 
     @Autowired
     private ActivityRepository activityRepository;
-
-    @Autowired
-    private ActivityVisitRepository activityVisitRepository;
 
     @Autowired
     private CommentRepository commentRepository;
@@ -321,8 +317,16 @@ class ActivityLocationTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.imageUrl").value(coverUrl))
+                .andExpect(jsonPath("$.visited").value(false))
                 .andReturn().getResponse().getContentAsString();
         int activityId = objectMapper.readTree(response).get("activityId").asInt();
+
+        mockMvc.perform(put("/api/itineraries/{itineraryId}/days/{dayId}/activities/{activityId}/visit-status",
+                        testItinerary.getItineraryId(), testDay.getDayId(), activityId)
+                        .header("Authorization", ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"visited\":true}"))
+                .andExpect(status().isOk());
 
         mockMvc.perform(put("/api/itineraries/{itineraryId}/days/{dayId}/activities/{activityId}",
                         testItinerary.getItineraryId(), testDay.getDayId(), activityId)
@@ -330,7 +334,8 @@ class ActivityLocationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Cập nhật tên\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.imageUrl").value(coverUrl));
+                .andExpect(jsonPath("$.imageUrl").value(coverUrl))
+                .andExpect(jsonPath("$.visited").value(true));
     }
 
     // ==========================================
@@ -955,6 +960,8 @@ class ActivityLocationTest {
                 .latitude(new BigDecimal("10.7769"))
                 .longitude(new BigDecimal("106.7009"))
                 .build());
+        assertFalse(activity.getVisited());
+        LocalDateTime activityUpdatedAt = activity.getUpdatedAt();
         String visitStatusUrl = "/api/itineraries/{itineraryId}/days/{dayId}/activities/{activityId}/visit-status";
 
         mockMvc.perform(put(visitStatusUrl, testItinerary.getItineraryId(), testDay.getDayId(), activity.getActivityId())
@@ -965,14 +972,9 @@ class ActivityLocationTest {
                 .andExpect(jsonPath("$.activityId").value(activity.getActivityId()))
                 .andExpect(jsonPath("$.visited").value(true))
                 .andExpect(jsonPath("$.updatedAt").isNotEmpty());
-
-        // Simulate a row written by the previous viewer-scoped behavior. It must not leak
-        // into the shared itinerary marker after the owner-only rule is applied.
-        activityVisitRepository.save(ActivityVisit.builder()
-                .user(otherUser)
-                .activity(activity)
-                .visited(true)
-                .build());
+        Activity persistedActivity = activityRepository.findById(activity.getActivityId()).orElseThrow();
+        assertTrue(persistedActivity.getVisited());
+        assertEquals(activityUpdatedAt, persistedActivity.getUpdatedAt());
 
         mockMvc.perform(put(visitStatusUrl, testItinerary.getItineraryId(), testDay.getDayId(), activity.getActivityId())
                         .header("Authorization", otherToken)
@@ -1005,6 +1007,7 @@ class ActivityLocationTest {
                         .content("{\"visited\":false}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.visited").value(false));
+        assertFalse(activityRepository.findById(activity.getActivityId()).orElseThrow().getVisited());
     }
 
     @Test

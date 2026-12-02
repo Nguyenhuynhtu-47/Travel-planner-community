@@ -349,7 +349,14 @@ Trong mỗi phase, đối chiếu plan với code thật trước khi sửa. N�
 ### 2026-11-22 — Three-phase implementation
 
 - Initially added viewer-scoped `activity_visits` persistence with an idempotent MySQL upsert, grouped state reads, access checks, and an additive `visited` activity response field. The 2026-11-23 owner-only revision above supersedes the viewer-write/read policy; visit rows are removed before their activity is hard-deleted.
+
 - Added optimistic Flutter visit toggling with failure rollback and a horizontal reveal action on the normal activity list; reorder behavior remains separate. Shared itinerary map markers now render a check for visited activities.
 - Added foreground GPS permissions/service and opens a keyless Google Maps directions URL from current GPS to the activity coordinates, with address/name fallback. No Google Maps API key is used.
 - `geolocator` 14.1.2 conflicted with the existing secure-storage Windows dependency constraints; selected compatible `geolocator` 14.0.2 and `flutter pub get` succeeded.
 - Backend focused integration tests passed (26). The 120-test Flutter regression selection passed, the Android debug APK built, and scoped analyzer over changed Dart files found no issues. Whole-project `flutter analyze` still exits nonzero on two existing deprecation infos in `report_post_dialog.dart`; live device permission/GPS/Google Maps handoff is not verified here.
+
+### Storage refactor follow-up — 2026-12-02
+
+- The final runtime policy stores the itinerary owner's visit marker directly in `activities.visited` (`NOT NULL`, default `false`) and no longer maps or queries `activity_visits`. The endpoint and response fields remain unchanged; `updatedAt` is an operation timestamp because no visit timestamp is persisted.
+- Activity detail responses expose the stored flag only to the itinerary owner; all other viewers receive `false`. The owner-only update checks and itinerary/day/activity validation remain unchanged. The repository update targets only `visited` so the activity's own `updated_at` remains untouched.
+- Newly created and cloned activities default to `false`; ordinary activity edits preserve the stored value. No migration, SQL script, database drop, or direct database operation was added. Existing development databases must be recreated by the project owner for the obsolete table to disappear; `ddl-auto=update` does not drop unmapped tables.
