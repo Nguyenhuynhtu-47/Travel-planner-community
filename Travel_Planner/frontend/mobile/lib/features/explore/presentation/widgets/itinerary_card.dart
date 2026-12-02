@@ -230,8 +230,7 @@ class ItineraryCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      if (itinerary.theme != null &&
-                          itinerary.theme!.trim().isNotEmpty) ...[
+                      if (itinerary.categoryName.trim().isNotEmpty) ...[
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -242,7 +241,7 @@ class ItineraryCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
-                            itinerary.theme!,
+                            itinerary.categoryName,
                             style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
@@ -506,8 +505,7 @@ class ItineraryCard extends StatelessWidget {
                               ],
                             ),
                           if (showThemeTag &&
-                              itinerary.theme != null &&
-                              itinerary.theme!.trim().isNotEmpty)
+                              itinerary.categoryName.trim().isNotEmpty)
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 7,
@@ -518,7 +516,7 @@ class ItineraryCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                itinerary.theme!.trim(),
+                                itinerary.categoryName.trim(),
                                 style: const TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,

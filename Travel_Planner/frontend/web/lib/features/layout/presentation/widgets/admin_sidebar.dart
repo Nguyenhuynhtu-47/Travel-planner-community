@@ -66,6 +66,7 @@ class AdminSidebar extends StatelessWidget {
                     _buildGroupHeader('QUẢN LÝ DU LỊCH'),
                     _buildMenuItem(AdminTab.places),
                     _buildMenuItem(AdminTab.itineraries),
+                    _buildMenuItem(AdminTab.itineraryCategories),
 
                     _buildGroupHeader('QUẢN LÝ NỘI DUNG'),
                     _buildMenuItem(AdminTab.media),

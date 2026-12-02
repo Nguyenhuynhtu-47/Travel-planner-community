@@ -37,7 +37,7 @@ void main() {
         coverImage: 'https://example.com/quynhon.jpg',
         totalDays: 4,
         budget: 4500000.0,
-        theme: 'Nghỉ dưỡng',
+        categoryId: 2,
         visibility: 'PUBLIC',
       );
 
@@ -49,7 +49,7 @@ void main() {
       expect(json['coverImage'], equals('https://example.com/quynhon.jpg'));
       expect(json['totalDays'], equals(4));
       expect(json['budget'], equals(4500000.0));
-      expect(json['theme'], equals('Nghỉ dưỡng'));
+      expect(json['categoryId'], equals(2));
       expect(json['visibility'], equals('PUBLIC'));
     });
 
@@ -60,7 +60,7 @@ void main() {
           title: 'Đi cắm trại hồ Trị An',
           location: 'Đồng Nai',
           totalDays: 2,
-          budget: 1000000.0,
+          categoryId: 1,
         );
 
         final json = request.toJson();
@@ -68,11 +68,11 @@ void main() {
         expect(json['title'], equals('Đi cắm trại hồ Trị An'));
         expect(json['location'], equals('Đồng Nai'));
         expect(json['totalDays'], equals(2));
-        expect(json['budget'], equals(1000000.0));
+        expect(json['budget'], equals(0.0));
         expect(json['visibility'], equals('PRIVATE'));
         expect(json.containsKey('description'), isFalse);
         expect(json.containsKey('coverImage'), isFalse);
-        expect(json.containsKey('theme'), isFalse);
+        expect(json['categoryId'], equals(1));
       },
     );
   });
@@ -143,6 +143,7 @@ void main() {
           title: 'Chuyến đi Quy Nhơn 4N3Đ',
           location: 'Quy Nhơn, Bình Định',
           totalDays: 4,
+          categoryId: 1,
           budget: 4500000.0,
           visibility: 'PUBLIC',
         );
@@ -184,6 +185,7 @@ void main() {
         title: '',
         location: 'Đà Lạt',
         totalDays: 3,
+        categoryId: 1,
         budget: 1000000.0,
       );
 
@@ -197,45 +199,48 @@ void main() {
   });
 
   group('CreateItineraryScreen Form & Validation Widget Tests', () {
-    testWidgets('renders intro screen with heading, supporting text, visual, and CTA button', (
-      tester,
-    ) async {
-      final authNotifier = AuthNotifier();
+    testWidgets(
+      'renders intro screen with heading, supporting text, visual, and CTA button',
+      (tester) async {
+        final authNotifier = AuthNotifier();
 
-      await tester.pumpWidget(
-        MaterialApp(home: CreateItineraryScreen(authNotifier: authNotifier)),
-      );
+        await tester.pumpWidget(
+          MaterialApp(home: CreateItineraryScreen(authNotifier: authNotifier)),
+        );
 
-      // Intro Screen elements
-      expect(find.text('Tạo lịch trình mới'), findsOneWidget);
-      expect(find.text('Bắt đầu hành trình của bạn'), findsOneWidget);
-      expect(
-        find.text('Lên kế hoạch cho chuyến đi tiếp theo của bạn một cách dễ dàng.'),
-        findsOneWidget,
-      );
-      expect(find.text('Bắt đầu'), findsOneWidget);
+        // Intro Screen elements
+        expect(find.text('Tạo lịch trình mới'), findsOneWidget);
+        expect(find.text('Bắt đầu hành trình của bạn'), findsOneWidget);
+        expect(
+          find.text(
+            'Lên kế hoạch cho chuyến đi tiếp theo của bạn một cách dễ dàng.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Bắt đầu'), findsOneWidget);
 
-      // Ensure intro screen is NOT counted as one of the 3 steps
-      expect(find.text('Bước 1/3'), findsNothing);
-      expect(find.text('Bước 2/3'), findsNothing);
-      expect(find.text('Bước 3/3'), findsNothing);
+        // Ensure intro screen is NOT counted as one of the 3 steps
+        expect(find.text('Bước 1/3'), findsNothing);
+        expect(find.text('Bước 2/3'), findsNothing);
+        expect(find.text('Bước 3/3'), findsNothing);
 
-      // Tap 'Bắt đầu' proceeds to Step 1
-      await tester.ensureVisible(find.text('Bắt đầu'));
-      await tester.tap(find.text('Bắt đầu'));
-      await tester.pumpAndSettle();
+        // Tap 'Bắt đầu' proceeds to Step 1
+        await tester.ensureVisible(find.text('Bắt đầu'));
+        await tester.tap(find.text('Bắt đầu'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Bước 1/3'), findsOneWidget);
-      expect(find.text('Tiêu đề lịch trình *'), findsOneWidget);
+        expect(find.text('Bước 1/3'), findsOneWidget);
+        expect(find.text('Tiêu đề lịch trình *'), findsOneWidget);
 
-      // Back navigation from Step 1 returns to Intro screen
-      await tester.ensureVisible(find.text('Quay lại'));
-      await tester.tap(find.text('Quay lại'));
-      await tester.pumpAndSettle();
+        // Back navigation from Step 1 returns to Intro screen
+        await tester.ensureVisible(find.text('Quay lại'));
+        await tester.tap(find.text('Quay lại'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Bắt đầu hành trình của bạn'), findsOneWidget);
-      expect(find.text('Bước 1/3'), findsNothing);
-    });
+        expect(find.text('Bắt đầu hành trình của bạn'), findsOneWidget);
+        expect(find.text('Bước 1/3'), findsNothing);
+      },
+    );
 
     testWidgets('renders all form input fields across the 3 steps', (
       tester,
@@ -273,9 +278,9 @@ void main() {
 
       // Step 2
       expect(find.text('Bước 2/3'), findsOneWidget);
-      expect(find.text('Thời gian và ngân sách'), findsOneWidget);
+      expect(find.text('Thời gian chuyến đi'), findsOneWidget);
       expect(find.text('Số ngày (1-30) *'), findsOneWidget);
-      expect(find.text('Ngân sách (VNĐ) *'), findsOneWidget);
+      expect(find.text('Ngân sách hiện tại: Miễn phí'), findsOneWidget);
       expect(find.text('Quay lại'), findsOneWidget);
       expect(find.text('Tiếp theo'), findsOneWidget);
 
@@ -286,7 +291,7 @@ void main() {
       // Step 3
       expect(find.text('Bước 3/3'), findsOneWidget);
       expect(find.text('Phong cách chuyến đi'), findsWidgets);
-      expect(find.text('Chủ đề / Thể loại'), findsOneWidget);
+      expect(find.text('Danh mục lịch trình'), findsOneWidget);
       expect(find.text('Mô tả chuyến đi'), findsOneWidget);
       expect(find.text('Chọn ảnh bìa'), findsOneWidget);
       expect(find.text('Quyền riêng tư'), findsOneWidget);
@@ -328,19 +333,17 @@ void main() {
         await tester.tap(find.text('Tiếp theo'));
         await tester.pumpAndSettle();
 
-        // Now in Step 2: clear default days and budget to test validation
+        // Now in Step 2: clear default days to test validation
         await tester.enterText(find.widgetWithText(TextField, '3'), '');
-        await tester.enterText(find.widgetWithText(TextField, '3000000'), '');
 
         await tester.tap(find.text('Tiếp theo'));
         await tester.pumpAndSettle();
 
         expect(find.text('Vui lòng nhập số ngày'), findsOneWidget);
-        expect(find.text('Vui lòng nhập ngân sách'), findsOneWidget);
       },
     );
 
-    testWidgets('validates day bounds and negative budget in Step 2', (tester) async {
+    testWidgets('validates day bounds in Step 2', (tester) async {
       final authNotifier = AuthNotifier();
 
       await tester.pumpWidget(
@@ -366,14 +369,11 @@ void main() {
 
       // Enter invalid days (> 30)
       await tester.enterText(find.widgetWithText(TextField, '3'), '45');
-      // Enter negative budget
-      await tester.enterText(find.widgetWithText(TextField, '3000000'), '-100');
 
       await tester.tap(find.text('Tiếp theo'));
       await tester.pumpAndSettle();
 
       expect(find.text('Từ 1 đến 30 ngày'), findsOneWidget);
-      expect(find.text('Không được âm'), findsOneWidget);
     });
 
     testWidgets(
@@ -474,6 +474,16 @@ void main() {
       };
 
       final mockClient = MockClient((request) async {
+        if (request.method == 'GET' &&
+            request.url.path == '/api/itinerary-categories') {
+          return http.Response(
+            jsonEncode([
+              {'categoryId': 1, 'name': 'Khác', 'active': true},
+            ]),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
         if (request.method == 'POST' &&
             request.url.path == '/api/itineraries') {
           createRequestCount++;
@@ -528,15 +538,19 @@ void main() {
       await tester.tap(find.text('Tiếp theo'));
       await tester.pumpAndSettle();
 
-      // Step 2: Set days and budget
+      // Step 2: Set days; budget starts at zero and is activity-derived.
       await tester.enterText(find.widgetWithText(TextField, '3'), '2');
-      await tester.enterText(find.widgetWithText(TextField, '3000000'), '2000000');
       await tester.tap(find.text('Tiếp theo'));
       await tester.pumpAndSettle();
 
       // Step 3: Tap 'Công khai' visibility option
       await tester.ensureVisible(find.text('Công khai'));
       await tester.tap(find.text('Công khai'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(DropdownButtonFormField<int>));
+      await tester.tap(find.byType(DropdownButtonFormField<int>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Khác').last);
       await tester.pumpAndSettle();
 
       // Tap submit
@@ -550,7 +564,7 @@ void main() {
       expect(find.byType(ItineraryDetailScreen), findsOneWidget);
       expect(find.text('Chi tiết lịch trình'), findsOneWidget);
       // Valid detail data is shown immediately without false "not found"
-      expect(find.text('Chuyến đi Vũng Tàu'), findsOneWidget);
+      expect(find.text('Chuyến đi Vũng Tàu'), findsWidgets);
       expect(find.text('Không tìm thấy lịch trình'), findsNothing);
       // Switch to Hoạt động tab to view days
       await tester.tap(find.text('Hoạt động'));
@@ -565,6 +579,16 @@ void main() {
 
     testWidgets('handles API error on creation failure', (tester) async {
       final mockClient = MockClient((request) async {
+        if (request.method == 'GET' &&
+            request.url.path == '/api/itinerary-categories') {
+          return http.Response(
+            jsonEncode([
+              {'categoryId': 1, 'name': 'Khác', 'active': true},
+            ]),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
         return http.Response(
           jsonEncode({'message': 'Tên lịch trình đã tồn tại trên tài khoản'}),
           400,
@@ -608,6 +632,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Step 3
+      await tester.ensureVisible(find.byType(DropdownButtonFormField<int>));
+      await tester.tap(find.byType(DropdownButtonFormField<int>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Khác').last);
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Tạo lịch trình'));
       await tester.tap(find.text('Tạo lịch trình'));
       await tester.pumpAndSettle();

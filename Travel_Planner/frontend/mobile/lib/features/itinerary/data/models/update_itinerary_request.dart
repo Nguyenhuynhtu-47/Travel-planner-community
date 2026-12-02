@@ -4,7 +4,7 @@ class UpdateItineraryRequest {
   final String location;
   final String? coverImage;
   final double budget;
-  final String? theme;
+  final int categoryId;
   final String visibility; // 'PUBLIC' or 'PRIVATE'
 
   const UpdateItineraryRequest({
@@ -13,7 +13,7 @@ class UpdateItineraryRequest {
     required this.location,
     this.coverImage,
     required this.budget,
-    this.theme,
+    required this.categoryId,
     this.visibility = 'PRIVATE',
   });
 
@@ -28,9 +28,7 @@ class UpdateItineraryRequest {
           ? coverImage!.trim()
           : null,
       'budget': budget,
-      'theme': (theme != null && theme!.trim().isNotEmpty)
-          ? theme!.trim()
-          : null,
+      'categoryId': categoryId,
       'visibility': visibility,
     };
   }

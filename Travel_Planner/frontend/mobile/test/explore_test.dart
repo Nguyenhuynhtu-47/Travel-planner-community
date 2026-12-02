@@ -56,7 +56,8 @@ void main() {
         'coverImage': null,
         'totalDays': 3,
         'budget': 3500000.5,
-        'theme': 'Nghỉ dưỡng',
+        'categoryId': 1,
+        'categoryName': 'Nghỉ dưỡng',
         'viewCount': 120,
         'favoriteCount': 15,
         'ratingCount': 8,
@@ -78,33 +79,30 @@ void main() {
       expect(itinerary.coverImage, isNull);
       expect(itinerary.totalDays, equals(3));
       expect(itinerary.budget, equals(3500000.5));
-      expect(itinerary.theme, equals('Nghỉ dưỡng'));
+      expect(itinerary.categoryName, equals('Nghỉ dưỡng'));
       expect(itinerary.averageRating, equals(4.75));
       expect(itinerary.createdAt, isNotNull);
       expect(itinerary.creator, isNotNull);
       expect(itinerary.creator?.displayName, equals('Nguyễn Linh'));
     });
 
-    test(
-      'CreatorSummary displayName prefers fullName, falls back to @handle or Người dùng, never username',
-      () {
-        final c1 = CreatorSummary.fromJson({
-          'userId': 1,
-          'username': 'traveller_bob',
-          'handle': 'bob_the_traveler',
-          'fullName': null,
-        });
-        expect(c1.displayName, equals('@bob_the_traveler'));
+    test('CreatorSummary displayName prefers fullName, falls back to @handle or Người dùng, never username', () {
+      final c1 = CreatorSummary.fromJson({
+        'userId': 1,
+        'username': 'traveller_bob',
+        'handle': 'bob_the_traveler',
+        'fullName': null,
+      });
+      expect(c1.displayName, equals('@bob_the_traveler'));
 
-        final c2 = CreatorSummary.fromJson({
-          'userId': 2,
-          'username': 'alice',
-          'handle': null,
-          'fullName': '   ',
-        });
-        expect(c2.displayName, equals('Người dùng'));
-      },
-    );
+      final c2 = CreatorSummary.fromJson({
+        'userId': 2,
+        'username': 'alice',
+        'handle': null,
+        'fullName': '   ',
+      });
+      expect(c2.displayName, equals('Người dùng'));
+    });
 
     test('PageResult parses pageNumber/pageSize and page/size variants', () {
       final json1 = {
@@ -189,7 +187,7 @@ void main() {
         await repo.getPublicItineraries(
           keyword: 'Hà Giang',
           location: 'Hà Giang',
-          theme: 'Phượt',
+          categoryId: 2,
           minBudget: 2000000,
           maxBudget: 5000000,
           minDays: 3,
@@ -203,7 +201,7 @@ void main() {
         expect(capturedParams, isNotNull);
         expect(capturedParams!['keyword'], equals('Hà Giang'));
         expect(capturedParams!['location'], equals('Hà Giang'));
-        expect(capturedParams!['theme'], equals('Phượt'));
+        expect(capturedParams!['categoryId'], equals('2'));
         expect(capturedParams!['minBudget'], equals('2000000.0'));
         expect(capturedParams!['maxBudget'], equals('5000000.0'));
         expect(capturedParams!['minDays'], equals('3'));
@@ -227,7 +225,8 @@ void main() {
                 'coverImage': null,
                 'totalDays': 3,
                 'budget': 2500000,
-                'theme': 'Nghỉ dưỡng',
+                'categoryId': 1,
+                'categoryName': 'Nghỉ dưỡng',
                 'viewCount': 50,
                 'favoriteCount': 10,
                 'ratingCount': 5,
@@ -491,7 +490,8 @@ void main() {
                 'location': 'Đà Nẵng',
                 'totalDays': 4,
                 'budget': 3000000,
-                'theme': 'Khám phá',
+                'categoryId': 2,
+                'categoryName': 'Khám phá',
                 'viewCount': 20,
                 'favoriteCount': 5,
                 'ratingCount': 2,
@@ -634,47 +634,47 @@ void main() {
       );
 
       // 1. Initial state: theme is null ("Tất cả")
-      expect(notifier.filter.theme, isNull);
+      expect(notifier.filter.categoryId, isNull);
 
       // Tapping "Tất cả" when already null does nothing
-      notifier.setQuickTheme(null);
-      expect(notifier.filter.theme, isNull);
+      notifier.setQuickCategory(null);
+      expect(notifier.filter.categoryId, isNull);
 
       // 2. Select "Nghỉ dưỡng"
-      notifier.setQuickTheme('Nghỉ dưỡng');
+      notifier.setQuickCategory(1);
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(notifier.filter.theme, equals('Nghỉ dưỡng'));
+      expect(notifier.filter.categoryId, equals(1));
 
       // 3. Set other filters (search keyword and location)
       notifier.search('biển');
       notifier.applyFilter(notifier.filter.copyWith(location: 'Đà Nẵng'));
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(notifier.filter.theme, equals('Nghỉ dưỡng'));
+      expect(notifier.filter.categoryId, equals(1));
       expect(notifier.searchKeyword, equals('biển'));
       expect(notifier.filter.location, equals('Đà Nẵng'));
 
       // 4. Tap "Tất cả": clears ONLY theme, preserves search text and location
-      notifier.setQuickTheme(null);
+      notifier.setQuickCategory(null);
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(notifier.filter.theme, isNull);
+      expect(notifier.filter.categoryId, isNull);
       expect(notifier.searchKeyword, equals('biển'));
       expect(notifier.filter.location, equals('Đà Nẵng'));
 
       // 5. Select another category and toggle it off
-      notifier.setQuickTheme('Khám phá');
+      notifier.setQuickCategory(2);
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(notifier.filter.theme, equals('Khám phá'));
+      expect(notifier.filter.categoryId, equals(2));
 
-      notifier.setQuickTheme('Khám phá');
+      notifier.setQuickCategory(2);
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(notifier.filter.theme, isNull);
+      expect(notifier.filter.categoryId, isNull);
 
       // 6. Reset all filters clears everything
-      notifier.setQuickTheme('Ẩm thực');
-      expect(notifier.filter.theme, equals('Ẩm thực'));
+      notifier.setQuickCategory(3);
+      expect(notifier.filter.categoryId, equals(3));
       notifier.resetAllFilters();
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(notifier.filter.theme, isNull);
+      expect(notifier.filter.categoryId, isNull);
       expect(notifier.searchKeyword, isEmpty);
       expect(notifier.filter.location, isNull);
     });
@@ -685,6 +685,15 @@ void main() {
         final capturedRequests = <Uri>[];
         final mockClient = MockClient((request) async {
           capturedRequests.add(request.url);
+          if (request.url.path == '/api/itinerary-categories') {
+            return http.Response(
+              jsonEncode([
+                {'categoryId': 1, 'name': 'Nghỉ dưỡng', 'active': true},
+              ]),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
           return http.Response(
             jsonEncode({
               'content': [
@@ -694,14 +703,15 @@ void main() {
                   'location': 'Phú Quốc',
                   'totalDays': 3,
                   'budget': 3000000,
-                  'theme': 'Nghỉ dưỡng',
+                  'categoryId': 1,
+                  'categoryName': 'Nghỉ dưỡng',
                   'viewCount': 10,
                   'favoriteCount': 2,
                   'ratingCount': 1,
                   'averageRating': 4.5,
                   'createdAt': '2026-10-23T10:00:00',
                   'creator': {'userId': 1, 'username': 'user1'},
-                }
+                },
               ],
               'pageNumber': 0,
               'pageSize': 10,
@@ -716,7 +726,9 @@ void main() {
 
         final authNotifier = AuthNotifier();
         final exploreNotifier = ExploreNotifier(
-          repository: ExploreRepository(apiClient: ApiClient(client: mockClient)),
+          repository: ExploreRepository(
+            apiClient: ApiClient(client: mockClient),
+          ),
         );
 
         await tester.pumpWidget(
@@ -735,12 +747,12 @@ void main() {
         expect(find.byType(FilterChip), findsNothing);
 
         // 2. Activating theme filter updates ExploreNotifier and renders active filter summary chip
-        exploreNotifier.setQuickTheme('Nghỉ dưỡng');
+        exploreNotifier.setQuickCategory(1);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
-        expect(exploreNotifier.filter.theme, equals('Nghỉ dưỡng'));
-        expect(find.text('Chủ đề: Nghỉ dưỡng'), findsOneWidget);
+        expect(exploreNotifier.filter.categoryId, equals(1));
+        expect(find.text('Danh mục: Nghỉ dưỡng'), findsOneWidget);
 
         // 3. Add a search query to verify unrelated filter preservation
         await tester.enterText(find.byType(TextField), 'Đà Lạt');
@@ -748,16 +760,16 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
         expect(exploreNotifier.searchKeyword, equals('Đà Lạt'));
-        expect(exploreNotifier.filter.theme, equals('Nghỉ dưỡng'));
+        expect(exploreNotifier.filter.categoryId, equals(1));
 
         // 4. Clearing theme filter clears ONLY theme and preserves search text
-        exploreNotifier.setQuickTheme(null);
+        exploreNotifier.setQuickCategory(null);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
-        expect(exploreNotifier.filter.theme, isNull);
+        expect(exploreNotifier.filter.categoryId, isNull);
         expect(exploreNotifier.searchKeyword, equals('Đà Lạt'));
-        expect(find.text('Chủ đề: Nghỉ dưỡng'), findsNothing);
+        expect(find.text('Danh mục: Nghỉ dưỡng'), findsNothing);
 
         // 5. Tapping "Xóa tất cả" clears all active filters including search text
         expect(find.text('Xóa tất cả'), findsOneWidget);
@@ -765,7 +777,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
-        expect(exploreNotifier.filter.theme, isNull);
+        expect(exploreNotifier.filter.categoryId, isNull);
         expect(exploreNotifier.searchKeyword, isEmpty);
       },
     );
@@ -807,7 +819,10 @@ void main() {
         await tester.pumpAndSettle();
 
         // 1. Confirm map icon is removed from Home Screen AppBar
-        expect(find.byKey(const Key('explore_location_search_button')), findsNothing);
+        expect(
+          find.byKey(const Key('explore_location_search_button')),
+          findsNothing,
+        );
         expect(find.byIcon(Icons.map_outlined), findsNothing);
         expect(find.byTooltip('Khám phá địa điểm'), findsNothing);
 

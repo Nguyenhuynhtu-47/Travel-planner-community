@@ -25,7 +25,8 @@ public class ItineraryAdminResponse {
     private String coverImage;
     private Integer totalDays;
     private BigDecimal budget;
-    private String theme;
+    private Long categoryId;
+    private String categoryName;
     private String visibility;
     private String status;
     private Integer viewCount;
@@ -60,7 +61,8 @@ public class ItineraryAdminResponse {
                 .coverImage(itinerary.getCoverImage())
                 .totalDays(itinerary.getTotalDays())
                 .budget(itinerary.getBudget())
-                .theme(itinerary.getTheme())
+                .categoryId(itinerary.getCategory().getCategoryId())
+                .categoryName(itinerary.getCategory().getName())
                 .visibility(itinerary.getVisibility() != null ? itinerary.getVisibility().name() : null)
                 .status(itinerary.getStatus() != null ? itinerary.getStatus().name() : null)
                 .viewCount(itinerary.getViewCount())

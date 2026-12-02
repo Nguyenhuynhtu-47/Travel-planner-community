@@ -224,10 +224,9 @@ class MyItineraryCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                          if (itinerary.theme != null &&
-                              itinerary.theme!.trim().isNotEmpty)
+                          if (itinerary.categoryName.trim().isNotEmpty)
                             Text(
-                              '• ${itinerary.theme!.trim()}',
+                              '• ${itinerary.categoryName.trim()}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(

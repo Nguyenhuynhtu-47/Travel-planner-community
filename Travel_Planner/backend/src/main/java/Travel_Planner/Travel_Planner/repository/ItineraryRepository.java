@@ -38,6 +38,16 @@ public interface ItineraryRepository extends JpaRepository<Itinerary, Integer>, 
 
     long countByUser_UserId(Integer userId);
 
+    long countByCategory_CategoryId(Long categoryId);
+
+    @Query("select i.category.categoryId, count(i) from Itinerary i group by i.category.categoryId")
+    List<Object[]> countItinerariesByCategory();
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Itinerary i set i.category = :target, i.updatedAt = CURRENT_TIMESTAMP where i.category.categoryId = :sourceId")
+    int moveCategoryItineraries(@Param("sourceId") Long sourceId,
+                                @Param("target") Travel_Planner.Travel_Planner.model.ItineraryCategory target);
+
     @EntityGraph(attributePaths = {"user"})
     Page<Itinerary> findByUser_UserIdAndVisibilityAndStatusAndUser_StatusOrderByCreatedAtDesc(
             Integer userId, Visibility visibility, ItineraryStatus status, UserStatus userStatus, Pageable pageable);

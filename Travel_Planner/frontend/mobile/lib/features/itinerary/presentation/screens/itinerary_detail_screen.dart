@@ -2370,8 +2370,8 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
                     : Icons.lock_outline,
                 itinerary.visibility == 'PUBLIC' ? 'Công khai' : 'Riêng tư',
               ),
-              if (itinerary.theme != null && itinerary.theme!.trim().isNotEmpty)
-                _meta(Icons.category_outlined, itinerary.theme!.trim()),
+              if (itinerary.categoryName.trim().isNotEmpty)
+                _meta(Icons.category_outlined, itinerary.categoryName.trim()),
               _meta(Icons.payments_outlined, _formatBudget(itinerary.budget)),
               if (itinerary.reuseCount > 0)
                 _meta(
@@ -2493,7 +2493,7 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
   }
 
   String _formatBudget(double budget) {
-    if (budget <= 0) return 'Chưa cập nhật';
+    if (budget <= 0) return 'Miễn phí';
     final formatted = budget.toInt().toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
       (match) => '${match[1]}.',
@@ -2562,7 +2562,8 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
             title: detail.title,
             location: detail.location,
             totalDays: detail.totalDays,
-            theme: detail.theme,
+            categoryId: detail.categoryId,
+            categoryName: detail.categoryName,
             budget: detail.budget,
             visibility: detail.visibility,
             status: detail.status,

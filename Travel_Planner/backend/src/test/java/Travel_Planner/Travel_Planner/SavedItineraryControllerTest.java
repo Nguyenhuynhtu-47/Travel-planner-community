@@ -106,7 +106,7 @@ class SavedItineraryControllerTest {
         publicItinerary = itineraryRepository.save(Itinerary.builder()
                 .title("Khám phá Huế 3N2Đ")
                 .location("Huế")
-                .theme("Văn hóa")
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Văn hóa").active(true).build())
                 .description("Di tích cố đô Huế")
                 .coverImage("https://example.com/hue.jpg")
                 .budget(new BigDecimal("2000000"))

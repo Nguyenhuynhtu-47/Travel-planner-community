@@ -21,7 +21,7 @@ void main() {
         'location': 'Sa Pa, Lào Cai',
         'totalDays': 3,
         'budget': 3500000.0,
-        'theme': 'Trekking',
+        'categoryId': 1, 'categoryName': '',
         'visibility': 'PRIVATE',
         'status': 'ACTIVE',
         'viewCount': 0,

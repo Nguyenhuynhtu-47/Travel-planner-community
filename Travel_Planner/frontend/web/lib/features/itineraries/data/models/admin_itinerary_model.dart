@@ -35,7 +35,8 @@ class AdminItineraryModel {
   final String? coverImage;
   final int totalDays;
   final double budget;
-  final String? theme;
+  final int categoryId;
+  final String categoryName;
   final String visibility;
   final String status;
   final int viewCount;
@@ -55,7 +56,8 @@ class AdminItineraryModel {
     this.coverImage,
     required this.totalDays,
     required this.budget,
-    this.theme,
+    this.categoryId = 0,
+    this.categoryName = '',
     required this.visibility,
     required this.status,
     required this.viewCount,
@@ -77,7 +79,8 @@ class AdminItineraryModel {
       coverImage: json['coverImage']?.toString(),
       totalDays: (json['totalDays'] as num?)?.toInt() ?? 0,
       budget: (json['budget'] as num?)?.toDouble() ?? 0.0,
-      theme: json['theme']?.toString(),
+      categoryId: (json['categoryId'] as num?)?.toInt() ?? 0,
+      categoryName: json['categoryName']?.toString() ?? '',
       visibility: (json['visibility']?.toString() ?? 'PUBLIC').toUpperCase(),
       status: (json['status']?.toString() ?? 'ACTIVE').toUpperCase(),
       viewCount: (json['viewCount'] as num?)?.toInt() ?? 0,
@@ -131,10 +134,8 @@ class AdminItineraryActivityModel {
       endTime: json['endTime']?.toString(),
       cost: (json['cost'] as num?)?.toDouble(),
       displayOrder: (json['displayOrder'] as num?)?.toInt() ?? 0,
-      locationName: json['locationName']?.toString() ??
-          json['customLocationName']?.toString(),
-      locationAddress: json['locationAddress']?.toString() ??
-          json['customAddress']?.toString(),
+      locationName: json['locationName']?.toString(),
+      locationAddress: json['locationAddress']?.toString(),
     );
   }
 }

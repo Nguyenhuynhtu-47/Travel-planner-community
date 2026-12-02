@@ -91,11 +91,11 @@ public class AdminItineraryServiceImpl implements AdminItineraryService {
                 Join<Itinerary, User> creatorJoin = root.join("user", JoinType.LEFT);
                 Predicate byTitle = cb.like(cb.lower(root.get("title")), pattern, '!');
                 Predicate byLocation = cb.like(cb.lower(root.get("location")), pattern, '!');
-                Predicate byTheme = cb.like(cb.lower(cb.coalesce(root.get("theme"), "")), pattern, '!');
+                Predicate byCategory = cb.like(cb.lower(root.get("category").get("name")), pattern, '!');
                 Predicate byUsername = cb.like(cb.lower(cb.coalesce(creatorJoin.get("username"), "")), pattern, '!');
                 Predicate byHandle = cb.like(cb.lower(cb.coalesce(creatorJoin.get("handle"), "")), pattern, '!');
                 Predicate byFullName = cb.like(cb.lower(cb.coalesce(creatorJoin.get("fullName"), "")), pattern, '!');
-                predicates.add(cb.or(byTitle, byLocation, byTheme, byUsername, byHandle, byFullName));
+                predicates.add(cb.or(byTitle, byLocation, byCategory, byUsername, byHandle, byFullName));
             }
 
             return cb.and(predicates.toArray(new Predicate[0]));
@@ -292,7 +292,8 @@ public class AdminItineraryServiceImpl implements AdminItineraryService {
                 .coverImage(itinerary.getCoverImage())
                 .totalDays(itinerary.getTotalDays())
                 .budget(itinerary.getBudget())
-                .theme(itinerary.getTheme())
+                .categoryId(itinerary.getCategory().getCategoryId())
+                .categoryName(itinerary.getCategory().getName())
                 .visibility(itinerary.getVisibility() != null ? itinerary.getVisibility().name() : null)
                 .status(itinerary.getStatus() != null ? itinerary.getStatus().name() : null)
                 .viewCount(itinerary.getViewCount())
@@ -328,12 +329,8 @@ public class AdminItineraryServiceImpl implements AdminItineraryService {
                     .build();
         }
 
-        String effectiveName = activity.getLocationName() != null
-                ? activity.getLocationName()
-                : activity.getCustomLocationName();
-        String effectiveAddress = activity.getLocationAddress() != null
-                ? activity.getLocationAddress()
-                : activity.getCustomAddress();
+        String effectiveName = activity.getLocationName();
+        String effectiveAddress = activity.getLocationAddress();
 
         return ActivityResponse.builder()
                 .activityId(activity.getActivityId())
@@ -349,8 +346,6 @@ public class AdminItineraryServiceImpl implements AdminItineraryService {
                 .place(placeResponse)
                 .locationName(effectiveName)
                 .locationAddress(effectiveAddress)
-                .customLocationName(effectiveName)
-                .customAddress(effectiveAddress)
                 .latitude(activity.getLatitude())
                 .longitude(activity.getLongitude())
                 .placeId(activity.getPlaceId())

@@ -148,7 +148,7 @@ class AdminItineraryControllerTest {
                 .location(location)
                 .totalDays(2)
                 .budget(new BigDecimal("2500000"))
-                .theme("Khám phá")
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Khám phá").active(true).build())
                 .visibility(visibility)
                 .status(status)
                 .viewCount(15)

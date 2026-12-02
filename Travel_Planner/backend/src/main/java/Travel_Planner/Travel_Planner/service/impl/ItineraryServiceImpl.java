@@ -48,6 +48,7 @@ public class ItineraryServiceImpl implements ItineraryService {
     private final ActivityVisitRepository activityVisitRepository;
     private final FriendshipService blockAccess;
     private final ItineraryAccessGrantService accessGrantService;
+    private final ItineraryCategoryRepository itineraryCategoryRepository;
 
     private static final ThreadLocal<Runnable> testFaultInjector = new ThreadLocal<>();
 
@@ -92,7 +93,6 @@ public class ItineraryServiceImpl implements ItineraryService {
                 itineraryPlaceRepository, blockAccess, null);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public ItineraryServiceImpl(
             ItineraryRepository itineraryRepository,
             RatingRepository ratingRepository,
@@ -108,6 +108,28 @@ public class ItineraryServiceImpl implements ItineraryService {
             ItineraryAccessGrantService accessGrantService,
             ActivityVisitRepository activityVisitRepository
     ) {
+        this(itineraryRepository, ratingRepository, itineraryDayRepository, activityRepository, userRepository,
+                placeRepository, favoriteRepository, savedItineraryRepository, commentRepository,
+                itineraryPlaceRepository, blockAccess, accessGrantService, activityVisitRepository, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public ItineraryServiceImpl(
+            ItineraryRepository itineraryRepository,
+            RatingRepository ratingRepository,
+            ItineraryDayRepository itineraryDayRepository,
+            ActivityRepository activityRepository,
+            UserRepository userRepository,
+            PlaceRepository placeRepository,
+            FavoriteRepository favoriteRepository,
+            SavedItineraryRepository savedItineraryRepository,
+            CommentRepository commentRepository,
+            ItineraryPlaceRepository itineraryPlaceRepository,
+            FriendshipService blockAccess,
+            ItineraryAccessGrantService accessGrantService,
+            ActivityVisitRepository activityVisitRepository,
+            ItineraryCategoryRepository itineraryCategoryRepository
+    ) {
         this.itineraryRepository = itineraryRepository;
         this.ratingRepository = ratingRepository;
         this.itineraryDayRepository = itineraryDayRepository;
@@ -121,6 +143,7 @@ public class ItineraryServiceImpl implements ItineraryService {
         this.activityVisitRepository = activityVisitRepository;
         this.blockAccess = blockAccess;
         this.accessGrantService = accessGrantService;
+        this.itineraryCategoryRepository = itineraryCategoryRepository;
     }
 
     public ItineraryServiceImpl(
@@ -158,12 +181,24 @@ public class ItineraryServiceImpl implements ItineraryService {
                 .map(user -> blockAccess.blockedPeerIds(user.getUserId())).orElseGet(Set::of);
     }
 
+    private ItineraryCategory requireActiveCategory(Long categoryId) {
+        if (categoryId == null || itineraryCategoryRepository == null) {
+            throw new BadRequestException("Danh mục lịch trình không hợp lệ");
+        }
+        ItineraryCategory category = itineraryCategoryRepository.findByIdForUpdate(categoryId)
+                .orElseThrow(() -> new ResourceNotFoundException("Danh mục lịch trình không tồn tại"));
+        if (!Boolean.TRUE.equals(category.getActive())) {
+            throw new BadRequestException("Danh mục lịch trình đã ngừng hoạt động");
+        }
+        return category;
+    }
+
     @Override
     @Transactional(readOnly = true)
     public PageResponse<ItinerarySummaryResponse> getPublicItineraries(
             String keyword,
             String location,
-            String theme,
+            Long categoryId,
             BigDecimal minBudget,
             BigDecimal maxBudget,
             Integer minDays,
@@ -173,14 +208,14 @@ public class ItineraryServiceImpl implements ItineraryService {
             int size,
             String sort
     ) {
-        return getPublicItineraries(keyword, location, theme, minBudget, maxBudget, minDays, maxDays,
+        return getPublicItineraries(keyword, location, categoryId, minBudget, maxBudget, minDays, maxDays,
                 minRating, page, size, sort, null);
     }
 
     @Override
     @Transactional(readOnly = true)
     public PageResponse<ItinerarySummaryResponse> getPublicItineraries(
-            String keyword, String location, String theme, BigDecimal minBudget, BigDecimal maxBudget,
+            String keyword, String location, Long categoryId, BigDecimal minBudget, BigDecimal maxBudget,
             Integer minDays, Integer maxDays, Double minRating, int page, int size, String sort,
             String currentUsername) {
         validateFilters(minBudget, maxBudget, minDays, maxDays, minRating);
@@ -192,7 +227,7 @@ public class ItineraryServiceImpl implements ItineraryService {
         Pageable pageable = PageRequest.of(normalizedPage, normalizedSize, sortObj);
 
         Specification<Itinerary> spec = ItinerarySpecification.filter(
-                keyword, location, theme, minBudget, maxBudget, minDays, maxDays, minRating
+                keyword, location, categoryId, minBudget, maxBudget, minDays, maxDays, minRating
         );
         Set<Integer> blockedPeers = blockedPeerIds(currentUsername);
         if (!blockedPeers.isEmpty()) {
@@ -227,7 +262,7 @@ public class ItineraryServiceImpl implements ItineraryService {
         int normalizedPage = Math.max(page, 0);
         int normalizedSize = (size <= 0) ? 6 : Math.min(size, 50);
 
-        List<String> preferredThemes = new ArrayList<>();
+        List<Long> preferredCategoryIds = new ArrayList<>();
         Set<Integer> excludeIds = new HashSet<>();
         Set<Integer> blockedPeers = blockedPeerIds(currentUsername);
 
@@ -236,18 +271,14 @@ public class ItineraryServiceImpl implements ItineraryService {
                 List<Itinerary> userItins = itineraryRepository.findByUser_UserId(user.getUserId());
                 for (Itinerary itin : userItins) {
                     excludeIds.add(itin.getItineraryId());
-                    if (itin.getTheme() != null && !itin.getTheme().isBlank()) {
-                        preferredThemes.add(itin.getTheme().trim());
-                    }
+                    if (itin.getCategory() != null) preferredCategoryIds.add(itin.getCategory().getCategoryId());
                 }
 
                 List<Favorite> favorites = favoriteRepository.findByUser_UserIdOrderByCreatedAtDesc(user.getUserId());
                 for (Favorite fav : favorites) {
                     if (fav.getItinerary() != null) {
                         excludeIds.add(fav.getItinerary().getItineraryId());
-                        if (fav.getItinerary().getTheme() != null && !fav.getItinerary().getTheme().isBlank()) {
-                            preferredThemes.add(fav.getItinerary().getTheme().trim());
-                        }
+                        if (fav.getItinerary().getCategory() != null) preferredCategoryIds.add(fav.getItinerary().getCategory().getCategoryId());
                     }
                 }
 
@@ -255,24 +286,22 @@ public class ItineraryServiceImpl implements ItineraryService {
                 for (SavedItinerary s : saved) {
                     if (s.getItinerary() != null) {
                         excludeIds.add(s.getItinerary().getItineraryId());
-                        if (s.getItinerary().getTheme() != null && !s.getItinerary().getTheme().isBlank()) {
-                            preferredThemes.add(s.getItinerary().getTheme().trim());
-                        }
+                        if (s.getItinerary().getCategory() != null) preferredCategoryIds.add(s.getItinerary().getCategory().getCategoryId());
                     }
                 }
             });
         }
 
-        List<String> topThemes = preferredThemes.stream()
+        List<Long> topCategoryIds = preferredCategoryIds.stream()
                 .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()))
                 .entrySet().stream()
-                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+                .sorted(Map.Entry.<Long, Long>comparingByValue().reversed())
                 .map(Map.Entry::getKey)
                 .toList();
 
         Page<Itinerary> itineraryPage = Page.empty();
 
-        if (!topThemes.isEmpty()) {
+        if (!topCategoryIds.isEmpty()) {
             Specification<Itinerary> spec = (root, query, cb) -> {
                 List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
                 predicates.add(cb.equal(root.get("visibility"), Visibility.PUBLIC));
@@ -282,7 +311,7 @@ public class ItineraryServiceImpl implements ItineraryService {
                     predicates.add(cb.not(root.get("itineraryId").in(excludeIds)));
                 }
                 if (!blockedPeers.isEmpty()) predicates.add(cb.not(root.get("user").get("userId").in(blockedPeers)));
-                predicates.add(root.get("theme").in(topThemes));
+                predicates.add(root.get("category").get("categoryId").in(topCategoryIds));
                 return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
             };
             Pageable pageable = PageRequest.of(normalizedPage, normalizedSize,
@@ -420,7 +449,8 @@ public class ItineraryServiceImpl implements ItineraryService {
                 .coverImage(item.getCoverImage())
                 .totalDays(item.getTotalDays())
                 .budget(item.getBudget())
-                .theme(item.getTheme())
+                .categoryId(item.getCategory().getCategoryId())
+                .categoryName(item.getCategory().getName())
                 .visibility(item.getVisibility() != null ? item.getVisibility().name() : "PUBLIC")
                 .status(item.getStatus() != null ? item.getStatus().name() : "ACTIVE")
                 .viewCount(item.getViewCount())
@@ -541,7 +571,8 @@ public class ItineraryServiceImpl implements ItineraryService {
                 .coverImage(itinerary.getCoverImage())
                 .totalDays(itinerary.getTotalDays())
                 .budget(itinerary.getBudget())
-                .theme(itinerary.getTheme())
+                .categoryId(itinerary.getCategory().getCategoryId())
+                .categoryName(itinerary.getCategory().getName())
                 .visibility(itinerary.getVisibility().name())
                 .status(itinerary.getStatus() != null ? itinerary.getStatus().name() : "ACTIVE")
                 .viewCount(itinerary.getViewCount())
@@ -652,8 +683,8 @@ public class ItineraryServiceImpl implements ItineraryService {
                 .location(request.getLocation().trim())
                 .coverImage(request.getCoverImage() != null && !request.getCoverImage().isBlank() ? request.getCoverImage().trim() : null)
                 .totalDays(request.getTotalDays())
-                .budget(request.getBudget())
-                .theme(request.getTheme() != null ? request.getTheme().trim() : null)
+                .budget(BigDecimal.ZERO)
+                .category(requireActiveCategory(request.getCategoryId()))
                 .visibility(visibility)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(0)
@@ -702,7 +733,8 @@ public class ItineraryServiceImpl implements ItineraryService {
                 .coverImage(itinerary.getCoverImage())
                 .totalDays(itinerary.getTotalDays())
                 .budget(itinerary.getBudget())
-                .theme(itinerary.getTheme())
+                .categoryId(itinerary.getCategory().getCategoryId())
+                .categoryName(itinerary.getCategory().getName())
                 .visibility(itinerary.getVisibility().name())
                 .viewCount(0)
                 .favoriteCount(0)
@@ -732,13 +764,12 @@ public class ItineraryServiceImpl implements ItineraryService {
         itinerary.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
         itinerary.setLocation(request.getLocation().trim());
         itinerary.setCoverImage(request.getCoverImage() != null && !request.getCoverImage().isBlank() ? request.getCoverImage().trim() : null);
-        itinerary.setBudget(request.getBudget());
-        itinerary.setTheme(request.getTheme() != null ? request.getTheme().trim() : null);
+        itinerary.setCategory(requireActiveCategory(request.getCategoryId()));
         if (request.getVisibility() != null) {
             itinerary.setVisibility(request.getVisibility());
         }
 
-        itineraryRepository.save(itinerary);
+        synchronizeItineraryBudget(itinerary);
         return getItineraryDetail(id, currentUsername);
     }
 
@@ -805,7 +836,7 @@ public class ItineraryServiceImpl implements ItineraryService {
                 .coverImage(source.getCoverImage())
                 .totalDays(source.getTotalDays())
                 .budget(source.getBudget() != null ? source.getBudget() : BigDecimal.ZERO)
-                .theme(source.getTheme())
+                .category(requireActiveCategory(source.getCategory().getCategoryId()))
                 .visibility(Visibility.PRIVATE)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(0)
@@ -836,8 +867,6 @@ public class ItineraryServiceImpl implements ItineraryService {
                         .description(sourceAct.getDescription())
                         .locationName(sourceAct.getLocationName())
                         .locationAddress(sourceAct.getLocationAddress())
-                        .customLocationName(sourceAct.getCustomLocationName())
-                        .customAddress(sourceAct.getCustomAddress())
                         .latitude(sourceAct.getLatitude())
                         .longitude(sourceAct.getLongitude())
                         .placeId(sourceAct.getPlaceId())
@@ -856,6 +885,8 @@ public class ItineraryServiceImpl implements ItineraryService {
                 faultHook.run();
             }
         }
+
+        synchronizeItineraryBudget(clonedItinerary);
 
         // Deep copy itinerary-scoped saved places (points to the same canonical Place entities)
         if (itineraryPlaceRepository != null) {
@@ -977,6 +1008,7 @@ public class ItineraryServiceImpl implements ItineraryService {
             }
         }
         activityRepository.deleteByItineraryDay_DayId(dayId);
+        synchronizeItineraryBudget(itinerary);
 
         // 2. Delete the day itself
         itineraryDayRepository.delete(dayToDelete);
@@ -1029,6 +1061,7 @@ public class ItineraryServiceImpl implements ItineraryService {
         activity.setImageUrl(validateActivityImageUrl(request.getImageUrl()));
 
         activity = activityRepository.save(activity);
+        synchronizeItineraryBudget(itinerary);
         if (activity.getPlace() != null && itineraryPlaceRepository != null) {
             if (!itineraryPlaceRepository.existsByItinerary_ItineraryIdAndPlace_PlaceId(itineraryId, activity.getPlace().getPlaceId())) {
                 itineraryPlaceRepository.save(ItineraryPlace.builder()
@@ -1073,6 +1106,7 @@ public class ItineraryServiceImpl implements ItineraryService {
         }
 
         activity = activityRepository.save(activity);
+        synchronizeItineraryBudget(itinerary);
         if (activity.getPlace() != null && itineraryPlaceRepository != null) {
             if (!itineraryPlaceRepository.existsByItinerary_ItineraryIdAndPlace_PlaceId(itineraryId, activity.getPlace().getPlaceId())) {
                 itineraryPlaceRepository.save(ItineraryPlace.builder()
@@ -1113,6 +1147,7 @@ public class ItineraryServiceImpl implements ItineraryService {
         }
         activityRepository.delete(activity);
         activityRepository.flush();
+        synchronizeItineraryBudget(itinerary);
 
         List<Activity> remaining = activityRepository.findByItineraryDay_DayIdOrderByDisplayOrderAsc(dayId);
         for (Activity act : remaining) {
@@ -1326,8 +1361,8 @@ public class ItineraryServiceImpl implements ItineraryService {
                     .build();
         }
 
-        String effectiveName = activity.getLocationName() != null ? activity.getLocationName() : activity.getCustomLocationName();
-        String effectiveAddress = activity.getLocationAddress() != null ? activity.getLocationAddress() : activity.getCustomAddress();
+        String effectiveName = activity.getLocationName();
+        String effectiveAddress = activity.getLocationAddress();
 
         return ActivityResponse.builder()
                 .activityId(activity.getActivityId())
@@ -1343,8 +1378,6 @@ public class ItineraryServiceImpl implements ItineraryService {
                 .place(placeResponse)
                 .locationName(effectiveName)
                 .locationAddress(effectiveAddress)
-                .customLocationName(effectiveName)
-                .customAddress(effectiveAddress)
                 .latitude(activity.getLatitude())
                 .longitude(activity.getLongitude())
                 .placeId(activity.getPlaceId())
@@ -1374,8 +1407,6 @@ public class ItineraryServiceImpl implements ItineraryService {
             activity.setPlace(null);
             activity.setLocationName(null);
             activity.setLocationAddress(null);
-            activity.setCustomLocationName(null);
-            activity.setCustomAddress(null);
             activity.setLatitude(null);
             activity.setLongitude(null);
             activity.setPlaceId(null);
@@ -1439,8 +1470,6 @@ public class ItineraryServiceImpl implements ItineraryService {
         if (latitude != null && longitude != null) {
             activity.setLocationName(trimmedName);
             activity.setLocationAddress(trimmedAddress);
-            activity.setCustomLocationName(trimmedName);
-            activity.setCustomAddress(trimmedAddress);
             activity.setLatitude(latitude);
             activity.setLongitude(longitude);
             activity.setPlaceId(trimmedPlaceId);
@@ -1481,11 +1510,9 @@ public class ItineraryServiceImpl implements ItineraryService {
                 activity.setPlace(place);
                 if (trimmedName != null) {
                     activity.setLocationName(trimmedName);
-                    activity.setCustomLocationName(trimmedName);
                 }
                 if (trimmedAddress != null) {
                     activity.setLocationAddress(trimmedAddress);
-                    activity.setCustomAddress(trimmedAddress);
                 }
                 return;
             }
@@ -1495,8 +1522,6 @@ public class ItineraryServiceImpl implements ItineraryService {
             String addressToUse = trimmedAddress != null ? trimmedAddress : place.getAddress();
             activity.setLocationName(nameToUse);
             activity.setLocationAddress(addressToUse);
-            activity.setCustomLocationName(nameToUse);
-            activity.setCustomAddress(addressToUse);
             activity.setLatitude(place.getLatitude());
             activity.setLongitude(place.getLongitude());
             activity.setPlaceId(trimmedPlaceId != null ? trimmedPlaceId : "place_" + place.getPlaceId());
@@ -1515,8 +1540,6 @@ public class ItineraryServiceImpl implements ItineraryService {
         activity.setPlace(null);
         activity.setLocationName(null);
         activity.setLocationAddress(null);
-        activity.setCustomLocationName(null);
-        activity.setCustomAddress(null);
         activity.setLatitude(null);
         activity.setLongitude(null);
         activity.setPlaceId(null);
@@ -1527,6 +1550,13 @@ public class ItineraryServiceImpl implements ItineraryService {
         if (value == null) return null;
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private void synchronizeItineraryBudget(Itinerary itinerary) {
+        activityRepository.flush();
+        BigDecimal totalCost = activityRepository.sumCostByItineraryId(itinerary.getItineraryId());
+        itinerary.setBudget(totalCost != null ? totalCost : BigDecimal.ZERO);
+        itineraryRepository.save(itinerary);
     }
 
     private String validateActivityImageUrl(String value) {

@@ -148,8 +148,7 @@ class FeaturedItineraryCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         // Theme Chip (if present)
-                        if (itinerary.theme != null &&
-                            itinerary.theme!.trim().isNotEmpty)
+                        if (itinerary.categoryName.trim().isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 4),
                             child: Container(
@@ -162,7 +161,7 @@ class FeaturedItineraryCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
-                                itinerary.theme!,
+                                itinerary.categoryName,
                                 style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,

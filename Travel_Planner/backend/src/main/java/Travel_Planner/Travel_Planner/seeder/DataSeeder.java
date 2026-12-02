@@ -50,6 +50,7 @@ public class DataSeeder implements CommandLineRunner {
     private final ItineraryShareRepository itineraryShareRepository;
     private final OfflineDownloadRepository offlineDownloadRepository;
     private final ItineraryPlaceRepository itineraryPlaceRepository;
+    private final ItineraryCategoryRepository itineraryCategoryRepository;
     private final JdbcTemplate jdbcTemplate;
     private Connection lockConnection = null;
 
@@ -67,11 +68,13 @@ public class DataSeeder implements CommandLineRunner {
                       FollowRepository followRepository,
                       ItineraryShareRepository itineraryShareRepository,
                       OfflineDownloadRepository offlineDownloadRepository,
-                      ItineraryPlaceRepository itineraryPlaceRepository) {
+                      ItineraryPlaceRepository itineraryPlaceRepository,
+                      ItineraryCategoryRepository itineraryCategoryRepository) {
         this(passwordEncoder, userRepository, placeRepository, placeProviderMappingRepository,
                 itineraryRepository, itineraryDayRepository, activityRepository, ratingRepository,
                 commentRepository, favoriteRepository, savedItineraryRepository, followRepository,
-                itineraryShareRepository, offlineDownloadRepository, itineraryPlaceRepository, null);
+                itineraryShareRepository, offlineDownloadRepository, itineraryPlaceRepository,
+                itineraryCategoryRepository, null);
     }
 
     @Autowired
@@ -90,6 +93,7 @@ public class DataSeeder implements CommandLineRunner {
                       ItineraryShareRepository itineraryShareRepository,
                       OfflineDownloadRepository offlineDownloadRepository,
                       ItineraryPlaceRepository itineraryPlaceRepository,
+                      ItineraryCategoryRepository itineraryCategoryRepository,
                       @Autowired(required = false) JdbcTemplate jdbcTemplate) {
         this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepository;
@@ -106,6 +110,7 @@ public class DataSeeder implements CommandLineRunner {
         this.itineraryShareRepository = itineraryShareRepository;
         this.offlineDownloadRepository = offlineDownloadRepository;
         this.itineraryPlaceRepository = itineraryPlaceRepository;
+        this.itineraryCategoryRepository = itineraryCategoryRepository;
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -155,6 +160,7 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
+        seedDefaultCategories();
         if (!seedEnabled) {
             log.info("--- [DataSeeder] Automatic startup seeding is disabled (app.seed.enabled=false). Skipping. ---");
             return;
@@ -173,6 +179,22 @@ public class DataSeeder implements CommandLineRunner {
         } finally {
             releaseDistributedLock();
         }
+    }
+
+    private void seedDefaultCategories() {
+        if (itineraryCategoryRepository == null) return;
+        List<String> names = List.of("Nghỉ dưỡng", "Khám phá thiên nhiên", "Ẩm thực",
+                "Văn hóa – lịch sử", "Mua sắm", "Phiêu lưu – mạo hiểm", "Tâm linh", "Giải trí", "Khác");
+        for (String name : names) {
+            if (!itineraryCategoryRepository.existsByNameIgnoreCase(name)) {
+                itineraryCategoryRepository.save(ItineraryCategory.builder().name(name).active(true).build());
+            }
+        }
+    }
+
+    private ItineraryCategory seedCategory(String name) {
+        return itineraryCategoryRepository.findByNameIgnoreCase(name)
+                .orElseThrow(() -> new IllegalStateException("Missing itinerary category seed: " + name));
     }
 
 
@@ -722,7 +744,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1570168007204-dfb528c6958f?w=800&q=80")
                 .totalDays(3)
                 .budget(new BigDecimal("4800000.00"))
-                .theme("Phiêu lưu")
+                .category(seedCategory("Phiêu lưu – mạo hiểm"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(1240)
@@ -743,7 +765,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=800&q=80")
                 .totalDays(3)
                 .budget(new BigDecimal("5200000.00"))
-                .theme("Ẩm thực")
+                .category(seedCategory("Ẩm thực"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(580)
@@ -763,7 +785,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=800&q=80")
                 .totalDays(2)
                 .budget(new BigDecimal("2500000.00"))
-                .theme("Ẩm thực")
+                .category(seedCategory("Ẩm thực"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(2100)
@@ -782,7 +804,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&q=80")
                 .totalDays(4)
                 .budget(new BigDecimal("6500000.00"))
-                .theme("Văn hóa")
+                .category(seedCategory("Văn hóa – lịch sử"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(3450)
@@ -801,7 +823,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1513415564515-763d91423bdd?w=800&q=80")
                 .totalDays(3)
                 .budget(new BigDecimal("3800000.00"))
-                .theme("Khám phá")
+                .category(seedCategory("Khám phá thiên nhiên"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(4120)
@@ -820,7 +842,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=80")
                 .totalDays(4)
                 .budget(new BigDecimal("12000000.00"))
-                .theme("Nghỉ dưỡng")
+                .category(seedCategory("Nghỉ dưỡng"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(2890)
@@ -839,7 +861,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1578632767115-351597cf2477?w=800&q=80")
                 .totalDays(2)
                 .budget(new BigDecimal("2200000.00"))
-                .theme("Sinh thái")
+                .category(seedCategory("Khám phá thiên nhiên"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(1670)
@@ -858,7 +880,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=800&q=80")
                 .totalDays(2)
                 .budget(new BigDecimal("3200000.00"))
-                .theme("Văn hóa")
+                .category(seedCategory("Văn hóa – lịch sử"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(1520)
@@ -877,7 +899,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1528127269322-539801943592?w=800&q=80")
                 .totalDays(2)
                 .budget(new BigDecimal("4500000.00"))
-                .theme("Nghỉ dưỡng")
+                .category(seedCategory("Nghỉ dưỡng"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(2340)
@@ -896,7 +918,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=800&q=80")
                 .totalDays(1)
                 .budget(new BigDecimal("1200000.00"))
-                .theme("Ẩm thực")
+                .category(seedCategory("Ẩm thực"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(980)
@@ -915,7 +937,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1569154941061-e231b4725ef1?w=800&q=80")
                 .totalDays(2)
                 .budget(new BigDecimal("2800000.00"))
-                .theme("Sinh thái")
+                .category(seedCategory("Khám phá thiên nhiên"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(1380)
@@ -934,7 +956,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800&q=80")
                 .totalDays(3)
                 .budget(new BigDecimal("8500000.00"))
-                .theme("Biển đảo")
+                .category(seedCategory("Khám phá thiên nhiên"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(1950)
@@ -953,7 +975,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=800&q=80")
                 .totalDays(2)
                 .budget(new BigDecimal("2600000.00"))
-                .theme("Phiêu lưu")
+                .category(seedCategory("Phiêu lưu – mạo hiểm"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(1120)
@@ -972,7 +994,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1513415564515-763d91423bdd?w=800&q=80")
                 .totalDays(3)
                 .budget(new BigDecimal("9000000.00"))
-                .theme("Nghỉ dưỡng")
+                .category(seedCategory("Nghỉ dưỡng"))
                 .visibility(Visibility.PRIVATE)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(15)
@@ -991,7 +1013,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1570168007204-dfb528c6958f?w=800&q=80")
                 .totalDays(5)
                 .budget(new BigDecimal("7500000.00"))
-                .theme("Phiêu lưu")
+                .category(seedCategory("Phiêu lưu – mạo hiểm"))
                 .visibility(Visibility.PRIVATE)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(8)
@@ -1010,7 +1032,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1569154941061-e231b4725ef1?w=800&q=80")
                 .totalDays(2)
                 .budget(new BigDecimal("3000000.00"))
-                .theme("Khám phá")
+                .category(seedCategory("Khám phá thiên nhiên"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.HIDDEN)
                 .viewCount(120)
@@ -1029,7 +1051,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1596422846543-75c6fc197f07?w=800&q=80")
                 .totalDays(1)
                 .budget(new BigDecimal("1500000.00"))
-                .theme("Văn hóa")
+                .category(seedCategory("Văn hóa – lịch sử"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.DELETED)
                 .viewCount(45)
@@ -1048,7 +1070,7 @@ public class DataSeeder implements CommandLineRunner {
                 .coverImage("https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=800&q=80")
                 .totalDays(3)
                 .budget(new BigDecimal("1000000.00"))
-                .theme("Nghỉ dưỡng")
+                .category(seedCategory("Nghỉ dưỡng"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
                 .viewCount(500)
@@ -1298,8 +1320,6 @@ public class DataSeeder implements CommandLineRunner {
             if (place != null) {
                 builder.locationName(place.getName())
                         .locationAddress(place.getAddress())
-                        .customLocationName(place.getName())
-                        .customAddress(place.getAddress())
                         .latitude(place.getLatitude())
                         .longitude(place.getLongitude())
                         .placeId("dest_" + place.getPlaceId())

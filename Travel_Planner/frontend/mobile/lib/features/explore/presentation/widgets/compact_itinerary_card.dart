@@ -4,7 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/bounce_tap.dart';
 import '../../data/models/itinerary_summary.dart';
 
-enum CompactCardHighlight { rating, popular, theme }
+enum CompactCardHighlight { rating, popular, category }
 
 class CompactItineraryCard extends StatelessWidget {
   final ItinerarySummary itinerary;
@@ -253,9 +253,9 @@ class CompactItineraryCard extends StatelessWidget {
           ],
         );
 
-      case CompactCardHighlight.theme:
-        final theme = itinerary.theme;
-        if (theme != null && theme.trim().isNotEmpty) {
+      case CompactCardHighlight.category:
+        final category = itinerary.categoryName;
+        if (category.trim().isNotEmpty) {
           return Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
             decoration: BoxDecoration(
@@ -264,7 +264,7 @@ class CompactItineraryCard extends StatelessWidget {
               border: Border.all(color: AppColors.hairlineSoft, width: 0.8),
             ),
             child: Text(
-              theme,
+              category,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(

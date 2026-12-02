@@ -3,58 +3,24 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/bounce_tap.dart';
 
-class ThemeCategoryItem {
+class ItineraryCategoryItem {
   final String title;
   final IconData icon;
 
-  const ThemeCategoryItem({
-    required this.title,
-    required this.icon,
-  });
+  const ItineraryCategoryItem({required this.title, required this.icon});
 }
 
-class ThemeCategoryCard extends StatelessWidget {
-  final ThemeCategoryItem item;
+class ItineraryCategoryCard extends StatelessWidget {
+  final ItineraryCategoryItem item;
   final VoidCallback onTap;
   final bool isSelected;
 
-  const ThemeCategoryCard({
+  const ItineraryCategoryCard({
     super.key,
     required this.item,
     required this.onTap,
     this.isSelected = false,
   });
-
-  static const List<ThemeCategoryItem> defaultThemes = [
-    ThemeCategoryItem(
-      title: 'Nghỉ dưỡng',
-      icon: Icons.beach_access_rounded,
-    ),
-    ThemeCategoryItem(
-      title: 'Khám phá',
-      icon: Icons.explore_rounded,
-    ),
-    ThemeCategoryItem(
-      title: 'Ẩm thực',
-      icon: Icons.restaurant_rounded,
-    ),
-    ThemeCategoryItem(
-      title: 'Văn hóa',
-      icon: Icons.temple_buddhist_rounded,
-    ),
-    ThemeCategoryItem(
-      title: 'Phiêu lưu',
-      icon: Icons.terrain_rounded,
-    ),
-    ThemeCategoryItem(
-      title: 'Sinh thái',
-      icon: Icons.forest_rounded,
-    ),
-    ThemeCategoryItem(
-      title: 'Biển đảo',
-      icon: Icons.sailing_rounded,
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +78,9 @@ class ThemeCategoryCard extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w600,
                       color: isSelected ? Colors.white : AppColors.textPrimary,
                     ),
                   ),

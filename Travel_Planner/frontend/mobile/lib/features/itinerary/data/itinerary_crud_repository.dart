@@ -12,6 +12,7 @@ import 'models/itinerary_place.dart';
 import 'models/place_summary.dart';
 import 'models/itinerary_day_detail.dart';
 import 'models/itinerary_detail.dart';
+import 'models/itinerary_category.dart';
 import 'models/reorder_activity_item.dart';
 import 'models/update_activity_request.dart';
 import 'models/update_day_request.dart';
@@ -24,6 +25,18 @@ class ItineraryCrudRepository {
 
   ItineraryCrudRepository({ApiClient? apiClient})
     : _apiClient = apiClient ?? ApiClient();
+
+  Future<List<ItineraryCategory>> getActiveCategories({String? token}) async {
+    final response = await _apiClient.get(
+      '/api/itinerary-categories',
+      token: token,
+    );
+    if (response is! List) return const [];
+    return response
+        .whereType<Map>()
+        .map((item) => ItineraryCategory.fromJson(Map<String, dynamic>.from(item)))
+        .toList(growable: false);
+  }
 
   Future<void> updateActivityVisitStatus({
     required int itineraryId,

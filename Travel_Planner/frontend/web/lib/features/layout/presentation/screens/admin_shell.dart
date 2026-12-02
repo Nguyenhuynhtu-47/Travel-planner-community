@@ -13,6 +13,8 @@ import 'package:travel_planner_web/features/notifications/presentation/screens/a
 import 'package:travel_planner_web/features/dashboard/presentation/screens/admin_dashboard_screen.dart';
 import 'package:travel_planner_web/features/itineraries/data/itinerary_admin_repository.dart';
 import 'package:travel_planner_web/features/itineraries/presentation/screens/admin_itineraries_screen.dart';
+import 'package:travel_planner_web/features/itinerary_categories/data/itinerary_category_admin_repository.dart';
+import 'package:travel_planner_web/features/itinerary_categories/presentation/screens/admin_itinerary_categories_screen.dart';
 import 'package:travel_planner_web/features/locations/data/place_repository.dart';
 import 'package:travel_planner_web/features/locations/presentation/screens/admin_places_screen.dart';
 import 'package:travel_planner_web/features/moderation/data/moderation_repository.dart';
@@ -329,6 +331,12 @@ class _AdminShellState extends State<AdminShell> {
           authNotifier: widget.authNotifier,
           repository: ItineraryAdminRepository(apiClient: _apiClient),
           embedded: true,
+        );
+      case AdminTab.itineraryCategories:
+        return AdminItineraryCategoriesScreen(
+          key: const ValueKey(AdminTab.itineraryCategories),
+          authNotifier: widget.authNotifier,
+          repository: ItineraryCategoryAdminRepository(apiClient: _apiClient),
         );
       case AdminTab.administrativeAreas:
         return AdminAdministrativeAreasScreen(

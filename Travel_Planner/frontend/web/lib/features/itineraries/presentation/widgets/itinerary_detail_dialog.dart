@@ -276,7 +276,7 @@ class _ItineraryDetailDialogState extends State<ItineraryDetailDialog> {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        _infoRow('Chủ đề', it.theme?.isNotEmpty == true ? it.theme! : '-'),
+        _infoRow('Danh mục', it.categoryName.isNotEmpty ? it.categoryName : '-'),
         _infoRow('Ngày tạo', _formatDateTime(it.createdAt)),
         if (it.description != null && it.description!.trim().isNotEmpty)
           _infoRow('Mô tả', it.description!),

@@ -67,7 +67,7 @@ void main() {
         location: 'Đà Nẵng',
         coverImage: 'https://example.com/danang.jpg',
         budget: 5000000.0,
-        theme: 'Nghỉ dưỡng',
+        categoryId: 2,
         visibility: 'PUBLIC',
       );
 
@@ -78,7 +78,7 @@ void main() {
       expect(json['location'], equals('Đà Nẵng'));
       expect(json['coverImage'], equals('https://example.com/danang.jpg'));
       expect(json['budget'], equals(5000000.0));
-      expect(json['theme'], equals('Nghỉ dưỡng'));
+      expect(json['categoryId'], equals(2));
       expect(json['visibility'], equals('PUBLIC'));
     });
 
@@ -91,7 +91,7 @@ void main() {
           budget: 3500000.0,
           description: '   ',
           coverImage: '',
-          theme: null,
+          categoryId: 1,
         );
 
         final json = request.toJson();
@@ -102,7 +102,7 @@ void main() {
         expect(json['visibility'], equals('PRIVATE'));
         expect(json['description'], isNull);
         expect(json['coverImage'], isNull);
-        expect(json['theme'], isNull);
+        expect(json['categoryId'], equals(1));
       },
     );
   });
@@ -148,6 +148,7 @@ void main() {
           title: 'Đà Lạt Mộng Mơ Đã Sửa',
           location: 'Đà Lạt, Lâm Đồng',
           budget: 3200000.0,
+          categoryId: 1,
           visibility: 'PUBLIC',
         );
 
@@ -185,6 +186,7 @@ void main() {
         title: 'Test',
         location: 'Location',
         budget: 1000.0,
+        categoryId: 1,
       );
 
       expect(
@@ -261,7 +263,7 @@ void main() {
             initialBudget: 4000000,
             initialDescription: 'Chuyến đi ngắm hoa',
             initialCoverImage: 'https://example.com/hagiang.jpg',
-            initialTheme: 'Khám phá',
+            initialCategoryId: 1,
             initialVisibility: 'PUBLIC',
             totalDays: 4,
             authNotifier: authNotifier,
@@ -272,10 +274,10 @@ void main() {
       expect(find.text('Chỉnh sửa lịch trình'), findsOneWidget);
       expect(find.text('Hà Giang Mùa Hoa Tam Giác Mạch'), findsOneWidget);
       expect(find.text('Hà Giang'), findsOneWidget);
-      expect(find.text('4000000'), findsOneWidget);
+      expect(find.text('Ngân sách: 4.000.000 ₫'), findsOneWidget);
       expect(find.text('Chuyến đi ngắm hoa'), findsOneWidget);
       expect(find.text('Đổi ảnh bìa'), findsOneWidget);
-      expect(find.text('Khám phá'), findsWidgets);
+      expect(find.text('Danh mục lịch trình'), findsOneWidget);
       expect(
         find.text(
           'Thời gian: 4 ngày. Lịch trình theo ngày và các hoạt động được quản lý riêng.',
@@ -328,6 +330,16 @@ void main() {
       final authNotifier = MockAuthNotifier(mockToken: 'valid-token');
 
       final mockClient = MockClient((request) async {
+        if (request.method == 'GET' &&
+            request.url.path == '/api/itinerary-categories') {
+          return http.Response(
+            jsonEncode([
+              {'categoryId': 1, 'name': 'Khác', 'active': true},
+            ]),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
         return http.Response(
           jsonEncode({
             'itineraryId': 10,
@@ -364,6 +376,7 @@ void main() {
                             initialTitle: 'Hà Giang Cũ',
                             initialLocation: 'Hà Giang',
                             initialBudget: 4000000,
+                            initialCategoryId: 1,
                             authNotifier: authNotifier,
                             repository: repo,
                           ),
@@ -403,6 +416,16 @@ void main() {
       final authNotifier = MockAuthNotifier(mockToken: 'valid-token');
 
       final mockClient = MockClient((request) async {
+        if (request.method == 'GET' &&
+            request.url.path == '/api/itinerary-categories') {
+          return http.Response(
+            jsonEncode([
+              {'categoryId': 1, 'name': 'Khác', 'active': true},
+            ]),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
         return http.Response(
           jsonEncode({'message': 'Lỗi cập nhật từ máy chủ'}),
           500,
@@ -421,6 +444,7 @@ void main() {
             initialTitle: 'Hà Giang',
             initialLocation: 'Hà Giang',
             initialBudget: 4000000,
+            initialCategoryId: 1,
             authNotifier: authNotifier,
             repository: repo,
           ),

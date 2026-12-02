@@ -31,7 +31,7 @@ public class ItineraryController {
     public ResponseEntity<PageResponse<ItinerarySummaryResponse>> getPublicItineraries(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String location,
-            @RequestParam(required = false) String theme,
+            @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) BigDecimal minBudget,
             @RequestParam(required = false) BigDecimal maxBudget,
             @RequestParam(required = false) Integer minDays,
@@ -43,7 +43,7 @@ public class ItineraryController {
             @AuthenticationPrincipal UserDetails userDetails
     ) {
         PageResponse<ItinerarySummaryResponse> response = itineraryService.getPublicItineraries(
-                keyword, location, theme, minBudget, maxBudget, minDays, maxDays, minRating, page, size, sort,
+                keyword, location, categoryId, minBudget, maxBudget, minDays, maxDays, minRating, page, size, sort,
                 userDetails == null ? null : userDetails.getUsername()
         );
         return ResponseEntity.ok(response);

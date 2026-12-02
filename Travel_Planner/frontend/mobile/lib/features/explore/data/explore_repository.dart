@@ -2,6 +2,7 @@ import '../../../core/constants/api_constants.dart';
 import '../../../core/network/api_client.dart';
 import 'models/itinerary_summary.dart';
 import 'models/page_result.dart';
+import '../../itinerary/data/models/itinerary_category.dart';
 
 class ExploreRepository {
   final ApiClient _apiClient;
@@ -9,10 +10,19 @@ class ExploreRepository {
   ExploreRepository({ApiClient? apiClient})
     : _apiClient = apiClient ?? ApiClient();
 
+  Future<List<ItineraryCategory>> getActiveCategories({String? token}) async {
+    final response = await _apiClient.get('/api/itinerary-categories', token: token);
+    if (response is! List) return const [];
+    return response
+        .whereType<Map>()
+        .map((item) => ItineraryCategory.fromJson(Map<String, dynamic>.from(item)))
+        .toList(growable: false);
+  }
+
   Future<PageResult<ItinerarySummary>> getPublicItineraries({
     String? keyword,
     String? location,
-    String? theme,
+    int? categoryId,
     double? minBudget,
     double? maxBudget,
     int? minDays,
@@ -28,7 +38,6 @@ class ExploreRepository {
         'keyword': keyword.trim(),
       if (location != null && location.trim().isNotEmpty)
         'location': location.trim(),
-      if (theme != null && theme.trim().isNotEmpty) 'theme': theme.trim(),
       if (minBudget != null && minBudget >= 0) 'minBudget': minBudget,
       if (maxBudget != null && maxBudget >= 0) 'maxBudget': maxBudget,
       if (minDays != null && minDays >= 1) 'minDays': minDays,
@@ -38,6 +47,7 @@ class ExploreRepository {
       'size': size,
       'sort': sort,
     };
+    if (categoryId != null) queryParameters['categoryId'] = categoryId;
 
     final response = await _apiClient.get(
       ApiConstants.itinerariesEndpoint,

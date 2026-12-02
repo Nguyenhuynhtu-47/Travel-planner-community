@@ -5,7 +5,7 @@ class CreateItineraryRequest {
   final String? coverImage;
   final int totalDays;
   final double budget;
-  final String? theme;
+  final int categoryId;
   final String visibility; // 'PUBLIC' or 'PRIVATE'
 
   const CreateItineraryRequest({
@@ -14,8 +14,8 @@ class CreateItineraryRequest {
     required this.location,
     this.coverImage,
     required this.totalDays,
-    required this.budget,
-    this.theme,
+    this.budget = 0,
+    required this.categoryId,
     this.visibility = 'PRIVATE',
   });
 
@@ -29,7 +29,7 @@ class CreateItineraryRequest {
         'coverImage': coverImage!.trim(),
       'totalDays': totalDays,
       'budget': budget,
-      if (theme != null && theme!.trim().isNotEmpty) 'theme': theme!.trim(),
+      'categoryId': categoryId,
       'visibility': visibility,
     };
   }

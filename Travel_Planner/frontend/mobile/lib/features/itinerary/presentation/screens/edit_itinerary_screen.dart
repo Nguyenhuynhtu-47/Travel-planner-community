@@ -7,6 +7,7 @@ import 'package:mobile/shared/widgets/bounce_tap.dart';
 
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/sync/app_sync_bus.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/services/image_picker_service.dart';
 import '../../../../shared/widgets/app_header_button.dart';
 import '../../../../shared/widgets/app_page_title.dart';
@@ -16,6 +17,7 @@ import '../../../explore/data/models/itinerary_summary.dart';
 import '../../data/itinerary_crud_repository.dart';
 import '../../data/models/itinerary_detail.dart';
 import '../../data/models/update_itinerary_request.dart';
+import '../../data/models/itinerary_category.dart';
 import '../widgets/itinerary_location_search_field.dart';
 
 class EditItineraryScreen extends StatefulWidget {
@@ -25,7 +27,7 @@ class EditItineraryScreen extends StatefulWidget {
   final double initialBudget;
   final String? initialDescription;
   final String? initialCoverImage;
-  final String? initialTheme;
+  final int? initialCategoryId;
   final String initialVisibility;
   final int? totalDays;
 
@@ -41,7 +43,7 @@ class EditItineraryScreen extends StatefulWidget {
     required this.initialBudget,
     this.initialDescription,
     this.initialCoverImage,
-    this.initialTheme,
+    this.initialCategoryId,
     this.initialVisibility = 'PRIVATE',
     this.totalDays,
     required this.authNotifier,
@@ -63,7 +65,7 @@ class EditItineraryScreen extends StatefulWidget {
       initialBudget: detail.budget,
       initialDescription: detail.description,
       initialCoverImage: detail.coverImage,
-      initialTheme: detail.theme,
+      initialCategoryId: detail.categoryId,
       initialVisibility: detail.visibility,
       totalDays: detail.totalDays,
       authNotifier: authNotifier,
@@ -85,7 +87,7 @@ class EditItineraryScreen extends StatefulWidget {
       initialBudget: summary.budget,
       initialDescription: summary.description,
       initialCoverImage: summary.coverImage,
-      initialTheme: summary.theme,
+      initialCategoryId: summary.categoryId,
       initialVisibility: summary.visibility ?? 'PRIVATE',
       totalDays: summary.totalDays,
       authNotifier: authNotifier,
@@ -102,13 +104,10 @@ class _EditItineraryScreenState extends State<EditItineraryScreen> {
 
   late final TextEditingController _titleController;
   late final TextEditingController _locationController;
-  late final TextEditingController _budgetController;
-  late final TextEditingController _themeController;
   late final TextEditingController _descriptionController;
   late final ImagePickerService _imagePickerService;
 
   final _titleFocus = FocusNode();
-  final _budgetFocus = FocusNode();
   final _descFocus = FocusNode();
 
   XFile? _selectedCoverImage;
@@ -117,17 +116,11 @@ class _EditItineraryScreenState extends State<EditItineraryScreen> {
 
   late String _visibility;
   bool _isSubmitting = false;
+  List<ItineraryCategory> _categories = const [];
+  int? _selectedCategoryId;
+  bool _isLoadingCategories = true;
 
   late final ItineraryCrudRepository _repository;
-
-  final List<String> _suggestedThemes = [
-    'Nghỉ dưỡng',
-    'Phượt',
-    'Ẩm thực',
-    'Khám phá',
-    'Văn hóa',
-    'Gia đình',
-  ];
 
   @override
   void initState() {
@@ -136,12 +129,8 @@ class _EditItineraryScreenState extends State<EditItineraryScreen> {
 
     _titleController = TextEditingController(text: widget.initialTitle);
     _locationController = TextEditingController(text: widget.initialLocation);
-    _budgetController = TextEditingController(
-      text: widget.initialBudget > 0
-          ? widget.initialBudget.toInt().toString()
-          : '0',
-    );
-    _themeController = TextEditingController(text: widget.initialTheme ?? '');
+    _selectedCategoryId = widget.initialCategoryId;
+    _loadCategories();
     _descriptionController = TextEditingController(
       text: widget.initialDescription ?? '',
     );
@@ -153,8 +142,24 @@ class _EditItineraryScreenState extends State<EditItineraryScreen> {
         : 'PRIVATE';
 
     _titleFocus.addListener(_onFocusChange);
-    _budgetFocus.addListener(_onFocusChange);
     _descFocus.addListener(_onFocusChange);
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final categories = await _repository.getActiveCategories(token: widget.authNotifier.token);
+      if (mounted) {
+        setState(() {
+        _categories = categories;
+        if (!categories.any((category) => category.categoryId == _selectedCategoryId)) {
+          _selectedCategoryId = null;
+        }
+        _isLoadingCategories = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoadingCategories = false);
+    }
   }
 
   void _onFocusChange() {
@@ -164,15 +169,11 @@ class _EditItineraryScreenState extends State<EditItineraryScreen> {
   @override
   void dispose() {
     _titleFocus.removeListener(_onFocusChange);
-    _budgetFocus.removeListener(_onFocusChange);
     _descFocus.removeListener(_onFocusChange);
     _titleFocus.dispose();
-    _budgetFocus.dispose();
     _descFocus.dispose();
     _titleController.dispose();
     _locationController.dispose();
-    _budgetController.dispose();
-    _themeController.dispose();
     _descriptionController.dispose();
     super.dispose();
   }
@@ -213,8 +214,6 @@ class _EditItineraryScreenState extends State<EditItineraryScreen> {
 
     setState(() => _isSubmitting = true);
 
-    final budget = double.tryParse(_budgetController.text.trim()) ?? 0.0;
-
     try {
       String? coverImage = _coverImageUrl;
       final selectedImage = _selectedCoverImage;
@@ -240,10 +239,8 @@ class _EditItineraryScreenState extends State<EditItineraryScreen> {
             : _descriptionController.text.trim(),
         location: _locationController.text.trim(),
         coverImage: coverImage,
-        budget: budget,
-        theme: _themeController.text.trim().isEmpty
-            ? null
-            : _themeController.text.trim(),
+        budget: widget.initialBudget,
+        categoryId: _selectedCategoryId!,
         visibility: _visibility,
       );
       final updated = await _repository.updateItinerary(
@@ -357,9 +354,7 @@ class _EditItineraryScreenState extends State<EditItineraryScreen> {
         bottomNavigationBar: Container(
           decoration: const BoxDecoration(
             color: Colors.white,
-            border: Border(
-              top: BorderSide(color: Color(0xFFF0F0F5), width: 1),
-            ),
+            border: Border(top: BorderSide(color: Color(0xFFF0F0F5), width: 1)),
           ),
           child: SafeArea(
             top: false,
@@ -512,92 +507,66 @@ class _EditItineraryScreenState extends State<EditItineraryScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Budget
-                _buildFieldLabel('Ngân sách (VNĐ) *'),
-                const SizedBox(height: 6),
-                TextFormField(
-                  controller: _budgetController,
-                  focusNode: _budgetFocus,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.next,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF1E1E1E),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceSoft,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.hairlineSoft),
                   ),
-                  decoration: _buildInputDecoration(
-                    hint: '3000000',
-                    isFocused: _budgetFocus.hasFocus,
-                    prefixIcon: Icons.payments_outlined,
-                    suffix: const Text(
-                      'VNĐ',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF6E6E73),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.payments_outlined,
+                        size: 21,
+                        color: AppColors.textSecondary,
                       ),
-                    ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Ngân sách: ${_formatBudget(widget.initialBudget)}',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Được tính tự động từ chi phí của các hoạt động trong lịch trình.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.4,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Vui lòng nhập ngân sách';
-                    }
-                    final b = double.tryParse(value.trim());
-                    if (b == null) {
-                      return 'Số tiền không hợp lệ';
-                    }
-                    if (b < 0) {
-                      return 'Không được âm';
-                    }
-                    return null;
-                  },
                 ),
                 const SizedBox(height: 16),
 
-                // Theme / Category (Chips only, no redundant TextField)
-                _buildFieldLabel('Chủ đề / Thể loại'),
+                _buildFieldLabel('Danh mục lịch trình'),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: _suggestedThemes.map((t) {
-                    final isSelected = _themeController.text.trim() == t;
-                    return BounceTap(
-                      useSelectionHaptic: true,
-                      child: Material(
-                        color: isSelected
-                            ? const Color(0xFFFA3E62)
-                            : const Color(0xFFF4F5F7),
-                        borderRadius: BorderRadius.circular(20),
-                        child: InkWell(
-                          onTap: () {
-                            setState(() {
-                              _themeController.text = isSelected ? '' : t;
-                            });
-                          },
-                          borderRadius: BorderRadius.circular(20),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            child: Text(
-                              t,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: isSelected
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                                color: isSelected
-                                    ? Colors.white
-                                    : const Color(0xFF4B5563),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                DropdownButtonFormField<int>(
+                  initialValue: _selectedCategoryId,
+                  decoration: InputDecoration(
+                    hintText: _isLoadingCategories ? 'Đang tải danh mục...' : 'Chọn danh mục',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  items: _categories.map((category) => DropdownMenuItem<int>(
+                    value: category.categoryId,
+                    child: Text(category.name),
+                  )).toList(),
+                  validator: (value) => value == null ? 'Vui lòng chọn danh mục đang hoạt động' : null,
+                  onChanged: _isLoadingCategories ? null : (value) => setState(() => _selectedCategoryId = value),
                 ),
                 const SizedBox(height: 16),
 
@@ -617,8 +586,7 @@ class _EditItineraryScreenState extends State<EditItineraryScreen> {
                     height: 1.4,
                   ),
                   decoration: _buildInputDecoration(
-                    hint:
-                        'Giới thiệu ngắn về mục tiêu, trải nghiệm trong chuyến đi...',
+                    hint: 'Giới thiệu ngắn về mục tiêu, trải nghiệm trong chuyến đi...',
                     isFocused: _descFocus.hasFocus,
                     prefixIcon: Icons.notes_rounded,
                   ),
@@ -663,10 +631,7 @@ class _EditItineraryScreenState extends State<EditItineraryScreen> {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(20),
                               child: BackdropFilter(
-                                filter: ImageFilter.blur(
-                                  sigmaX: 8,
-                                  sigmaY: 8,
-                                ),
+                                filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
@@ -746,6 +711,15 @@ class _EditItineraryScreenState extends State<EditItineraryScreen> {
         ),
       ),
     );
+  }
+
+  String _formatBudget(double budget) {
+    if (budget <= 0) return 'Miễn phí';
+    final formatted = budget.toInt().toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (match) => '${match[1]}.',
+    );
+    return '$formatted ₫';
   }
 
   Widget _buildCoverPlaceholder() {

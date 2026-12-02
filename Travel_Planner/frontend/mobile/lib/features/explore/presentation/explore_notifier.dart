@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_exception.dart';
 import '../data/explore_repository.dart';
 import '../data/models/itinerary_summary.dart';
+import '../../itinerary/data/models/itinerary_category.dart';
 import '../../social/data/social_repository.dart';
 import '../../collection/data/collection_repository.dart';
 import '../../social/data/models/social_state_update.dart';
@@ -45,7 +46,7 @@ class SectionState<T> {
 
 class ExploreFilter {
   final String? location;
-  final String? theme;
+  final int? categoryId;
   final double? minBudget;
   final double? maxBudget;
   final int? minDays;
@@ -54,7 +55,7 @@ class ExploreFilter {
 
   const ExploreFilter({
     this.location,
-    this.theme,
+    this.categoryId,
     this.minBudget,
     this.maxBudget,
     this.minDays,
@@ -64,7 +65,7 @@ class ExploreFilter {
 
   bool get isEmpty =>
       (location == null || location!.trim().isEmpty) &&
-      (theme == null || theme!.trim().isEmpty) &&
+      categoryId == null &&
       minBudget == null &&
       maxBudget == null &&
       minDays == null &&
@@ -74,7 +75,7 @@ class ExploreFilter {
   int get activeFilterCount {
     int count = 0;
     if (location != null && location!.trim().isNotEmpty) count++;
-    if (theme != null && theme!.trim().isNotEmpty) count++;
+    if (categoryId != null) count++;
     if (minBudget != null || maxBudget != null) count++;
     if (minDays != null || maxDays != null) count++;
     if (minRating != null) count++;
@@ -83,21 +84,21 @@ class ExploreFilter {
 
   ExploreFilter copyWith({
     String? location,
-    String? theme,
+    int? categoryId,
     double? minBudget,
     double? maxBudget,
     int? minDays,
     int? maxDays,
     double? minRating,
     bool clearLocation = false,
-    bool clearTheme = false,
+    bool clearCategory = false,
     bool clearBudget = false,
     bool clearDays = false,
     bool clearRating = false,
   }) {
     return ExploreFilter(
       location: clearLocation ? null : (location ?? this.location),
-      theme: clearTheme ? null : (theme ?? this.theme),
+      categoryId: clearCategory ? null : (categoryId ?? this.categoryId),
       minBudget: clearBudget ? null : (minBudget ?? this.minBudget),
       maxBudget: clearBudget ? null : (maxBudget ?? this.maxBudget),
       minDays: clearDays ? null : (minDays ?? this.minDays),
@@ -109,6 +110,21 @@ class ExploreFilter {
 
 class ExploreNotifier extends ChangeNotifier {
   final ExploreRepository _repository;
+  List<ItineraryCategory> categories = const [];
+  String? get selectedCategoryName => categories
+      .where((category) => category.categoryId == _filter.categoryId)
+      .map((category) => category.name)
+      .firstOrNull;
+
+  Future<void> loadCategories({String? token}) async {
+    try {
+      categories = await _repository.getActiveCategories(token: token);
+    } on ApiException {
+      categories = const [];
+    } finally {
+      notifyListeners();
+    }
+  }
 
   ExploreStatus _status = ExploreStatus.initial;
   List<ItinerarySummary> _itineraries = [];
@@ -425,7 +441,7 @@ class ExploreNotifier extends ChangeNotifier {
       final pageResult = await _repository.getPublicItineraries(
         keyword: _searchKeyword.isEmpty ? null : _searchKeyword,
         location: _filter.location,
-        theme: _filter.theme,
+        categoryId: _filter.categoryId,
         minBudget: _filter.minBudget,
         maxBudget: _filter.maxBudget,
         minDays: _filter.minDays,
@@ -477,7 +493,7 @@ class ExploreNotifier extends ChangeNotifier {
       final pageResult = await _repository.getPublicItineraries(
         keyword: _searchKeyword.isEmpty ? null : _searchKeyword,
         location: _filter.location,
-        theme: _filter.theme,
+        categoryId: _filter.categoryId,
         minBudget: _filter.minBudget,
         maxBudget: _filter.maxBudget,
         minDays: _filter.minDays,
@@ -527,14 +543,14 @@ class ExploreNotifier extends ChangeNotifier {
     fetchItineraries(resetPage: true, token: token);
   }
 
-  void setQuickTheme(String? theme, {String? token}) {
-    if (theme == null) {
-      if (_filter.theme == null) return;
-      _filter = _filter.copyWith(clearTheme: true);
-    } else if (_filter.theme == theme) {
-      _filter = _filter.copyWith(clearTheme: true);
+  void setQuickCategory(int? categoryId, {String? token}) {
+    if (categoryId == null) {
+      if (_filter.categoryId == null) return;
+      _filter = _filter.copyWith(clearCategory: true);
+    } else if (_filter.categoryId == categoryId) {
+      _filter = _filter.copyWith(clearCategory: true);
     } else {
-      _filter = _filter.copyWith(theme: theme);
+      _filter = _filter.copyWith(categoryId: categoryId);
       _isViewingAll = true;
     }
     fetchItineraries(resetPage: true, token: token);

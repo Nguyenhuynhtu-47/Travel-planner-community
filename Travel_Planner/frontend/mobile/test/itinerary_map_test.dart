@@ -75,8 +75,8 @@ void main() {
           const ActivityDetail(
             activityId: 1001,
             name: 'Check-in Khách sạn Colline',
-            customLocationName: 'Hôtel Colline',
-            customAddress: '10 Phan Bội Châu, Đà Lạt',
+            locationName: 'Hôtel Colline',
+            locationAddress: '10 Phan Bội Châu, Đà Lạt',
             latitude: 11.9431,
             longitude: 108.4382,
             displayOrder: 1,

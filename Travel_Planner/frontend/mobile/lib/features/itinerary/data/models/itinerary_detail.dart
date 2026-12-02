@@ -9,7 +9,8 @@ class ItineraryDetail {
   final String? coverImage;
   final int totalDays;
   final double budget;
-  final String? theme;
+  final int categoryId;
+  final String categoryName;
   final int viewCount;
   final int favoriteCount;
   final int ratingCount;
@@ -34,7 +35,8 @@ class ItineraryDetail {
     this.coverImage,
     required this.totalDays,
     required this.budget,
-    this.theme,
+    this.categoryId = 0,
+    this.categoryName = '',
     required this.viewCount,
     required this.favoriteCount,
     required this.ratingCount,
@@ -100,7 +102,8 @@ class ItineraryDetail {
       budget: rawBudget is num
           ? rawBudget.toDouble()
           : (num.tryParse(rawBudget?.toString() ?? '')?.toDouble() ?? 0.0),
-      theme: json['theme']?.toString(),
+      categoryId: (json['categoryId'] as num?)?.toInt() ?? 0,
+      categoryName: json['categoryName']?.toString() ?? '',
       viewCount: json['viewCount'] is num
           ? (json['viewCount'] as num).toInt()
           : (int.tryParse(json['viewCount']?.toString() ?? '') ?? 0),
@@ -142,7 +145,8 @@ class ItineraryDetail {
     String? coverImage,
     int? totalDays,
     double? budget,
-    String? theme,
+    int? categoryId,
+    String? categoryName,
     int? viewCount,
     int? favoriteCount,
     int? ratingCount,
@@ -168,7 +172,8 @@ class ItineraryDetail {
       coverImage: coverImage ?? this.coverImage,
       totalDays: totalDays ?? this.totalDays,
       budget: budget ?? this.budget,
-      theme: theme ?? this.theme,
+      categoryId: categoryId ?? this.categoryId,
+      categoryName: categoryName ?? this.categoryName,
       viewCount: viewCount ?? this.viewCount,
       favoriteCount: favoriteCount ?? this.favoriteCount,
       ratingCount: ratingCount ?? this.ratingCount,

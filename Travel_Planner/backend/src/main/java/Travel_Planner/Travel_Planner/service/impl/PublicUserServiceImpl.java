@@ -162,7 +162,8 @@ public class PublicUserServiceImpl implements PublicUserService {
         return PageResponse.from(result.map(item -> ItinerarySummaryResponse.builder()
                 .itineraryId(item.getItineraryId()).title(item.getTitle()).description(item.getDescription())
                 .location(item.getLocation()).coverImage(item.getCoverImage()).totalDays(item.getTotalDays())
-                .budget(item.getBudget()).theme(item.getTheme()).visibility(item.getVisibility().name())
+                .budget(item.getBudget()).categoryId(item.getCategory().getCategoryId())
+                .categoryName(item.getCategory().getName()).visibility(item.getVisibility().name())
                 .status(item.getStatus().name()).viewCount(item.getViewCount()).favoriteCount(item.getFavoriteCount())
                 .ratingCount(item.getRatingCount()).averageRating(avg.getOrDefault(item.getItineraryId(), 0.0))
                 .createdAt(item.getCreatedAt()).creator(creator(item.getUser())).build()));

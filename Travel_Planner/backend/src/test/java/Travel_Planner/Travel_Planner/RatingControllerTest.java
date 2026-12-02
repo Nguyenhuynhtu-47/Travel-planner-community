@@ -119,7 +119,7 @@ class RatingControllerTest {
         publicItinerary = itineraryRepository.save(Itinerary.builder()
                 .title("Chuyến đi Đà Lạt 3N2Đ")
                 .location("Đà Lạt")
-                .theme("Khám phá")
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Khám phá").active(true).build())
                 .description("Lịch trình khám phá Đà Lạt mộng mơ")
                 .coverImage("https://example.com/dalat.jpg")
                 .budget(new BigDecimal("2500000"))

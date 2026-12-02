@@ -156,8 +156,7 @@ class ItineraryCrudTest {
                 .location("Đà Lạt")
                 .coverImage("https://example.com/dalat.jpg")
                 .totalDays(3)
-                .budget(new BigDecimal("4500000.00"))
-                .theme("Nghỉ dưỡng")
+                .categoryId(1L)
                 .visibility(Visibility.PRIVATE)
                 .build();
 
@@ -170,6 +169,7 @@ class ItineraryCrudTest {
                 .andExpect(jsonPath("$.title").value("Du lịch Đà Lạt 3N2Đ"))
                 .andExpect(jsonPath("$.location").value("Đà Lạt"))
                 .andExpect(jsonPath("$.totalDays").value(3))
+                .andExpect(jsonPath("$.budget").value(0))
                 .andExpect(jsonPath("$.visibility").value("PRIVATE"))
                 .andExpect(jsonPath("$.creator.username").value("itinerary_owner"))
                 .andExpect(jsonPath("$.days", hasSize(3)))
@@ -182,6 +182,7 @@ class ItineraryCrudTest {
         assertEquals(1, list.size());
         User owner = userRepository.findById(list.get(0).getUser().getUserId()).orElseThrow();
         assertEquals("itinerary_owner", owner.getUsername());
+        assertEquals(0, BigDecimal.ZERO.compareTo(list.get(0).getBudget()));
 
         List<ItineraryDay> days = itineraryDayRepository.findByItinerary_ItineraryIdOrderByDayNumberAsc(list.get(0).getItineraryId());
         assertEquals(3, days.size());
@@ -480,6 +481,36 @@ class ItineraryCrudTest {
         assertEquals(2, activities.size());
         assertNotNull(activities.get(0).getPlace());
         assertNull(activities.get(1).getPlace());
+        Itinerary budgetAfterAdd = itineraryRepository.findById(trip.getItineraryId()).orElseThrow();
+        assertEquals(0, new BigDecimal("50000").compareTo(budgetAfterAdd.getBudget()));
+
+        UpdateActivityRequest updateRequest = UpdateActivityRequest.builder()
+                .name("Dạo bờ hồ Xuân Hương")
+                .description("Ngắm cảnh và đạp vịt")
+                .canonicalPlaceId(activePlace.getPlaceId())
+                .startTime(LocalTime.of(8, 0))
+                .endTime(LocalTime.of(10, 0))
+                .cost(new BigDecimal("75000"))
+                .build();
+
+        mockMvc.perform(put("/api/itineraries/" + trip.getItineraryId() + "/days/" + day1.getDayId()
+                        + "/activities/" + activities.get(0).getActivityId())
+                        .header("Authorization", ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateRequest)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cost").value(75000));
+
+        Itinerary budgetAfterUpdate = itineraryRepository.findById(trip.getItineraryId()).orElseThrow();
+        assertEquals(0, new BigDecimal("75000").compareTo(budgetAfterUpdate.getBudget()));
+
+        mockMvc.perform(delete("/api/itineraries/" + trip.getItineraryId() + "/days/" + day1.getDayId()
+                        + "/activities/" + activities.get(0).getActivityId())
+                        .header("Authorization", ownerToken))
+                .andExpect(status().isOk());
+
+        Itinerary budgetAfterDelete = itineraryRepository.findById(trip.getItineraryId()).orElseThrow();
+        assertEquals(0, BigDecimal.ZERO.compareTo(budgetAfterDelete.getBudget()));
     }
 
     @Test

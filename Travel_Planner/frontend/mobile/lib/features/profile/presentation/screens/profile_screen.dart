@@ -1529,7 +1529,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               location: item.location,
               coverImage: item.coverImage,
               budget: item.budget,
-              theme: item.theme,
+              categoryId: item.categoryId,
               visibility: newVis,
             ),
             token: token,

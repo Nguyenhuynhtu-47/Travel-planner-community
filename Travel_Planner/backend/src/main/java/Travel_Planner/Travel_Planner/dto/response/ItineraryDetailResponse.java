@@ -23,7 +23,8 @@ public class ItineraryDetailResponse {
     private String coverImage;
     private Integer totalDays;
     private BigDecimal budget;
-    private String theme;
+    private Long categoryId;
+    private String categoryName;
     private String visibility;
     private String status;
     private Integer viewCount;

@@ -8,6 +8,7 @@ import Travel_Planner.Travel_Planner.model.enums.Role;
 import Travel_Planner.Travel_Planner.model.enums.UserStatus;
 import Travel_Planner.Travel_Planner.model.enums.Visibility;
 import Travel_Planner.Travel_Planner.repository.ItineraryRepository;
+import Travel_Planner.Travel_Planner.repository.ItineraryCategoryRepository;
 import Travel_Planner.Travel_Planner.repository.FavoriteRepository;
 import Travel_Planner.Travel_Planner.repository.RatingRepository;
 import Travel_Planner.Travel_Planner.repository.SavedItineraryRepository;
@@ -45,6 +46,9 @@ class ItineraryControllerTest {
 
     @Autowired
     private ItineraryRepository itineraryRepository;
+
+    @Autowired
+    private ItineraryCategoryRepository itineraryCategoryRepository;
 
     @Autowired
     private RatingRepository ratingRepository;
@@ -104,13 +108,13 @@ class ItineraryControllerTest {
         TestDatabaseCleaner.clean(jdbcTemplate);
     }
 
-    private Itinerary createItinerary(String title, String location, String theme, String description,
+    private Itinerary createItinerary(String title, String location, String categoryName, String description,
                                       BigDecimal budget, Integer totalDays, Visibility visibility,
                                       ItineraryStatus status, User owner) {
         return itineraryRepository.save(Itinerary.builder()
                 .title(title)
                 .location(location)
-                .theme(theme)
+                .category(itineraryCategoryRepository.findByNameIgnoreCase(canonicalCategoryName(categoryName)).orElseThrow())
                 .description(description)
                 .coverImage("https://example.com/cover.jpg")
                 .budget(budget)
@@ -124,6 +128,21 @@ class ItineraryControllerTest {
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
                 .build());
+    }
+
+    private String canonicalCategoryName(String oldFixtureLabel) {
+        return switch (oldFixtureLabel.toLowerCase()) {
+            case "kham pha", "phuot" -> "Khám phá thiên nhiên";
+            case "nghi duong" -> "Nghỉ dưỡng";
+            case "am thuc" -> "Ẩm thực";
+            case "van hoa" -> "Văn hóa – lịch sử";
+            default -> "Khác";
+        };
+    }
+
+    private String categoryId(String name) {
+        return itineraryCategoryRepository.findByNameIgnoreCase(name).orElseThrow()
+                .getCategoryId().toString();
     }
 
     @Test
@@ -206,7 +225,7 @@ class ItineraryControllerTest {
     }
 
     @Test
-    @DisplayName("6. Keyword search across title, location, theme, and description")
+    @DisplayName("6. Keyword search across title, location, category, and description")
     void testKeywordSearchAcrossFields() throws Exception {
         createItinerary("Sapa Mua Lua Chin", "Lao Cai", "Kham pha", "Ruong bac thang dep",
                 new BigDecimal("2000000.00"), 3, Visibility.PUBLIC, ItineraryStatus.ACTIVE, activeUser);
@@ -224,8 +243,8 @@ class ItineraryControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1));
 
-        // Search matching theme
-        mockMvc.perform(get("/api/itineraries").param("keyword", "Kham pha"))
+        // Search matching category name
+        mockMvc.perform(get("/api/itineraries").param("keyword", "thiên nhiên"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1));
 
@@ -250,7 +269,7 @@ class ItineraryControllerTest {
     }
 
     @Test
-    @DisplayName("8. Individual filters: location, theme, budget range, days range")
+    @DisplayName("8. Individual filters: location, category, budget range, days range")
     void testIndividualFilters() throws Exception {
         createItinerary("Trip A", "Hue", "Van hoa", "Desc",
                 new BigDecimal("1500000.00"), 2, Visibility.PUBLIC, ItineraryStatus.ACTIVE, activeUser);
@@ -263,8 +282,8 @@ class ItineraryControllerTest {
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].title").value("Trip A"));
 
-        // Theme filter
-        mockMvc.perform(get("/api/itineraries").param("theme", "Am thuc"))
+        // Category filter
+        mockMvc.perform(get("/api/itineraries").param("categoryId", categoryId("Ẩm thực")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].title").value("Trip B"));
@@ -296,7 +315,7 @@ class ItineraryControllerTest {
 
         mockMvc.perform(get("/api/itineraries")
                         .param("location", "Da Lat")
-                        .param("theme", "Nghi duong")
+                        .param("categoryId", categoryId("Nghỉ dưỡng"))
                         .param("minBudget", "2000000")
                         .param("minDays", "2"))
                 .andExpect(status().isOk())
@@ -614,7 +633,7 @@ class ItineraryControllerTest {
     }
 
     @Test
-    @DisplayName("23. Recommendations endpoint for authenticated user excludes user's own itineraries and prioritizes preferred themes")
+    @DisplayName("23. Recommendations endpoint for authenticated user excludes user's own itineraries and prioritizes preferred categories")
     void testRecommendationsForAuthenticatedUser() throws Exception {
         User otherUser = userRepository.save(User.builder()
                 .username("traveler2")

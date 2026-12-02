@@ -30,7 +30,7 @@ import '../widgets/search_bar_pill.dart';
 import '../widgets/section_error_view.dart';
 import '../widgets/section_header.dart';
 import '../widgets/section_skeleton_loader.dart';
-import '../widgets/theme_category_card.dart';
+import '../widgets/itinerary_category_card.dart';
 
 class ExploreScreen extends StatefulWidget {
   final AuthNotifier authNotifier;
@@ -118,6 +118,7 @@ class _ExploreScreenState extends State<ExploreScreen>
   void initState() {
     super.initState();
     _exploreNotifier = widget.exploreNotifier ?? ExploreNotifier();
+    _exploreNotifier.loadCategories(token: widget.authNotifier.token);
 
     _scrollController.addListener(_onScroll);
 
@@ -301,6 +302,7 @@ class _ExploreScreenState extends State<ExploreScreen>
     FilterBottomSheet.show(
       context,
       currentFilter: _exploreNotifier.filter,
+      categories: _exploreNotifier.categories,
       currentSort: _exploreNotifier.sort,
       onApply: (filter, sort) {
         _exploreNotifier.applyFilter(filter, token: widget.authNotifier.token);
@@ -498,13 +500,14 @@ class _ExploreScreenState extends State<ExploreScreen>
                                         );
                                       },
                                     ),
-                                  if (_exploreNotifier.filter.theme != null)
+                                  if (_exploreNotifier.filter.categoryId !=
+                                      null)
                                     _buildActiveChip(
-                                      'Chủ đề: ${_exploreNotifier.filter.theme!}',
+                                      'Danh mục: ${_exploreNotifier.selectedCategoryName ?? ''}',
                                       () {
                                         _exploreNotifier.applyFilter(
                                           _exploreNotifier.filter.copyWith(
-                                            clearTheme: true,
+                                            clearCategory: true,
                                           ),
                                           token: widget.authNotifier.token,
                                         );
@@ -903,24 +906,29 @@ class _ExploreScreenState extends State<ExploreScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SectionHeader(
-          title: 'Khám phá theo chủ đề',
-          subtitle: 'Lựa chọn phong cách du lịch của bạn',
+          title: 'Khám phá theo danh mục',
+          subtitle: 'Lựa chọn danh mục lịch trình bạn quan tâm',
         ),
         SizedBox(
           height: 90,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: ThemeCategoryCard.defaultThemes.length,
+            itemCount: _exploreNotifier.categories.length,
             itemBuilder: (context, index) {
-              final theme = ThemeCategoryCard.defaultThemes[index];
-              final isSelected = _exploreNotifier.filter.theme == theme.title;
-              return ThemeCategoryCard(
-                item: theme,
+              final category = _exploreNotifier.categories[index];
+              final item = ItineraryCategoryItem(
+                title: category.name,
+                icon: Icons.category_outlined,
+              );
+              final isSelected =
+                  _exploreNotifier.filter.categoryId == category.categoryId;
+              return ItineraryCategoryCard(
+                item: item,
                 isSelected: isSelected,
                 onTap: () {
-                  _exploreNotifier.setQuickTheme(
-                    isSelected ? null : theme.title,
+                  _exploreNotifier.setQuickCategory(
+                    isSelected ? null : category.categoryId,
                     token: widget.authNotifier.token,
                   );
                 },
@@ -973,7 +981,7 @@ class _ExploreScreenState extends State<ExploreScreen>
                 return CompactItineraryCard(
                   itinerary: itin,
                   isFavorited: _exploreNotifier.isFavorited(itin.itineraryId),
-                  highlight: CompactCardHighlight.theme,
+                  highlight: CompactCardHighlight.category,
                   onTap: () => _navigateToDetail(itin),
                   onFavoriteTap: _isItineraryOwner(itin)
                       ? null

@@ -105,7 +105,7 @@ class FavoriteControllerTest {
         publicItinerary = itineraryRepository.save(Itinerary.builder()
                 .title("Hành trình Sapa 2N1Đ")
                 .location("Sapa")
-                .theme("Khám phá")
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Khám phá").active(true).build())
                 .description("Ngắm mây Fansipan")
                 .coverImage("https://example.com/sapa.jpg")
                 .budget(new BigDecimal("1800000"))

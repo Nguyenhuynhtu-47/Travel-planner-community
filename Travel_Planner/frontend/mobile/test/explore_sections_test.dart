@@ -16,7 +16,7 @@ import 'package:mobile/features/explore/presentation/widgets/featured_itinerary_
 import 'package:mobile/features/explore/presentation/widgets/section_error_view.dart';
 import 'package:mobile/features/explore/presentation/widgets/section_header.dart';
 import 'package:mobile/features/explore/presentation/widgets/section_skeleton_loader.dart';
-import 'package:mobile/features/explore/presentation/widgets/theme_category_card.dart';
+import 'package:mobile/features/explore/presentation/widgets/itinerary_category_card.dart';
 
 void main() {
   ItinerarySummary createSampleItinerary({
@@ -26,7 +26,7 @@ void main() {
     String? coverImage,
     int totalDays = 3,
     double budget = 2500000.0,
-    String? theme = 'Văn hóa',
+    String categoryName = 'Văn hóa',
     int viewCount = 100,
     int favoriteCount = 25,
     int ratingCount = 10,
@@ -39,7 +39,8 @@ void main() {
       coverImage: coverImage,
       totalDays: totalDays,
       budget: budget,
-      theme: theme,
+      categoryId: 1,
+      categoryName: categoryName,
       viewCount: viewCount,
       favoriteCount: favoriteCount,
       ratingCount: ratingCount,
@@ -56,7 +57,7 @@ void main() {
     int id = 1,
     String title = 'Hà Nội mùa thu 3N2Đ',
     String location = 'Hà Nội, Việt Nam',
-    String? theme = 'Văn hóa',
+    String categoryName = 'Văn hóa',
     int viewCount = 100,
     int favoriteCount = 25,
     int ratingCount = 10,
@@ -70,7 +71,8 @@ void main() {
       'coverImage': null,
       'totalDays': 3,
       'budget': 2500000.0,
-      'theme': theme,
+      'categoryId': 1,
+      'categoryName': categoryName,
       'visibility': 'PUBLIC',
       'status': 'ACTIVE',
       'viewCount': viewCount,
@@ -113,11 +115,7 @@ void main() {
     testWidgets('Hides action button when onActionTap is null', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: SectionHeader(
-              title: 'Khám phá theo chủ đề',
-            ),
-          ),
+          home: Scaffold(body: SectionHeader(title: 'Khám phá theo chủ đề')),
         ),
       );
 
@@ -127,7 +125,9 @@ void main() {
   });
 
   group('Featured Itinerary Card Widget Tests', () {
-    testWidgets('Renders itinerary details and handles tap events', (tester) async {
+    testWidgets('Renders itinerary details and handles tap events', (
+      tester,
+    ) async {
       bool cardTapped = false;
       bool favTapped = false;
 
@@ -138,7 +138,7 @@ void main() {
         totalDays: 4,
         averageRating: 4.9,
         ratingCount: 15,
-        theme: 'Khám phá',
+        categoryName: 'Khám phá',
       );
 
       await tester.pumpWidget(
@@ -171,10 +171,7 @@ void main() {
 
   group('Compact Itinerary Card Widget Tests', () {
     testWidgets('Renders rating highlight', (tester) async {
-      final item = createSampleItinerary(
-        averageRating: 4.8,
-        ratingCount: 12,
-      );
+      final item = createSampleItinerary(averageRating: 4.8, ratingCount: 12);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -212,14 +209,14 @@ void main() {
     });
 
     testWidgets('Renders theme highlight', (tester) async {
-      final item = createSampleItinerary(theme: 'Biển đảo');
+      final item = createSampleItinerary(categoryName: 'Biển đảo');
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: CompactItineraryCard(
               itinerary: item,
-              highlight: CompactCardHighlight.theme,
+              highlight: CompactCardHighlight.category,
               onTap: () {},
             ),
           ),
@@ -233,7 +230,7 @@ void main() {
   group('Theme Category Card Widget Tests', () {
     testWidgets('Renders theme item and handles selection', (tester) async {
       bool tapped = false;
-      const themeItem = ThemeCategoryItem(
+      const categoryItem = ItineraryCategoryItem(
         title: 'Nghỉ dưỡng',
         icon: Icons.beach_access_rounded,
       );
@@ -241,8 +238,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: ThemeCategoryCard(
-              item: themeItem,
+            body: ItineraryCategoryCard(
+              item: categoryItem,
               isSelected: true,
               onTap: () => tapped = true,
             ),
@@ -259,7 +256,9 @@ void main() {
   });
 
   group('Section Error View and Skeleton Loader Tests', () {
-    testWidgets('SectionErrorView displays message and retries on tap', (tester) async {
+    testWidgets('SectionErrorView displays message and retries on tap', (
+      tester,
+    ) async {
       bool retryCalled = false;
       await tester.pumpWidget(
         MaterialApp(
@@ -280,9 +279,7 @@ void main() {
     testWidgets('SectionSkeletonLoader renders placeholders', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: SectionSkeletonLoader(count: 3),
-          ),
+          home: Scaffold(body: SectionSkeletonLoader(count: 3)),
         ),
       );
 
@@ -300,24 +297,39 @@ void main() {
 
         if (path.contains('/recommendations')) {
           items = [
-            sampleItineraryJson(id: 10, title: 'Gợi ý Phú Quốc', theme: 'Nghỉ dưỡng'),
+            sampleItineraryJson(
+              id: 10,
+              title: 'Gợi ý Phú Quốc',
+              categoryName: 'Nghỉ dưỡng',
+            ),
           ];
         } else if (query['sort'] == 'viewCount,desc') {
           items = [
-            sampleItineraryJson(id: 1, title: 'Nổi bật Đà Nẵng', viewCount: 500),
+            sampleItineraryJson(
+              id: 1,
+              title: 'Nổi bật Đà Nẵng',
+              viewCount: 500,
+            ),
           ];
-        } else if (query['minRating'] == '4.0' || query['sort'] == 'rating,desc') {
+        } else if (query['minRating'] == '4.0' ||
+            query['sort'] == 'rating,desc') {
           items = [
-            sampleItineraryJson(id: 2, title: 'Top Đánh giá Quy Nhơn', averageRating: 4.9),
+            sampleItineraryJson(
+              id: 2,
+              title: 'Top Đánh giá Quy Nhơn',
+              averageRating: 4.9,
+            ),
           ];
         } else if (query['sort'] == 'favoriteCount,desc') {
           items = [
-            sampleItineraryJson(id: 3, title: 'Phổ biến Nha Trang', favoriteCount: 150),
+            sampleItineraryJson(
+              id: 3,
+              title: 'Phổ biến Nha Trang',
+              favoriteCount: 150,
+            ),
           ];
         } else {
-          items = [
-            sampleItineraryJson(id: 4, title: 'Mới chia sẻ Ninh Bình'),
-          ];
+          items = [sampleItineraryJson(id: 4, title: 'Mới chia sẻ Ninh Bình')];
         }
 
         return http.Response(
@@ -340,136 +352,158 @@ void main() {
       await notifier.loadHomeSections();
 
       expect(notifier.featuredSection.status, equals(SectionStatus.success));
-      expect(notifier.featuredSection.items.first.title, equals('Nổi bật Đà Nẵng'));
+      expect(
+        notifier.featuredSection.items.first.title,
+        equals('Nổi bật Đà Nẵng'),
+      );
 
       expect(notifier.recommendedSection.status, equals(SectionStatus.success));
-      expect(notifier.recommendedSection.items.first.title, equals('Gợi ý Phú Quốc'));
+      expect(
+        notifier.recommendedSection.items.first.title,
+        equals('Gợi ý Phú Quốc'),
+      );
 
       expect(notifier.topRatedSection.status, equals(SectionStatus.success));
-      expect(notifier.topRatedSection.items.first.title, equals('Top Đánh giá Quy Nhơn'));
+      expect(
+        notifier.topRatedSection.items.first.title,
+        equals('Top Đánh giá Quy Nhơn'),
+      );
 
       expect(notifier.popularSection.status, equals(SectionStatus.success));
-      expect(notifier.popularSection.items.first.title, equals('Phổ biến Nha Trang'));
+      expect(
+        notifier.popularSection.items.first.title,
+        equals('Phổ biến Nha Trang'),
+      );
 
       expect(notifier.recentSection.status, equals(SectionStatus.success));
-      expect(notifier.recentSection.items.first.title, equals('Mới chia sẻ Ninh Bình'));
+      expect(
+        notifier.recentSection.items.first.title,
+        equals('Mới chia sẻ Ninh Bình'),
+      );
     });
 
-    test('showAllForSection and closeViewingAll toggle section view mode', () async {
-      final mockClient = MockClient((request) async {
-        return http.Response(
-          jsonEncode({
-            'content': [sampleItineraryJson(id: 1, title: 'Lịch trình 1')],
-            'pageNumber': 0,
-            'pageSize': 10,
-            'totalElements': 1,
-            'totalPages': 1,
-            'last': true,
-          }),
-          200,
-          headers: {'content-type': 'application/json'},
+    test(
+      'showAllForSection and closeViewingAll toggle section view mode',
+      () async {
+        final mockClient = MockClient((request) async {
+          return http.Response(
+            jsonEncode({
+              'content': [sampleItineraryJson(id: 1, title: 'Lịch trình 1')],
+              'pageNumber': 0,
+              'pageSize': 10,
+              'totalElements': 1,
+              'totalPages': 1,
+              'last': true,
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        });
+
+        final repo = ExploreRepository(
+          apiClient: ApiClient(client: mockClient),
         );
-      });
+        final notifier = ExploreNotifier(repository: repo);
 
-      final repo = ExploreRepository(apiClient: ApiClient(client: mockClient));
-      final notifier = ExploreNotifier(repository: repo);
+        notifier.showAllForSection(HomeSectionType.topRated);
+        expect(notifier.viewingAllSection, equals(HomeSectionType.topRated));
+        expect(notifier.isViewingAll, isTrue);
+        expect(notifier.filter.minRating, equals(4.0));
+        expect(notifier.sort, equals('rating,desc'));
 
-      notifier.showAllForSection(HomeSectionType.topRated);
-      expect(notifier.viewingAllSection, equals(HomeSectionType.topRated));
-      expect(notifier.isViewingAll, isTrue);
-      expect(notifier.filter.minRating, equals(4.0));
-      expect(notifier.sort, equals('rating,desc'));
-
-      notifier.closeViewingAll();
-      expect(notifier.viewingAllSection, isNull);
-      expect(notifier.isViewingAll, isFalse);
-    });
+        notifier.closeViewingAll();
+        expect(notifier.viewingAllSection, isNull);
+        expect(notifier.isViewingAll, isFalse);
+      },
+    );
   });
 
   group('ExploreScreen Discovery Homepage Integration Tests', () {
-    testWidgets('Renders all homepage sections when loaded with multiple items', (tester) async {
-      final mockClient = MockClient((request) async {
-        final path = request.url.path;
-        final query = request.url.queryParameters;
+    testWidgets(
+      'Renders all homepage sections when loaded with multiple items',
+      (tester) async {
+        final mockClient = MockClient((request) async {
+          final path = request.url.path;
+          final query = request.url.queryParameters;
 
-        List<Map<String, dynamic>> items = [];
+          List<Map<String, dynamic>> items = [];
 
-        if (path.contains('/recommendations')) {
-          items = [
-            sampleItineraryJson(id: 101, title: 'Gợi ý Hội An'),
-          ];
-        } else if (query['sort'] == 'viewCount,desc') {
-          items = [
-            sampleItineraryJson(id: 102, title: 'Nổi bật Hạ Long'),
-          ];
-        } else if (query['minRating'] == '4.0' || query['sort'] == 'rating,desc') {
-          items = [
-            sampleItineraryJson(id: 103, title: 'Đánh giá cao Huế'),
-          ];
-        } else if (query['sort'] == 'favoriteCount,desc') {
-          items = [
-            sampleItineraryJson(id: 104, title: 'Yêu thích nhất Đà Lạt'),
-          ];
-        } else {
-          items = [
-            sampleItineraryJson(id: 105, title: 'Mới đăng Cần Thơ'),
-            sampleItineraryJson(id: 106, title: 'Mới đăng Vũng Tàu'),
-          ];
-        }
+          if (path.contains('/recommendations')) {
+            items = [sampleItineraryJson(id: 101, title: 'Gợi ý Hội An')];
+          } else if (query['sort'] == 'viewCount,desc') {
+            items = [sampleItineraryJson(id: 102, title: 'Nổi bật Hạ Long')];
+          } else if (query['minRating'] == '4.0' ||
+              query['sort'] == 'rating,desc') {
+            items = [sampleItineraryJson(id: 103, title: 'Đánh giá cao Huế')];
+          } else if (query['sort'] == 'favoriteCount,desc') {
+            items = [
+              sampleItineraryJson(id: 104, title: 'Yêu thích nhất Đà Lạt'),
+            ];
+          } else {
+            items = [
+              sampleItineraryJson(id: 105, title: 'Mới đăng Cần Thơ'),
+              sampleItineraryJson(id: 106, title: 'Mới đăng Vũng Tàu'),
+            ];
+          }
 
-        return http.Response(
-          jsonEncode({
-            'content': items,
-            'pageNumber': 0,
-            'pageSize': 6,
-            'totalElements': items.length,
-            'totalPages': 1,
-            'last': true,
-          }),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      });
+          return http.Response(
+            jsonEncode({
+              'content': items,
+              'pageNumber': 0,
+              'pageSize': 6,
+              'totalElements': items.length,
+              'totalPages': 1,
+              'last': true,
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        });
 
-      final authNotifier = AuthNotifier();
-      final exploreNotifier = ExploreNotifier(
-        repository: ExploreRepository(apiClient: ApiClient(client: mockClient)),
-      );
-      await exploreNotifier.loadInitialItineraries();
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ExploreScreen(
-            authNotifier: authNotifier,
-            exploreNotifier: exploreNotifier,
+        final authNotifier = AuthNotifier();
+        final exploreNotifier = ExploreNotifier(
+          repository: ExploreRepository(
+            apiClient: ApiClient(client: mockClient),
           ),
-        ),
-      );
+        );
+        await exploreNotifier.loadInitialItineraries();
 
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ExploreScreen(
+              authNotifier: authNotifier,
+              exploreNotifier: exploreNotifier,
+            ),
+          ),
+        );
 
-      // Verifying sections
-      expect(find.text('Chuyến đi nổi bật'), findsOneWidget);
-      expect(find.text('Nổi bật Hạ Long'), findsOneWidget);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('Gợi ý cho bạn'), findsOneWidget);
-      expect(find.text('Gợi ý Hội An'), findsOneWidget);
+        // Verifying sections
+        expect(find.text('Chuyến đi nổi bật'), findsOneWidget);
+        expect(find.text('Nổi bật Hạ Long'), findsOneWidget);
 
-      expect(find.text('Khám phá theo chủ đề'), findsOneWidget);
-      expect(find.text('Nghỉ dưỡng'), findsWidgets);
+        expect(find.text('Gợi ý cho bạn'), findsOneWidget);
+        expect(find.text('Gợi ý Hội An'), findsOneWidget);
 
-      expect(find.text('Đánh giá cao nhất'), findsOneWidget);
-      expect(find.text('Đánh giá cao Huế'), findsOneWidget);
+        expect(find.text('Khám phá theo chủ đề'), findsOneWidget);
+        expect(find.text('Nghỉ dưỡng'), findsWidgets);
 
-      expect(find.text('Phổ biến nhất'), findsOneWidget);
-      expect(find.text('Yêu thích nhất Đà Lạt'), findsOneWidget);
+        expect(find.text('Đánh giá cao nhất'), findsOneWidget);
+        expect(find.text('Đánh giá cao Huế'), findsOneWidget);
 
-      expect(find.text('Mới chia sẻ gần đây'), findsOneWidget);
-      expect(find.text('Mới đăng Cần Thơ'), findsOneWidget);
-    });
+        expect(find.text('Phổ biến nhất'), findsOneWidget);
+        expect(find.text('Yêu thích nhất Đà Lạt'), findsOneWidget);
 
-    testWidgets('Tapping See All switches to paginated view with back button', (tester) async {
+        expect(find.text('Mới chia sẻ gần đây'), findsOneWidget);
+        expect(find.text('Mới đăng Cần Thơ'), findsOneWidget);
+      },
+    );
+
+    testWidgets('Tapping See All switches to paginated view with back button', (
+      tester,
+    ) async {
       final mockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({
@@ -548,17 +582,42 @@ void main() {
               sampleItineraryJson(id: 2, title: 'Nổi bật 2'),
               sampleItineraryJson(id: 3, title: 'Nổi bật 3'),
             ];
-          } else if (query['minRating'] == '4.0' || query['sort'] == 'rating,desc') {
+          } else if (query['minRating'] == '4.0' ||
+              query['sort'] == 'rating,desc') {
             items = [
-              sampleItineraryJson(id: 3, title: 'Top Rated 3', averageRating: 5.0),
-              sampleItineraryJson(id: 2, title: 'Top Rated 2', averageRating: 4.9),
-              sampleItineraryJson(id: 1, title: 'Top Rated 1', averageRating: 4.8),
+              sampleItineraryJson(
+                id: 3,
+                title: 'Top Rated 3',
+                averageRating: 5.0,
+              ),
+              sampleItineraryJson(
+                id: 2,
+                title: 'Top Rated 2',
+                averageRating: 4.9,
+              ),
+              sampleItineraryJson(
+                id: 1,
+                title: 'Top Rated 1',
+                averageRating: 4.8,
+              ),
             ];
           } else if (query['sort'] == 'favoriteCount,desc') {
             items = [
-              sampleItineraryJson(id: 2, title: 'Popular 2', favoriteCount: 300),
-              sampleItineraryJson(id: 1, title: 'Popular 1', favoriteCount: 200),
-              sampleItineraryJson(id: 3, title: 'Popular 3', favoriteCount: 100),
+              sampleItineraryJson(
+                id: 2,
+                title: 'Popular 2',
+                favoriteCount: 300,
+              ),
+              sampleItineraryJson(
+                id: 1,
+                title: 'Popular 1',
+                favoriteCount: 200,
+              ),
+              sampleItineraryJson(
+                id: 3,
+                title: 'Popular 3',
+                favoriteCount: 100,
+              ),
             ];
           } else {
             // Recent returns overlapping ID 1, plus fresh IDs 4 and 5
@@ -585,7 +644,9 @@ void main() {
 
         final authNotifier = AuthNotifier();
         final exploreNotifier = ExploreNotifier(
-          repository: ExploreRepository(apiClient: ApiClient(client: mockClient)),
+          repository: ExploreRepository(
+            apiClient: ApiClient(client: mockClient),
+          ),
         );
         await exploreNotifier.loadInitialItineraries();
 
@@ -631,7 +692,9 @@ void main() {
       },
     );
 
-    testWidgets('Loading, error, and empty states remain correct', (tester) async {
+    testWidgets('Loading, error, and empty states remain correct', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -678,7 +741,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.byType(SectionErrorView), findsOneWidget);
-      expect(find.text('Không thể tải lịch trình đánh giá cao.'), findsOneWidget);
+      expect(
+        find.text('Không thể tải lịch trình đánh giá cao.'),
+        findsOneWidget,
+      );
     });
   });
 }

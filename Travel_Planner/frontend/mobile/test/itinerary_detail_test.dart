@@ -39,7 +39,8 @@ void main() {
   ) async {
     final requestedDetailPaths = <String>[];
     final client = MockClient((request) async {
-      if (request.url.path == '/api/itineraries' || request.url.path == '/api/itineraries/recommendations') {
+      if (request.url.path == '/api/itineraries' ||
+          request.url.path == '/api/itineraries/recommendations') {
         return http.Response(
           jsonEncode({
             'content': [
@@ -358,7 +359,8 @@ void main() {
         'coverImage': null,
         'totalDays': 2,
         'budget': 3000000.0,
-        'theme': null,
+        'categoryId': 1,
+        'categoryName': '',
         'visibility': 'PRIVATE',
         'viewCount': 0,
         'favoriteCount': 0,
@@ -430,11 +432,12 @@ void main() {
   );
 
   testWidgets(
-    'public sample itinerary with theme displays public visibility and theme tag',
+    'public sample itinerary with category displays public visibility and category tag',
     (tester) async {
       final sampleData = _detailResponse(10);
       sampleData['visibility'] = 'PUBLIC';
-      sampleData['theme'] = 'Nghỉ dưỡng biển';
+      sampleData['categoryId'] = 1;
+      sampleData['categoryName'] = 'Nghỉ dưỡng biển';
       final detail = ItineraryDetail.fromJson(sampleData);
       final mockAuth = MockAuthNotifier(
         currentUser: {'username': 'other_user'},
@@ -480,7 +483,8 @@ void main() {
         'location': 'đà lạt',
         'totalDays': 3,
         'budget': 3000000.00,
-        'theme': 'Văn hóa',
+        'categoryId': 1,
+        'categoryName': '',
         'visibility': 'PUBLIC',
         'creator': {
           'userId': 577,
@@ -699,18 +703,8 @@ void main() {
             ..._detailResponse(99),
             'totalDays': 2,
             'days': [
-              {
-                'dayId': 1,
-                'dayNumber': 1,
-                'title': 'Ngày 1',
-                'activities': [],
-              },
-              {
-                'dayId': 2,
-                'dayNumber': 2,
-                'title': 'Ngày 2',
-                'activities': [],
-              },
+              {'dayId': 1, 'dayNumber': 1, 'title': 'Ngày 1', 'activities': []},
+              {'dayId': 2, 'dayNumber': 2, 'title': 'Ngày 2', 'activities': []},
             ],
           }),
           200,
@@ -752,18 +746,8 @@ void main() {
             ..._detailResponse(99),
             'totalDays': 2,
             'days': [
-              {
-                'dayId': 1,
-                'dayNumber': 1,
-                'title': 'Ngày 1',
-                'activities': [],
-              },
-              {
-                'dayId': 2,
-                'dayNumber': 2,
-                'title': 'Ngày 2',
-                'activities': [],
-              },
+              {'dayId': 1, 'dayNumber': 1, 'title': 'Ngày 1', 'activities': []},
+              {'dayId': 2, 'dayNumber': 2, 'title': 'Ngày 2', 'activities': []},
             ],
           }),
           200,
@@ -803,7 +787,8 @@ void main() {
       'location': 'đà lạt',
       'totalDays': '3',
       'budget': '3000000.00',
-      'theme': 'Văn hóa',
+      'categoryId': 1,
+      'categoryName': '',
       'visibility': 'PUBLIC',
       'creator': <dynamic, dynamic>{'userId': '577', 'username': 'creator577'},
       'days': [

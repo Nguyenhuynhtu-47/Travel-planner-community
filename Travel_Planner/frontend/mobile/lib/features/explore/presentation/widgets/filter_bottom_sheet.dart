@@ -5,15 +5,18 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_primary_button.dart';
 import '../../../../shared/widgets/bounce_tap.dart';
 import '../explore_notifier.dart';
+import '../../../itinerary/data/models/itinerary_category.dart';
 
 class FilterBottomSheet extends StatefulWidget {
   final ExploreFilter initialFilter;
+  final List<ItineraryCategory> categories;
   final String initialSort;
   final Function(ExploreFilter filter, String sort) onApply;
 
   const FilterBottomSheet({
     super.key,
     required this.initialFilter,
+    this.categories = const [],
     required this.initialSort,
     required this.onApply,
   });
@@ -21,6 +24,7 @@ class FilterBottomSheet extends StatefulWidget {
   static Future<void> show(
     BuildContext context, {
     required ExploreFilter currentFilter,
+    List<ItineraryCategory> categories = const [],
     required String currentSort,
     required Function(ExploreFilter filter, String sort) onApply,
   }) {
@@ -28,6 +32,7 @@ class FilterBottomSheet extends StatefulWidget {
       context,
       builder: (context) => FilterBottomSheet(
         initialFilter: currentFilter,
+        categories: categories,
         initialSort: currentSort,
         onApply: onApply,
       ),
@@ -45,18 +50,9 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
   late final TextEditingController _minDaysController;
   late final TextEditingController _maxDaysController;
 
-  String? _selectedTheme;
+  int? _selectedCategoryId;
   double? _selectedMinRating;
   late String _selectedSort;
-
-  final List<String> _popularThemes = [
-    'Nghỉ dưỡng',
-    'Phượt',
-    'Ẩm thực',
-    'Khám phá',
-    'Văn hóa',
-    'Gia đình',
-  ];
 
   final List<String> _popularLocations = [
     'Đà Lạt',
@@ -98,7 +94,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
     _maxDaysController = TextEditingController(
       text: filter.maxDays != null ? filter.maxDays.toString() : '',
     );
-    _selectedTheme = filter.theme;
+    _selectedCategoryId = filter.categoryId;
     _selectedMinRating = filter.minRating;
     _selectedSort = widget.initialSort;
   }
@@ -120,7 +116,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
       _maxBudgetController.clear();
       _minDaysController.clear();
       _maxDaysController.clear();
-      _selectedTheme = null;
+      _selectedCategoryId = null;
       _selectedMinRating = null;
       _selectedSort = 'createdAt,desc';
     });
@@ -136,7 +132,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
       location: _locationController.text.trim().isNotEmpty
           ? _locationController.text.trim()
           : null,
-      theme: _selectedTheme,
+      categoryId: _selectedCategoryId,
       minBudget: minBudget,
       maxBudget: maxBudget,
       minDays: minDays,
@@ -305,9 +301,9 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                       ),
                       const SizedBox(height: 24),
 
-                      // Chủ đề du lịch
+                      // Danh mục lịch trình
                       const Text(
-                        'Chủ đề chuyến đi',
+                        'Danh mục chuyến đi',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
@@ -315,44 +311,17 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: _popularThemes.map((theme) {
-                          final isSelected = _selectedTheme == theme;
-                          return BounceTap(
-                            useSelectionHaptic: true,
-                            child: ChoiceChip(
-                              showCheckmark: false,
-                              label: Text(theme),
-                              selected: isSelected,
-                              onSelected: (selected) {
-                                setState(() {
-                                  _selectedTheme = selected ? theme : null;
-                                });
-                              },
-                              selectedColor: AppColors.textPrimary,
-                              backgroundColor: AppColors.surface,
-                              labelStyle: TextStyle(
-                                color: isSelected
-                                    ? Colors.white
-                                    : AppColors.textPrimary,
-                                fontSize: 13,
-                                fontWeight: isSelected
-                                    ? FontWeight.w600
-                                    : FontWeight.normal,
-                              ),
-                              side: BorderSide(
-                              color: isSelected
-                                  ? AppColors.textPrimary
-                                  : AppColors.border,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(9999),
-                            ),
-                          ),
-                          );
-                        }).toList(),
+                      DropdownButtonFormField<int>(
+                        initialValue: _selectedCategoryId,
+                        decoration: const InputDecoration(
+                          hintText: 'Tất cả danh mục',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: widget.categories.map((category) => DropdownMenuItem<int>(
+                          value: category.categoryId,
+                          child: Text(category.name),
+                        )).toList()..insert(0, const DropdownMenuItem<int>(value: null, child: Text('Tất cả danh mục'))),
+                        onChanged: (value) => setState(() => _selectedCategoryId = value),
                       ),
                       const SizedBox(height: 24),
 

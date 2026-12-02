@@ -19,7 +19,7 @@ public class ItinerarySpecification {
     public static Specification<Itinerary> filter(
             String keyword,
             String location,
-            String theme,
+            Long categoryId,
             BigDecimal minBudget,
             BigDecimal maxBudget,
             Integer minDays,
@@ -38,14 +38,14 @@ public class ItinerarySpecification {
             // 3. Mandatory eligibility: Owner user must be ACTIVE (not BANNED, not INACTIVE)
             predicates.add(cb.equal(root.get("user").get("status"), UserStatus.ACTIVE));
 
-            // Keyword search over title, location, theme, description
+            // Keyword search over title, location, category, and description
             if (keyword != null && !keyword.trim().isEmpty()) {
                 String pattern = "%" + escapeLike(keyword).toLowerCase() + "%";
                 Predicate titleMatch = cb.like(cb.lower(root.get("title")), pattern, '\\');
                 Predicate locationMatch = cb.like(cb.lower(root.get("location")), pattern, '\\');
-                Predicate themeMatch = cb.like(cb.lower(root.get("theme")), pattern, '\\');
+                Predicate categoryMatch = cb.like(cb.lower(root.get("category").get("name")), pattern, '\\');
                 Predicate descMatch = cb.like(cb.lower(root.get("description")), pattern, '\\');
-                predicates.add(cb.or(titleMatch, locationMatch, themeMatch, descMatch));
+                predicates.add(cb.or(titleMatch, locationMatch, categoryMatch, descMatch));
             }
 
             // Location filter
@@ -54,10 +54,8 @@ public class ItinerarySpecification {
                 predicates.add(cb.like(cb.lower(root.get("location")), locPattern, '\\'));
             }
 
-            // Theme filter
-            if (theme != null && !theme.trim().isEmpty()) {
-                String themePattern = "%" + escapeLike(theme).toLowerCase() + "%";
-                predicates.add(cb.like(cb.lower(root.get("theme")), themePattern, '\\'));
+            if (categoryId != null) {
+                predicates.add(cb.equal(root.get("category").get("categoryId"), categoryId));
             }
 
             // Budget range

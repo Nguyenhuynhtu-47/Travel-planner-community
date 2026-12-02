@@ -22,7 +22,7 @@ public interface ItineraryService {
     PageResponse<ItinerarySummaryResponse> getPublicItineraries(
             String keyword,
             String location,
-            String theme,
+            Long categoryId,
             BigDecimal minBudget,
             BigDecimal maxBudget,
             Integer minDays,
@@ -33,10 +33,10 @@ public interface ItineraryService {
             String sort
     );
 
-    default PageResponse<ItinerarySummaryResponse> getPublicItineraries(String keyword, String location, String theme,
+    default PageResponse<ItinerarySummaryResponse> getPublicItineraries(String keyword, String location, Long categoryId,
             BigDecimal minBudget, BigDecimal maxBudget, Integer minDays, Integer maxDays, Double minRating,
             int page, int size, String sort, String currentUsername) {
-        return getPublicItineraries(keyword, location, theme, minBudget, maxBudget, minDays, maxDays,
+        return getPublicItineraries(keyword, location, categoryId, minBudget, maxBudget, minDays, maxDays,
                 minRating, page, size, sort);
     }
 

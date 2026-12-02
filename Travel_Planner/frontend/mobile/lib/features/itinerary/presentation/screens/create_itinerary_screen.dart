@@ -17,7 +17,7 @@ import '../../../../shared/widgets/image_upload_preview.dart';
 import '../../../auth/presentation/auth_notifier.dart';
 import '../../data/itinerary_crud_repository.dart';
 import '../../data/models/create_itinerary_request.dart';
-import '../widgets/itinerary_location_search_field.dart';
+import '../../data/models/itinerary_category.dart';
 import 'itinerary_detail_screen.dart';
 
 class CreateItineraryScreen extends StatefulWidget {
@@ -51,26 +51,18 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
   final _titleController = TextEditingController();
   final _locationController = TextEditingController();
   final _totalDaysController = TextEditingController(text: '3');
-  final _budgetController = TextEditingController(text: '3000000');
-  final _themeController = TextEditingController();
   final _descriptionController = TextEditingController();
   XFile? _selectedCoverImage;
   Uint8List? _selectedCoverBytes;
 
   String _visibility = 'PRIVATE'; // Default PRIVATE
   bool _isSubmitting = false;
+  List<ItineraryCategory> _categories = const [];
+  int? _selectedCategoryId;
+  bool _isLoadingCategories = true;
 
   late final ItineraryCrudRepository _repository;
   late final ImagePickerService _imagePickerService;
-
-  final List<String> _suggestedThemes = [
-    'Nghỉ dưỡng',
-    'Phượt',
-    'Ẩm thực',
-    'Khám phá',
-    'Văn hóa',
-    'Gia đình',
-  ];
 
   @override
   void initState() {
@@ -79,6 +71,18 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
     _repository = widget.repository ?? ItineraryCrudRepository();
     _imagePickerService =
         widget.imagePickerService ?? DeviceImagePickerService();
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final categories = await _repository.getActiveCategories(
+        token: widget.authNotifier.token,
+      );
+      if (mounted) setState(() { _categories = categories; _isLoadingCategories = false; });
+    } catch (_) {
+      if (mounted) setState(() => _isLoadingCategories = false);
+    }
   }
 
   @override
@@ -86,8 +90,6 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
     _titleController.dispose();
     _locationController.dispose();
     _totalDaysController.dispose();
-    _budgetController.dispose();
-    _themeController.dispose();
     _descriptionController.dispose();
     super.dispose();
   }
@@ -96,8 +98,6 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
     _titleController.clear();
     _locationController.clear();
     _totalDaysController.text = '3';
-    _budgetController.text = '3000000';
-    _themeController.clear();
     _descriptionController.clear();
     _selectedCoverImage = null;
     _selectedCoverBytes = null;
@@ -105,6 +105,7 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
       _showIntro = true;
       _currentStep = 0;
       _visibility = 'PRIVATE';
+      _selectedCategoryId = null;
       _isSubmitting = false;
     });
   }
@@ -173,9 +174,7 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
     }
 
     final totalDays = int.tryParse(_totalDaysController.text.trim());
-    final budget = double.tryParse(_budgetController.text.trim());
-    if (totalDays == null || totalDays < 1 || totalDays > 30 ||
-        budget == null || budget < 0) {
+    if (totalDays == null || totalDays < 1 || totalDays > 30) {
       setState(() => _currentStep = 1);
       _step2Key.currentState?.validate();
       return;
@@ -209,10 +208,8 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
         location: _locationController.text.trim(),
         coverImage: coverImage,
         totalDays: totalDays,
-        budget: budget,
-        theme: _themeController.text.trim().isEmpty
-            ? null
-            : _themeController.text.trim(),
+        budget: 0,
+        categoryId: _selectedCategoryId!,
         visibility: _visibility,
       );
       final created = await _repository.createItinerary(
@@ -254,7 +251,10 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      AppToast.showError(context, 'Không thể tạo lịch trình. Vui lòng thử lại.');
+      AppToast.showError(
+        context,
+        'Không thể tạo lịch trình. Vui lòng thử lại.',
+      );
     }
   }
 
@@ -281,18 +281,19 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
           leadingWidth: 58,
           leading: _showIntro
               ? (Navigator.of(context).canPop()
-                  ? const Padding(
-                      padding: EdgeInsets.only(left: 12),
-                      child: Center(child: AppHeaderBackButton()),
-                    )
-                  : null)
+                    ? const Padding(
+                        padding: EdgeInsets.only(left: 12),
+                        child: Center(child: AppHeaderBackButton()),
+                      )
+                    : null)
               : Padding(
                   padding: const EdgeInsets.only(left: 12),
                   child: Center(
                     child: AppHeaderIconButton(
                       icon: Icons.arrow_back,
-                      tooltip:
-                          _currentStep > 0 ? 'Quay lại bước trước' : 'Quay lại',
+                      tooltip: _currentStep > 0
+                          ? 'Quay lại bước trước'
+                          : 'Quay lại',
                       onPressed: _previousStep,
                     ),
                   ),
@@ -309,10 +310,7 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
           ],
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(1),
-            child: Container(
-              height: 0.5,
-              color: AppColors.hairlineSoft,
-            ),
+            child: Container(height: 0.5, color: AppColors.hairlineSoft),
           ),
         ),
         body: _showIntro
@@ -323,11 +321,7 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
                   Expanded(
                     child: IndexedStack(
                       index: _currentStep,
-                      children: [
-                        _buildStep1(),
-                        _buildStep2(),
-                        _buildStep3(),
-                      ],
+                      children: [_buildStep1(), _buildStep2(), _buildStep3()],
                     ),
                   ),
                 ],
@@ -544,7 +538,9 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
             child: LinearProgressIndicator(
               value: (_currentStep + 1) / 3,
               backgroundColor: AppColors.surfaceSoft,
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                AppColors.primary,
+              ),
               minHeight: 5,
             ),
           ),
@@ -573,10 +569,7 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
             const SizedBox(height: 4),
             const Text(
               'Đặt tên cho lịch trình và chọn địa điểm bạn muốn ghé thăm.',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 20),
 
@@ -599,9 +592,13 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
             const SizedBox(height: 18),
 
             // Destination / Location
-            ItineraryLocationSearchField(
+            AppTextField(
+              label: 'Điểm đến / Địa điểm *',
+              hint: 'Ví dụ: Đà Lạt, Lâm Đồng',
               controller: _locationController,
-              token: widget.authNotifier.token,
+              textInputAction: TextInputAction.next,
+              prefixIcon: Icons.place_outlined,
+              borderRadius: 14,
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
                   return 'Điểm đến không được để trống';
@@ -653,7 +650,7 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
     );
   }
 
-  // Step 2: Thời gian & Ngân sách
+  // Step 2: Thời gian
   Widget _buildStep2() {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 36),
@@ -663,7 +660,7 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Thời gian và ngân sách',
+              'Thời gian chuyến đi',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -672,67 +669,75 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'Ước tính số ngày du lịch và chi phí dự kiến cho toàn bộ chuyến đi.',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
+              'Chọn số ngày dự kiến. Ngân sách sẽ được tính từ chi phí của từng hoạt động.',
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 20),
 
-            // Row: Days & Budget
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Total days
-                Expanded(
-                  child: AppTextField(
-                    label: 'Số ngày (1-30) *',
-                    hint: '3',
-                    controller: _totalDaysController,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Vui lòng nhập số ngày';
-                      }
-                      final days = int.tryParse(value.trim());
-                      if (days == null) {
-                        return 'Phải là số nguyên';
-                      }
-                      if (days < 1 || days > 30) {
-                        return 'Từ 1 đến 30 ngày';
-                      }
-                      return null;
-                    },
+            AppTextField(
+              label: 'Số ngày (1-30) *',
+              hint: '3',
+              controller: _totalDaysController,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Vui lòng nhập số ngày';
+                }
+                final days = int.tryParse(value.trim());
+                if (days == null) {
+                  return 'Phải là số nguyên';
+                }
+                if (days < 1 || days > 30) {
+                  return 'Từ 1 đến 30 ngày';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSoft,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.hairlineSoft),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.payments_outlined,
+                    size: 22,
+                    color: AppColors.textSecondary,
                   ),
-                ),
-                const SizedBox(width: 14),
-
-                // Budget
-                Expanded(
-                  child: AppTextField(
-                    label: 'Ngân sách (VNĐ) *',
-                    hint: '3000000',
-                    controller: _budgetController,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Vui lòng nhập ngân sách';
-                      }
-                      final b = double.tryParse(value.trim());
-                      if (b == null) {
-                        return 'Số tiền không hợp lệ';
-                      }
-                      if (b < 0) {
-                        return 'Không được âm';
-                      }
-                      return null;
-                    },
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ngân sách hiện tại: Miễn phí',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Tổng ngân sách tự động cập nhật khi bạn thêm hoặc chỉnh sửa chi phí hoạt động.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.4,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 32),
 
@@ -795,68 +800,36 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
             const SizedBox(height: 4),
             const Text(
               'Chọn chủ đề, mô tả và thiết lập chế độ hiển thị cho lịch trình.',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 20),
 
-            // Theme / Category
-            AppTextField(
-              label: 'Chủ đề / Thể loại',
-              hint: 'Ví dụ: Nghỉ dưỡng, Phượt...',
-              controller: _themeController,
-              textInputAction: TextInputAction.next,
-              validator: (value) {
-                if (value != null && value.trim().length > 100) {
-                  return 'Chủ đề tối đa 100 ký tự';
-                }
-                return null;
-              },
+            DropdownButtonFormField<int>(
+              initialValue: _selectedCategoryId,
+              decoration: InputDecoration(
+                labelText: 'Danh mục lịch trình',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              hint: Text(_isLoadingCategories ? 'Đang tải danh mục...' : 'Chọn danh mục'),
+              items: _categories.map((category) => DropdownMenuItem<int>(
+                value: category.categoryId,
+                child: Text(category.name),
+              )).toList(),
+              validator: (value) => value == null ? 'Vui lòng chọn danh mục lịch trình' : null,
+              onChanged: _isLoadingCategories ? null : (value) => setState(() => _selectedCategoryId = value),
             ),
-            const SizedBox(height: 8),
-
-            // Quick theme chips
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: _suggestedThemes.map((t) {
-                final isSelected = _themeController.text.trim() == t;
-                return BounceTap(
-                  useSelectionHaptic: true,
-                  child: ChoiceChip(
-                    label: Text(
-                      t,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isSelected
-                            ? Colors.white
-                            : AppColors.textPrimary,
-                        fontWeight: isSelected
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                      ),
-                    ),
-                    selected: isSelected,
-                    selectedColor: AppColors.primary,
-                    backgroundColor: AppColors.surfaceSoft,
-                    showCheckmark: false,
-                    onSelected: (selected) {
-                      setState(() {
-                        _themeController.text = selected ? t : '';
-                      });
-                    },
-                  ),
-                );
-              }).toList(),
-            ),
+            if (!_isLoadingCategories && _categories.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text('Không tải được danh mục. Hãy thử tải lại màn hình.', style: TextStyle(color: AppColors.error)),
+              ),
             const SizedBox(height: 18),
 
             // Description
             AppTextField(
               label: 'Mô tả chuyến đi',
-              hint: 'Giới thiệu ngắn về mục tiêu, trải nghiệm trong chuyến đi...',
+              hint:
+                  'Giới thiệu ngắn về mục tiêu, trải nghiệm trong chuyến đi...',
               controller: _descriptionController,
               maxLines: 4,
               minLines: 2,
@@ -962,59 +935,59 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
       child: InkWell(
         onTap: () => setState(() => _visibility = value),
         borderRadius: BorderRadius.circular(12),
-      child: Container(
-        height: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primary.withAlpha(20)
-              : AppColors.surfaceSoft,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.hairline,
-            width: isSelected ? 1.5 : 1,
+        child: Container(
+          height: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppColors.primary.withAlpha(20)
+                : AppColors.surfaceSoft,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isSelected ? AppColors.primary : AppColors.hairline,
+              width: isSelected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 20,
+                color: isSelected ? AppColors.primary : AppColors.textSecondary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: isSelected
+                            ? AppColors.primary
+                            : AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textSecondary,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 20,
-              color: isSelected ? AppColors.primary : AppColors.textSecondary,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: isSelected
-                          ? AppColors.primary
-                          : AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textSecondary,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
       ),
     );
   }

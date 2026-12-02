@@ -18,6 +18,7 @@ enum AdminTab {
   users,
   places,
   itineraries,
+  itineraryCategories,
   media,
   administrativeAreas,
   auditLogs,
@@ -39,6 +40,8 @@ enum AdminTab {
         return 'Quản lý Địa điểm Chuẩn hóa (Places)';
       case AdminTab.itineraries:
         return 'Quản lý lịch trình';
+      case AdminTab.itineraryCategories:
+        return 'Danh mục lịch trình';
       case AdminTab.media:
         return 'Quản lý tài nguyên đa phương tiện';
       case AdminTab.administrativeAreas:
@@ -68,6 +71,8 @@ enum AdminTab {
         return 'Quản lý địa điểm';
       case AdminTab.itineraries:
         return 'Quản lý lịch trình';
+      case AdminTab.itineraryCategories:
+        return 'Danh mục lịch trình';
       case AdminTab.media:
         return 'Quản lý hình ảnh';
       case AdminTab.administrativeAreas:
@@ -93,6 +98,7 @@ enum AdminTab {
         return AdminTabGroup.community;
       case AdminTab.places:
       case AdminTab.itineraries:
+      case AdminTab.itineraryCategories:
         return AdminTabGroup.travel;
       case AdminTab.media:
       case AdminTab.administrativeAreas:
@@ -119,6 +125,8 @@ enum AdminTab {
         return Icons.place_outlined;
       case AdminTab.itineraries:
         return Icons.map_outlined;
+      case AdminTab.itineraryCategories:
+        return Icons.category_outlined;
       case AdminTab.media:
         return Icons.perm_media_outlined;
       case AdminTab.administrativeAreas:
@@ -148,6 +156,8 @@ enum AdminTab {
         return Icons.place;
       case AdminTab.itineraries:
         return Icons.map;
+      case AdminTab.itineraryCategories:
+        return Icons.category;
       case AdminTab.media:
         return Icons.perm_media;
       case AdminTab.administrativeAreas:
@@ -171,6 +181,7 @@ enum AdminTab {
       case AdminTab.users:
       case AdminTab.places:
       case AdminTab.itineraries:
+      case AdminTab.itineraryCategories:
       case AdminTab.media:
       case AdminTab.administrativeAreas:
       case AdminTab.auditLogs:
@@ -195,6 +206,8 @@ enum AdminTab {
         return '/places';
       case AdminTab.itineraries:
         return '/itineraries';
+      case AdminTab.itineraryCategories:
+        return '/itinerary-categories';
       case AdminTab.media:
         return '/media';
       case AdminTab.administrativeAreas:

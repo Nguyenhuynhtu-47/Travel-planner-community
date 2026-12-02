@@ -33,12 +33,11 @@ public class UpdateItineraryRequest {
     @Size(max = 500, message = "Đường dẫn ảnh bìa tối đa 500 ký tự")
     private String coverImage;
 
-    @NotNull(message = "Ngân sách không được để trống")
     @DecimalMin(value = "0.0", message = "Ngân sách không được âm")
     private BigDecimal budget;
 
-    @Size(max = 100, message = "Chủ đề tối đa 100 ký tự")
-    private String theme;
+    @NotNull(message = "Danh mục lịch trình là bắt buộc")
+    private Long categoryId;
 
     private Visibility visibility;
 }

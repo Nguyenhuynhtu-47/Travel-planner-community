@@ -20,7 +20,7 @@ public class Itinerary {
 
     public Itinerary(Integer itineraryId, User user, Itinerary originalItinerary, String title,
                      String description, String location, String coverImage, Integer totalDays, BigDecimal budget,
-                     String theme, Visibility visibility, ItineraryStatus status, Integer viewCount,
+                     ItineraryCategory category, Visibility visibility, ItineraryStatus status, Integer viewCount,
                      Integer favoriteCount, Integer ratingCount, Integer commentCount, Integer reuseCount,
                      LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.itineraryId = itineraryId;
@@ -32,7 +32,7 @@ public class Itinerary {
         this.coverImage = coverImage;
         this.totalDays = totalDays;
         this.budget = budget;
-        this.theme = theme;
+        this.category = category;
         this.visibility = visibility;
         this.status = status;
         this.viewCount = viewCount;
@@ -76,8 +76,9 @@ public class Itinerary {
     @Builder.Default
     private BigDecimal budget = BigDecimal.ZERO;
 
-    @Column(name = "theme", length = 100)
-    private String theme;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "category_id", nullable = false)
+    private ItineraryCategory category;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "visibility", nullable = false, length = 20)

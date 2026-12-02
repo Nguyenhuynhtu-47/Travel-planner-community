@@ -211,7 +211,7 @@ void main() {
             'location': 'Hà Nội',
             'totalDays': 3,
             'budget': 2000000,
-            'theme': 'Văn hóa',
+            'categoryId': 1, 'categoryName': '',
             'visibility': 'PUBLIC',
             'status': 'ACTIVE',
             'userId': ownerUserId,
@@ -271,7 +271,8 @@ void main() {
         location: 'Hà Nội',
         totalDays: 3,
         budget: 2000000,
-        theme: 'Văn hóa',
+        categoryId: 1,
+        categoryName: 'Văn hóa',
         visibility: 'PUBLIC',
         status: 'ACTIVE',
         creator: CreatorSummary(
