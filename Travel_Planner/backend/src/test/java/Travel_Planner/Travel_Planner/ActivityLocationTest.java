@@ -707,15 +707,13 @@ class ActivityLocationTest {
                 .build());
         commentRepository.save(Comment.builder()
                 .user(ownerUser)
-                .itinerary(testItinerary)
-                .activity(activity)
+                .contentObject(activity.getContentObject())
                 .content("Bình luận đang hoạt động")
                 .status(CommentStatus.ACTIVE)
                 .build());
         commentRepository.save(Comment.builder()
                 .user(otherUser)
-                .itinerary(testItinerary)
-                .activity(activity)
+                .contentObject(activity.getContentObject())
                 .content("Bình luận đã xóa")
                 .status(CommentStatus.DELETED)
                 .build());

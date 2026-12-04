@@ -101,7 +101,7 @@ public class RouteServiceImpl implements RouteService {
         Itinerary itinerary = itineraryRepository.findByIdWithUser(itineraryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa"));
 
-        if (itinerary.getStatus() == ItineraryStatus.DELETED ||
+        if (itinerary.getDeletedAt() != null || itinerary.getStatus() == ItineraryStatus.DELETED ||
                 (itinerary.getUser() != null && itinerary.getUser().getStatus() != UserStatus.ACTIVE)) {
             throw new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa");
         }

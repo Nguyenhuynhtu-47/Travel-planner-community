@@ -17,13 +17,19 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 @Service
 public class CommentServiceImpl implements CommentService {
     private static final int DEFAULT_PAGE_SIZE = 10;
     private static final int MAX_PAGE_SIZE = 50;
+
     private final CommentRepository comments;
     private final ItineraryRepository itineraries;
     private final ActivityRepository activities;
@@ -53,130 +59,160 @@ public class CommentServiceImpl implements CommentService {
         this(comments, itineraries, activities, users, null, null);
     }
 
-    @Override @Transactional(readOnly = true)
+    @Override
+    @Transactional(readOnly = true)
     public PageResponse<CommentResponse> getComments(Integer itineraryId, int page, int size) {
         return getComments(itineraryId, page, size, null);
     }
 
-    @Override @Transactional(readOnly = true)
+    @Override
+    @Transactional(readOnly = true)
     public PageResponse<CommentResponse> getComments(Integer itineraryId, int page, int size, String viewerUsername) {
-        requireVisibleItinerary(requirePublicItinerary(itineraryId), viewerUsername);
-        return toRootPage(comments.pageItineraryRoots(itineraryId, CommentStatus.ACTIVE, CommentStatus.DELETED,
-                pageRequest(page, size, Sort.Direction.DESC)));
+        Itinerary itinerary = requireVisibleItinerary(requirePublicItinerary(itineraryId), viewerUsername);
+        return toRootPage(comments.pageVisibleRoots(itinerary.getContentObject().getObjectId(),
+                CommentStatus.ACTIVE, CommentStatus.DELETED, pageRequest(page, size, Sort.Direction.DESC)));
     }
 
-    @Override @Transactional
+    @Override
+    @Transactional
     public CommentResponse createComment(Integer itineraryId, CreateCommentRequest request, String username) {
         Itinerary itinerary = requireVisibleItinerary(requirePublicItinerary(itineraryId), username);
         User author = requireActiveUser(username);
         Comment comment = new Comment();
-        comment.setUser(author); comment.setItinerary(itinerary);
-        comment.setContent(validateContent(request)); comment.setStatus(CommentStatus.ACTIVE);
-        comment = comments.saveAndFlush(comment);
-        comment.setRootComment(comment);
+        comment.setUser(author);
+        comment.setContentObject(itinerary.getContentObject());
+        comment.setContent(validateContent(request));
+        comment.setStatus(CommentStatus.ACTIVE);
         comment = comments.save(comment);
-        itineraries.incrementCommentCount(itineraryId);
+        if (itineraries.incrementCommentCount(itineraryId) == 0) {
+            throw new ResourceNotFoundException("Không tìm thấy lịch trình công khai");
+        }
         if (socialNotifications != null) socialNotifications.itineraryComment(comment);
         return toResponse(comment);
     }
 
-    @Override @Transactional(readOnly = true)
+    @Override
+    @Transactional(readOnly = true)
     public PageResponse<CommentResponse> getActivityComments(Integer activityId, int page, int size) {
         return getActivityComments(activityId, page, size, null);
     }
 
-    @Override @Transactional(readOnly = true)
-    public PageResponse<CommentResponse> getActivityComments(Integer activityId, int page, int size, String viewerUsername) {
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<CommentResponse> getActivityComments(Integer activityId, int page, int size,
+                                                              String viewerUsername) {
         Activity activity = requireVisibleActivity(requirePublicActivity(activityId), viewerUsername);
-        return toRootPage(comments.pageActivityRoots(activity.getActivityId(), CommentStatus.ACTIVE,
-                CommentStatus.DELETED, pageRequest(page, size, Sort.Direction.DESC)));
+        return toRootPage(comments.pageVisibleRoots(activity.getContentObject().getObjectId(),
+                CommentStatus.ACTIVE, CommentStatus.DELETED, pageRequest(page, size, Sort.Direction.DESC)));
     }
 
-    @Override @Transactional
+    @Override
+    @Transactional
     public CommentResponse createActivityComment(Integer activityId, CreateCommentRequest request, String username) {
         Activity activity = requireVisibleActivity(requirePublicActivity(activityId), username);
         User author = requireActiveUser(username);
         Comment comment = new Comment();
-        comment.setUser(author); comment.setActivity(activity);
-        comment.setItinerary(activity.getItineraryDay().getItinerary());
-        comment.setContent(validateContent(request)); comment.setStatus(CommentStatus.ACTIVE);
-        comment = comments.saveAndFlush(comment);
-        comment.setRootComment(comment);
+        comment.setUser(author);
+        comment.setContentObject(activity.getContentObject());
+        comment.setContent(validateContent(request));
+        comment.setStatus(CommentStatus.ACTIVE);
         comment = comments.save(comment);
         if (socialNotifications != null) socialNotifications.itineraryComment(comment);
         return toResponse(comment);
     }
 
-    @Override @Transactional(readOnly = true)
+    @Override
+    @Transactional(readOnly = true)
     public PageResponse<CommentResponse> getReplies(Integer commentId, int page, int size) {
         return getReplies(commentId, page, size, null);
     }
 
-    @Override @Transactional(readOnly = true)
+    @Override
+    @Transactional(readOnly = true)
     public PageResponse<CommentResponse> getReplies(Integer commentId, int page, int size, String viewerUsername) {
         Comment parent = findComment(commentId);
-        requireVisibleItinerary(requireTargetPublic(parent), viewerUsername);
+        Itinerary itinerary = requireVisibleItinerary(requireTargetExists(parent), viewerUsername);
         Comment root = resolveRoot(parent);
-        return PageResponse.from(comments.pageThreadReplies(root.getCommentId(), CommentStatus.ACTIVE,
-                CommentStatus.DELETED, pageRequest(page, size, Sort.Direction.ASC)).map(this::toResponse));
+        return PageResponse.from(comments.pageThreadReplies(parent.getContentObject().getObjectId(),
+                root.getCommentId(), CommentStatus.ACTIVE, CommentStatus.DELETED,
+                pageRequest(page, size, Sort.Direction.ASC)).map(this::toResponse));
     }
 
-    @Override @Transactional
+    @Override
+    @Transactional
     public CommentResponse createReply(Integer commentId, CreateCommentRequest request, String username) {
         Comment parent = findComment(commentId);
-        Itinerary itinerary = requireVisibleItinerary(requireTargetPublic(parent), username);
-        if (parent.getStatus() != CommentStatus.ACTIVE) throw new ResourceNotFoundException("Không tìm thấy bình luận");
+        Itinerary itinerary = requireVisibleItinerary(requireTargetExists(parent), username);
+        if (parent.getStatus() != CommentStatus.ACTIVE) {
+            throw new ResourceNotFoundException("Không tìm thấy bình luận");
+        }
         User author = requireActiveUser(username);
         Comment root = resolveRoot(parent);
         Comment reply = new Comment();
-        reply.setUser(author); reply.setItinerary(itinerary); reply.setActivity(parent.getActivity());
-        reply.setParentComment(parent); reply.setRootComment(root);
-        reply.setContent(validateContent(request)); reply.setStatus(CommentStatus.ACTIVE);
+        reply.setUser(author);
+        reply.setContentObject(parent.getContentObject());
+        reply.setParentComment(parent);
+        reply.setRootComment(root);
+        reply.setContent(validateContent(request));
+        reply.setStatus(CommentStatus.ACTIVE);
         reply = comments.save(reply);
-        if (reply.getActivity() == null && reply.getItinerary() != null)
-            itineraries.incrementCommentCount(reply.getItinerary().getItineraryId());
+        if (parent.getContentObject().getObjectType() == ContentObjectType.ITINERARY) {
+            if (itineraries.incrementCommentCount(itinerary.getItineraryId()) == 0) {
+                throw new ResourceNotFoundException("Không tìm thấy lịch trình công khai");
+            }
+        }
         if (socialNotifications != null) socialNotifications.itineraryComment(reply);
         return toResponse(reply);
     }
 
-    @Override @Transactional
+    @Override
+    @Transactional
     public CommentResponse updateComment(Integer commentId, CreateCommentRequest request, String username) {
         Comment comment = findComment(commentId);
         requireVisibleItinerary(requireTargetExists(comment), username);
         User actor = requireActiveUser(username);
-        if (!comment.getUser().getUserId().equals(actor.getUserId()) && actor.getRole() != Role.ADMIN)
+        if (!comment.getUser().getUserId().equals(actor.getUserId()) && actor.getRole() != Role.ADMIN) {
             throw new UnauthorizedException("Bạn không có quyền sửa bình luận này");
-        if (comment.getStatus() != CommentStatus.ACTIVE) throw new ResourceNotFoundException("Không tìm thấy bình luận");
+        }
+        if (comment.getStatus() != CommentStatus.ACTIVE) {
+            throw new ResourceNotFoundException("Không tìm thấy bình luận");
+        }
         comment.setContent(validateContent(request));
         return toResponse(comments.save(comment));
     }
 
-    @Override @Transactional
+    @Override
+    @Transactional
     public void deleteComment(Integer commentId, String username) {
         Comment comment = findComment(commentId);
-        requireVisibleItinerary(requireTargetExists(comment), username);
+        Itinerary itinerary = requireVisibleItinerary(requireTargetExists(comment), username);
         User actor = requireActiveUser(username);
-        if (!comment.getUser().getUserId().equals(actor.getUserId()) && actor.getRole() != Role.ADMIN)
+        if (!comment.getUser().getUserId().equals(actor.getUserId()) && actor.getRole() != Role.ADMIN) {
             throw new UnauthorizedException("Bạn không có quyền xóa bình luận này");
+        }
         if (comment.getStatus() != CommentStatus.ACTIVE) return;
         comment.setStatus(CommentStatus.DELETED);
         comment.setContent("");
         comments.save(comment);
-        if (comment.getActivity() == null && comment.getItinerary() != null)
-            decrementItineraryCount(comment.getItinerary().getItineraryId());
+        if (comment.getContentObject().getObjectType() == ContentObjectType.ITINERARY) {
+            itineraries.decrementCommentCount(itinerary.getItineraryId());
+        }
     }
 
     private Itinerary requirePublicItinerary(Integer id) {
         Itinerary itinerary = itineraries.findByIdWithUser(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch trình"));
-        if (itinerary.getStatus() != ItineraryStatus.ACTIVE || itinerary.getVisibility() != Visibility.PUBLIC
-                || itinerary.getUser().getStatus() != UserStatus.ACTIVE)
+                .filter(value -> value.getDeletedAt() == null && value.getStatus() == ItineraryStatus.ACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch trình công khai"));
+        if (itinerary.getVisibility() != Visibility.PUBLIC || itinerary.getUser().getStatus() != UserStatus.ACTIVE) {
             throw new ResourceNotFoundException("Không tìm thấy lịch trình công khai");
+        }
         return itinerary;
     }
 
     private Activity requirePublicActivity(Integer id) {
         Activity activity = activities.findById(id)
+                .filter(value -> value.getDeletedAt() == null && value.getItineraryDay() != null
+                        && value.getItineraryDay().getDeletedAt() == null)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hoạt động"));
         requirePublicItinerary(activity.getItineraryDay().getItinerary().getItineraryId());
         return activity;
@@ -188,44 +224,47 @@ public class CommentServiceImpl implements CommentService {
     }
 
     private Itinerary requireVisibleItinerary(Itinerary itinerary, String viewerUsername) {
+        if (itinerary.getDeletedAt() != null || itinerary.getStatus() != ItineraryStatus.ACTIVE
+                || itinerary.getVisibility() != Visibility.PUBLIC
+                || itinerary.getUser() == null || itinerary.getUser().getStatus() != UserStatus.ACTIVE) {
+            throw new ResourceNotFoundException("Không tìm thấy lịch trình công khai");
+        }
         if (friendshipService != null && viewerUsername != null && !viewerUsername.isBlank()) {
             User viewer = requireActiveUser(viewerUsername);
-            if (friendshipService.isBlockedBetween(viewer.getUserId(), itinerary.getUser().getUserId()))
+            if (friendshipService.isBlockedBetween(viewer.getUserId(), itinerary.getUser().getUserId())) {
                 throw new ResourceNotFoundException("Không tìm thấy lịch trình công khai");
+            }
         }
         return itinerary;
     }
 
-    private Itinerary requireTargetPublic(Comment comment) {
-        Itinerary itinerary = requireTargetExists(comment);
-        return requirePublicItinerary(itinerary.getItineraryId());
-    }
-
     private Itinerary requireTargetExists(Comment comment) {
-        if (comment.getActivity() != null) {
-            Integer activityId = comment.getActivity().getActivityId();
-            if (activityId == null || !activities.existsById(activityId))
-                throw new ResourceNotFoundException("Không tìm thấy hoạt động bình luận");
-            ItineraryDay day = comment.getActivity().getItineraryDay();
-            if (day == null || day.getItinerary() == null)
-                throw new ResourceNotFoundException("Không tìm thấy lịch trình của hoạt động");
-            Itinerary activityItinerary = day.getItinerary();
-            if (comment.getItinerary() != null && !comment.getItinerary().getItineraryId()
-                    .equals(activityItinerary.getItineraryId()))
-                throw new BadRequestException("Hoạt động không thuộc lịch trình của bình luận");
-            if (!itineraries.existsById(activityItinerary.getItineraryId()))
-                throw new ResourceNotFoundException("Không tìm thấy lịch trình bình luận");
-            return activityItinerary;
+        ContentObject object = comment.getContentObject();
+        if (object == null) throw new ResourceNotFoundException("Không tìm thấy nội dung bình luận");
+        if (object.getObjectType() == ContentObjectType.ITINERARY) {
+            return itineraries.findById(object.getItinerary().getItineraryId())
+                    .filter(value -> value.getDeletedAt() == null)
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch trình bình luận"));
         }
-        if (comment.getItinerary() == null
-                || !itineraries.existsById(comment.getItinerary().getItineraryId()))
-            throw new ResourceNotFoundException("Không tìm thấy lịch trình bình luận");
-        return comment.getItinerary();
+        if (object.getObjectType() == ContentObjectType.ACTIVITY) {
+            Activity activity = object.getActivity();
+            if (activity == null || activity.getDeletedAt() != null || activity.getItineraryDay() == null
+                    || activity.getItineraryDay().getDeletedAt() != null) {
+                throw new ResourceNotFoundException("Không tìm thấy hoạt động bình luận");
+            }
+            Itinerary itinerary = activity.getItineraryDay().getItinerary();
+            if (itinerary == null || itinerary.getDeletedAt() != null) {
+                throw new ResourceNotFoundException("Không tìm thấy lịch trình của hoạt động");
+            }
+            return itinerary;
+        }
+        throw new ResourceNotFoundException("Không tìm thấy bình luận lịch trình hoặc hoạt động");
     }
 
     private User requireActiveUser(String username) {
         if (username == null || username.isBlank()) throw new UnauthorizedException("Bạn cần đăng nhập");
-        User user = users.findByUsername(username).orElseThrow(() -> new UnauthorizedException("Phiên đăng nhập không hợp lệ"));
+        User user = users.findByUsername(username)
+                .orElseThrow(() -> new UnauthorizedException("Phiên đăng nhập không hợp lệ"));
         if (user.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException("Tài khoản không hoạt động");
         return user;
     }
@@ -236,17 +275,16 @@ public class CommentServiceImpl implements CommentService {
 
     private Comment resolveRoot(Comment comment) {
         Comment cursor = comment;
-        java.util.Set<Integer> visited = new java.util.HashSet<>();
-        Integer itineraryId = targetItinerary(comment).getItineraryId();
-        Integer activityId = comment.getActivity() == null ? null : comment.getActivity().getActivityId();
+        Set<Integer> visited = new HashSet<>();
+        Long objectId = comment.getContentObject().getObjectId();
         while (cursor.getParentComment() != null) {
-            if (!visited.add(cursor.getCommentId())) throw new BadRequestException("Chuỗi trả lời không hợp lệ");
+            if (cursor.getCommentId() != null && !visited.add(cursor.getCommentId())) {
+                throw new BadRequestException("Chuỗi trả lời không hợp lệ");
+            }
             cursor = cursor.getParentComment();
-            Integer cursorItineraryId = targetItinerary(cursor).getItineraryId();
-            Integer cursorActivityId = cursor.getActivity() == null ? null : cursor.getActivity().getActivityId();
-            if (!java.util.Objects.equals(itineraryId, cursorItineraryId)
-                    || !java.util.Objects.equals(activityId, cursorActivityId))
-                throw new BadRequestException("Bình luận cha không cùng lịch trình hoặc hoạt động");
+            if (!Objects.equals(objectId, cursor.getContentObject().getObjectId())) {
+                throw new BadRequestException("Bình luận cha không thuộc cùng nội dung");
+            }
             if (visited.size() > 1000) throw new BadRequestException("Chuỗi trả lời vượt giới hạn an toàn");
         }
         return cursor;
@@ -255,50 +293,39 @@ public class CommentServiceImpl implements CommentService {
     private PageRequest pageRequest(int page, int size, Sort.Direction direction) {
         int safePage = Math.max(0, page);
         int safeSize = size <= 0 ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
-        return PageRequest.of(safePage, safeSize, Sort.by(direction, "createdAt").and(Sort.by(direction, "commentId")));
+        return PageRequest.of(safePage, safeSize,
+                Sort.by(direction, "createdAt").and(Sort.by(direction, "commentId")));
     }
 
     private String validateContent(CreateCommentRequest request) {
-        if (request == null || request.getContent() == null || request.getContent().trim().isEmpty())
+        if (request == null || request.getContent() == null || request.getContent().trim().isEmpty()) {
             throw new BadRequestException("Nội dung bình luận không được để trống");
+        }
         String content = request.getContent().trim();
         if (content.length() > 2000) throw new BadRequestException("Bình luận không được vượt quá 2000 ký tự");
         return content;
-    }
-
-    private Itinerary targetItinerary(Comment comment) {
-        if (comment.getItinerary() != null) return comment.getItinerary();
-        if (comment.getActivity() != null && comment.getActivity().getItineraryDay() != null)
-            return comment.getActivity().getItineraryDay().getItinerary();
-        throw new ResourceNotFoundException("Không tìm thấy lịch trình bình luận");
-    }
-
-    private void decrementItineraryCount(Integer itineraryId) {
-        Itinerary itinerary = itineraries.findById(itineraryId).orElse(null);
-        if (itinerary != null && itinerary.getCommentCount() > 0) {
-            itinerary.setCommentCount(itinerary.getCommentCount() - 1);
-            itineraries.save(itinerary);
-        }
     }
 
     private CommentResponse toResponse(Comment comment) {
         CreatorSummaryResponse creator = creator(comment.getUser());
         Comment parent = comment.getParentComment();
         String content = comment.getStatus() == CommentStatus.DELETED ? "Bình luận đã bị xóa" : comment.getContent();
-        Integer rootId = comment.getRootComment() == null ? comment.getCommentId() : comment.getRootComment().getCommentId();
+        Integer rootId = comment.getRootComment() == null
+                ? comment.getCommentId() : comment.getRootComment().getCommentId();
+        ContentObject object = comment.getContentObject();
+        boolean activity = object.getObjectType() == ContentObjectType.ACTIVITY;
+        Integer targetId = activity ? object.getActivity().getActivityId() : object.getItinerary().getItineraryId();
         return CommentResponse.builder().commentId(comment.getCommentId()).content(content).creator(creator)
                 .createdAt(comment.getCreatedAt()).updatedAt(comment.getUpdatedAt())
                 .parentCommentId(parent == null ? null : parent.getCommentId()).rootCommentId(rootId)
                 .replyCount(0).deleted(comment.getStatus() == CommentStatus.DELETED)
                 .replyToCreator(parent == null ? null : creator(parent.getUser()))
-                .targetType(comment.getActivity() == null ? "ITINERARY" : "ACTIVITY")
-                .targetId(comment.getActivity() == null ? targetItinerary(comment).getItineraryId() : comment.getActivity().getActivityId())
-                .build();
+                .targetType(activity ? "ACTIVITY" : "ITINERARY").targetId(targetId).build();
     }
 
     private PageResponse<CommentResponse> toRootPage(Page<Comment> page) {
         List<Integer> rootIds = page.getContent().stream().map(Comment::getCommentId).toList();
-        Map<Integer, Integer> counts = new java.util.HashMap<>();
+        Map<Integer, Integer> counts = new HashMap<>();
         if (!rootIds.isEmpty()) comments.countActiveRepliesByRootIds(rootIds, CommentStatus.ACTIVE)
                 .forEach(row -> counts.put((Integer) row[0], ((Number) row[1]).intValue()));
         return PageResponse.from(page.map(comment -> {
@@ -309,7 +336,7 @@ public class CommentServiceImpl implements CommentService {
     }
 
     private CreatorSummaryResponse creator(User user) {
-        return CreatorSummaryResponse.builder().userId(user.getUserId()).username(user.getUsername()).handle(user.getHandle())
-                .fullName(user.getFullName()).avatar(user.getAvatar()).build();
+        return CreatorSummaryResponse.builder().userId(user.getUserId()).username(user.getUsername())
+                .handle(user.getHandle()).fullName(user.getFullName()).avatar(user.getAvatar()).build();
     }
 }

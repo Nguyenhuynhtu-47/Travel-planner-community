@@ -2,6 +2,7 @@ package Travel_Planner.Travel_Planner.model;
 
 import Travel_Planner.Travel_Planner.model.enums.ItineraryStatus;
 import Travel_Planner.Travel_Planner.model.enums.Visibility;
+import Travel_Planner.Travel_Planner.model.enums.ContentObjectType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -13,6 +14,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Builder
+@AllArgsConstructor
 public class Itinerary {
 
     public Itinerary() {
@@ -48,6 +50,11 @@ public class Itinerary {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "itinerary_id")
     private Integer itineraryId;
+
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.PERSIST, optional = false)
+    @JoinColumn(name = "object_id", nullable = false, unique = true)
+    @Builder.Default
+    private ContentObject contentObject = new ContentObject(ContentObjectType.ITINERARY);
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
@@ -110,6 +117,9 @@ public class Itinerary {
     @Builder.Default
     private Integer reuseCount = 0;
 
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -118,6 +128,10 @@ public class Itinerary {
 
     @PrePersist
     protected void onCreate() {
+        if (contentObject == null) contentObject = new ContentObject(ContentObjectType.ITINERARY);
+        if (contentObject.getObjectType() != ContentObjectType.ITINERARY) {
+            throw new IllegalStateException("Itinerary must reference an ITINERARY content object");
+        }
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
         if (this.budget == null) {

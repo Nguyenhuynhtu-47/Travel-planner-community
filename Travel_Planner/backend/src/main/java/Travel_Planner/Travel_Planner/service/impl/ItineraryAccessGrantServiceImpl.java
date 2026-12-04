@@ -31,7 +31,8 @@ public class ItineraryAccessGrantServiceImpl implements ItineraryAccessGrantServ
     @Override
     @Transactional
     public ItineraryAccessGrant grantAccess(Itinerary itinerary, User grantee, User grantedBy) {
-        if (itinerary == null || itinerary.getStatus() == ItineraryStatus.DELETED) {
+        if (itinerary == null || itinerary.getDeletedAt() != null
+                || itinerary.getStatus() == ItineraryStatus.DELETED) {
             throw new BadRequestException("Lịch trình không tồn tại hoặc đã bị xóa");
         }
         if (grantee == null || grantedBy == null) {
@@ -67,6 +68,10 @@ public class ItineraryAccessGrantServiceImpl implements ItineraryAccessGrantServ
         }
         Itinerary itinerary = itineraryRepository.findById(itineraryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa"));
+
+        if (itinerary.getDeletedAt() != null || itinerary.getStatus() == ItineraryStatus.DELETED) {
+            throw new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa");
+        }
 
         if (itinerary.getUser() == null || currentUsername == null
                 || !itinerary.getUser().getUsername().equals(currentUsername)) {

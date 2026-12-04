@@ -1,16 +1,18 @@
 package Travel_Planner.Travel_Planner.service.impl;
 
 import Travel_Planner.Travel_Planner.model.Comment;
+import Travel_Planner.Travel_Planner.model.ContentObject;
+import Travel_Planner.Travel_Planner.model.Activity;
 import Travel_Planner.Travel_Planner.model.Follow;
 import Travel_Planner.Travel_Planner.model.Friendship;
 import Travel_Planner.Travel_Planner.model.Post;
-import Travel_Planner.Travel_Planner.model.PostComment;
 import Travel_Planner.Travel_Planner.model.PostReport;
 import Travel_Planner.Travel_Planner.model.Itinerary;
 import Travel_Planner.Travel_Planner.model.User;
 import Travel_Planner.Travel_Planner.model.enums.NotificationActionType;
 import Travel_Planner.Travel_Planner.model.enums.NotificationTargetType;
 import Travel_Planner.Travel_Planner.model.enums.NotificationType;
+import Travel_Planner.Travel_Planner.model.enums.ContentObjectType;
 import Travel_Planner.Travel_Planner.model.enums.PostStatus;
 import Travel_Planner.Travel_Planner.model.enums.UserStatus;
 import Travel_Planner.Travel_Planner.model.enums.ItineraryStatus;
@@ -65,37 +67,59 @@ public class SocialNotificationServiceImpl implements SocialNotificationService 
     }
 
     @Override
-    public void postComment(PostComment comment) {
+    public void postComment(Comment comment) {
+        Post post = comment.getContentObject() == null ? null : comment.getContentObject().getPost();
+        if (post == null) return;
         User actor = comment.getUser();
         User recipient = comment.getParentComment() == null
-                ? comment.getPost().getAuthor()
+                ? post.getAuthor()
                 : comment.getParentComment().getUser();
         boolean reply = comment.getParentComment() != null;
         create(recipient, actor, reply ? NotificationType.POST_COMMENT_REPLY : NotificationType.POST_COMMENT,
                 reply ? "Có người trả lời bình luận của bạn" : "Bài viết của bạn có bình luận mới",
                 displayName(actor) + (reply ? " đã trả lời bình luận của bạn." : " đã bình luận bài viết của bạn."),
-                NotificationTargetType.POST, comment.getPost().getPostId(),
-                (reply ? "post-comment-reply:" : "post-comment:") + comment.getPostCommentId());
+                NotificationTargetType.POST, post.getPostId(),
+                (reply ? "post-comment-reply:" : "post-comment:") + comment.getCommentId());
     }
 
     @Override
     public void itineraryComment(Comment comment) {
+        ContentObject contentObject = comment.getContentObject();
+        if (contentObject == null || contentObject.getObjectType() == ContentObjectType.POST) return;
+        if (contentObject.getObjectType() == ContentObjectType.ACTIVITY) {
+            postActivityComment(comment);
+            return;
+        }
         User actor = comment.getUser();
         User recipient = comment.getParentComment() == null
-                ? comment.getItinerary().getUser()
+                ? contentObject.getItinerary().getUser()
                 : comment.getParentComment().getUser();
         boolean reply = comment.getParentComment() != null;
-        boolean activityComment = comment.getActivity() != null;
-        NotificationType type = reply ? NotificationType.COMMENT_REPLY
-                : activityComment ? NotificationType.ACTIVITY_COMMENT : NotificationType.ITINERARY_COMMENT;
+        NotificationType type = reply ? NotificationType.COMMENT_REPLY : NotificationType.ITINERARY_COMMENT;
         create(recipient, actor, type,
                 reply ? "Có người trả lời bình luận của bạn"
-                        : activityComment ? "Hoạt động có bình luận mới" : "Lịch trình của bạn có bình luận mới",
+                        : "Lịch trình của bạn có bình luận mới",
                 displayName(actor) + (reply ? " đã trả lời bình luận của bạn."
-                        : activityComment ? " đã bình luận hoạt động trong lịch trình của bạn."
-                                : " đã bình luận lịch trình của bạn."),
-                NotificationTargetType.ITINERARY, comment.getItinerary().getItineraryId(),
+                        : " đã bình luận lịch trình của bạn."),
+                NotificationTargetType.ITINERARY, contentObject.getItinerary().getItineraryId(),
                 (reply ? "itinerary-comment-reply:" : "itinerary-comment:") + comment.getCommentId());
+    }
+
+    private void postActivityComment(Comment comment) {
+        Activity activity = comment.getContentObject().getActivity();
+        if (activity == null || activity.getItineraryDay() == null
+                || activity.getItineraryDay().getItinerary() == null) return;
+        Itinerary itinerary = activity.getItineraryDay().getItinerary();
+        User actor = comment.getUser();
+        User recipient = comment.getParentComment() == null
+                ? itinerary.getUser() : comment.getParentComment().getUser();
+        boolean reply = comment.getParentComment() != null;
+        create(recipient, actor, reply ? NotificationType.COMMENT_REPLY : NotificationType.ACTIVITY_COMMENT,
+                reply ? "Có người trả lời bình luận của bạn" : "Hoạt động có bình luận mới",
+                displayName(actor) + (reply ? " đã trả lời bình luận của bạn."
+                        : " đã bình luận hoạt động trong lịch trình của bạn."),
+                NotificationTargetType.ITINERARY, itinerary.getItineraryId(),
+                (reply ? "activity-comment-reply:" : "activity-comment:") + comment.getCommentId());
     }
 
     @Override

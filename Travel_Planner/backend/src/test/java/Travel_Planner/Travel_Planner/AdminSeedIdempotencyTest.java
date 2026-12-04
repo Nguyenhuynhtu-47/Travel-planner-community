@@ -88,7 +88,6 @@ public class AdminSeedIdempotencyTest {
                 jdbcTemplate.execute("SET FOREIGN_KEY_CHECKS = 0");
                 jdbcTemplate.execute("DELETE FROM post_reports");
                 jdbcTemplate.execute("DELETE FROM post_media");
-                jdbcTemplate.execute("DELETE FROM post_comments");
                 jdbcTemplate.execute("DELETE FROM post_likes");
                 jdbcTemplate.execute("DELETE FROM posts");
                 jdbcTemplate.execute("DELETE FROM media_assets");
@@ -110,6 +109,7 @@ public class AdminSeedIdempotencyTest {
         activityRepository.deleteAll();
         itineraryDayRepository.deleteAll();
         itineraryRepository.deleteAll();
+        jdbcTemplate.execute("DELETE FROM content_objects");
         placeProviderMappingRepository.deleteAll();
         placeRepository.deleteAll();
         userRepository.deleteAll();

@@ -252,6 +252,7 @@ Current inventory of API endpoints:
 - **Path:** `DELETE /api/itineraries/{id}`
 - **Auth:** Bearer JWT required (Owner only).
 - **Behavior:** Sets `status = DELETED`. Preserves database rows so existing ratings, comments, and favorites maintain foreign key integrity. Immediately hides the itinerary from public explore.
+- **Persistence:** Also sets `deleted_at`; child day/activity rows and their comments remain attached to their original IDs and become inaccessible through inherited visibility checks.
 - **Response:** `200 OK` with `{"message": "Đã xóa lịch trình thành công"}`.
 
 ### 10.5. Day Management
@@ -264,9 +265,9 @@ Current inventory of API endpoints:
   - Verifies day belongs to itinerary.
   - Response: `200 OK` with `ItineraryDayResponse`.
 - **Delete Day:** `DELETE /api/itineraries/{id}/days/{dayId}`
-  - Deletes all activities under the day first, then deletes the day.
-  - Decrements `totalDays`. Blocks deletion if `totalDays <= 1` (an itinerary must retain at least one day).
-  - Renumbers remaining days contiguously (`dayNumber = 1..totalDays`) to prevent unique key collisions.
+  - Soft-deletes the day by setting `deleted_at`; child activities and their comments remain stored and hidden through the deleted parent.
+  - Recomputes `totalDays` from active days. Blocks deletion if that would leave no active day.
+  - Renumbers only active days contiguously. Deleted days retain their previous `day_number`; the service serializes day mutations by locking the parent itinerary, and the database does not enforce uniqueness across deleted rows.
   - Response: `200 OK` with `{"message": "Đã xóa ngày thành công"}`.
 
 ### 10.5a. Location Search and Nearby Discovery
@@ -300,12 +301,12 @@ Current inventory of API endpoints:
   - Omitted/null `imageUrl` preserves the current activity image for older clients; an empty string clears it.
   - Response: `200 OK` with `ActivityResponse`, including the activity's active `commentCount`.
 - **Delete Activity:** `DELETE /api/itineraries/{id}/days/{dayId}/activities/{activityId}`
-  - Deletes activity and renumbers subsequent activities contiguously.
+  - Soft-deletes the activity by setting `deleted_at`, retains its content object and comments, and renumbers active activities contiguously.
   - Response: `200 OK` with `{"message": "Đã xóa hoạt động thành công"}`.
-- **Two-Pass Safe Reorder:** `PUT /api/itineraries/{id}/days/{dayId}/activities/reorder`
+- **Reorder Activities:** `PUT /api/itineraries/{id}/days/{dayId}/activities/reorder`
   - Body: List of `ReorderActivityItem`: `[{"activityId": 2, "displayOrder": 1}, {"activityId": 1, "displayOrder": 2}]`.
   - Validates that all IDs belong to `dayId`, no duplicates, and order values form a contiguous 1..N permutation.
-  - Uses two-phase persistence (sets orders to `-i` with `flush()`, then assigns target orders) to avoid MySQL unique key violation on `uk_activity_day_order (day_id, display_order)`.
+  - Validates the complete active-activity permutation and updates `display_order` inside the transaction while holding locks on the parent itinerary and day. Deleted activities retain their previous order; uniqueness among active rows is enforced by the service.
   - Response: `200 OK` with `List<ActivityResponse>` ordered by `displayOrder`; each item includes its active `commentCount`.
 - Itinerary detail and day activity responses include `commentCount`, calculated from active comments attached to each activity. List responses use a grouped count query rather than one query per activity.
 - `ActivityResponse.visited` represents the itinerary owner's progress. It is stored in `activities.visited` (non-null, default `false`). Only the itinerary owner receives the persisted value; anonymous and non-owner viewers always receive `false`.

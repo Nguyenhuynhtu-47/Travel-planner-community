@@ -14,6 +14,7 @@ import Travel_Planner.Travel_Planner.model.Itinerary;
 import Travel_Planner.Travel_Planner.model.ItineraryPlace;
 import Travel_Planner.Travel_Planner.model.Place;
 import Travel_Planner.Travel_Planner.model.enums.PlaceStatus;
+import Travel_Planner.Travel_Planner.model.enums.ItineraryStatus;
 import Travel_Planner.Travel_Planner.model.enums.Visibility;
 import Travel_Planner.Travel_Planner.repository.ActivityRepository;
 import Travel_Planner.Travel_Planner.repository.ItineraryPlaceRepository;
@@ -189,7 +190,8 @@ public class ItineraryPlaceServiceImpl implements ItineraryPlaceService {
     }
 
     private void validateItineraryOwnership(Itinerary itinerary, String currentUsernameOrEmail) {
-        if (currentUsernameOrEmail == null || itinerary.getUser() == null) {
+        if (itinerary.getDeletedAt() != null || itinerary.getStatus() == ItineraryStatus.DELETED
+                || currentUsernameOrEmail == null || itinerary.getUser() == null) {
             throw new ForbiddenException("Bạn không có quyền chỉnh sửa địa điểm trong lịch trình này");
         }
         boolean isOwner = currentUsernameOrEmail.equalsIgnoreCase(itinerary.getUser().getUsername())
@@ -200,6 +202,9 @@ public class ItineraryPlaceServiceImpl implements ItineraryPlaceService {
     }
 
     private void validateItineraryViewAccess(Itinerary itinerary, String currentUsernameOrEmail) {
+        if (itinerary.getDeletedAt() != null || itinerary.getStatus() == ItineraryStatus.DELETED) {
+            throw new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa");
+        }
         if (itinerary.getVisibility() == Visibility.PRIVATE) {
             if (currentUsernameOrEmail == null || itinerary.getUser() == null) {
                 throw new ForbiddenException("Lịch trình này ở chế độ riêng tư");

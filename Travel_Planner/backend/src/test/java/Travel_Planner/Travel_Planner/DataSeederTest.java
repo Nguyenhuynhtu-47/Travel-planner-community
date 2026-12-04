@@ -99,7 +99,6 @@ class DataSeederTest {
                 jdbcTemplate.execute("SET FOREIGN_KEY_CHECKS = 0");
                 jdbcTemplate.execute("DELETE FROM post_reports");
                 jdbcTemplate.execute("DELETE FROM post_media");
-                jdbcTemplate.execute("DELETE FROM post_comments");
                 jdbcTemplate.execute("DELETE FROM post_likes");
                 jdbcTemplate.execute("DELETE FROM posts");
                 jdbcTemplate.execute("DELETE FROM media_assets");
@@ -122,6 +121,7 @@ class DataSeederTest {
         activityRepository.deleteAll();
         itineraryDayRepository.deleteAll();
         itineraryRepository.deleteAll();
+        jdbcTemplate.execute("DELETE FROM content_objects");
         placeProviderMappingRepository.deleteAll();
         placeRepository.deleteAll();
         userRepository.deleteAll();
@@ -144,8 +144,11 @@ class DataSeederTest {
 
         // Verify password hashing (never plaintext)
         User admin = userRepository.findByUsername("admin_master").orElseThrow();
-        assertNotEquals("Password123!", admin.getPassword());
-        assertTrue(passwordEncoder.matches("Password123!", admin.getPassword()));
+        for (User seededUser : userRepository.findAll()) {
+            assertNotEquals("123456", seededUser.getPassword(), "Seed passwords must be encoded");
+            assertTrue(passwordEncoder.matches("123456", seededUser.getPassword()),
+                    "Every newly seeded user should use the shared development password");
+        }
         assertEquals(Role.ADMIN, admin.getRole());
         assertEquals(UserStatus.ACTIVE, admin.getStatus());
 

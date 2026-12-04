@@ -14,9 +14,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.repository.query.Param;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Repository;
+import jakarta.persistence.LockModeType;
 
 @Repository
 public interface ItineraryRepository extends JpaRepository<Itinerary, Integer>, JpaSpecificationExecutor<Itinerary> {
@@ -30,7 +32,13 @@ public interface ItineraryRepository extends JpaRepository<Itinerary, Integer>, 
     @Query("select i from Itinerary i where i.itineraryId = :id")
     Optional<Itinerary> findByIdWithUser(@Param("id") Integer id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select i from Itinerary i where i.itineraryId = :id")
+    Optional<Itinerary> findByIdForUpdate(@Param("id") Integer id);
+
     Optional<Itinerary> findByTitleAndUser_UserId(String title, Integer userId);
+
+    Optional<Itinerary> findByContentObject_ObjectId(Long objectId);
 
     boolean existsByTitleAndUser_UserId(String title, Integer userId);
 
@@ -49,37 +57,56 @@ public interface ItineraryRepository extends JpaRepository<Itinerary, Integer>, 
                                 @Param("target") Travel_Planner.Travel_Planner.model.ItineraryCategory target);
 
     @EntityGraph(attributePaths = {"user"})
+    @Query("select i from Itinerary i where i.user.userId = :userId and i.visibility = :visibility " +
+            "and i.status = :status and i.user.status = :userStatus and i.deletedAt is null " +
+            "order by i.createdAt desc")
     Page<Itinerary> findByUser_UserIdAndVisibilityAndStatusAndUser_StatusOrderByCreatedAtDesc(
-            Integer userId, Visibility visibility, ItineraryStatus status, UserStatus userStatus, Pageable pageable);
+            @Param("userId") Integer userId, @Param("visibility") Visibility visibility,
+            @Param("status") ItineraryStatus status, @Param("userStatus") UserStatus userStatus, Pageable pageable);
 
     @Modifying
-    @Query("update Itinerary i set i.commentCount = i.commentCount + 1 where i.itineraryId = :itineraryId")
+    @Query("update Itinerary i set i.commentCount = i.commentCount + 1 where i.itineraryId = :itineraryId " +
+            "and i.deletedAt is null and i.status = Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.ACTIVE")
     int incrementCommentCount(@Param("itineraryId") Integer itineraryId);
 
     @Modifying
-    @Query("update Itinerary i set i.ratingCount = i.ratingCount + 1 where i.itineraryId = :itineraryId")
+    @Query("update Itinerary i set i.commentCount = case when i.commentCount > 0 then i.commentCount - 1 else 0 end " +
+            "where i.itineraryId = :itineraryId and i.deletedAt is null " +
+            "and i.status = Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.ACTIVE")
+    int decrementCommentCount(@Param("itineraryId") Integer itineraryId);
+
+    @Modifying
+    @Query("update Itinerary i set i.ratingCount = i.ratingCount + 1 where i.itineraryId = :itineraryId " +
+            "and i.deletedAt is null and i.status = Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.ACTIVE")
     int incrementRatingCount(@Param("itineraryId") Integer itineraryId);
 
     @Modifying
-    @Query("update Itinerary i set i.ratingCount = i.ratingCount - 1 where i.itineraryId = :itineraryId and i.ratingCount > 0")
+    @Query("update Itinerary i set i.ratingCount = i.ratingCount - 1 where i.itineraryId = :itineraryId " +
+            "and i.ratingCount > 0 and i.deletedAt is null " +
+            "and i.status = Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.ACTIVE")
     int decrementRatingCount(@Param("itineraryId") Integer itineraryId);
 
     @Modifying
-    @Query("update Itinerary i set i.favoriteCount = i.favoriteCount + 1 where i.itineraryId = :itineraryId")
+    @Query("update Itinerary i set i.favoriteCount = i.favoriteCount + 1 where i.itineraryId = :itineraryId " +
+            "and i.deletedAt is null and i.status = Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.ACTIVE")
     int incrementFavoriteCount(@Param("itineraryId") Integer itineraryId);
 
     @Modifying
-    @Query("update Itinerary i set i.favoriteCount = i.favoriteCount - 1 where i.itineraryId = :itineraryId and i.favoriteCount > 0")
+    @Query("update Itinerary i set i.favoriteCount = i.favoriteCount - 1 where i.itineraryId = :itineraryId " +
+            "and i.favoriteCount > 0 and i.deletedAt is null " +
+            "and i.status = Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.ACTIVE")
     int decrementFavoriteCount(@Param("itineraryId") Integer itineraryId);
 
     @Modifying(flushAutomatically = true)
-    @Query("update Itinerary i set i.viewCount = coalesce(i.viewCount, 0) + 1 where i.itineraryId = :itineraryId")
+    @Query("update Itinerary i set i.viewCount = coalesce(i.viewCount, 0) + 1 where i.itineraryId = :itineraryId " +
+            "and i.deletedAt is null and i.status = Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.ACTIVE")
     int incrementViewCount(@Param("itineraryId") Integer itineraryId);
 
     @Query("select coalesce(i.viewCount, 0) from Itinerary i where i.itineraryId = :itineraryId")
     Integer findViewCountByItineraryId(@Param("itineraryId") Integer itineraryId);
 
     @Modifying(flushAutomatically = true)
-    @Query("update Itinerary i set i.reuseCount = coalesce(i.reuseCount, 0) + 1 where i.itineraryId = :itineraryId")
+    @Query("update Itinerary i set i.reuseCount = coalesce(i.reuseCount, 0) + 1 where i.itineraryId = :itineraryId " +
+            "and i.deletedAt is null and i.status = Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.ACTIVE")
     int incrementReuseCount(@Param("itineraryId") Integer itineraryId);
 }

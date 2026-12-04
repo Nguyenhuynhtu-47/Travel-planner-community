@@ -24,7 +24,6 @@ public final class TestDatabaseCleaner {
         } catch (Exception ignored) {}
 
         try { jdbcTemplate.execute("DELETE FROM post_media"); } catch (Exception ignored) {}
-        try { jdbcTemplate.execute("DELETE FROM post_comments"); } catch (Exception ignored) {}
         try { jdbcTemplate.execute("DELETE FROM post_likes"); } catch (Exception ignored) {}
         try { jdbcTemplate.execute("DELETE FROM post_reports"); } catch (Exception ignored) {}
         try { jdbcTemplate.execute("DELETE FROM posts"); } catch (Exception ignored) {}
@@ -39,6 +38,7 @@ public final class TestDatabaseCleaner {
         try { jdbcTemplate.execute("DELETE FROM itinerary_places"); } catch (Exception ignored) {}
         try { jdbcTemplate.execute("DELETE FROM itinerary_days"); } catch (Exception ignored) {}
         try { jdbcTemplate.execute("DELETE FROM itineraries"); } catch (Exception ignored) {}
+        try { jdbcTemplate.execute("DELETE FROM content_objects"); } catch (Exception ignored) {}
         try { jdbcTemplate.execute("DELETE FROM place_administrative_mappings"); } catch (Exception ignored) {}
         try { jdbcTemplate.execute("DELETE FROM places"); } catch (Exception ignored) {}
         try { jdbcTemplate.execute("DELETE FROM media_assets"); } catch (Exception ignored) {}

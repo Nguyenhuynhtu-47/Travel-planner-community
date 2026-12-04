@@ -35,7 +35,7 @@ public class PostServiceImpl implements PostService {
     private final MediaAssetRepository mediaAssetRepository;
     private final PostMediaRepository postMediaRepository;
     private final PostLikeRepository postLikeRepository;
-    private final PostCommentRepository postCommentRepository;
+    private final CommentRepository commentRepository;
     private final PostReportRepository postReportRepository;
     private final UserRepository userRepository;
     private final ItineraryRepository itineraryRepository;
@@ -52,7 +52,7 @@ public class PostServiceImpl implements PostService {
             MediaAssetRepository mediaAssetRepository,
             PostMediaRepository postMediaRepository,
             PostLikeRepository postLikeRepository,
-            PostCommentRepository postCommentRepository,
+            CommentRepository commentRepository,
             PostReportRepository postReportRepository,
             UserRepository userRepository,
             ItineraryRepository itineraryRepository,
@@ -63,7 +63,7 @@ public class PostServiceImpl implements PostService {
         this.mediaAssetRepository = mediaAssetRepository;
         this.postMediaRepository = postMediaRepository;
         this.postLikeRepository = postLikeRepository;
-        this.postCommentRepository = postCommentRepository;
+        this.commentRepository = commentRepository;
         this.postReportRepository = postReportRepository;
         this.userRepository = userRepository;
         this.itineraryRepository = itineraryRepository;
@@ -74,10 +74,10 @@ public class PostServiceImpl implements PostService {
 
     public PostServiceImpl(PostRepository postRepository, MediaAssetRepository mediaAssetRepository,
             PostMediaRepository postMediaRepository, PostLikeRepository postLikeRepository,
-            PostCommentRepository postCommentRepository, PostReportRepository postReportRepository,
+            CommentRepository commentRepository, PostReportRepository postReportRepository,
             UserRepository userRepository, ItineraryRepository itineraryRepository,
             FriendshipRepository friendshipRepository, FriendshipService blockAccess) {
-        this(postRepository, mediaAssetRepository, postMediaRepository, postLikeRepository, postCommentRepository,
+        this(postRepository, mediaAssetRepository, postMediaRepository, postLikeRepository, commentRepository,
                 postReportRepository, userRepository, itineraryRepository, friendshipRepository, blockAccess, null);
     }
 
@@ -118,10 +118,10 @@ public class PostServiceImpl implements PostService {
 
     public PostServiceImpl(PostRepository postRepository, MediaAssetRepository mediaAssetRepository,
             PostMediaRepository postMediaRepository, PostLikeRepository postLikeRepository,
-            PostCommentRepository postCommentRepository, PostReportRepository postReportRepository,
+            CommentRepository commentRepository, PostReportRepository postReportRepository,
             UserRepository userRepository, ItineraryRepository itineraryRepository,
             FriendshipRepository friendshipRepository) {
-        this(postRepository, mediaAssetRepository, postMediaRepository, postLikeRepository, postCommentRepository,
+        this(postRepository, mediaAssetRepository, postMediaRepository, postLikeRepository, commentRepository,
                 postReportRepository, userRepository, itineraryRepository, friendshipRepository, null, null);
     }
 
@@ -356,7 +356,7 @@ public class PostServiceImpl implements PostService {
         if (request.getItineraryId() != null) {
             itinerary = itineraryRepository.findById(request.getItineraryId())
                     .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch trình"));
-            if (itinerary.getVisibility() != Visibility.PUBLIC
+            if (itinerary.getDeletedAt() != null || itinerary.getVisibility() != Visibility.PUBLIC
                     || itinerary.getStatus() != ItineraryStatus.ACTIVE
                     || itinerary.getUser() == null
                     || itinerary.getUser().getStatus() != UserStatus.ACTIVE) {
@@ -464,7 +464,7 @@ public class PostServiceImpl implements PostService {
         } else if (request.getItineraryId() != null) {
             Itinerary itinerary = itineraryRepository.findById(request.getItineraryId())
                     .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch trình"));
-            if (itinerary.getVisibility() != Visibility.PUBLIC
+            if (itinerary.getDeletedAt() != null || itinerary.getVisibility() != Visibility.PUBLIC
                     || itinerary.getStatus() != ItineraryStatus.ACTIVE
                     || itinerary.getUser() == null
                     || itinerary.getUser().getStatus() != UserStatus.ACTIVE) {
@@ -635,17 +635,20 @@ public class PostServiceImpl implements PostService {
         getAuthorizedPost(postId, viewer);
 
         Pageable pageable = commentPageable(page, size);
-        Page<PostComment> commentsPage = postCommentRepository.findByPostIdActive(postId, pageable);
-        List<Long> rootIds = commentsPage.getContent().stream()
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bài viết không tồn tại"));
+        Long objectId = post.getContentObject().getObjectId();
+        Page<Comment> commentsPage = commentRepository.pageActiveByObject(objectId, CommentStatus.ACTIVE, pageable);
+        List<Integer> rootIds = commentsPage.getContent().stream()
                 .filter(comment -> comment.getParentComment() == null)
-                .map(PostComment::getPostCommentId)
+                .map(Comment::getCommentId)
                 .toList();
-        Map<Long, Integer> replyCounts = countRepliesByRootIds(rootIds);
+        Map<Integer, Integer> replyCounts = countRepliesByRootIds(rootIds);
         Integer viewerId = viewer == null ? null : viewer.getUserId();
         List<PostCommentResponse> content = commentsPage.getContent().stream()
                 .map(comment -> toPostCommentResponse(comment, postId, viewerId,
                         comment.getParentComment() == null
-                                ? replyCounts.getOrDefault(comment.getPostCommentId(), 0)
+                                ? replyCounts.getOrDefault(comment.getCommentId(), 0)
                                 : 0))
                 .toList();
         return toPageResponse(commentsPage, content);
@@ -658,13 +661,17 @@ public class PostServiceImpl implements PostService {
         getAuthorizedPost(postId, viewer);
 
         Pageable pageable = commentPageable(page, size);
-        Page<PostComment> commentsPage = postCommentRepository.findVisibleRootsByPostId(postId, pageable);
-        List<Long> rootIds = commentsPage.getContent().stream().map(PostComment::getPostCommentId).toList();
-        Map<Long, Integer> replyCounts = countRepliesByRootIds(rootIds);
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bài viết không tồn tại"));
+        Long objectId = post.getContentObject().getObjectId();
+        Page<Comment> commentsPage = commentRepository.pageVisibleRoots(
+                objectId, CommentStatus.ACTIVE, CommentStatus.DELETED, pageable);
+        List<Integer> rootIds = commentsPage.getContent().stream().map(Comment::getCommentId).toList();
+        Map<Integer, Integer> replyCounts = countRepliesByRootIds(rootIds);
         Integer viewerId = viewer == null ? null : viewer.getUserId();
         List<PostCommentResponse> content = commentsPage.getContent().stream()
                 .map(comment -> toPostCommentResponse(comment, postId, viewerId,
-                        replyCounts.getOrDefault(comment.getPostCommentId(), 0)))
+                        replyCounts.getOrDefault(comment.getCommentId(), 0)))
                 .toList();
 
         return toPageResponse(commentsPage, content);
@@ -678,13 +685,16 @@ public class PostServiceImpl implements PostService {
         getAuthorizedPost(postId, viewer);
         Pageable pageable = commentPageable(page, size);
 
-        PostComment root = postCommentRepository.findById(rootCommentId)
-                .filter(comment -> comment.getPost().getPostId().equals(postId)
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bài viết không tồn tại"));
+        Integer rootId = Math.toIntExact(rootCommentId);
+        Comment root = commentRepository.findById(rootId)
+                .filter(comment -> comment.getContentObject().getObjectId().equals(post.getContentObject().getObjectId())
                         && comment.getParentComment() == null)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy luồng bình luận"));
 
-        Page<PostComment> replies = postCommentRepository.findActiveRepliesByPostAndRoot(
-                postId, rootCommentId, pageable);
+        Page<Comment> replies = commentRepository.pageThreadReplies(post.getContentObject().getObjectId(),
+                rootId, CommentStatus.ACTIVE, CommentStatus.DELETED, pageable);
         if (root.getStatus() != CommentStatus.ACTIVE && replies.getTotalElements() == 0) {
             throw new ResourceNotFoundException("Không tìm thấy luồng bình luận");
         }
@@ -703,28 +713,29 @@ public class PostServiceImpl implements PostService {
         return PageRequest.of(page, Math.min(size, 50));
     }
 
-    private Map<Long, Integer> countRepliesByRootIds(List<Long> rootIds) {
+    private Map<Integer, Integer> countRepliesByRootIds(List<Integer> rootIds) {
         if (rootIds.isEmpty()) return Collections.emptyMap();
-        return postCommentRepository.countActiveRepliesByRootIds(rootIds, CommentStatus.ACTIVE).stream()
-                .collect(Collectors.toMap(row -> (Long) row[0], row -> ((Number) row[1]).intValue()));
+        return commentRepository.countActiveRepliesByRootIds(rootIds, CommentStatus.ACTIVE).stream()
+                .collect(Collectors.toMap(row -> (Integer) row[0], row -> ((Number) row[1]).intValue()));
     }
 
-    private PostCommentResponse toPostCommentResponse(PostComment comment, Long postId,
+    private PostCommentResponse toPostCommentResponse(Comment comment, Long postId,
             Integer viewerId, int replyCount) {
         User author = comment.getUser();
         PostAuthorResponse authorResponse = toPostAuthorResponse(author);
-        PostComment parent = comment.getParentComment();
+        Comment parent = comment.getParentComment();
         boolean deleted = comment.getStatus() == CommentStatus.DELETED;
+        Long rootCommentId = comment.getRootComment() == null
+                ? (parent == null ? null : Long.valueOf(parent.getCommentId()))
+                : Long.valueOf(comment.getRootComment().getCommentId());
         return PostCommentResponse.builder()
-                .commentId(comment.getPostCommentId())
+                .commentId(comment.getCommentId().longValue())
                 .postId(postId)
                 .content(deleted ? "Bình luận đã bị xóa" : comment.getContent())
                 .author(authorResponse)
                 .isOwner(viewerId != null && viewerId.equals(author.getUserId()))
-                .parentCommentId(parent == null ? null : parent.getPostCommentId())
-                .rootCommentId(comment.getRootComment() == null
-                        ? (parent == null ? null : parent.getPostCommentId())
-                        : comment.getRootComment().getPostCommentId())
+                .parentCommentId(parent == null ? null : parent.getCommentId().longValue())
+                .rootCommentId(rootCommentId)
                 .replyToUser(parent == null ? null : toPostAuthorResponse(parent.getUser()))
                 .replyCount(replyCount)
                 .deleted(deleted)
@@ -744,7 +755,7 @@ public class PostServiceImpl implements PostService {
     }
 
     private PageResponse<PostCommentResponse> toPageResponse(
-            Page<PostComment> page, List<PostCommentResponse> content) {
+            Page<Comment> page, List<PostCommentResponse> content) {
         return PageResponse.<PostCommentResponse>builder()
                 .content(content)
                 .pageNumber(page.getNumber())
@@ -761,25 +772,21 @@ public class PostServiceImpl implements PostService {
         User author = getActiveUser(authorUsername);
         Post post = getAuthorizedPost(postId, author);
 
-        PostComment parentComment = null;
-        PostComment rootComment = null;
+        Comment parentComment = null;
+        Comment rootComment = null;
         PostAuthorResponse replyToUser = null;
 
         if (request.getParentCommentId() != null) {
-            parentComment = postCommentRepository.findById(request.getParentCommentId())
+            parentComment = commentRepository.findById(Math.toIntExact(request.getParentCommentId()))
                     .orElseThrow(() -> new ResourceNotFoundException("Bình luận gốc không tồn tại"));
-            if (!parentComment.getPost().getPostId().equals(postId)) {
+            if (!parentComment.getContentObject().getObjectId().equals(post.getContentObject().getObjectId())) {
                 throw new BadRequestException("Bình luận gốc không thuộc bài viết này");
             }
             if (parentComment.getStatus() != CommentStatus.ACTIVE) {
                 throw new BadRequestException("Không thể trả lời bình luận đã bị xóa hoặc ẩn");
             }
 
-            if (parentComment.getRootComment() != null) {
-                rootComment = parentComment.getRootComment();
-            } else {
-                rootComment = parentComment;
-            }
+            rootComment = parentComment.getRootComment() == null ? parentComment : parentComment.getRootComment();
 
             User pu = parentComment.getUser();
             replyToUser = PostAuthorResponse.builder()
@@ -791,8 +798,8 @@ public class PostServiceImpl implements PostService {
                     .build();
         }
 
-        PostComment comment = PostComment.builder()
-                .post(post)
+        Comment comment = Comment.builder()
+                .contentObject(post.getContentObject())
                 .user(author)
                 .parentComment(parentComment)
                 .rootComment(rootComment)
@@ -800,7 +807,7 @@ public class PostServiceImpl implements PostService {
                 .status(CommentStatus.ACTIVE)
                 .build();
 
-        comment = postCommentRepository.save(comment);
+        comment = commentRepository.save(comment);
         postRepository.incrementCommentCount(postId);
         if (socialNotifications != null) socialNotifications.postComment(comment);
 
@@ -813,13 +820,13 @@ public class PostServiceImpl implements PostService {
                 .build();
 
         return PostCommentResponse.builder()
-                .commentId(comment.getPostCommentId())
+                .commentId(comment.getCommentId().longValue())
                 .postId(postId)
                 .content(comment.getContent())
                 .author(authorResponse)
                 .isOwner(true)
-                .parentCommentId(parentComment != null ? parentComment.getPostCommentId() : null)
-                .rootCommentId(rootComment != null ? rootComment.getPostCommentId() : null)
+                .parentCommentId(parentComment != null ? parentComment.getCommentId().longValue() : null)
+                .rootCommentId(rootComment != null ? rootComment.getCommentId().longValue() : null)
                 .replyToUser(replyToUser)
                 .replyCount(0)
                 .createdAt(comment.getCreatedAt())
@@ -831,10 +838,14 @@ public class PostServiceImpl implements PostService {
     @Transactional
     public PostCommentResponse updateComment(Long postId, Long commentId, UpdatePostCommentRequest request, String authorUsername) {
         User author = getActiveUser(authorUsername);
-        getAuthorizedPost(postId, author);
+        Post post = getAuthorizedPost(postId, author);
 
-        PostComment comment = postCommentRepository.findById(commentId)
+        Comment comment = commentRepository.findById(Math.toIntExact(commentId))
                 .orElseThrow(() -> new ResourceNotFoundException("Bình luận không tồn tại"));
+
+        if (!comment.getContentObject().getObjectId().equals(post.getContentObject().getObjectId())) {
+            throw new ResourceNotFoundException("Bình luận không thuộc bài viết này");
+        }
 
         if (!comment.getUser().getUserId().equals(author.getUserId())) {
             throw new ForbiddenException("Bạn không có quyền chỉnh sửa bình luận này");
@@ -845,7 +856,7 @@ public class PostServiceImpl implements PostService {
 
         comment.setContent(request.getContent().trim());
         comment.setUpdatedAt(LocalDateTime.now());
-        comment = postCommentRepository.save(comment);
+        comment = commentRepository.save(comment);
 
         PostAuthorResponse authorResponse = PostAuthorResponse.builder()
                 .userId(author.getUserId())
@@ -856,7 +867,7 @@ public class PostServiceImpl implements PostService {
                 .build();
 
         return PostCommentResponse.builder()
-                .commentId(comment.getPostCommentId())
+                .commentId(comment.getCommentId().longValue())
                 .postId(postId)
                 .content(comment.getContent())
                 .author(authorResponse)
@@ -872,8 +883,12 @@ public class PostServiceImpl implements PostService {
         User actor = getActiveUser(actorUsername);
         Post post = getAuthorizedPost(postId, actor);
 
-        PostComment comment = postCommentRepository.findById(commentId)
+        Comment comment = commentRepository.findById(Math.toIntExact(commentId))
                 .orElseThrow(() -> new ResourceNotFoundException("Bình luận không tồn tại"));
+
+        if (!comment.getContentObject().getObjectId().equals(post.getContentObject().getObjectId())) {
+            throw new ResourceNotFoundException("Bình luận không thuộc bài viết này");
+        }
 
         boolean isCommentAuthor = comment.getUser().getUserId().equals(actor.getUserId());
         boolean isPostAuthor = post.getAuthor().getUserId().equals(actor.getUserId());
@@ -883,9 +898,10 @@ public class PostServiceImpl implements PostService {
             throw new ForbiddenException("Bạn không có quyền xóa bình luận này");
         }
 
+        if (comment.getStatus() != CommentStatus.ACTIVE) return;
         comment.setStatus(CommentStatus.DELETED);
         comment.setUpdatedAt(LocalDateTime.now());
-        postCommentRepository.save(comment);
+        commentRepository.save(comment);
         postRepository.decrementCommentCount(postId);
     }
 
@@ -1046,7 +1062,7 @@ public class PostServiceImpl implements PostService {
 
         // 2. Delete relations
         postLikeRepository.deleteByPost_PostId(postId);
-        postCommentRepository.deleteByPost_PostId(postId);
+        commentRepository.deleteByContentObject_ObjectId(post.getContentObject().getObjectId());
         postMediaRepository.deleteByPost_PostId(postId);
 
         // 3. Delete post
@@ -1377,6 +1393,7 @@ public class PostServiceImpl implements PostService {
 
         // Section 6.1 Independent Identity Principle & Privacy Check
         if (itinerary.getVisibility() == Visibility.PUBLIC
+                && itinerary.getDeletedAt() == null
                 && itinerary.getStatus() == ItineraryStatus.ACTIVE
                 && itinerary.getUser() != null
                 && itinerary.getUser().getStatus() == UserStatus.ACTIVE) {

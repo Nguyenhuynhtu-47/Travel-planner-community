@@ -14,34 +14,64 @@ import java.util.List;
 @Repository
 public interface ActivityRepository extends JpaRepository<Activity, Integer> {
 
+    java.util.Optional<Activity> findByContentObject_ObjectId(Long objectId);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("update Activity activity set activity.visited = :visited where activity.activityId = :activityId")
+    @Query("update Activity activity set activity.visited = :visited where activity.activityId = :activityId " +
+            "and activity.deletedAt is null and activity.itineraryDay.deletedAt is null " +
+            "and activity.itineraryDay.itinerary.deletedAt is null " +
+            "and activity.itineraryDay.itinerary.status <> Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.DELETED")
     int updateVisitedStatus(@Param("activityId") Integer activityId,
                             @Param("visited") boolean visited);
     @EntityGraph(attributePaths = {"place"})
-    List<Activity> findByItineraryDay_DayIdInOrderByDisplayOrderAsc(List<Integer> dayIds);
+    @Query("select a from Activity a left join fetch a.place where a.itineraryDay.dayId in :dayIds " +
+            "and a.deletedAt is null and a.itineraryDay.deletedAt is null " +
+            "and a.itineraryDay.itinerary.deletedAt is null " +
+            "and a.itineraryDay.itinerary.status <> Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.DELETED " +
+            "order by a.displayOrder asc")
+    List<Activity> findByItineraryDay_DayIdInOrderByDisplayOrderAsc(@Param("dayIds") List<Integer> dayIds);
 
+    @Query("select count(a) > 0 from Activity a where a.itineraryDay.dayId = :dayId " +
+            "and a.displayOrder = :displayOrder and a.deletedAt is null " +
+            "and a.itineraryDay.deletedAt is null and a.itineraryDay.itinerary.deletedAt is null " +
+            "and a.itineraryDay.itinerary.status <> Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.DELETED")
     boolean existsByItineraryDay_DayIdAndDisplayOrder(Integer dayId, Integer displayOrder);
 
     @EntityGraph(attributePaths = {"place"})
-    List<Activity> findByItineraryDay_DayIdOrderByDisplayOrderAsc(Integer dayId);
+    @Query("select a from Activity a left join fetch a.place where a.itineraryDay.dayId = :dayId " +
+            "and a.deletedAt is null and a.itineraryDay.deletedAt is null " +
+            "and a.itineraryDay.itinerary.deletedAt is null " +
+            "and a.itineraryDay.itinerary.status <> Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.DELETED " +
+            "order by a.displayOrder asc")
+    List<Activity> findByItineraryDay_DayIdOrderByDisplayOrderAsc(@Param("dayId") Integer dayId);
 
     @EntityGraph(attributePaths = {"place"})
-    List<Activity> findByItineraryDay_Itinerary_ItineraryIdOrderByDisplayOrderAsc(Integer itineraryId);
+    @Query("select a from Activity a left join fetch a.place where a.itineraryDay.itinerary.itineraryId = :itineraryId " +
+            "and a.deletedAt is null and a.itineraryDay.deletedAt is null " +
+            "and a.itineraryDay.itinerary.deletedAt is null " +
+            "and a.itineraryDay.itinerary.status <> Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.DELETED " +
+            "order by a.displayOrder asc")
+    List<Activity> findByItineraryDay_Itinerary_ItineraryIdOrderByDisplayOrderAsc(@Param("itineraryId") Integer itineraryId);
 
     @EntityGraph(attributePaths = {"place"})
-    java.util.Optional<Activity> findByActivityIdAndItineraryDay_DayId(Integer activityId, Integer dayId);
+    @Query("select a from Activity a left join fetch a.place where a.activityId = :activityId " +
+            "and a.itineraryDay.dayId = :dayId and a.deletedAt is null " +
+            "and a.itineraryDay.deletedAt is null and a.itineraryDay.itinerary.deletedAt is null " +
+            "and a.itineraryDay.itinerary.status <> Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.DELETED")
+    java.util.Optional<Activity> findByActivityIdAndItineraryDay_DayId(@Param("activityId") Integer activityId,
+                                                                       @Param("dayId") Integer dayId);
 
     long countByPlace_PlaceId(Long placeId);
 
-    void deleteByItineraryDay_DayId(Integer dayId);
-
-    void deleteByItineraryDay_Itinerary_ItineraryId(Integer itineraryId);
-
+    @Query("select count(a) from Activity a where a.itineraryDay.dayId = :dayId and a.deletedAt is null " +
+            "and a.itineraryDay.deletedAt is null and a.itineraryDay.itinerary.deletedAt is null " +
+            "and a.itineraryDay.itinerary.status <> Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.DELETED")
     long countByItineraryDay_DayId(Integer dayId);
 
     @Query("select sum(a.cost) from Activity a " +
-            "where a.itineraryDay.itinerary.itineraryId = :itineraryId")
+            "where a.itineraryDay.itinerary.itineraryId = :itineraryId and a.deletedAt is null " +
+            "and a.itineraryDay.deletedAt is null and a.itineraryDay.itinerary.deletedAt is null " +
+            "and a.itineraryDay.itinerary.status <> Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.DELETED")
     BigDecimal sumCostByItineraryId(@Param("itineraryId") Integer itineraryId);
 }
 

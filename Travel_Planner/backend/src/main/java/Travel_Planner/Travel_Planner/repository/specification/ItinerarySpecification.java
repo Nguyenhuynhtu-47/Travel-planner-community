@@ -34,6 +34,7 @@ public class ItinerarySpecification {
 
             // 2. Mandatory eligibility: Status must be ACTIVE (not HIDDEN, not DELETED)
             predicates.add(cb.equal(root.get("status"), ItineraryStatus.ACTIVE));
+            predicates.add(cb.isNull(root.get("deletedAt")));
 
             // 3. Mandatory eligibility: Owner user must be ACTIVE (not BANNED, not INACTIVE)
             predicates.add(cb.equal(root.get("user").get("status"), UserStatus.ACTIVE));

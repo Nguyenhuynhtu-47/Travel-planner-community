@@ -38,7 +38,7 @@ Quy định áp dụng: giữ package Spring hiện tại; giữ Flutter feature
 
 Không yêu cầu backfill toàn bộ comment cũ: dữ liệu cũ không có reply, root được nhận diện bằng `parent_comment_id IS NULL`; response dùng `commentId` khi `root_comment_id` null. Reply phát sinh từ root cũ vẫn truy vết root qua parent chain rồi ghi root ID trên reply mới. Phân trang replies tiếp tục query theo `root_comment_id`; không tải cây vào bộ nhớ. Không bỏ cột root.
 
-Activity comment mới sẽ lưu cả `itinerary_id` của lịch trình chứa activity và `activity_id`; `activity_id` quyết định target hiển thị. Cách này giữ itinerary FK NOT NULL của schema cũ, tránh đổi nullability có thể không được Hibernate update an toàn. Khi activity/day bị xóa, activity comments chuyển thành itinerary comments trong transaction như hiện tại.
+**Thiết kế cũ trong phần kế hoạch này đã được thay thế** bởi refactor content objects/unified comments. Hiện `comments.object_id` luôn trỏ `content_objects`; activity comments không mang itinerary/activity FK riêng và giữ nguyên object khi activity/day bị xóa mềm.
 
 Hibernate `update` được dùng cho cột/quan hệ mới và index được khai báo trong Entity. Tuy nhiên, chưa có MySQL test service khả dụng trong môi trường hiện tại; do đó không tuyên bố đã chứng minh schema upgrade thực tế. Trước production cần kiểm tra schema thực bằng bản sao DB, đặc biệt FK/index tự tạo và cột itinerary đã bị nullable bởi lần chạy code thử trước đây (nếu có). Không chạy trên database chính.
 
@@ -73,7 +73,7 @@ Giữ nguyên endpoint GET/POST comment itinerary, GET/PUT hồ sơ cá nhân, C
 - Follow và FollowRepository đã có unique (follower_id, following_id), nhưng chưa có service/controller/API/UI.
 - Profile API chỉ phục vụ tài khoản đăng nhập. UserResponse chứa dữ liệu riêng tư; public profile phải dùng DTO riêng.
 - Itinerary detail kiểm tra PUBLIC/ACTIVE và owner ACTIVE cho người xem công khai; quyền sửa itinerary/day/activity được kiểm tra trong service.
-- Xóa itinerary là soft delete. Xóa day xóa cứng activities trước khi xóa day. Trước khi activity/day bị xóa, chuyển comments/replies của activity sang itinerary chứa nó để giữ nguyên nội dung và parent/root thread, đồng thời cộng số ACTIVE vào itinerary.comment_count. Không xóa nội dung comment khi hard-delete activity.
+- Xóa itinerary/day/activity đều là soft delete. Comments/replies giữ nguyên `object_id` gốc; truy vấn kiểm tra visibility cha để chúng không lộ ra sau khi nội dung bị xóa. Không chuyển activity comments sang itinerary.
 - Flutter có CommentsRepository/Notifier/ItineraryCommentsSection và ProfileScreen cá nhân. CommunityScreen là placeholder. Activity timeline được render trong Itinerary Detail.
 - Không tìm thấy migration SQL/Flyway đang được cấu hình. Schema thật chưa được đọc; Hibernate mapping hiện tại không chứng minh được DDL production.
 
@@ -81,7 +81,7 @@ Giữ nguyên endpoint GET/POST comment itinerary, GET/PUT hồ sơ cá nhân, C
 
 ### 3.1. Schema comments và JPA (quyết định cập nhật 09/11/2026)
 
-Dùng chung bảng comments. Hibernate `ddl-auto=update` bổ sung các quan hệ nullable `activity_id`, `parent_comment_id`, `root_comment_id`; không đổi/drop tên hay kiểu cột hiện có. Giữ `itinerary_id` nullable ở mapping để tương thích các DB đã được Hibernate thử update trước đó; mọi comment mới do service tạo vẫn gắn itinerary. Activity comment ghi đồng thời itinerary FK và activity FK; `activity_id != null` xác định target activity. Reply sao chép cả target từ parent.
+Mô hình hiện tại dùng `content_objects` với loại POST/ITINERARY/ACTIVITY và một `comments.object_id` bắt buộc. Reply kế thừa object ID của parent. Các mô tả `itinerary_id`/`activity_id` trong bản thiết kế cũ không còn áp dụng.
 
 Root cũ có `parent_comment_id = NULL` và có thể `root_comment_id = NULL`. Root list dùng parent null; response fallback root ID về comment ID. Không chạy backfill toàn bảng. Reply mới truy vết root từ parent chain và lưu `root_comment_id`, nên phân trang root thread vẫn truy vấn DB theo root ID. Không bỏ cột này. Entity khai báo composite indexes cho root itinerary, root activity và thread page; Hibernate tạo index theo khả năng của dialect. Các FK/index vật lý cần đối chiếu trên bản sao MySQL trước khi tuyên bố schema cũ đã nâng cấp an toàn.
 
@@ -131,7 +131,7 @@ Giới hạn content ở 2,000 ký tự; không đặt giới hạn độ sâu r
 ### Backend sửa/tạo
 
 - Sửa model/Comment.java; repository/CommentRepository.java; service/CommentService.java và service/impl/CommentServiceImpl.java; controller/CommentController.java và có thể thêm ActivityCommentController.java; dto/request/CreateCommentRequest.java và request update; dto/response/CommentResponse.java.
-- Sửa ItineraryServiceImpl.java và CommentRepository.java để chuyển activity comments sang itinerary trước khi hard-delete activity/day, giữ thread và cập nhật counter trong cùng transaction.
+- `ItineraryServiceImpl` và repositories hiện soft-delete activity/day; comments ở content object gốc và được ẩn qua inherited visibility.
 - Dùng JPA `@ManyToOne` mapping và `@Table(indexes=...)`; không tạo migration SQL/framework. Kiểm thử schema cũ/trống chỉ trên MySQL cô lập khi môi trường đó được cung cấp.
 - Tạo PublicProfileResponse, UserSummaryResponse nếu cần, FollowStateResponse; PublicUserController; FollowService/FollowServiceImpl/FollowController.
 - Sửa UserRepository, FollowRepository, ItineraryRepository để thêm các truy vấn trang/projection.

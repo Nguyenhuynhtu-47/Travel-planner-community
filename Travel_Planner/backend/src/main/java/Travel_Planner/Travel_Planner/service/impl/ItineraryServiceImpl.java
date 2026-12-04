@@ -283,6 +283,7 @@ public class ItineraryServiceImpl implements ItineraryService {
                 List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
                 predicates.add(cb.equal(root.get("visibility"), Visibility.PUBLIC));
                 predicates.add(cb.equal(root.get("status"), ItineraryStatus.ACTIVE));
+                predicates.add(cb.isNull(root.get("deletedAt")));
                 predicates.add(cb.equal(root.get("user").get("status"), UserStatus.ACTIVE));
                 if (!excludeIds.isEmpty()) {
                     predicates.add(cb.not(root.get("itineraryId").in(excludeIds)));
@@ -304,6 +305,7 @@ public class ItineraryServiceImpl implements ItineraryService {
                 List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
                 predicates.add(cb.equal(root.get("visibility"), Visibility.PUBLIC));
                 predicates.add(cb.equal(root.get("status"), ItineraryStatus.ACTIVE));
+                predicates.add(cb.isNull(root.get("deletedAt")));
                 predicates.add(cb.equal(root.get("user").get("status"), UserStatus.ACTIVE));
                 if (!excludeIds.isEmpty()) {
                     predicates.add(cb.not(root.get("itineraryId").in(excludeIds)));
@@ -449,7 +451,8 @@ public class ItineraryServiceImpl implements ItineraryService {
         Itinerary itinerary = itineraryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa"));
 
-        if (itinerary.getStatus() == ItineraryStatus.DELETED || itinerary.getUser().getStatus() != UserStatus.ACTIVE) {
+        if (itinerary.getDeletedAt() != null || itinerary.getStatus() == ItineraryStatus.DELETED
+                || itinerary.getUser().getStatus() != UserStatus.ACTIVE) {
             throw new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa");
         }
 
@@ -598,6 +601,7 @@ public class ItineraryServiceImpl implements ItineraryService {
         Specification<Itinerary> spec = (root, query, cb) -> {
             List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("user").get("userId"), user.getUserId()));
+            predicates.add(cb.isNull(root.get("deletedAt")));
 
             if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
                 try {
@@ -760,8 +764,9 @@ public class ItineraryServiceImpl implements ItineraryService {
         if (id == null) {
             throw new BadRequestException("Mã lịch trình không hợp lệ");
         }
-        Itinerary itinerary = findOwnedItinerary(id, currentUsername, "xóa");
+        Itinerary itinerary = findOwnedItineraryForUpdate(id, currentUsername, "xóa");
         itinerary.setStatus(ItineraryStatus.DELETED);
+        itinerary.setDeletedAt(LocalDateTime.now());
         itineraryRepository.save(itinerary);
     }
 
@@ -785,7 +790,8 @@ public class ItineraryServiceImpl implements ItineraryService {
         Itinerary source = itineraryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa"));
 
-        if (source.getStatus() == ItineraryStatus.DELETED || (source.getUser() != null && source.getUser().getStatus() != UserStatus.ACTIVE)) {
+        if (source.getDeletedAt() != null || source.getStatus() == ItineraryStatus.DELETED
+                || (source.getUser() != null && source.getUser().getStatus() != UserStatus.ACTIVE)) {
             throw new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa");
         }
 
@@ -891,7 +897,7 @@ public class ItineraryServiceImpl implements ItineraryService {
         if (itineraryId == null) {
             throw new BadRequestException("Mã lịch trình không hợp lệ");
         }
-        Itinerary itinerary = findOwnedItinerary(itineraryId, currentUsername, "chỉnh sửa");
+        Itinerary itinerary = findOwnedItineraryForUpdate(itineraryId, currentUsername, "chỉnh sửa");
 
         List<ItineraryDay> existingDays = itineraryDayRepository.findByItinerary_ItineraryIdOrderByDayNumberAsc(itineraryId);
         int nextDayNumber = existingDays.isEmpty() ? 1 : existingDays.get(existingDays.size() - 1).getDayNumber() + 1;
@@ -927,9 +933,9 @@ public class ItineraryServiceImpl implements ItineraryService {
         if (itineraryId == null || dayId == null) {
             throw new BadRequestException("Mã lịch trình hoặc mã ngày không hợp lệ");
         }
-        findOwnedItinerary(itineraryId, currentUsername, "chỉnh sửa");
+        findOwnedItineraryForUpdate(itineraryId, currentUsername, "chỉnh sửa");
 
-        ItineraryDay day = itineraryDayRepository.findByDayIdAndItinerary_ItineraryId(dayId, itineraryId)
+        ItineraryDay day = itineraryDayRepository.findByDayIdAndItinerary_ItineraryIdForUpdate(dayId, itineraryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ngày không tồn tại hoặc không thuộc lịch trình này"));
 
         if (request != null) {
@@ -958,50 +964,20 @@ public class ItineraryServiceImpl implements ItineraryService {
         if (itineraryId == null || dayId == null) {
             throw new BadRequestException("Mã lịch trình hoặc mã ngày không hợp lệ");
         }
-        Itinerary itinerary = findOwnedItinerary(itineraryId, currentUsername, "chỉnh sửa");
+        Itinerary itinerary = findOwnedItineraryForUpdate(itineraryId, currentUsername, "chỉnh sửa");
 
-        ItineraryDay dayToDelete = itineraryDayRepository.findByDayIdAndItinerary_ItineraryId(dayId, itineraryId)
+        ItineraryDay dayToDelete = itineraryDayRepository.findByDayIdAndItinerary_ItineraryIdForUpdate(dayId, itineraryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ngày không tồn tại hoặc không thuộc lịch trình này"));
 
         if (itinerary.getTotalDays() <= 1) {
             throw new BadRequestException("Lịch trình phải có ít nhất 1 ngày. Không thể xóa ngày cuối cùng");
         }
 
-        int deletedDayNumber = dayToDelete.getDayNumber();
-
-        // Remove activity comments before hard-deleting activities, while preserving itinerary comments.
-        List<Integer> activityIds = activityRepository.findByItineraryDay_DayIdOrderByDisplayOrderAsc(dayId)
-                .stream().map(Activity::getActivityId).toList();
-        if (!activityIds.isEmpty()) {
-            long preservedCommentCount = commentRepository.countByActivity_ActivityIdInAndStatus(
-                    activityIds, CommentStatus.ACTIVE);
-            commentRepository.moveActivityCommentsToItinerary(activityIds, itinerary);
-            if (preservedCommentCount > 0) {
-                itinerary.setCommentCount(itinerary.getCommentCount() + Math.toIntExact(preservedCommentCount));
-                itineraryRepository.save(itinerary);
-            }
-        }
-
-        // 1. Delete all activities belonging to this day first to respect foreign key constraint
-        activityRepository.deleteByItineraryDay_DayId(dayId);
+        dayToDelete.setDeletedAt(LocalDateTime.now());
+        itineraryDayRepository.saveAndFlush(dayToDelete);
+        renumberActiveDays(itineraryId);
+        itinerary.setTotalDays(Math.toIntExact(itineraryDayRepository.countByItinerary_ItineraryId(itineraryId)));
         synchronizeItineraryBudget(itinerary);
-
-        // 2. Delete the day itself
-        itineraryDayRepository.delete(dayToDelete);
-        itineraryDayRepository.flush();
-
-        // 3. Renumber subsequent days (dayNumber > deletedDayNumber)
-        List<ItineraryDay> subsequentDays = itineraryDayRepository.findByItinerary_ItineraryIdOrderByDayNumberAsc(itineraryId);
-        for (ItineraryDay day : subsequentDays) {
-            if (day.getDayNumber() > deletedDayNumber) {
-                day.setDayNumber(day.getDayNumber() - 1);
-                itineraryDayRepository.save(day);
-            }
-        }
-        itineraryDayRepository.flush();
-
-        // 4. Update itinerary totalDays
-        itinerary.setTotalDays(itinerary.getTotalDays() - 1);
         itineraryRepository.save(itinerary);
     }
 
@@ -1011,9 +987,9 @@ public class ItineraryServiceImpl implements ItineraryService {
         if (itineraryId == null || dayId == null) {
             throw new BadRequestException("Mã lịch trình hoặc mã ngày không hợp lệ");
         }
-        Itinerary itinerary = findOwnedItinerary(itineraryId, currentUsername, "chỉnh sửa");
+        Itinerary itinerary = findOwnedItineraryForUpdate(itineraryId, currentUsername, "chỉnh sửa");
 
-        ItineraryDay day = itineraryDayRepository.findByDayIdAndItinerary_ItineraryId(dayId, itineraryId)
+        ItineraryDay day = itineraryDayRepository.findByDayIdAndItinerary_ItineraryIdForUpdate(dayId, itineraryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ngày không tồn tại hoặc không thuộc lịch trình này"));
 
         validateTimes(request.getStartTime(), request.getEndTime());
@@ -1056,9 +1032,9 @@ public class ItineraryServiceImpl implements ItineraryService {
         if (itineraryId == null || dayId == null || activityId == null) {
             throw new BadRequestException("Mã lịch trình, ngày hoặc hoạt động không hợp lệ");
         }
-        Itinerary itinerary = findOwnedItinerary(itineraryId, currentUsername, "chỉnh sửa");
+        Itinerary itinerary = findOwnedItineraryForUpdate(itineraryId, currentUsername, "chỉnh sửa");
 
-        itineraryDayRepository.findByDayIdAndItinerary_ItineraryId(dayId, itineraryId)
+        itineraryDayRepository.findByDayIdAndItinerary_ItineraryIdForUpdate(dayId, itineraryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ngày không tồn tại hoặc không thuộc lịch trình này"));
 
         Activity activity = activityRepository.findByActivityIdAndItineraryDay_DayId(activityId, dayId)
@@ -1101,35 +1077,17 @@ public class ItineraryServiceImpl implements ItineraryService {
         if (itineraryId == null || dayId == null || activityId == null) {
             throw new BadRequestException("Mã lịch trình, ngày hoặc hoạt động không hợp lệ");
         }
-        Itinerary itinerary = findOwnedItinerary(itineraryId, currentUsername, "chỉnh sửa");
+        Itinerary itinerary = findOwnedItineraryForUpdate(itineraryId, currentUsername, "chỉnh sửa");
 
-        itineraryDayRepository.findByDayIdAndItinerary_ItineraryId(dayId, itineraryId)
+        itineraryDayRepository.findByDayIdAndItinerary_ItineraryIdForUpdate(dayId, itineraryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ngày không tồn tại hoặc không thuộc lịch trình này"));
 
         Activity activity = activityRepository.findByActivityIdAndItineraryDay_DayId(activityId, dayId)
                 .orElseThrow(() -> new ResourceNotFoundException("Hoạt động không tồn tại hoặc không thuộc ngày này"));
-
-        long preservedCommentCount = commentRepository.countByActivity_ActivityIdInAndStatus(
-                List.of(activityId), CommentStatus.ACTIVE);
-        commentRepository.moveActivityCommentsToItinerary(List.of(activityId), itinerary);
-        if (preservedCommentCount > 0) {
-            itinerary.setCommentCount(itinerary.getCommentCount() + Math.toIntExact(preservedCommentCount));
-            itineraryRepository.save(itinerary);
-        }
-
-        int deletedOrder = activity.getDisplayOrder();
-        activityRepository.delete(activity);
-        activityRepository.flush();
+        activity.setDeletedAt(LocalDateTime.now());
+        activityRepository.saveAndFlush(activity);
+        renumberActiveActivities(dayId);
         synchronizeItineraryBudget(itinerary);
-
-        List<Activity> remaining = activityRepository.findByItineraryDay_DayIdOrderByDisplayOrderAsc(dayId);
-        for (Activity act : remaining) {
-            if (act.getDisplayOrder() > deletedOrder) {
-                act.setDisplayOrder(act.getDisplayOrder() - 1);
-                activityRepository.save(act);
-            }
-        }
-        activityRepository.flush();
     }
 
     @Override
@@ -1141,9 +1099,9 @@ public class ItineraryServiceImpl implements ItineraryService {
         if (items == null || items.isEmpty()) {
             throw new BadRequestException("Danh sách sắp xếp không được để trống");
         }
-        findOwnedItinerary(itineraryId, currentUsername, "chỉnh sửa");
+        findOwnedItineraryForUpdate(itineraryId, currentUsername, "chỉnh sửa");
 
-        itineraryDayRepository.findByDayIdAndItinerary_ItineraryId(dayId, itineraryId)
+        itineraryDayRepository.findByDayIdAndItinerary_ItineraryIdForUpdate(dayId, itineraryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ngày không tồn tại hoặc không thuộc lịch trình này"));
 
         List<Activity> currentActivities = activityRepository.findByItineraryDay_DayIdOrderByDisplayOrderAsc(dayId);
@@ -1174,16 +1132,6 @@ public class ItineraryServiceImpl implements ItineraryService {
             }
         }
 
-        // Two-pass update to avoid unique constraint collisions on uk_activity_day_order (day_id, display_order)
-        // Pass 1: Set temporary negative order values and flush
-        for (ReorderActivityItem item : items) {
-            Activity act = activityMap.get(item.getActivityId());
-            act.setDisplayOrder(-1 * item.getDisplayOrder());
-            activityRepository.save(act);
-        }
-        activityRepository.flush();
-
-        // Pass 2: Set final positive order values and flush
         for (ReorderActivityItem item : items) {
             Activity act = activityMap.get(item.getActivityId());
             act.setDisplayOrder(item.getDisplayOrder());
@@ -1207,7 +1155,7 @@ public class ItineraryServiceImpl implements ItineraryService {
             throw new BadRequestException("Mã lịch trình, ngày hoặc hoạt động không hợp lệ");
         }
 
-        Itinerary itinerary = itineraryRepository.findById(itineraryId)
+        Itinerary itinerary = itineraryRepository.findByIdForUpdate(itineraryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa"));
         User viewer = userRepository.findByUsername(currentUsername)
                 .orElseThrow(() -> new UnauthorizedException("Tài khoản không tồn tại"));
@@ -1216,7 +1164,7 @@ public class ItineraryServiceImpl implements ItineraryService {
         }
         boolean isOwner = itinerary.getUser() != null
                 && viewer.getUserId().equals(itinerary.getUser().getUserId());
-        if (itinerary.getStatus() == ItineraryStatus.DELETED
+        if (itinerary.getDeletedAt() != null || itinerary.getStatus() == ItineraryStatus.DELETED
                 || itinerary.getUser() == null
                 || itinerary.getUser().getStatus() != UserStatus.ACTIVE
                 || (itinerary.getStatus() != ItineraryStatus.ACTIVE && !isOwner)
@@ -1228,7 +1176,7 @@ public class ItineraryServiceImpl implements ItineraryService {
             throw new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa");
         }
 
-        itineraryDayRepository.findByDayIdAndItinerary_ItineraryId(dayId, itineraryId)
+        itineraryDayRepository.findByDayIdAndItinerary_ItineraryIdForUpdate(dayId, itineraryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ngày không tồn tại hoặc không thuộc lịch trình này"));
         Activity activity = activityRepository.findByActivityIdAndItineraryDay_DayId(activityId, dayId)
                 .orElseThrow(() -> new ResourceNotFoundException("Hoạt động không tồn tại hoặc không thuộc ngày này"));
@@ -1249,14 +1197,26 @@ public class ItineraryServiceImpl implements ItineraryService {
     }
 
     private Itinerary findOwnedItinerary(Integer itineraryId, String currentUsername, String action) {
+        Itinerary itinerary = itineraryRepository.findById(itineraryId)
+                .orElseThrow(() -> new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa"));
+        return validateOwnedItinerary(itinerary, currentUsername, action);
+    }
+
+    private Itinerary findOwnedItineraryForUpdate(Integer itineraryId, String currentUsername, String action) {
+        if (itineraryId == null) {
+            throw new BadRequestException("Mã lịch trình không hợp lệ");
+        }
+        Itinerary itinerary = itineraryRepository.findByIdForUpdate(itineraryId)
+                .orElseThrow(() -> new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa"));
+        return validateOwnedItinerary(itinerary, currentUsername, action);
+    }
+
+    private Itinerary validateOwnedItinerary(Itinerary itinerary, String currentUsername, String action) {
         if (currentUsername == null || currentUsername.isBlank()) {
             throw new UnauthorizedException("Vui lòng đăng nhập để thực hiện hành động này");
         }
 
-        Itinerary itinerary = itineraryRepository.findById(itineraryId)
-                .orElseThrow(() -> new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa"));
-
-        if (itinerary.getStatus() == ItineraryStatus.DELETED) {
+        if (itinerary.getDeletedAt() != null || itinerary.getStatus() == ItineraryStatus.DELETED) {
             throw new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa");
         }
 
@@ -1272,6 +1232,24 @@ public class ItineraryServiceImpl implements ItineraryService {
         if (startTime != null && endTime != null && endTime.isBefore(startTime)) {
             throw new BadRequestException("Thời gian kết thúc không thể trước thời gian bắt đầu");
         }
+    }
+
+    private void renumberActiveDays(Integer itineraryId) {
+        List<ItineraryDay> days = itineraryDayRepository.findByItinerary_ItineraryIdOrderByDayNumberAsc(itineraryId);
+        for (int index = 0; index < days.size(); index++) {
+            days.get(index).setDayNumber(index + 1);
+        }
+        itineraryDayRepository.saveAll(days);
+        itineraryDayRepository.flush();
+    }
+
+    private void renumberActiveActivities(Integer dayId) {
+        List<Activity> activities = activityRepository.findByItineraryDay_DayIdOrderByDisplayOrderAsc(dayId);
+        for (int index = 0; index < activities.size(); index++) {
+            activities.get(index).setDisplayOrder(index + 1);
+        }
+        activityRepository.saveAll(activities);
+        activityRepository.flush();
     }
 
     private List<ActivityResponse> mapToActivityResponses(List<Activity> activities, String currentUsername) {
@@ -1293,18 +1271,20 @@ public class ItineraryServiceImpl implements ItineraryService {
     }
 
     private Map<Integer, Integer> fetchActivityCommentCounts(List<Activity> activities) {
-        List<Integer> activityIds = activities.stream()
-                .map(Activity::getActivityId)
+        List<Long> objectIds = activities.stream()
+                .map(activity -> activity.getContentObject().getObjectId())
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        if (activityIds.isEmpty()) {
+        if (objectIds.isEmpty()) {
             return Map.of();
         }
-        return commentRepository.countCommentsByActivityIds(activityIds, CommentStatus.ACTIVE).stream()
-                .collect(Collectors.toMap(
-                        row -> ((Number) row[0]).intValue(),
-                        row -> ((Number) row[1]).intValue()));
+        Map<Long, Integer> countsByObjectId = commentRepository.countByObjectIdsAndStatus(
+                        objectIds, CommentStatus.ACTIVE).stream()
+                .collect(Collectors.toMap(row -> (Long) row[0], row -> ((Number) row[1]).intValue()));
+        return activities.stream().collect(Collectors.toMap(Activity::getActivityId,
+                activity -> countsByObjectId.getOrDefault(activity.getContentObject().getObjectId(), 0),
+                Integer::sum));
     }
 
     private ActivityResponse mapToActivityResponse(Activity activity, Integer commentCount, boolean visited) {

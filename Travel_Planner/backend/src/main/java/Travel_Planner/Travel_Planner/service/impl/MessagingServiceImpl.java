@@ -541,7 +541,8 @@ public class MessagingServiceImpl implements MessagingService {
             int itinId = request.getTargetId().intValue();
             targetItinerary = itineraryRepository.findById(itinId)
                     .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch trình cần chia sẻ"));
-            if (targetItinerary.getStatus() != ItineraryStatus.ACTIVE) {
+            if (targetItinerary.getDeletedAt() != null
+                    || targetItinerary.getStatus() != ItineraryStatus.ACTIVE) {
                 throw new ResourceNotFoundException("Không tìm thấy lịch trình cần chia sẻ");
             }
             isPrivateItinerary = targetItinerary.getVisibility() == Visibility.PRIVATE;

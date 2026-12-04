@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 public class DataSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
-    private static final String DEFAULT_DEV_PASSWORD = "Password123!";
+    private static final String DEFAULT_DEV_PASSWORD = "123456";
 
     @Value("${app.seed.enabled:false}")
     private boolean seedEnabled;
@@ -1111,6 +1111,12 @@ public class DataSeeder implements CommandLineRunner {
 
         // Seed details for each itinerary
         for (Itinerary itin : itineraryMap.values()) {
+            // Deleted sample itineraries are filtered out by the repository's active-day lookup.
+            // Skip them so repeat seeding does not create days that cannot be loaded normally.
+            if (itin.getDeletedAt() != null || itin.getStatus() == ItineraryStatus.DELETED) {
+                continue;
+            }
+
             int days = itin.getTotalDays();
             for (int dayNum = 1; dayNum <= days; dayNum++) {
                 final int finalDayNum = dayNum;
@@ -1494,13 +1500,14 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void saveCommentIfNotExists(User user, Itinerary itinerary, String content, CommentStatus status) {
-        boolean exists = commentRepository.findByItinerary_ItineraryIdOrderByCreatedAtDesc(itinerary.getItineraryId())
+        boolean exists = commentRepository.findByContentObject_ObjectIdOrderByCreatedAtDesc(
+                        itinerary.getContentObject().getObjectId())
                 .stream()
                 .anyMatch(c -> c.getUser().getUserId().equals(user.getUserId()) && c.getContent().equals(content));
         if (!exists) {
             commentRepository.save(Comment.builder()
                     .user(user)
-                    .itinerary(itinerary)
+                    .contentObject(itinerary.getContentObject())
                     .content(content)
                     .status(status)
                     .build());
@@ -1571,7 +1578,8 @@ public class DataSeeder implements CommandLineRunner {
                     .filter(r -> r.getItinerary().getItineraryId().equals(itin.getItineraryId()))
                     .count();
             int favoriteCount = (int) favoriteRepository.countByItinerary_ItineraryId(itin.getItineraryId());
-            int commentCount = (int) commentRepository.countByItinerary_ItineraryId(itin.getItineraryId());
+            int commentCount = (int) commentRepository.countItineraryComments(
+                    itin.getContentObject().getObjectId(), CommentStatus.ACTIVE);
             int reuseCount = (int) itineraryRepository.findAll().stream()
                     .filter(i -> i.getOriginalItinerary() != null
                             && i.getOriginalItinerary().getItineraryId().equals(itin.getItineraryId()))

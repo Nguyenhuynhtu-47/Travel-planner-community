@@ -2,6 +2,7 @@ package Travel_Planner.Travel_Planner.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import Travel_Planner.Travel_Planner.model.enums.ContentObjectType;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -9,12 +10,10 @@ import java.time.LocalTime;
 
 @Entity
 @Table(name = "activities",
-    uniqueConstraints = {
-        @UniqueConstraint(name = "uk_activity_day_order", columnNames = {"day_id", "display_order"})
-    },
     indexes = {
         @Index(name = "idx_activities_coordinates", columnList = "latitude, longitude"),
-        @Index(name = "idx_activities_canonical_place", columnList = "canonical_place_id")
+        @Index(name = "idx_activities_canonical_place", columnList = "canonical_place_id"),
+        @Index(name = "idx_activities_day_deleted_order", columnList = "day_id, deleted_at, display_order")
     }
 )
 @Getter
@@ -44,6 +43,11 @@ public class Activity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "activity_id")
     private Integer activityId;
+
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.PERSIST, optional = false)
+    @JoinColumn(name = "object_id", nullable = false, unique = true)
+    @Builder.Default
+    private ContentObject contentObject = new ContentObject(ContentObjectType.ACTIVITY);
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "day_id", nullable = false)
@@ -97,6 +101,9 @@ public class Activity {
     @Builder.Default
     private Boolean visited = false;
 
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -105,6 +112,10 @@ public class Activity {
 
     @PrePersist
     protected void onCreate() {
+        if (contentObject == null) contentObject = new ContentObject(ContentObjectType.ACTIVITY);
+        if (contentObject.getObjectType() != ContentObjectType.ACTIVITY) {
+            throw new IllegalStateException("Activity must reference an ACTIVITY content object");
+        }
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
         if (this.cost == null) {

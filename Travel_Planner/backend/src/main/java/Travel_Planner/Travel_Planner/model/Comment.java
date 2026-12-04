@@ -8,33 +8,27 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "comments", indexes = {
-        @Index(name = "idx_comments_itinerary_root_page",
-                columnList = "itinerary_id, parent_comment_id, status, created_at, comment_id"),
-        @Index(name = "idx_comments_activity_root_page",
-                columnList = "activity_id, parent_comment_id, status, created_at, comment_id"),
-        @Index(name = "idx_comments_thread_page",
-                columnList = "root_comment_id, status, created_at, comment_id")
+        @Index(name = "idx_comments_object_root_page",
+                columnList = "object_id, parent_comment_id, status, created_at, comment_id"),
+        @Index(name = "idx_comments_object_thread_page",
+                columnList = "object_id, root_comment_id, status, created_at, comment_id"),
+        @Index(name = "idx_comments_parent", columnList = "parent_comment_id"),
+        @Index(name = "idx_comments_object_status", columnList = "object_id, status")
 })
 @Getter
 @Setter
 @Builder
+@AllArgsConstructor
 public class Comment {
 
-    public Comment() {
-    }
+    public Comment() { }
 
-    public Comment(Integer commentId, User user, Itinerary itinerary, String content, CommentStatus status,
+    public Comment(Integer commentId, User user, ContentObject contentObject, Comment parentComment,
+                   Comment rootComment, String content, CommentStatus status,
                    LocalDateTime createdAt, LocalDateTime updatedAt) {
-        this(commentId, user, itinerary, null, null, null, content, status, createdAt, updatedAt);
-    }
-
-    public Comment(Integer commentId, User user, Itinerary itinerary, Activity activity, Comment parentComment,
-                   Comment rootComment, String content, CommentStatus status, LocalDateTime createdAt,
-                   LocalDateTime updatedAt) {
         this.commentId = commentId;
         this.user = user;
-        this.itinerary = itinerary;
-        this.activity = activity;
+        this.contentObject = contentObject;
         this.parentComment = parentComment;
         this.rootComment = rootComment;
         this.content = content;
@@ -48,17 +42,13 @@ public class Comment {
     @Column(name = "comment_id")
     private Integer commentId;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "object_id", nullable = false)
+    private ContentObject contentObject;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "itinerary_id")
-    private Itinerary itinerary;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "activity_id")
-    private Activity activity;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_comment_id")
@@ -84,15 +74,15 @@ public class Comment {
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
-        if (this.status == null) {
-            this.status = CommentStatus.ACTIVE;
-        }
+        LocalDateTime now = LocalDateTime.now();
+        if (createdAt == null) createdAt = now;
+        if (updatedAt == null) updatedAt = now;
+        if (status == null) status = CommentStatus.ACTIVE;
+        if (parentComment == null) rootComment = null;
     }
 
     @PreUpdate
     protected void onUpdate() {
-        this.updatedAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
     }
 }

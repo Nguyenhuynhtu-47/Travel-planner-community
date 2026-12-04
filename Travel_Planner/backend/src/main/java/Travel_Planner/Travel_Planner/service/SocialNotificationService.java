@@ -4,7 +4,6 @@ import Travel_Planner.Travel_Planner.model.Comment;
 import Travel_Planner.Travel_Planner.model.Follow;
 import Travel_Planner.Travel_Planner.model.Friendship;
 import Travel_Planner.Travel_Planner.model.Post;
-import Travel_Planner.Travel_Planner.model.PostComment;
 import Travel_Planner.Travel_Planner.model.User;
 import Travel_Planner.Travel_Planner.model.PostReport;
 import Travel_Planner.Travel_Planner.model.Itinerary;
@@ -23,7 +22,7 @@ public interface SocialNotificationService {
 
     void postUnliked(Post post, User actor);
 
-    void postComment(PostComment comment);
+    void postComment(Comment comment);
 
     void itineraryComment(Comment comment);
 

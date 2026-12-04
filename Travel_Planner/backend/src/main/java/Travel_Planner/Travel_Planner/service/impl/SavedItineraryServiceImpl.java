@@ -176,11 +176,12 @@ public class SavedItineraryServiceImpl implements SavedItineraryService {
         boolean isAuthor = itinerary.getUser() != null && itinerary.getUser().getUserId().equals(user.getUserId());
 
         if (isAuthor) {
-            if (itinerary.getStatus() != ItineraryStatus.ACTIVE || itinerary.getVisibility() != Visibility.PUBLIC) {
+            if (itinerary.getDeletedAt() != null || itinerary.getStatus() != ItineraryStatus.ACTIVE
+                    || itinerary.getVisibility() != Visibility.PUBLIC) {
                 throw new BadRequestException("Chỉ có thể lưu các lịch trình đang ở trạng thái công khai (PUBLIC). Vui lòng công khai lịch trình trước khi lưu vào Bộ sưu tập.");
             }
         } else {
-            if (itinerary.getStatus() != ItineraryStatus.ACTIVE
+            if (itinerary.getDeletedAt() != null || itinerary.getStatus() != ItineraryStatus.ACTIVE
                     || itinerary.getVisibility() != Visibility.PUBLIC
                     || itinerary.getUser() == null
                     || itinerary.getUser().getStatus() != UserStatus.ACTIVE) {

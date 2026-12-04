@@ -2,6 +2,7 @@ package Travel_Planner.Travel_Planner.model;
 
 import Travel_Planner.Travel_Planner.model.enums.PostStatus;
 import Travel_Planner.Travel_Planner.model.enums.PostVisibility;
+import Travel_Planner.Travel_Planner.model.enums.ContentObjectType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -25,6 +26,11 @@ public class Post {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "post_id")
     private Long postId;
+
+    @OneToOne(fetch = FetchType.LAZY, cascade = {CascadeType.PERSIST, CascadeType.REMOVE}, optional = false)
+    @JoinColumn(name = "object_id", nullable = false, unique = true)
+    @Builder.Default
+    private ContentObject contentObject = new ContentObject(ContentObjectType.POST);
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "author_id", nullable = false)
@@ -81,6 +87,10 @@ public class Post {
     @PrePersist
     protected void onCreate() {
         LocalDateTime now = LocalDateTime.now();
+        if (contentObject == null) contentObject = new ContentObject(ContentObjectType.POST);
+        if (contentObject.getObjectType() != ContentObjectType.POST) {
+            throw new IllegalStateException("Post must reference a POST content object");
+        }
         if (createdAt == null) createdAt = now;
         if (updatedAt == null) updatedAt = now;
         if (likeCount == null) likeCount = 0;

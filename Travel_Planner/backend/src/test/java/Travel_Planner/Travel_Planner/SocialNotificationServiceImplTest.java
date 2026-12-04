@@ -8,6 +8,7 @@ import Travel_Planner.Travel_Planner.model.enums.PostStatus;
 import Travel_Planner.Travel_Planner.model.enums.ReportStatus;
 import Travel_Planner.Travel_Planner.model.enums.UserStatus;
 import Travel_Planner.Travel_Planner.model.enums.ItineraryStatus;
+import Travel_Planner.Travel_Planner.model.enums.ContentObjectType;
 import Travel_Planner.Travel_Planner.service.NotificationService;
 import Travel_Planner.Travel_Planner.service.impl.SocialNotificationServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,7 +50,8 @@ class SocialNotificationServiceImplTest {
     @Test void rootPostCommentNotifiesPostOwnerWithoutCopyingCommentText() {
         User actor = user(3, "Commenter"); User owner = user(4, "Owner");
         Post post = new Post(); post.setPostId(89L); post.setAuthor(owner);
-        PostComment comment = PostComment.builder().post(post).user(actor).postCommentId(104L)
+        Comment comment = Comment.builder().contentObject(contentObject(ContentObjectType.POST, 89L, post, null))
+                .user(actor).commentId(104)
                 .content("comment content should not be copied").build();
         service.postComment(comment);
         verify(notifications).create(eq(4), eq(3), eq(NotificationType.POST_COMMENT), anyString(),
@@ -61,9 +63,10 @@ class SocialNotificationServiceImplTest {
         User actor = user(3, "Reply writer"); User rootWriter = user(4, "Root writer");
         User parentWriter = user(5, "Parent writer"); User postOwner = user(6, "Post owner");
         Post post = new Post(); post.setPostId(88L); post.setAuthor(postOwner);
-        PostComment root = PostComment.builder().post(post).user(rootWriter).postCommentId(101L).build();
-        PostComment parent = PostComment.builder().post(post).user(parentWriter).postCommentId(102L).rootComment(root).build();
-        PostComment reply = PostComment.builder().post(post).user(actor).postCommentId(103L).parentComment(parent).rootComment(root).content("private comment text").build();
+        ContentObject object = contentObject(ContentObjectType.POST, 88L, post, null);
+        Comment root = Comment.builder().contentObject(object).user(rootWriter).commentId(101).build();
+        Comment parent = Comment.builder().contentObject(object).user(parentWriter).commentId(102).rootComment(root).build();
+        Comment reply = Comment.builder().contentObject(object).user(actor).commentId(103).parentComment(parent).rootComment(root).content("private comment text").build();
 
         service.postComment(reply);
 
@@ -80,13 +83,14 @@ class SocialNotificationServiceImplTest {
         Itinerary itinerary = new Itinerary(); itinerary.setItineraryId(24); itinerary.setUser(owner);
         Activity activity = new Activity();
         ItineraryDay day = new ItineraryDay(); day.setItinerary(itinerary); activity.setItineraryDay(day);
-        Comment parent = Comment.builder().commentId(31).user(parentWriter).itinerary(itinerary).activity(activity).build();
-        Comment reply = Comment.builder().commentId(32).user(actor).itinerary(itinerary).activity(activity).parentComment(parent).build();
+        ContentObject object = contentObject(ContentObjectType.ACTIVITY, 310L, null, activity);
+        Comment parent = Comment.builder().commentId(31).user(parentWriter).contentObject(object).build();
+        Comment reply = Comment.builder().commentId(32).user(actor).contentObject(object).parentComment(parent).build();
 
         service.itineraryComment(reply);
 
         verify(notifications).create(eq(8), eq(7), eq(NotificationType.COMMENT_REPLY), anyString(), anyString(),
-                eq(NotificationTargetType.ITINERARY), eq("24"), eq("itinerary-comment-reply:32"));
+                eq(NotificationTargetType.ITINERARY), eq("24"), eq("activity-comment-reply:32"));
         verify(notifications, never()).create(eq(9), any(), any(), any(), any(), any(), any(), any());
     }
 
@@ -95,10 +99,11 @@ class SocialNotificationServiceImplTest {
         Itinerary itinerary = new Itinerary(); itinerary.setItineraryId(25); itinerary.setUser(owner);
         Activity activity = new Activity();
         ItineraryDay day = new ItineraryDay(); day.setItinerary(itinerary); activity.setItineraryDay(day);
-        Comment comment = Comment.builder().commentId(33).user(actor).itinerary(itinerary).activity(activity).build();
+        Comment comment = Comment.builder().commentId(33).user(actor)
+                .contentObject(contentObject(ContentObjectType.ACTIVITY, 330L, null, activity)).build();
         service.itineraryComment(comment);
         verify(notifications).create(eq(13), eq(12), eq(NotificationType.ACTIVITY_COMMENT), anyString(),
-                anyString(), eq(NotificationTargetType.ITINERARY), eq("25"), eq("itinerary-comment:33"));
+                anyString(), eq(NotificationTargetType.ITINERARY), eq("25"), eq("activity-comment:33"));
     }
 
     @Test void itineraryModerationNotifiesOwnerWhenAdminHidesOrRestoresIt() {
@@ -183,5 +188,14 @@ class SocialNotificationServiceImplTest {
     private static User user(Integer id, String name) {
         return User.builder().userId(id).username(name.toLowerCase().replace(' ', '_'))
                 .handle(name.toLowerCase().replace(' ', '_')).fullName(name).status(UserStatus.ACTIVE).build();
+    }
+
+    private static ContentObject contentObject(ContentObjectType type, Long id, Post post, Activity activity) {
+        ContentObject object = new ContentObject(type);
+        object.setObjectId(id);
+        object.setPost(post);
+        object.setActivity(activity);
+        if (post != null) post.setContentObject(object);
+        return object;
     }
 }

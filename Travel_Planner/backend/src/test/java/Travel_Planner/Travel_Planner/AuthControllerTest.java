@@ -104,7 +104,6 @@ class AuthControllerTest {
         jdbcTemplate.execute("UPDATE itineraries SET original_itinerary_id = NULL");
         jdbcTemplate.execute("UPDATE comments SET parent_comment_id = NULL, root_comment_id = NULL");
         jdbcTemplate.execute("DELETE FROM post_media");
-        jdbcTemplate.execute("DELETE FROM post_comments");
         jdbcTemplate.execute("DELETE FROM post_likes");
         jdbcTemplate.execute("DELETE FROM post_reports");
         jdbcTemplate.execute("DELETE FROM posts");
@@ -118,6 +117,7 @@ class AuthControllerTest {
         jdbcTemplate.execute("DELETE FROM itinerary_places");
         jdbcTemplate.execute("DELETE FROM itinerary_days");
         jdbcTemplate.execute("DELETE FROM itineraries");
+        jdbcTemplate.execute("DELETE FROM content_objects");
         jdbcTemplate.execute("DELETE FROM media_assets");
         jdbcTemplate.execute("DELETE FROM conversation_read_states");
         jdbcTemplate.execute("DELETE FROM messages");

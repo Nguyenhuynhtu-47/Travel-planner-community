@@ -283,7 +283,7 @@ public class RatingServiceImpl implements RatingService {
         }
         Itinerary itinerary = itineraryRepository.findById(itineraryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Lịch trình không tồn tại hoặc đã bị xóa"));
-        if (itinerary.getStatus() != ItineraryStatus.ACTIVE
+        if (itinerary.getDeletedAt() != null || itinerary.getStatus() != ItineraryStatus.ACTIVE
                 || itinerary.getVisibility() != Visibility.PUBLIC
                 || itinerary.getUser() == null
                 || itinerary.getUser().getStatus() != UserStatus.ACTIVE) {

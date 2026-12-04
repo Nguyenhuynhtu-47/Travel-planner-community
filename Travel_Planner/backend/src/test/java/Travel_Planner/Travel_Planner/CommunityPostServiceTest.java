@@ -32,6 +32,13 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class CommunityPostServiceTest {
 
+    private static ContentObject postObject(Post post, long objectId) {
+        ContentObject object = new ContentObject(ContentObjectType.POST);
+        object.setObjectId(objectId);
+        object.setPost(post);
+        return object;
+    }
+
     @Mock
     private PostRepository postRepository;
     @Mock
@@ -41,7 +48,7 @@ class CommunityPostServiceTest {
     @Mock
     private PostLikeRepository postLikeRepository;
     @Mock
-    private PostCommentRepository postCommentRepository;
+    private CommentRepository postCommentRepository;
     @Mock
     private PostReportRepository postReportRepository;
     @Mock
@@ -62,6 +69,8 @@ class CommunityPostServiceTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(postRepository.findById(anyLong())).thenAnswer(invocation ->
+                postRepository.findByIdWithDetails(invocation.getArgument(0)));
         postService = new PostServiceImpl(
                 postRepository,
                 mediaAssetRepository,
@@ -660,12 +669,13 @@ class CommunityPostServiceTest {
                 .status(PostStatus.ACTIVE)
                 .commentCount(0)
                 .build();
+        post.setContentObject(postObject(post, 6000L));
 
         when(userRepository.findByUsername("active_user")).thenReturn(Optional.of(activeUser));
         when(postRepository.findByIdWithDetails(600L)).thenReturn(Optional.of(post));
-        when(postCommentRepository.save(any(PostComment.class))).thenAnswer(inv -> {
-            PostComment c = inv.getArgument(0);
-            c.setPostCommentId(701L);
+        when(postCommentRepository.save(any(Comment.class))).thenAnswer(inv -> {
+            Comment c = inv.getArgument(0);
+            c.setCommentId(701);
             c.setCreatedAt(LocalDateTime.now());
             c.setUpdatedAt(LocalDateTime.now());
             return c;
@@ -679,7 +689,7 @@ class CommunityPostServiceTest {
         assertEquals("Thật là một hành trình thú vị!", response.getContent());
         verify(postRepository).incrementCommentCount(600L);
         verify(socialNotifications).postComment(argThat(comment -> comment.getParentComment() == null
-                && comment.getPost().getPostId().equals(600L)));
+                && comment.getContentObject().getPost().getPostId().equals(600L)));
     }
 
     @Test
@@ -687,20 +697,21 @@ class CommunityPostServiceTest {
     void getComments_returnsRootsAndBatchedReplyCounts() {
         Post post = Post.builder().postId(601L).author(otherUser)
                 .visibility(PostVisibility.PUBLIC).status(PostStatus.ACTIVE).build();
-        PostComment root = PostComment.builder().postCommentId(10L).post(post).user(activeUser)
+        post.setContentObject(postObject(post, 6001L));
+        Comment root = Comment.builder().commentId(10).contentObject(post.getContentObject()).user(activeUser)
                 .content("Bình luận gốc").status(CommentStatus.ACTIVE).build();
         when(postRepository.findByIdWithDetails(601L)).thenReturn(Optional.of(post));
-        when(postCommentRepository.findVisibleRootsByPostId(eq(601L), any(Pageable.class)))
+        when(postCommentRepository.pageVisibleRoots(eq(6001L), eq(CommentStatus.ACTIVE), eq(CommentStatus.DELETED), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(root), org.springframework.data.domain.PageRequest.of(0, 20), 1));
-        when(postCommentRepository.countActiveRepliesByRootIds(List.of(10L), CommentStatus.ACTIVE))
-                .thenReturn(Collections.singletonList(new Object[]{10L, 3L}));
+        when(postCommentRepository.countActiveRepliesByRootIds(List.of(10), CommentStatus.ACTIVE))
+                .thenReturn(Collections.singletonList(new Object[]{10, 3L}));
 
         PageResponse<PostCommentResponse> result = postService.getCommentRoots(601L, 0, 20, null);
 
         assertEquals(1, result.getContent().size());
         assertEquals(10L, result.getContent().getFirst().getCommentId());
         assertEquals(3, result.getContent().getFirst().getReplyCount());
-        verify(postCommentRepository).countActiveRepliesByRootIds(List.of(10L), CommentStatus.ACTIVE);
+        verify(postCommentRepository).countActiveRepliesByRootIds(List.of(10), CommentStatus.ACTIVE);
     }
 
     @Test
@@ -708,16 +719,17 @@ class CommunityPostServiceTest {
     void getComments_keepsFlatPageContract() {
         Post post = Post.builder().postId(603L).author(otherUser)
                 .visibility(PostVisibility.PUBLIC).status(PostStatus.ACTIVE).build();
-        PostComment root = PostComment.builder().postCommentId(30L).post(post).user(activeUser)
+        post.setContentObject(postObject(post, 6003L));
+        Comment root = Comment.builder().commentId(30).contentObject(post.getContentObject()).user(activeUser)
                 .content("Root").status(CommentStatus.ACTIVE).build();
-        PostComment reply = PostComment.builder().postCommentId(31L).post(post).user(otherUser)
+        Comment reply = Comment.builder().commentId(31).contentObject(post.getContentObject()).user(otherUser)
                 .parentComment(root).rootComment(root).content("Reply").status(CommentStatus.ACTIVE).build();
         when(postRepository.findByIdWithDetails(603L)).thenReturn(Optional.of(post));
-        when(postCommentRepository.findByPostIdActive(eq(603L), any(Pageable.class)))
+        when(postCommentRepository.pageActiveByObject(eq(6003L), eq(CommentStatus.ACTIVE), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(root, reply),
                         org.springframework.data.domain.PageRequest.of(0, 20), 2));
-        when(postCommentRepository.countActiveRepliesByRootIds(List.of(30L), CommentStatus.ACTIVE))
-                .thenReturn(Collections.singletonList(new Object[]{30L, 1L}));
+        when(postCommentRepository.countActiveRepliesByRootIds(List.of(30), CommentStatus.ACTIVE))
+                .thenReturn(Collections.singletonList(new Object[]{30, 1L}));
 
         PageResponse<PostCommentResponse> result = postService.getComments(603L, 0, 20, null);
 
@@ -731,15 +743,16 @@ class CommunityPostServiceTest {
     void getCommentReplies_preservesParentAndRootIds() {
         Post post = Post.builder().postId(602L).author(otherUser)
                 .visibility(PostVisibility.PUBLIC).status(PostStatus.ACTIVE).build();
-        PostComment root = PostComment.builder().postCommentId(20L).post(post).user(activeUser)
+        post.setContentObject(postObject(post, 6002L));
+        Comment root = Comment.builder().commentId(20).contentObject(post.getContentObject()).user(activeUser)
                 .content("Gốc").status(CommentStatus.ACTIVE).build();
-        PostComment parentReply = PostComment.builder().postCommentId(21L).post(post).user(otherUser)
+        Comment parentReply = Comment.builder().commentId(21).contentObject(post.getContentObject()).user(otherUser)
                 .parentComment(root).rootComment(root).content("Reply cấp 1").status(CommentStatus.ACTIVE).build();
-        PostComment nestedReply = PostComment.builder().postCommentId(22L).post(post).user(activeUser)
+        Comment nestedReply = Comment.builder().commentId(22).contentObject(post.getContentObject()).user(activeUser)
                 .parentComment(parentReply).rootComment(root).content("Reply cấp 2").status(CommentStatus.ACTIVE).build();
         when(postRepository.findByIdWithDetails(602L)).thenReturn(Optional.of(post));
-        when(postCommentRepository.findById(20L)).thenReturn(Optional.of(root));
-        when(postCommentRepository.findActiveRepliesByPostAndRoot(eq(602L), eq(20L), any(Pageable.class)))
+        when(postCommentRepository.findById(20)).thenReturn(Optional.of(root));
+        when(postCommentRepository.pageThreadReplies(eq(6002L), eq(20), eq(CommentStatus.ACTIVE), eq(CommentStatus.DELETED), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(parentReply, nestedReply),
                         org.springframework.data.domain.PageRequest.of(0, 20), 2));
 
@@ -781,6 +794,7 @@ class CommunityPostServiceTest {
                 .author(activeUser)
                 .status(PostStatus.DELETED)
                 .build();
+        post.setContentObject(postObject(post, 8000L));
 
         when(postRepository.findById(800L)).thenReturn(Optional.of(post));
 
@@ -802,7 +816,7 @@ class CommunityPostServiceTest {
         assertEquals(MediaAssetStatus.DELETING, asset.getStatus());
         verify(mediaAssetRepository).save(asset);
         verify(postLikeRepository).deleteByPost_PostId(800L);
-        verify(postCommentRepository).deleteByPost_PostId(800L);
+        verify(postCommentRepository).deleteByContentObject_ObjectId(8000L);
         verify(postMediaRepository).deleteByPost_PostId(800L);
         verify(postRepository).delete(post);
     }
@@ -973,20 +987,21 @@ class CommunityPostServiceTest {
                 .visibility(PostVisibility.PUBLIC)
                 .status(PostStatus.ACTIVE)
                 .build();
+        post.setContentObject(postObject(post, 3000L));
 
-        PostComment rootComment = PostComment.builder()
-                .postCommentId(10L)
-                .post(post)
+        Comment rootComment = Comment.builder()
+                .commentId(10)
+                .contentObject(post.getContentObject())
                 .user(activeUser)
                 .content("Bình luận gốc")
                 .status(CommentStatus.ACTIVE)
                 .build();
 
         when(postRepository.findByIdWithDetails(300L)).thenReturn(Optional.of(post));
-        when(postCommentRepository.findById(10L)).thenReturn(Optional.of(rootComment));
-        when(postCommentRepository.save(any(PostComment.class))).thenAnswer(inv -> {
-            PostComment pc = inv.getArgument(0);
-            pc.setPostCommentId(20L);
+        when(postCommentRepository.findById(10)).thenReturn(Optional.of(rootComment));
+        when(postCommentRepository.save(any(Comment.class))).thenAnswer(inv -> {
+            Comment pc = inv.getArgument(0);
+            pc.setCommentId(20);
             pc.setCreatedAt(LocalDateTime.now());
             pc.setUpdatedAt(LocalDateTime.now());
             return pc;
