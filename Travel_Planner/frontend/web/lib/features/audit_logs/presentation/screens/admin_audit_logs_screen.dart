@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/admin_data_table.dart';
 import '../../../../shared/widgets/admin_page_header.dart';
-import '../../../../shared/widgets/admin_status_badge.dart';
 import '../../../auth/presentation/auth_notifier.dart';
 import '../../data/audit_log_repository.dart';
 import '../../data/models/audit_log_model.dart';
+import '../audit_log_presentation.dart';
 import '../widgets/audit_log_detail_dialog.dart';
+import '../widgets/audit_log_result_badge.dart';
 
 /// Phase 5: Read-only Audit Logs Explorer Screen (ROLE_ADMIN only).
 class AdminAuditLogsScreen extends StatefulWidget {
@@ -38,31 +40,13 @@ class _AdminAuditLogsScreenState extends State<AdminAuditLogsScreen> {
   String _resultStatusFilter = 'ALL';
 
   List<AuditLogModel> _logs = [];
+  List<String> _availableActionTypes = [];
   bool _isLoading = false;
   String? _errorMessage;
   int _page = 0;
   final int _pageSize = 20;
   int _totalPages = 0;
   int _totalElements = 0;
-
-  static const List<String> _actionTypes = [
-    'ALL',
-    'USER_BAN',
-    'USER_UNBAN',
-    'USER_ROLE_CHANGE',
-    'USER_SESSIONS_REVOKE',
-    'ITINERARY_MODERATE',
-    'ITINERARY_PRIVATE_INSPECT',
-    'POST_MODERATE',
-    'POST_PURGE',
-    'REPORT_RESOLVE',
-    'PLACE_ADMIN_AREA_LINK',
-    'PLACE_ADMIN_AREA_BATCH_RESOLVE',
-    'SETTING_UPDATE',
-    'MAINTENANCE_TOGGLE',
-    'AUDIT_EXPORT',
-    'AUDIT_EXPORT_DELIVERY_FAILED',
-  ];
 
   static const List<String> _targetTypes = [
     'ALL',
@@ -73,6 +57,7 @@ class _AdminAuditLogsScreenState extends State<AdminAuditLogsScreen> {
     'PLACE',
     'MEDIA_ASSET',
     'SYSTEM_SETTING',
+    'SYSTEM_ANNOUNCEMENT',
     'AUDIT_LOG',
     'SYSTEM',
   ];
@@ -93,7 +78,33 @@ class _AdminAuditLogsScreenState extends State<AdminAuditLogsScreen> {
     super.initState();
     _repository = widget.repository ?? AuditLogRepository();
     if (_isAdmin) {
+      _loadActionTypes();
       _loadLogs();
+    }
+  }
+
+  Future<void> _loadActionTypes() async {
+    try {
+      final supported = await _repository.getSupportedActionTypes(
+        token: widget.authNotifier.token,
+      );
+      if (!mounted) return;
+      setState(() {
+        _availableActionTypes = supported
+            .where(AuditLogPresentation.instrumentedActionTypes.contains)
+            .toList();
+        if (_actionTypeFilter != 'ALL' &&
+            !_availableActionTypes.contains(_actionTypeFilter)) {
+          _actionTypeFilter = 'ALL';
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _availableActionTypes = AuditLogPresentation.instrumentedActionTypes
+            .where(AuditLogPresentation.actionLabels.containsKey)
+            .toList();
+      });
     }
   }
 
@@ -249,18 +260,24 @@ class _AdminAuditLogsScreenState extends State<AdminAuditLogsScreen> {
                 color: AppColors.error.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(AppRadius.sm),
                 border: Border.all(
-                    color: AppColors.error.withValues(alpha: 0.35)),
+                  color: AppColors.error.withValues(alpha: 0.35),
+                ),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline,
-                      color: AppColors.error, size: 18),
+                  const Icon(
+                    Icons.error_outline,
+                    color: AppColors.error,
+                    size: 18,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       _errorMessage!,
                       style: const TextStyle(
-                          fontSize: 12.5, color: AppColors.error),
+                        fontSize: 12.5,
+                        color: AppColors.error,
+                      ),
                     ),
                   ),
                   TextButton.icon(
@@ -279,8 +296,9 @@ class _AdminAuditLogsScreenState extends State<AdminAuditLogsScreen> {
                   final availableWidth = constraints.maxWidth.isFinite
                       ? constraints.maxWidth
                       : 1080.0;
-                  final minWidth =
-                      availableWidth > 960.0 ? availableWidth : 960.0;
+                  final minWidth = availableWidth > 960.0
+                      ? availableWidth
+                      : 960.0;
 
                   return AdminDataTable(
                     isLoading: _isLoading,
@@ -288,7 +306,8 @@ class _AdminAuditLogsScreenState extends State<AdminAuditLogsScreen> {
                     columnSpacing: 14,
                     horizontalMargin: 14,
                     dataRowHeight: AppHeights.tableRowComfortable,
-                    emptyMessage: 'Không tìm thấy bản ghi nhật ký kiểm toán nào.',
+                    emptyMessage:
+                        'Không tìm thấy bản ghi nhật ký kiểm toán nào.',
                     currentPage: _page,
                     totalPages: _totalPages,
                     totalElements: _totalElements,
@@ -322,36 +341,27 @@ class _AdminAuditLogsScreenState extends State<AdminAuditLogsScreen> {
                               color: AppColors.textPrimary,
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceSubtle,
-                              borderRadius: BorderRadius.circular(AppRadius.sm),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Text(
-                              log.actionType,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
+                          Text(
+                            AuditLogPresentation.actionLabel(log.actionType),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
                             ),
                           ),
                           Text(
-                            '${log.targetType} #${log.targetId}',
+                            '${AuditLogPresentation.targetLabel(log.targetType)} #${log.targetId}',
                             style: const TextStyle(
                               fontSize: 12,
                               color: AppColors.textSecondary,
                             ),
                           ),
-                          AdminStatusBadge(status: log.resultStatus),
+                          AuditLogResultBadge(status: log.resultStatus),
                           TextButton.icon(
-                            icon: const Icon(Icons.visibility_outlined,
-                                size: 15),
+                            icon: const Icon(
+                              Icons.visibility_outlined,
+                              size: 15,
+                            ),
                             label: const Text(
                               'Chi tiết',
                               style: TextStyle(fontSize: 12),
@@ -425,19 +435,27 @@ class _AdminAuditLogsScreenState extends State<AdminAuditLogsScreen> {
               decoration: const InputDecoration(
                 labelText: 'Hành động',
                 border: OutlineInputBorder(),
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
               ),
-              items: _actionTypes
-                  .map((a) => DropdownMenuItem(
-                        value: a,
-                        child: Text(
-                          a == 'ALL' ? 'Tất cả hành động' : a,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ))
-                  .toList(),
+              items: [
+                const DropdownMenuItem(
+                  value: 'ALL',
+                  child: Text('Tất cả hành động'),
+                ),
+                ..._availableActionTypes.map(
+                  (action) => DropdownMenuItem(
+                    value: action,
+                    child: Text(
+                      AuditLogPresentation.actionLabel(action),
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ),
+              ],
               onChanged: (val) {
                 if (val == null) return;
                 setState(() => _actionTypeFilter = val);
@@ -454,18 +472,24 @@ class _AdminAuditLogsScreenState extends State<AdminAuditLogsScreen> {
               decoration: const InputDecoration(
                 labelText: 'Đối tượng',
                 border: OutlineInputBorder(),
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
               ),
               items: _targetTypes
-                  .map((t) => DropdownMenuItem(
-                        value: t,
-                        child: Text(
-                          t == 'ALL' ? 'Tất cả đối tượng' : t,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ))
+                  .map(
+                    (t) => DropdownMenuItem(
+                      value: t,
+                      child: Text(
+                        t == 'ALL'
+                            ? 'Tất cả đối tượng'
+                            : AuditLogPresentation.targetLabel(t),
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  )
                   .toList(),
               onChanged: (val) {
                 if (val == null) return;
@@ -483,18 +507,24 @@ class _AdminAuditLogsScreenState extends State<AdminAuditLogsScreen> {
               decoration: const InputDecoration(
                 labelText: 'Kết quả',
                 border: OutlineInputBorder(),
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
               ),
               items: _resultStatuses
-                  .map((s) => DropdownMenuItem(
-                        value: s,
-                        child: Text(
-                          s == 'ALL' ? 'Tất cả kết quả' : s,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ))
+                  .map(
+                    (s) => DropdownMenuItem(
+                      value: s,
+                      child: Text(
+                        s == 'ALL'
+                            ? 'Tất cả kết quả'
+                            : AuditLogPresentation.resultLabel(s),
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  )
                   .toList(),
               onChanged: (val) {
                 if (val == null) return;

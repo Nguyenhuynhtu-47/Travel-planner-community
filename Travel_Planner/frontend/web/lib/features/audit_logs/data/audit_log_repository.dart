@@ -1,7 +1,8 @@
 import '../../../core/constants/api_constants.dart';
 import '../../../core/network/api_client.dart';
 import '../../auth/data/auth_storage.dart';
-import '../../moderation/data/moderation_repository.dart' show AdminPageResponse;
+import '../../moderation/data/moderation_repository.dart'
+    show AdminPageResponse;
 import 'models/audit_log_model.dart';
 
 /// Read-only repository for querying immutable administrative audit logs.
@@ -9,11 +10,9 @@ class AuditLogRepository {
   final ApiClient _apiClient;
   final AuthStorage _authStorage;
 
-  AuditLogRepository({
-    ApiClient? apiClient,
-    AuthStorage? authStorage,
-  })  : _apiClient = apiClient ?? ApiClient(),
-        _authStorage = authStorage ?? AuthStorage();
+  AuditLogRepository({ApiClient? apiClient, AuthStorage? authStorage})
+    : _apiClient = apiClient ?? ApiClient(),
+      _authStorage = authStorage ?? AuthStorage();
 
   Future<String?> _resolveToken(String? token) async {
     return token ?? await _authStorage.getToken();
@@ -65,9 +64,9 @@ class AuditLogRepository {
       final content = response['content'];
       final list = (content is List)
           ? content
-              .whereType<Map<String, dynamic>>()
-              .map(AuditLogModel.fromJson)
-              .toList()
+                .whereType<Map<String, dynamic>>()
+                .map(AuditLogModel.fromJson)
+                .toList()
           : <AuditLogModel>[];
 
       final totalElements = response['totalElements'] is num
@@ -90,6 +89,22 @@ class AuditLogRepository {
     }
 
     return AdminPageResponse.empty(page: page, size: size);
+  }
+
+  Future<List<String>> getSupportedActionTypes({String? token}) async {
+    final effectiveToken = await _resolveToken(token);
+    final response = await _apiClient.get(
+      '${ApiConstants.adminAuditLogsEndpoint}/action-types',
+      token: effectiveToken,
+    );
+    if (response is List) {
+      return response
+          .whereType<String>()
+          .map((type) => type.trim())
+          .where((type) => type.isNotEmpty)
+          .toList();
+    }
+    throw Exception('Danh sách hành động nhật ký không hợp lệ.');
   }
 
   Future<AuditLogDetailModel> getAuditLogById(
