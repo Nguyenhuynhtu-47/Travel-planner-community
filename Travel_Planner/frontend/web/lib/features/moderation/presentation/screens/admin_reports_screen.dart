@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -9,6 +10,7 @@ import '../../../../shared/widgets/admin_status_badge.dart';
 import '../../../../shared/widgets/admin_toolbar.dart';
 import '../../../../shared/widgets/hover_movement.dart';
 import '../../../auth/presentation/auth_notifier.dart';
+import '../../data/models/admin_post_model.dart';
 import '../../data/models/admin_post_report_model.dart';
 import '../../data/moderation_repository.dart';
 
@@ -43,10 +45,12 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   String _searchQuery = '';
   String? _token;
   String? _errorMessage;
+  final Set<int> _resolvingReportIds = <int>{};
 
   bool get isAdmin {
-    final role =
-        widget.authNotifier.currentUser?['role']?.toString().toUpperCase();
+    final role = widget.authNotifier.currentUser?['role']
+        ?.toString()
+        .toUpperCase();
     return role == 'ADMIN';
   }
 
@@ -113,10 +117,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       if (mounted) {
         setState(() => _errorMessage = msg);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(msg),
-            backgroundColor: AppColors.error,
-          ),
+          SnackBar(content: Text(msg), backgroundColor: AppColors.error),
         );
       }
     } finally {
@@ -132,7 +133,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   }
 
   Future<void> _resolveReport(int reportId, String resolution) async {
-    if (_token == null) return;
+    if (_token == null || _resolvingReportIds.contains(reportId)) return;
+    setState(() => _resolvingReportIds.add(reportId));
     try {
       await _repository.resolveReport(
         reportId,
@@ -142,12 +144,14 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(resolution == 'RESOLVED'
-                ? 'Đã xử lý vi phạm thành công.'
-                : 'Đã bỏ qua báo cáo.'),
+            content: Text(
+              resolution == 'RESOLVED'
+                  ? 'Đã ghi nhận và đóng báo cáo.'
+                  : 'Đã bỏ qua báo cáo.',
+            ),
           ),
         );
-        _loadReports();
+        await _loadReports();
       }
     } catch (e) {
       if (mounted) {
@@ -158,7 +162,124 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           ),
         );
       }
+    } finally {
+      if (mounted) setState(() => _resolvingReportIds.remove(reportId));
     }
+  }
+
+  void _showResolutionConfirmation(
+    AdminPostReportModel report,
+    String resolution,
+  ) {
+    if (_token == null) return;
+    final resolving = resolution == 'RESOLVED';
+    final postFuture = _repository.getPostById(report.postId, token: _token!);
+    AdminDialog.show<void>(
+      context: context,
+      width: 620,
+      title: resolving ? 'Xác nhận xử lý báo cáo' : 'Xác nhận bỏ qua báo cáo',
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildDetailRow('Mã báo cáo:', '#${report.reportId}'),
+          _buildDetailRow('Lý do:', report.reason),
+          _buildDetailRow(
+            'Chi tiết:',
+            report.details ?? 'Không có chi tiết thêm',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          const Text(
+            'Bài viết được báo cáo',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          FutureBuilder<AdminPostModel>(
+            future: postFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Padding(
+                  padding: EdgeInsets.all(AppSpacing.md),
+                  child: Center(
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                );
+              }
+              if (snapshot.hasError || !snapshot.hasData) {
+                return const Text(
+                  'Không thể tải bài viết (có thể đã bị xóa). Hãy kiểm tra bài viết trong mục Kiểm duyệt trước khi tiếp tục.',
+                );
+              }
+              final post = snapshot.data!;
+              return Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceSubtle,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${post.author.displayName} · ${post.status}',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    SelectableText(
+                      post.content.isEmpty
+                          ? '[Bài viết không có nội dung văn bản]'
+                          : post.content,
+                    ),
+                    if (post.mediaUrls.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.xs),
+                        child: Text('${post.mediaUrls.length} ảnh đính kèm'),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          const Text(
+            'Đóng/bỏ qua báo cáo chỉ cập nhật trạng thái báo cáo, không ẩn hoặc xóa bài viết. Quản lý nội dung bài viết là thao tác riêng.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          ),
+        ],
+      ),
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Quay lại'),
+        ),
+        ElevatedButton(
+          onPressed: _resolvingReportIds.contains(report.reportId)
+              ? null
+              : () async {
+                  try {
+                    await postFuture;
+                  } catch (_) {
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Không thể xác minh bài viết; báo cáo chưa được cập nhật.',
+                        ),
+                        backgroundColor: AppColors.error,
+                      ),
+                    );
+                    return;
+                  }
+                  if (!mounted) return;
+                  Navigator.of(context).pop();
+                  _resolveReport(report.reportId, resolution);
+                },
+          child: Text(resolving ? 'Xác nhận xử lý' : 'Xác nhận bỏ qua'),
+        ),
+      ],
+    );
   }
 
   void _showReportDetailDialog(AdminPostReportModel report) {
@@ -177,11 +298,13 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               CircleAvatar(
                 radius: 18,
                 backgroundColor: AppColors.accentLight,
-                backgroundImage: report.reporter?.avatar != null &&
+                backgroundImage:
+                    report.reporter?.avatar != null &&
                         report.reporter!.avatar!.isNotEmpty
                     ? NetworkImage(_resolveImageUrl(report.reporter!.avatar!))
                     : null,
-                child: report.reporter?.avatar == null ||
+                child:
+                    report.reporter?.avatar == null ||
                         report.reporter!.avatar!.isEmpty
                     ? Text(
                         report.reporter?.displayName.isNotEmpty == true
@@ -202,12 +325,18 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                   children: [
                     Text(
                       report.reporter?.displayName ?? 'Ẩn danh',
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13.5,
+                      ),
                     ),
                     if (report.reporter?.handle != null)
                       Text(
                         '@${report.reporter!.handle}',
-                        style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 11.5,
+                        ),
                       ),
                   ],
                 ),
@@ -219,12 +348,17 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           // Report Detail key-value section
           _buildDetailRow('Mục tiêu bài viết:', 'Post #${report.postId}'),
           _buildDetailRow('Lý do báo cáo:', report.reason),
-          _buildDetailRow('Mô tả chi tiết:', report.details ?? 'Không có chi tiết thêm'),
+          _buildDetailRow(
+            'Mô tả chi tiết:',
+            report.details ?? 'Không có chi tiết thêm',
+          ),
           _buildDetailRow('Trạng thái hiện tại:', report.status),
           _buildDetailRow(
             'Ngày gửi báo cáo:',
             '${report.createdAt.day}/${report.createdAt.month}/${report.createdAt.year} ${report.createdAt.hour}:${report.createdAt.minute.toString().padLeft(2, '0')}',
           ),
+          if (report.resolvedBy != null)
+            _buildDetailRow('Người xử lý:', report.resolvedBy!.displayName),
           if (report.resolvedAt != null)
             _buildDetailRow(
               'Ngày giải quyết:',
@@ -239,22 +373,26 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               backgroundColor: AppColors.success,
               foregroundColor: Colors.white,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
             ),
             onPressed: () {
               Navigator.of(context).pop();
-              _resolveReport(report.reportId, 'RESOLVED');
+              _showResolutionConfirmation(report, 'RESOLVED');
             },
             child: const Text('Xử lý vi phạm'),
           ),
           OutlinedButton(
             style: OutlinedButton.styleFrom(
               side: const BorderSide(color: AppColors.borderStrong),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
             ),
             onPressed: () {
               Navigator.of(context).pop();
-              _resolveReport(report.reportId, 'DISMISSED');
+              _showResolutionConfirmation(report, 'DISMISSED');
             },
             child: const Text('Bỏ qua'),
           ),
@@ -263,7 +401,9 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           onPressed: () => Navigator.of(context).pop(),
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: AppColors.borderStrong),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
           ),
           child: const Text('Đóng'),
         ),
@@ -326,16 +466,18 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       final matchDetails = report.details?.toLowerCase().contains(q) ?? false;
       final matchReporter =
           report.reporter?.displayName.toLowerCase().contains(q) ?? false;
-      return matchId || matchPostId || matchReason || matchDetails || matchReporter;
+      return matchId ||
+          matchPostId ||
+          matchReason ||
+          matchDetails ||
+          matchReporter;
     }).toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: widget.embedded
           ? null
-          : AppBar(
-              title: const Text('Quản lý báo cáo vi phạm'),
-            ),
+          : AppBar(title: const Text('Quản lý báo cáo vi phạm')),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -344,7 +486,10 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             title: 'Quản lý báo cáo vi phạm',
             actions: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceSubtle,
                   borderRadius: BorderRadius.circular(AppRadius.input),
@@ -374,8 +519,15 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                   style: const TextStyle(fontSize: 12.5),
                   decoration: InputDecoration(
                     hintText: 'Tìm kiếm ID, Post ID, lý do, người báo...',
-                    hintStyle: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-                    prefixIcon: const Icon(Icons.search, size: 16, color: AppColors.textMuted),
+                    hintStyle: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      size: 16,
+                      color: AppColors.textMuted,
+                    ),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
                             icon: const Icon(Icons.clear, size: 14),
@@ -387,7 +539,10 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                             },
                           )
                         : null,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 8),
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: 0,
+                      horizontal: 8,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.input),
                       borderSide: const BorderSide(color: AppColors.border),
@@ -398,7 +553,9 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.input),
-                      borderSide: const BorderSide(color: AppColors.primaryAccessible),
+                      borderSide: const BorderSide(
+                        color: AppColors.primaryAccessible,
+                      ),
                     ),
                   ),
                   onChanged: (val) {
@@ -411,11 +568,14 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Trạng thái: ',
-                      style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary)),
+                  const Text(
+                    'Trạng thái: ',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
                   Container(
                     height: 32,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -428,12 +588,26 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                       child: DropdownButton<String>(
                         value: _statusFilter,
                         style: const TextStyle(
-                            fontSize: 12.5, color: AppColors.textPrimary),
+                          fontSize: 12.5,
+                          color: AppColors.textPrimary,
+                        ),
                         items: const [
-                          DropdownMenuItem(value: 'PENDING', child: Text('Chờ xử lý (PENDING)')),
-                          DropdownMenuItem(value: 'RESOLVED', child: Text('Đã xử lý (RESOLVED)')),
-                          DropdownMenuItem(value: 'DISMISSED', child: Text('Đã bỏ qua (DISMISSED)')),
-                          DropdownMenuItem(value: 'ALL', child: Text('Tất cả trạng thái')),
+                          DropdownMenuItem(
+                            value: 'PENDING',
+                            child: Text('Chờ xử lý (PENDING)'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'RESOLVED',
+                            child: Text('Đã xử lý (RESOLVED)'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'DISMISSED',
+                            child: Text('Đã bỏ qua (DISMISSED)'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'ALL',
+                            child: Text('Tất cả trạng thái'),
+                          ),
                         ],
                         onChanged: (val) {
                           if (val != null && val != _statusFilter) {
@@ -457,8 +631,13 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.textPrimary,
                   side: const BorderSide(color: AppColors.borderStrong),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
                 ),
                 onPressed: _loadReports,
               ),
@@ -468,9 +647,15 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           // Error Banner if network/server failed
           if (_errorMessage != null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.sm),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.sm,
+              ),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.errorLight,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -478,12 +663,20 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, size: 16, color: AppColors.error),
+                    const Icon(
+                      Icons.error_outline,
+                      size: 16,
+                      color: AppColors.error,
+                    ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
                         _errorMessage!,
-                        style: const TextStyle(fontSize: 12.5, color: AppColors.error, fontWeight: FontWeight.w500),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.error,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                     TextButton(
@@ -492,7 +685,13 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                         visualDensity: VisualDensity.compact,
                         foregroundColor: AppColors.error,
                       ),
-                      child: const Text('Thử lại', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      child: const Text(
+                        'Thử lại',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -503,112 +702,157 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.xl),
-              child: AdminDataTable(
-                isLoading: _loading,
-                columnSpacing: 16,
-                emptyMessage: _searchQuery.isNotEmpty
-                    ? 'Không tìm thấy báo cáo nào khớp với từ khóa "$_searchQuery".'
-                    : 'Không có báo cáo nào.',
-                currentPage: _page,
-                totalPages: _totalPages,
-                totalElements: _totalElements,
-                pageSize: _pageSize,
-                onPageChanged: _onPageChanged,
-                columns: [
-                  AdminDataColumn.text('MÃ BÁO CÁO', numeric: true),
-                  AdminDataColumn.text('MÃ BÀI VIẾT', numeric: true),
-                  AdminDataColumn.text('NGƯỜI BÁO CÁO'),
-                  AdminDataColumn.text('LÝ DO'),
-                  AdminDataColumn.text('CHI TIẾT'),
-                  AdminDataColumn.text('TRẠNG THÁI'),
-                  AdminDataColumn.text('NGÀY BÁO CÁO'),
-                  AdminDataColumn.text('THAO TÁC'),
-                ],
-                rows: filteredReports.map((report) {
-                  return AdminDataRow(
-                    onTap: () => _showReportDetailDialog(report),
-                    cells: [
-                      Text(
-                        '#${report.reportId}',
-                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5),
-                      ),
-                      Text(
-                        '#${report.postId}',
-                        style: const TextStyle(fontSize: 12.5),
-                      ),
-                      Text(
-                        report.reporter?.displayName ?? 'Ẩn danh',
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
-                      ),
-                      Text(
-                        report.reason,
-                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5),
-                      ),
-                      SizedBox(
-                        width: 150,
-                        child: Text(
-                          report.details ?? '-',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                      AdminStatusBadge(status: report.status),
-                      Text(
-                        '${report.createdAt.day.toString().padLeft(2, '0')}/${report.createdAt.month.toString().padLeft(2, '0')}',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                      ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          HoverMovement.button(
-                            child: Tooltip(
-                              message: 'Xem chi tiết báo cáo vi phạm',
-                              child: TextButton(
-                                onPressed: () => _showReportDetailDialog(report),
-                                style: TextButton.styleFrom(
-                                  visualDensity: VisualDensity.compact,
-                                  foregroundColor: AppColors.textSecondary,
-                                ),
-                                child: const Text('Chi tiết', style: TextStyle(fontSize: 12)),
-                              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return AdminDataTable(
+                    isLoading: _loading,
+                    minWidth: constraints.maxWidth.isFinite
+                        ? constraints.maxWidth
+                              .clamp(1120.0, double.infinity)
+                              .toDouble()
+                        : 1120.0,
+                    columnSpacing: 12,
+                    horizontalMargin: 12,
+                    dataRowHeight: 44,
+                    emptyMessage: _searchQuery.isNotEmpty
+                        ? 'Không tìm thấy báo cáo nào khớp với từ khóa "$_searchQuery".'
+                        : 'Không có báo cáo nào.',
+                    currentPage: _page,
+                    totalPages: _totalPages,
+                    totalElements: _totalElements,
+                    pageSize: _pageSize,
+                    onPageChanged: _onPageChanged,
+                    columns: [
+                      AdminDataColumn.text('MÃ BÁO CÁO', numeric: true),
+                      AdminDataColumn.text('MÃ BÀI VIẾT', numeric: true),
+                      AdminDataColumn.text('NGƯỜI BÁO CÁO'),
+                      AdminDataColumn.text('LÝ DO'),
+                      AdminDataColumn.text('CHI TIẾT'),
+                      AdminDataColumn.text('TRẠNG THÁI'),
+                      AdminDataColumn.text('NGÀY BÁO CÁO'),
+                      AdminDataColumn.text('THAO TÁC'),
+                    ],
+                    rows: filteredReports.map((report) {
+                      return AdminDataRow(
+                        onTap: () => _showReportDetailDialog(report),
+                        cells: [
+                          Text(
+                            '#${report.reportId}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12.5,
                             ),
                           ),
-                          if (report.status == 'PENDING') ...[
-                            HoverMovement.button(
-                              child: Tooltip(
-                                message: 'Xác nhận vi phạm và giải quyết báo cáo',
-                                child: TextButton(
-                                  onPressed: () => _resolveReport(report.reportId, 'RESOLVED'),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppColors.success,
-                                    visualDensity: VisualDensity.compact,
+                          Text(
+                            '#${report.postId}',
+                            style: const TextStyle(fontSize: 12.5),
+                          ),
+                          Text(
+                            report.reporter?.displayName ?? 'Ẩn danh',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          Text(
+                            report.reason,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                          SizedBox(
+                            width: 150,
+                            child: Text(
+                              report.details ?? '-',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                          AdminStatusBadge(status: report.status),
+                          Text(
+                            '${report.createdAt.day.toString().padLeft(2, '0')}/${report.createdAt.month.toString().padLeft(2, '0')}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              HoverMovement.button(
+                                child: Tooltip(
+                                  message: 'Xem chi tiết báo cáo vi phạm',
+                                  child: TextButton(
+                                    onPressed: () =>
+                                        _showReportDetailDialog(report),
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      foregroundColor: AppColors.textSecondary,
+                                    ),
+                                    child: const Text(
+                                      'Chi tiết',
+                                      style: TextStyle(fontSize: 12),
+                                    ),
                                   ),
-                                  child: const Text('Xử lý vi phạm',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                 ),
                               ),
-                            ),
-                            HoverMovement.button(
-                              child: Tooltip(
-                                message: 'Từ chối hoặc bỏ qua báo cáo này',
-                                child: TextButton(
-                                  onPressed: () => _resolveReport(report.reportId, 'DISMISSED'),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppColors.warning,
-                                    visualDensity: VisualDensity.compact,
+                              if (report.status == 'PENDING') ...[
+                                HoverMovement.button(
+                                  child: Tooltip(
+                                    message: 'Xác nhận vi phạm và giải quyết báo cáo',
+                                    child: TextButton(
+                                      onPressed: () =>
+                                          _showResolutionConfirmation(
+                                            report,
+                                            'RESOLVED',
+                                          ),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: AppColors.success,
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      child: const Text(
+                                        'Xử lý vi phạm',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                  child: const Text('Bỏ qua',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
                                 ),
-                              ),
-                            ),
-                          ],
+                                HoverMovement.button(
+                                  child: Tooltip(
+                                    message: 'Từ chối hoặc bỏ qua báo cáo này',
+                                    child: TextButton(
+                                      onPressed: () =>
+                                          _showResolutionConfirmation(
+                                            report,
+                                            'DISMISSED',
+                                          ),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: AppColors.warning,
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      child: const Text(
+                                        'Bỏ qua',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ],
-                      ),
-                    ],
+                      );
+                    }).toList(),
                   );
-                }).toList(),
+                },
               ),
             ),
           ),
