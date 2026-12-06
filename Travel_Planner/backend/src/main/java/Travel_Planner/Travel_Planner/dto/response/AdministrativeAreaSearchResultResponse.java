@@ -19,6 +19,7 @@ public class AdministrativeAreaSearchResultResponse {
     private AdministrativeAreaType areaType;
     private String parentCode;
     private String parentName;
+    private String status;
 
     public static AdministrativeAreaSearchResultResponse fromEntity(AdministrativeArea entity) {
         if (entity == null) {
@@ -31,6 +32,7 @@ public class AdministrativeAreaSearchResultResponse {
                 .areaType(entity.getAreaType())
                 .parentCode(entity.getParent() != null ? entity.getParent().getCode() : null)
                 .parentName(entity.getParent() != null ? entity.getParent().getName() : null)
+                .status(entity.getStatus() != null ? entity.getStatus().name() : null)
                 .build();
     }
 }

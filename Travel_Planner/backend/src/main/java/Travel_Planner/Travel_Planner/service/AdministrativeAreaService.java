@@ -1,5 +1,7 @@
 package Travel_Planner.Travel_Planner.service;
 
+import Travel_Planner.Travel_Planner.dto.request.CreateAdministrativeAreaRequest;
+import Travel_Planner.Travel_Planner.dto.request.UpdateAdministrativeAreaRequest;
 import Travel_Planner.Travel_Planner.dto.response.AdministrativeAreaResponse;
 import Travel_Planner.Travel_Planner.dto.response.AdministrativeAreaSearchResultResponse;
 
@@ -36,6 +38,13 @@ public interface AdministrativeAreaService {
      * @return administrative area detail
      */
     AdministrativeAreaResponse getByCode(String code);
+
+    AdministrativeAreaResponse create(CreateAdministrativeAreaRequest request);
+
+    AdministrativeAreaResponse update(String code, UpdateAdministrativeAreaRequest request);
+
+    /** Soft-deactivate an area after ensuring no child or place references remain. */
+    void delete(String code);
 
     /**
      * Invalidate in-memory caches.

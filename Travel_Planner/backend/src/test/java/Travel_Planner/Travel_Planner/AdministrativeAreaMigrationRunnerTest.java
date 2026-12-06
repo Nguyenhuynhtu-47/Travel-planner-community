@@ -236,31 +236,21 @@ public class AdministrativeAreaMigrationRunnerTest {
     }
 
     @Test
-    @DisplayName("Verify computeDatasetSha256 produces deterministic 64-char hex digest")
-    void testComputeDatasetSha256_isDeterministic() throws Exception {
-        String hash1 = migrationRunner.computeDatasetSha256();
-        String hash2 = migrationRunner.computeDatasetSha256();
+    @DisplayName("Verify migration runner defaults to importEnabled=false and does not create metadata table")
+    void testDefaultDisabledAndNoMetadataTableCreated() throws Exception {
+        assertFalse(migrationRunner.isImportEnabled(), "Auto-import on startup must be disabled by default");
 
-        assertNotNull(hash1);
-        assertEquals(64, hash1.length(), "SHA-256 hex string must be 64 characters");
-        assertEquals(hash1, hash2, "Repeated hash calculation must be deterministic");
-    }
-
-    @Test
-    @DisplayName("Verify isCatalogUpToDate returns false when SHA-256 fingerprint does not match")
-    void testBypassCondition_requiresMatchingSha256Fingerprint() throws Exception {
         migrationRunner.migrateAndImport();
 
+        Integer metaTableCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'administrative_catalog_metadata'",
+                Integer.class
+        );
+        assertEquals(0, metaTableCount, "administrative_catalog_metadata table must not be created");
+
         try (Connection conn = jdbcTemplate.getDataSource().getConnection()) {
-            // Tamper metadata hash
-            jdbcTemplate.update("UPDATE administrative_catalog_metadata SET meta_value = 'TAMPERED_HASH' WHERE meta_key = 'DATASET_SHA256'");
-
-            boolean upToDate = migrationRunner.isCatalogUpToDate(conn, 34, 3321);
-            assertFalse(upToDate, "Runner must NOT bypass when dataset fingerprint does not match");
-
-            // Restore correct hash via re-import
-            migrationRunner.migrateAndImport();
-            assertTrue(migrationRunner.isCatalogUpToDate(conn, 34, 3321), "Runner must bypass when fingerprint matches");
+            assertTrue(migrationRunner.isCatalogUpToDate(conn, 34, 3321),
+                    "Runner must verify catalog directly against administrative_areas");
         }
     }
 

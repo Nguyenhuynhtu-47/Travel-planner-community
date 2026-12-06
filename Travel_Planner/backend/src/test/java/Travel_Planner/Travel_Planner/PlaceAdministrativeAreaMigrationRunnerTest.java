@@ -114,6 +114,9 @@ public class PlaceAdministrativeAreaMigrationRunnerTest {
                 .status(PlaceStatus.ACTIVE)
                 .build());
 
+        boolean previousLinkingEnabled = runner.isLinkingEnabled();
+        assertFalse(previousLinkingEnabled, "Linking runner must be disabled by default on startup");
+        runner.setLinkingEnabled(true);
         try {
             // First execution
             runner.run(new DefaultApplicationArguments());
@@ -125,6 +128,7 @@ public class PlaceAdministrativeAreaMigrationRunnerTest {
             assertNotNull(reloaded.getAdministrativeArea(), "Place should be resolved and linked to Hà Nội / Yên Phụ");
             assertEquals("00103", reloaded.getAdministrativeArea().getCode());
         } finally {
+            runner.setLinkingEnabled(previousLinkingEnabled);
             placeRepository.deleteById(place.getPlaceId());
         }
     }

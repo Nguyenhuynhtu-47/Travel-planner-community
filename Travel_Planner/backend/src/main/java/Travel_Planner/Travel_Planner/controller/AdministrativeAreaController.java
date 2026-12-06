@@ -1,5 +1,7 @@
 package Travel_Planner.Travel_Planner.controller;
 
+import Travel_Planner.Travel_Planner.dto.request.CreateAdministrativeAreaRequest;
+import Travel_Planner.Travel_Planner.dto.request.UpdateAdministrativeAreaRequest;
 import Travel_Planner.Travel_Planner.dto.response.AdministrativeAreaResponse;
 import Travel_Planner.Travel_Planner.dto.response.AdministrativeAreaSearchResultResponse;
 import Travel_Planner.Travel_Planner.dto.response.PlaceResponse;
@@ -10,7 +12,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -59,6 +64,28 @@ public class AdministrativeAreaController {
             @RequestParam(name = "limit", defaultValue = "10") int limit
     ) {
         return ResponseEntity.ok(administrativeAreaService.searchAreas(query, limit));
+    }
+
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<AdministrativeAreaResponse> create(
+            @Valid @RequestBody CreateAdministrativeAreaRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(administrativeAreaService.create(request));
+    }
+
+    @PutMapping("/{code}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<AdministrativeAreaResponse> update(
+            @PathVariable String code,
+            @Valid @RequestBody UpdateAdministrativeAreaRequest request) {
+        return ResponseEntity.ok(administrativeAreaService.update(code, request));
+    }
+
+    @DeleteMapping("/{code}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> delete(@PathVariable String code) {
+        administrativeAreaService.delete(code);
+        return ResponseEntity.noContent().build();
     }
 
     /**

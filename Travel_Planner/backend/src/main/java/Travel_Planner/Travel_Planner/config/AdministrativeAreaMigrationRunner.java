@@ -18,7 +18,6 @@ import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
 import java.io.InputStream;
-import java.security.MessageDigest;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
@@ -55,8 +54,8 @@ public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
     private final AdministrativeAreaValidator validator;
     private AdministrativeAreaService administrativeAreaService;
 
-    @Value("${app.administrative-areas.import.enabled:true}")
-    private boolean importEnabled = true;
+    @Value("${app.administrative-areas.import.enabled:false}")
+    private boolean importEnabled = false;
 
     private int lockTimeoutSeconds = 10;
     private int maxLockRetries = 3;
@@ -204,47 +203,6 @@ public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
                 }
             }
         }
-
-        if (!tableExists(meta, catalog, "administrative_catalog_metadata")) {
-            log.info("--- [AdministrativeAreas] Creating table 'administrative_catalog_metadata' ---");
-            String ddlMeta = """
-                CREATE TABLE IF NOT EXISTS administrative_catalog_metadata (
-                  meta_key VARCHAR(50) PRIMARY KEY,
-                  meta_value VARCHAR(255) NOT NULL,
-                  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-                """;
-            try (Statement stmt = conn.createStatement()) {
-                stmt.execute(ddlMeta);
-            }
-        }
-    }
-
-    public String computeDatasetSha256() throws Exception {
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        List<String> paths = List.of(
-                "data/administrative/metadata.json",
-                "data/administrative/provinces.json",
-                "data/administrative/communes.json"
-        );
-        byte[] buf = new byte[8192];
-        for (String path : paths) {
-            ClassPathResource res = new ClassPathResource(path);
-            if (res.exists()) {
-                try (InputStream is = res.getInputStream()) {
-                    int n;
-                    while ((n = is.read(buf)) != -1) {
-                        digest.update(buf, 0, n);
-                    }
-                }
-            }
-        }
-        byte[] hash = digest.digest();
-        StringBuilder sb = new StringBuilder();
-        for (byte b : hash) {
-            sb.append(String.format("%02x", b));
-        }
-        return sb.toString();
     }
 
     public List<ProvinceSourceDto> loadProvincesData() throws Exception {
@@ -281,41 +239,11 @@ public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
             List<ProvinceSourceDto> provinces,
             List<CommuneSourceDto> communes
     ) throws Exception {
-        if (!tableExists(conn.getMetaData(), conn.getCatalog(), "administrative_catalog_metadata")) {
+        if (!tableExists(conn.getMetaData(), conn.getCatalog(), "administrative_areas")) {
             return false;
         }
 
-        String expectedRawSha256 = computeDatasetSha256();
         String expectedCanonicalChecksum = validator.computeCanonicalChecksum(provinces, communes);
-
-        String storedRawSha256 = null;
-        String storedCanonicalChecksum = null;
-
-        try (PreparedStatement ps = conn.prepareStatement("SELECT meta_key, meta_value FROM administrative_catalog_metadata")) {
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    String key = rs.getString(1);
-                    String val = rs.getString(2);
-                    if ("DATASET_SHA256".equals(key)) {
-                        storedRawSha256 = val;
-                    } else if ("CANONICAL_CONTENT_CHECKSUM".equals(key)) {
-                        storedCanonicalChecksum = val;
-                    }
-                }
-            }
-        }
-
-        if (storedRawSha256 == null || !storedRawSha256.equalsIgnoreCase(expectedRawSha256)) {
-            log.info("--- [AdministrativeAreas] Raw dataset fingerprint mismatch (stored: {}, current: {}). Sync required. ---",
-                    storedRawSha256, expectedRawSha256);
-            return false;
-        }
-
-        if (storedCanonicalChecksum == null || !storedCanonicalChecksum.equalsIgnoreCase(expectedCanonicalChecksum)) {
-            log.info("--- [AdministrativeAreas] Stored canonical checksum mismatch (stored: {}, expected: {}). Sync required. ---",
-                    storedCanonicalChecksum, expectedCanonicalChecksum);
-            return false;
-        }
 
         // Count checks
         int actualProvinces = 0;
@@ -478,41 +406,13 @@ public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
             // 4. Clean up any obsolete/synthetic records not present in the current official dataset
             reconcileObsoleteRecords(conn, validCodes);
 
-            // 5. Update catalog metadata with comprehensive keys
-            String datasetSha256 = computeDatasetSha256();
             String canonicalChecksum = validator.computeCanonicalChecksum(provinces, communes);
 
-            String metadataUpsertSql = """
-                INSERT INTO administrative_catalog_metadata (meta_key, meta_value, updated_at)
-                VALUES (?, ?, NOW(6))
-                ON DUPLICATE KEY UPDATE
-                    meta_value = VALUES(meta_value),
-                    updated_at = NOW(6)
-                """;
-            try (PreparedStatement ps = conn.prepareStatement(metadataUpsertSql)) {
-                recordMetadata(ps, "DATASET_SHA256", datasetSha256);
-                recordMetadata(ps, "CANONICAL_CONTENT_CHECKSUM", canonicalChecksum);
-                recordMetadata(ps, "DATASET_VERSION", "v5.2.0-decree388");
-                recordMetadata(ps, "SNAPSHOT_DATE", "2026-09-20");
-                recordMetadata(ps, "EFFECTIVE_DATE", "2026-09-20");
-                recordMetadata(ps, "LEGAL_BASIS", "NQ 202/2025/QH15, QĐ 19/2025/QĐ-TTg, NQ 175/2024/QH15, NQ 237/NQ-UBTVQH16, NQ 30/2026/QH16, NQ 36/2026/QH16, NQ 388/NQ-UBTVQH16, NQ 39/2026/QH16");
-                recordMetadata(ps, "SOURCE_NAME", "thanglequoc/vietnamese-provinces-database (GSO/National Assembly)");
-                recordMetadata(ps, "TOTAL_PROVINCES", String.valueOf(provinces.size()));
-                recordMetadata(ps, "TOTAL_COMMUNES", String.valueOf(communes.size()));
-                recordMetadata(ps, "COUNT_CENTRAL_CITY", "9");
-                recordMetadata(ps, "COUNT_PROVINCE", "25");
-                recordMetadata(ps, "COUNT_WARD", "709");
-                recordMetadata(ps, "COUNT_COMMUNE", "2599");
-                recordMetadata(ps, "COUNT_SPECIAL_ZONE", "13");
-                recordMetadata(ps, "IMPORT_STATUS", "COMPLETED");
-                recordMetadata(ps, "LAST_MIGRATED_AT", Instant.now().toString());
-            }
-
             conn.commit();
-            log.info("--- [AdministrativeAreas] Successfully imported {} provinces and {} communes into database. Canonical checksum: {} ---",
-                    provinces.size(), communes.size(), canonicalChecksum);
+            log.info("--- [AdministrativeAreas] Successfully imported {} provinces and {} communes into database (version: v5.2.0-decree388, migratedAt: {}, canonicalChecksum: {}). ---",
+                    provinces.size(), communes.size(), Instant.now(), canonicalChecksum);
 
-            // 6. Post-import verification: audit database content against source
+            // 5. Post-import verification: audit database content against source
             AdministrativeAreaValidator.DatabaseAuditResult auditResult = validator.auditDatabaseAgainstSource(conn, provinces, communes);
             if (!auditResult.isMatch()) {
                 throw new IllegalStateException("Post-import validation failed! Database does not match source. Discrepancies: " + auditResult.getDiscrepancies());
@@ -524,12 +424,6 @@ public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
         } finally {
             conn.setAutoCommit(originalAutoCommit);
         }
-    }
-
-    private void recordMetadata(PreparedStatement ps, String key, String value) throws Exception {
-        ps.setString(1, key);
-        ps.setString(2, value);
-        ps.executeUpdate();
     }
 
     public void reconcileObsoleteRecords(Connection conn, Set<String> validCodes) throws Exception {

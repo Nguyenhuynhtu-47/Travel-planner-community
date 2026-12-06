@@ -9,6 +9,7 @@ class AdministrativeAreaNodeModel {
   final String? parentCode;
   final String? parentName;
   final String? effectiveFrom;
+  final int childrenCount;
 
   const AdministrativeAreaNodeModel({
     required this.areaId,
@@ -20,6 +21,7 @@ class AdministrativeAreaNodeModel {
     this.parentCode,
     this.parentName,
     this.effectiveFrom,
+    this.childrenCount = 0,
   });
 
   bool get isProvince =>
@@ -51,6 +53,7 @@ class AdministrativeAreaNodeModel {
       parentCode: json['parentCode']?.toString(),
       parentName: json['parentName']?.toString(),
       effectiveFrom: json['effectiveFrom']?.toString(),
+      childrenCount: (json['childrenCount'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -65,6 +68,7 @@ class AdministrativeAreaSummaryModel {
   final String? parentCode;
   final String? parentName;
   final String? trustClassification;
+  final String? status;
 
   const AdministrativeAreaSummaryModel({
     required this.areaId,
@@ -75,7 +79,17 @@ class AdministrativeAreaSummaryModel {
     this.parentCode,
     this.parentName,
     this.trustClassification,
+    this.status,
   });
+
+  String get areaTypeLabel => switch (areaType.toUpperCase()) {
+    'PROVINCE' => 'Tỉnh',
+    'CENTRAL_CITY' => 'Thành phố trực thuộc Trung ương',
+    'COMMUNE' => 'Xã',
+    'WARD' => 'Phường',
+    'SPECIAL_ZONE' => 'Đặc khu',
+    _ => areaType,
+  };
 
   bool get isQuarantined =>
       trustClassification?.toUpperCase() == 'UNVERIFIED_AND_QUARANTINED';
@@ -97,6 +111,7 @@ class AdministrativeAreaSummaryModel {
       parentCode: json['parentCode']?.toString(),
       parentName: json['parentName']?.toString(),
       trustClassification: json['trustClassification']?.toString(),
+      status: json['status']?.toString(),
     );
   }
 }
@@ -161,7 +176,8 @@ class PlaceResolutionResultModel {
       placeAddress: json['placeAddress']?.toString() ?? '',
       resolvedArea: json['resolvedArea'] is Map<String, dynamic>
           ? AdministrativeAreaSummaryModel.fromJson(
-              json['resolvedArea'] as Map<String, dynamic>)
+              json['resolvedArea'] as Map<String, dynamic>,
+            )
           : null,
       confidence: json['confidence']?.toString() ?? 'NO_MATCH',
       matchMethod: json['matchMethod']?.toString(),
@@ -170,9 +186,9 @@ class PlaceResolutionResultModel {
       currentlyLinked: json['currentlyLinked'] == true,
       candidateAreas: json['candidateAreas'] is List
           ? (json['candidateAreas'] as List)
-              .whereType<Map<String, dynamic>>()
-              .map(AdministrativeAreaSummaryModel.fromJson)
-              .toList()
+                .whereType<Map<String, dynamic>>()
+                .map(AdministrativeAreaSummaryModel.fromJson)
+                .toList()
           : const [],
       warnings: json['warnings'] is List
           ? (json['warnings'] as List).map((e) => e.toString()).toList()
@@ -205,8 +221,7 @@ class BatchLinkingReportModel {
 
   factory BatchLinkingReportModel.fromJson(Map<String, dynamic> json) {
     return BatchLinkingReportModel(
-      totalPlacesExamined:
-          (json['totalPlacesExamined'] as num?)?.toInt() ?? 0,
+      totalPlacesExamined: (json['totalPlacesExamined'] as num?)?.toInt() ?? 0,
       linkedCount: (json['linkedCount'] as num?)?.toInt() ?? 0,
       skippedCount: (json['skippedCount'] as num?)?.toInt() ?? 0,
       quarantinedCount: (json['quarantinedCount'] as num?)?.toInt() ?? 0,
@@ -215,9 +230,9 @@ class BatchLinkingReportModel {
       dryRun: json['dryRun'] == true,
       results: json['results'] is List
           ? (json['results'] as List)
-              .whereType<Map<String, dynamic>>()
-              .map(PlaceResolutionResultModel.fromJson)
-              .toList()
+                .whereType<Map<String, dynamic>>()
+                .map(PlaceResolutionResultModel.fromJson)
+                .toList()
           : const [],
     );
   }

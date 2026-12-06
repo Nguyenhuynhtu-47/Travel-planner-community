@@ -25,6 +25,7 @@ public class AdministrativeAreaResponse {
     private String parentCode;
     private String parentName;
     private LocalDate effectiveFrom;
+    private long childrenCount;
 
     public static AdministrativeAreaResponse fromEntity(AdministrativeArea entity) {
         if (entity == null) {
@@ -40,6 +41,7 @@ public class AdministrativeAreaResponse {
                 .parentCode(entity.getParent() != null ? entity.getParent().getCode() : null)
                 .parentName(entity.getParent() != null ? entity.getParent().getName() : null)
                 .effectiveFrom(entity.getEffectiveFrom())
+                .childrenCount(0L)
                 .build();
     }
 }

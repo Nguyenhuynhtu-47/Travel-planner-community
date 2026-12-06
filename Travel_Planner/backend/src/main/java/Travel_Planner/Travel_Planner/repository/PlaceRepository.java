@@ -70,6 +70,8 @@ public interface PlaceRepository extends JpaRepository<Place, Long> {
 
     boolean existsByNameIgnoreCaseAndAddressIgnoreCase(String name, String address);
 
+    boolean existsByAdministrativeArea_AreaId(Long areaId);
+
     List<Place> findByAdministrativeArea_AreaId(Long areaId);
 
     List<Place> findByAdministrativeArea_Code(String code);

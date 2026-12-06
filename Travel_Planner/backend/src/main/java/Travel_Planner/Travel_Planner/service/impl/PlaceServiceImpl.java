@@ -18,7 +18,6 @@ import Travel_Planner.Travel_Planner.model.enums.AdministrativeAreaType;
 import Travel_Planner.Travel_Planner.repository.AdministrativeAreaRepository;
 import Travel_Planner.Travel_Planner.repository.PlaceProviderMappingRepository;
 import Travel_Planner.Travel_Planner.repository.PlaceRepository;
-import Travel_Planner.Travel_Planner.resolver.impl.AdministrativeAreaResolverImpl;
 import Travel_Planner.Travel_Planner.service.PlaceNormalizationService;
 import Travel_Planner.Travel_Planner.service.PlaceService;
 import org.springframework.data.domain.Page;
@@ -43,16 +42,16 @@ public class PlaceServiceImpl implements PlaceService {
     private final AdministrativeAreaRepository administrativeAreaRepository;
 
     public PlaceServiceImpl(PlaceRepository placeRepository,
-                            PlaceProviderMappingRepository mappingRepository,
-                            PlaceNormalizationService normalizationService) {
+            PlaceProviderMappingRepository mappingRepository,
+            PlaceNormalizationService normalizationService) {
         this(placeRepository, mappingRepository, normalizationService, null);
     }
 
     @org.springframework.beans.factory.annotation.Autowired
     public PlaceServiceImpl(PlaceRepository placeRepository,
-                            PlaceProviderMappingRepository mappingRepository,
-                            PlaceNormalizationService normalizationService,
-                            AdministrativeAreaRepository administrativeAreaRepository) {
+            PlaceProviderMappingRepository mappingRepository,
+            PlaceNormalizationService normalizationService,
+            AdministrativeAreaRepository administrativeAreaRepository) {
         this.placeRepository = placeRepository;
         this.mappingRepository = mappingRepository;
         this.normalizationService = normalizationService;
@@ -62,25 +61,22 @@ public class PlaceServiceImpl implements PlaceService {
     @Override
     @Transactional(readOnly = true)
     public Page<PlaceResponse> searchPlaces(String keyword,
-                                           PlaceCategory category,
-                                           String administrativeAreaCode,
-                                           Long administrativeAreaId,
-                                           Double lat,
-                                           Double lon,
-                                           Double radiusKm,
-                                           Pageable pageable) {
+            PlaceCategory category,
+            String administrativeAreaCode,
+            Long administrativeAreaId,
+            Double lat,
+            Double lon,
+            Double radiusKm,
+            Pageable pageable) {
         String trimmedKw = (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
         String normKw = trimmedKw != null ? normalizationService.normalizeText(trimmedKw) : null;
 
         Long resolvedAreaId = administrativeAreaId;
         Boolean isProvince = null;
 
-        if (administrativeAreaCode != null && !administrativeAreaCode.isBlank() && administrativeAreaRepository != null) {
+        if (administrativeAreaCode != null && !administrativeAreaCode.isBlank()
+                && administrativeAreaRepository != null) {
             String cleanCode = administrativeAreaCode.trim();
-            // Quarantine invariant: return empty page for quarantined areas
-            if (AdministrativeAreaResolverImpl.QUARANTINED_BAC_NINH_CODES.contains(cleanCode)) {
-                return Page.empty(pageable);
-            }
             Optional<AdministrativeArea> areaOpt = administrativeAreaRepository.findByCode(cleanCode);
             if (areaOpt.isEmpty()) {
                 return Page.empty(pageable);
@@ -90,7 +86,8 @@ public class PlaceServiceImpl implements PlaceService {
                 return Page.empty(pageable);
             }
             resolvedAreaId = area.getAreaId();
-            isProvince = (area.getAreaType() == AdministrativeAreaType.PROVINCE || area.getAreaType() == AdministrativeAreaType.CENTRAL_CITY);
+            isProvince = (area.getAreaType() == AdministrativeAreaType.PROVINCE
+                    || area.getAreaType() == AdministrativeAreaType.CENTRAL_CITY);
         } else if (resolvedAreaId != null && administrativeAreaRepository != null) {
             Optional<AdministrativeArea> areaOpt = administrativeAreaRepository.findById(resolvedAreaId);
             if (areaOpt.isPresent()) {
@@ -98,7 +95,8 @@ public class PlaceServiceImpl implements PlaceService {
                 if (area.getTrustClassification() == AdministrativeAreaTrustClassification.UNVERIFIED_AND_QUARANTINED) {
                     return Page.empty(pageable);
                 }
-                isProvince = (area.getAreaType() == AdministrativeAreaType.PROVINCE || area.getAreaType() == AdministrativeAreaType.CENTRAL_CITY);
+                isProvince = (area.getAreaType() == AdministrativeAreaType.PROVINCE
+                        || area.getAreaType() == AdministrativeAreaType.CENTRAL_CITY);
             }
         }
 
@@ -110,14 +108,16 @@ public class PlaceServiceImpl implements PlaceService {
                 throw new BadRequestException("Tọa độ latitude và longitude phải được cung cấp cùng với radiusKm");
             }
             validateCoordinates(BigDecimal.valueOf(lat), BigDecimal.valueOf(lon));
-            return searchByRadiusWithAdminArea(trimmedKw, normKw, category, resolvedAreaId, isProvince, lat, lon, radiusKm, pageable);
+            return searchByRadiusWithAdminArea(trimmedKw, normKw, category, resolvedAreaId, isProvince, lat, lon,
+                    radiusKm, pageable);
         } else if (lat != null && lon != null) {
             validateCoordinates(BigDecimal.valueOf(lat), BigDecimal.valueOf(lon));
         }
 
         Page<Place> page;
         if (resolvedAreaId != null) {
-            page = placeRepository.searchPlacesWithAdminArea(trimmedKw, normKw, category, resolvedAreaId, isProvince, pageable);
+            page = placeRepository.searchPlacesWithAdminArea(trimmedKw, normKw, category, resolvedAreaId, isProvince,
+                    pageable);
         } else {
             page = placeRepository.searchPlaces(trimmedKw, normKw, category, PlaceStatus.ACTIVE, pageable);
         }
@@ -125,14 +125,14 @@ public class PlaceServiceImpl implements PlaceService {
     }
 
     private Page<PlaceResponse> searchByRadiusWithAdminArea(String keyword,
-                                                           String normKeyword,
-                                                           PlaceCategory category,
-                                                           Long areaId,
-                                                           Boolean isProvince,
-                                                           double lat,
-                                                           double lon,
-                                                           double radiusKm,
-                                                           Pageable pageable) {
+            String normKeyword,
+            PlaceCategory category,
+            Long areaId,
+            Boolean isProvince,
+            double lat,
+            double lon,
+            double radiusKm,
+            Pageable pageable) {
         double cosLat = Math.cos(Math.toRadians(lat));
         double dLat = radiusKm / 111.0;
         double dLon = Math.abs(cosLat) > 1e-6 ? (radiusKm / (111.0 * cosLat)) : 180.0;
@@ -155,8 +155,10 @@ public class PlaceServiceImpl implements PlaceService {
                 }
                 if (Boolean.TRUE.equals(isProvince)) {
                     boolean matchProv = areaId.equals(p.getAdministrativeArea().getAreaId())
-                            || (p.getAdministrativeArea().getParent() != null && areaId.equals(p.getAdministrativeArea().getParent().getAreaId()));
-                    if (!matchProv) continue;
+                            || (p.getAdministrativeArea().getParent() != null
+                                    && areaId.equals(p.getAdministrativeArea().getParent().getAreaId()));
+                    if (!matchProv)
+                        continue;
                 } else {
                     if (!areaId.equals(p.getAdministrativeArea().getAreaId())) {
                         continue;
@@ -167,7 +169,8 @@ public class PlaceServiceImpl implements PlaceService {
                 boolean matches = p.getName().toLowerCase(Locale.ROOT).contains(keyword.toLowerCase(Locale.ROOT))
                         || p.getNormalizedName().contains(normKeyword)
                         || p.getAddress().toLowerCase(Locale.ROOT).contains(keyword.toLowerCase(Locale.ROOT));
-                if (!matches) continue;
+                if (!matches)
+                    continue;
             }
 
             double distMeters = normalizationService.haversineDistanceMeters(
@@ -202,9 +205,9 @@ public class PlaceServiceImpl implements PlaceService {
     @Override
     @Transactional(readOnly = true)
     public Page<PlaceResponse> getAdminPlaces(String keyword,
-                                             PlaceCategory category,
-                                             PlaceStatus status,
-                                             Pageable pageable) {
+            PlaceCategory category,
+            PlaceStatus status,
+            Pageable pageable) {
         String trimmedKw = (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
         String normKw = trimmedKw != null ? normalizationService.normalizeText(trimmedKw) : null;
         Page<Place> page = placeRepository.searchPlaces(trimmedKw, normKw, category, status, pageable);
@@ -231,7 +234,8 @@ public class PlaceServiceImpl implements PlaceService {
             String prov = request.getProvider().trim();
             String provId = request.getProviderPlaceId().trim();
             if (mappingRepository.existsByProviderAndProviderPlaceId(prov, provId)) {
-                throw new BadRequestException("Địa điểm từ nhà cung cấp '" + prov + "' với ID '" + provId + "' đã tồn tại trong catalog");
+                throw new BadRequestException(
+                        "Địa điểm từ nhà cung cấp '" + prov + "' với ID '" + provId + "' đã tồn tại trong catalog");
             }
         }
 
@@ -248,11 +252,12 @@ public class PlaceServiceImpl implements PlaceService {
         List<Place> nearby = placeRepository.findInBoundingBox(minLat, maxLat, minLon, maxLon);
         for (Place existing : nearby) {
             double confidence = normalizationService.calculateMatchConfidence(
-                    existing, request.getName(), normAddress, request.getLatitude(), request.getLongitude(), request.getCategory()
-            );
+                    existing, request.getName(), normAddress, request.getLatitude(), request.getLongitude(),
+                    request.getCategory());
             if (confidence >= 0.85) {
                 throw new BadRequestException("Địa điểm này trùng khớp với địa điểm đã có trong catalog: '" +
-                        existing.getName() + "' (ID: " + existing.getPlaceId() + ", độ tin cậy: " + (int)(confidence * 100) + "%)");
+                        existing.getName() + "' (ID: " + existing.getPlaceId() + ", độ tin cậy: "
+                        + (int) (confidence * 100) + "%)");
             }
         }
 
@@ -315,20 +320,22 @@ public class PlaceServiceImpl implements PlaceService {
 
     @Override
     public PlaceDetailResponse resolveOrPersistPlace(String provider,
-                                                     String providerPlaceId,
-                                                     String name,
-                                                     String address,
-                                                     BigDecimal latitude,
-                                                     BigDecimal longitude,
-                                                     String rawCategory,
-                                                     String rawType,
-                                                     String metadataJson) {
+            String providerPlaceId,
+            String name,
+            String address,
+            BigDecimal latitude,
+            BigDecimal longitude,
+            String rawCategory,
+            String rawType,
+            String metadataJson) {
         validateCoordinates(latitude, longitude);
         String prov = (provider != null && !provider.isBlank()) ? provider.trim() : "MANUAL";
-        String provId = (providerPlaceId != null && !providerPlaceId.isBlank()) ? providerPlaceId.trim() : UUID.randomUUID().toString();
+        String provId = (providerPlaceId != null && !providerPlaceId.isBlank()) ? providerPlaceId.trim()
+                : UUID.randomUUID().toString();
 
         // 1. Direct provider mapping match
-        Optional<PlaceProviderMapping> existingMapping = mappingRepository.findByProviderAndProviderPlaceId(prov, provId);
+        Optional<PlaceProviderMapping> existingMapping = mappingRepository.findByProviderAndProviderPlaceId(prov,
+                provId);
         if (existingMapping.isPresent()) {
             Place place = existingMapping.get().getPlace();
             existingMapping.get().setLastSyncedAt(LocalDateTime.now());
@@ -357,8 +364,7 @@ public class PlaceServiceImpl implements PlaceService {
 
         for (Place candidate : nearby) {
             double confidence = normalizationService.calculateMatchConfidence(
-                    candidate, name, normAddress, latitude, longitude, category
-            );
+                    candidate, name, normAddress, latitude, longitude, category);
             if (confidence >= 0.85 && confidence > highestConfidence) {
                 highestConfidence = confidence;
                 bestMatch = candidate;
@@ -452,14 +458,14 @@ public class PlaceServiceImpl implements PlaceService {
     private PlaceDetailResponse toDetailResponse(Place place) {
         List<PlaceProviderMappingResponse> mappings = place.getProviderMappings() != null
                 ? place.getProviderMappings().stream()
-                .map(m -> PlaceProviderMappingResponse.builder()
-                        .mappingId(m.getMappingId())
-                        .provider(m.getProvider())
-                        .providerPlaceId(m.getProviderPlaceId())
-                        .providerType(m.getProviderType())
-                        .lastSyncedAt(m.getLastSyncedAt())
-                        .build())
-                .collect(Collectors.toList())
+                        .map(m -> PlaceProviderMappingResponse.builder()
+                                .mappingId(m.getMappingId())
+                                .provider(m.getProvider())
+                                .providerPlaceId(m.getProviderPlaceId())
+                                .providerType(m.getProviderType())
+                                .lastSyncedAt(m.getLastSyncedAt())
+                                .build())
+                        .collect(Collectors.toList())
                 : Collections.emptyList();
 
         return PlaceDetailResponse.builder()
@@ -479,4 +485,3 @@ public class PlaceServiceImpl implements PlaceService {
                 .build();
     }
 }
-

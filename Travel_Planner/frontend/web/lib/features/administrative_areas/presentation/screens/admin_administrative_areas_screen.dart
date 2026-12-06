@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -7,6 +9,7 @@ import '../../../locations/data/place_repository.dart';
 import '../../data/administrative_area_repository.dart';
 import '../../data/models/administrative_area_model.dart';
 import '../../domain/vietnam_region_mapping.dart';
+import '../widgets/administrative_area_form_dialog.dart';
 
 /// Tóm tắt kết quả xử lý của một đợt liên kết tuần tự (tối đa 50 địa điểm).
 class _BatchChunkLog {
@@ -66,6 +69,16 @@ class _AdminAdministrativeAreasScreenState
   bool _isLoadingProvinces = true;
   String? _provincesError;
   String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
+  int _searchRequestId = 0;
+  bool _isSearchingAreas = false;
+  String? _searchError;
+  List<AdministrativeAreaSummaryModel> _searchResults = [];
+  bool _isSavingArea = false;
+  String? _areaActionMessage;
+  bool _areaActionMessageIsError = false;
+  final Map<String, GlobalKey> _areaRowKeys = {};
   VietnamRegion _regionFilter = VietnamRegion.all;
   _AreaSortField _sortField = _AreaSortField.code;
   bool _sortAscending = true;
@@ -103,6 +116,13 @@ class _AdminAdministrativeAreasScreenState
     if (_isAdmin) {
       _loadInitialData();
     }
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _notifyState([VoidCallback? fn]) {
@@ -370,7 +390,8 @@ class _AdminAdministrativeAreasScreenState
   }
 
   List<AdministrativeAreaNodeModel> get _filteredAndSortedProvinces {
-    final q = _searchQuery.trim().toLowerCase();
+    // Search results are fetched globally from Backend; this getter only filters provinces by region.
+    const q = '';
     // Thứ tự xử lý: tìm kiếm -> lọc miền -> sắp xếp (phân trang thực hiện sau).
     final filtered = _provinces.where((p) {
       final matchesQuery =
@@ -389,6 +410,248 @@ class _AdminAdministrativeAreasScreenState
       return _sortAscending ? cmp : -cmp;
     });
     return filtered;
+  }
+
+  void _handleSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    final requestId = ++_searchRequestId;
+    final query = value.trim().replaceAll(RegExp(r'\\s+'), ' ');
+    setState(() {
+      _searchQuery = value;
+      _currentPage = 0;
+      _expandedProvinces.clear();
+      _searchResults = [];
+      _searchError = null;
+      _isSearchingAreas = query.isNotEmpty;
+    });
+    if (query.isEmpty) {
+      setState(() => _isSearchingAreas = false);
+      return;
+    }
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () async {
+      try {
+        final results = await _repo.searchAreas(
+          query,
+          limit: 25,
+          token: widget.authNotifier.token,
+        );
+        if (!mounted || requestId != _searchRequestId) return;
+        setState(() {
+          _searchResults = results;
+          _isSearchingAreas = false;
+        });
+      } catch (e) {
+        if (!mounted || requestId != _searchRequestId) return;
+        setState(() {
+          _searchError = e.toString().replaceFirst('Exception: ', '');
+          _isSearchingAreas = false;
+        });
+      }
+    });
+  }
+
+  Future<void> _selectSearchResult(
+    AdministrativeAreaSummaryModel result,
+  ) async {
+    final isProvince =
+        result.parentCode == null ||
+        result.areaType.toUpperCase() == 'PROVINCE' ||
+        result.areaType.toUpperCase() == 'CENTRAL_CITY';
+    final parentCode = isProvince ? result.code : result.parentCode;
+    if (parentCode == null) return;
+    final provinceIndex = _provinces.indexWhere(
+      (area) => area.code == parentCode,
+    );
+    if (provinceIndex < 0) {
+      _showAreaMessage(
+        'Không tìm thấy tỉnh/thành phố cha trong danh sách hiện tại.',
+      );
+      return;
+    }
+
+    _searchDebounce?.cancel();
+    ++_searchRequestId;
+    setState(() {
+      _searchQuery = '';
+      _searchController.clear();
+      _searchResults = [];
+      _searchError = null;
+      _isSearchingAreas = false;
+      _regionFilter = VietnamRegion.all;
+      _currentPage = provinceIndex ~/ _pageSize;
+      _expandedProvinces.clear();
+    });
+
+    final province = _provinces[provinceIndex];
+    if (!isProvince) {
+      await _toggleProvinceExpansion(province);
+    }
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final key = _areaRowKeys[result.code];
+      final targetContext = key?.currentContext;
+      if (targetContext != null) {
+        Scrollable.ensureVisible(
+          targetContext,
+          duration: const Duration(milliseconds: 250),
+          alignment: 0.35,
+        );
+      }
+    });
+  }
+
+  Future<void> _showAreaForm({
+    required bool isProvince,
+    AdministrativeAreaNodeModel? area,
+    String? parentCode,
+  }) async {
+    final values = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => AdministrativeAreaFormDialog(
+        isProvince: isProvince,
+        area: area,
+        parentCode: parentCode,
+      ),
+    );
+    if (values == null || !mounted || _isSavingArea) return;
+    setState(() {
+      _isSavingArea = true;
+      _areaActionMessage = null;
+    });
+    try {
+      if (area == null) {
+        await _repo.createArea(
+          code: values['code'] as String,
+          name: values['name'] as String,
+          areaType: values['areaType'] as String,
+          parentCode: values['parentCode'] as String?,
+          token: widget.authNotifier.token,
+        );
+      } else {
+        await _repo.updateArea(
+          code: area.code,
+          name: values['name'] as String,
+          token: widget.authNotifier.token,
+        );
+      }
+      await _refreshAreaData(parentCode: parentCode);
+      if (mounted) {
+        _showAreaMessage(
+          area == null
+              ? 'Đã tạo đơn vị hành chính.'
+              : 'Đã cập nhật đơn vị hành chính.',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        _showAreaMessage(
+          e.toString().replaceFirst('Exception: ', ''),
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSavingArea = false);
+    }
+  }
+
+  Future<void> _confirmDeactivate(AdministrativeAreaNodeModel area) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Ngừng hoạt động đơn vị?'),
+        content: Text(
+          'Xác nhận ngừng hoạt động “${area.name}” (${area.code}). Dữ liệu không bị xóa cứng. Backend sẽ từ chối nếu còn đơn vị con hoặc địa điểm đang liên kết.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Xác nhận'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || _isSavingArea) return;
+    setState(() {
+      _isSavingArea = true;
+      _areaActionMessage = null;
+    });
+    try {
+      await _repo.deleteArea(area.code, token: widget.authNotifier.token);
+      await _refreshAreaData(parentCode: area.parentCode);
+      if (mounted) _showAreaMessage('Đã ngừng hoạt động ${area.name}.');
+    } catch (e) {
+      if (mounted) {
+        _showAreaMessage(
+          e.toString().replaceFirst('Exception: ', ''),
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSavingArea = false);
+    }
+  }
+
+  Future<void> _refreshAllData() async {
+    setState(() {
+      _childrenCache.clear();
+      _childrenErrors.clear();
+      _expandedProvinces.clear();
+    });
+    await _loadInitialData();
+  }
+
+  Future<void> _refreshAreaData({String? parentCode}) async {
+    setState(() {
+      _childrenCache.clear();
+      _childrenErrors.clear();
+      _expandedProvinces.clear();
+    });
+    await _fetchProvinces();
+    if (parentCode == null || !mounted) return;
+    final index = _provinces.indexWhere((area) => area.code == parentCode);
+    if (index < 0) return;
+    setState(() {
+      _currentPage = index ~/ _pageSize;
+      _expandedProvinces.add(parentCode);
+      _loadingChildren.add(parentCode);
+    });
+    try {
+      final children = await _repo.getChildren(
+        parentCode,
+        token: widget.authNotifier.token,
+      );
+      if (!mounted) return;
+      setState(() {
+        _childrenCache[parentCode] = children;
+        _loadingChildren.remove(parentCode);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _childrenErrors[parentCode] = e.toString().replaceFirst(
+          'Exception: ',
+          '',
+        );
+        _loadingChildren.remove(parentCode);
+      });
+    }
+  }
+
+  void _showAreaMessage(String message, {bool isError = false}) {
+    setState(() {
+      _areaActionMessage = message;
+      _areaActionMessageIsError = isError;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? AppColors.error : AppColors.success,
+      ),
+    );
   }
 
   void _toggleSort(_AreaSortField field) {
@@ -1170,13 +1433,21 @@ class _AdminAdministrativeAreasScreenState
         children: [
           _buildToolbar(filteredProvinces.length),
           const Divider(height: 1, color: AppColors.border),
-          _buildProvincesTableSection(filteredProvinces),
+          if (_searchQuery.trim().isEmpty)
+            _buildProvincesTableSection(filteredProvinces)
+          else
+            _buildSearchResultsSection(),
         ],
       ),
     );
   }
 
   Widget _buildToolbar(int visibleCount) {
+    final resultsLabel = _searchQuery.trim().isEmpty
+        ? 'Kết quả: $visibleCount/${_provinces.length} đơn vị'
+        : _isSearchingAreas
+        ? 'Đang tìm kiếm...'
+        : 'Tìm thấy ${_searchResults.length} kết quả';
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
@@ -1227,6 +1498,13 @@ class _AdminAdministrativeAreasScreenState
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  ElevatedButton.icon(
+                    icon: const Icon(Icons.add, size: 17),
+                    label: const Text('Thêm đơn vị cấp tỉnh'),
+                    onPressed: _isSavingArea
+                        ? null
+                        : () => _showAreaForm(isProvince: true),
+                  ),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.refresh, size: 16),
                     label: const Text('Làm mới dữ liệu'),
@@ -1238,7 +1516,9 @@ class _AdminAdministrativeAreasScreenState
                         vertical: 10,
                       ),
                     ),
-                    onPressed: _isBatchRunning ? null : _loadInitialData,
+                    onPressed: _isBatchRunning || _isSavingArea
+                        ? null
+                        : _refreshAllData,
                   ),
                   ElevatedButton.icon(
                     icon: const Icon(Icons.playlist_play_outlined, size: 18),
@@ -1261,6 +1541,35 @@ class _AdminAdministrativeAreasScreenState
               ),
             ],
           ),
+          if (_areaActionMessage != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    _areaActionMessageIsError
+                        ? Icons.error_outline
+                        : Icons.check_circle_outline,
+                    size: 16,
+                    color: _areaActionMessageIsError
+                        ? AppColors.error
+                        : AppColors.success,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      _areaActionMessage!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: _areaActionMessageIsError
+                            ? AppColors.error
+                            : AppColors.success,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 12),
           // Hàng 2: Ô tìm kiếm + bộ lọc khu vực địa lý + số kết quả sau lọc
           Wrap(
@@ -1281,11 +1590,8 @@ class _AdminAdministrativeAreasScreenState
                     ),
                     border: OutlineInputBorder(),
                   ),
-                  onChanged: (val) => setState(() {
-                    _searchQuery = val;
-                    _currentPage = 0;
-                    _expandedProvinces.clear();
-                  }),
+                  controller: _searchController,
+                  onChanged: _handleSearchChanged,
                 ),
               ),
               SizedBox(
@@ -1322,7 +1628,7 @@ class _AdminAdministrativeAreasScreenState
                 ),
               ),
               Text(
-                'Kết quả: $visibleCount/${_provinces.length} đơn vị',
+                resultsLabel,
                 style: const TextStyle(
                   fontSize: 12,
                   color: AppColors.textMuted,
@@ -1332,6 +1638,73 @@ class _AdminAdministrativeAreasScreenState
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSearchResultsSection() {
+    Widget content;
+    if (_isSearchingAreas) {
+      content = const Padding(
+        padding: EdgeInsets.all(28),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    } else if (_searchError != null) {
+      content = Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          children: [
+            const Icon(Icons.error_outline, color: AppColors.error),
+            const SizedBox(width: 8),
+            Expanded(child: Text('Không thể tìm kiếm: $_searchError')),
+            TextButton(
+              onPressed: () => _handleSearchChanged(_searchQuery),
+              child: const Text('Thử lại'),
+            ),
+          ],
+        ),
+      );
+    } else if (_searchResults.isEmpty) {
+      content = const Padding(
+        padding: EdgeInsets.all(28),
+        child: Center(child: Text('Không tìm thấy đơn vị hành chính phù hợp.')),
+      );
+    } else {
+      content = Column(
+        children: _searchResults.map((area) {
+          final parentLabel = area.parentName ?? 'Đơn vị cấp tỉnh';
+          return Material(
+            color: AppColors.surface,
+            child: ListTile(
+              leading: const Icon(
+                Icons.location_city_outlined,
+                color: AppColors.primary,
+              ),
+              title: Text(
+                area.name,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                '${area.code} · ${area.areaTypeLabel} · $parentLabel · ${area.status ?? 'ACTIVE'}',
+              ),
+              trailing: const Icon(Icons.open_in_new, size: 17),
+              onTap: () => _selectSearchResult(area),
+            ),
+          );
+        }).toList(),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Text(
+            'Kết quả tìm kiếm (tối đa 25)',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+        content,
+      ],
     );
   }
 
@@ -1389,8 +1762,9 @@ class _AdminAdministrativeAreasScreenState
     }
 
     final totalFiltered = filteredProvinces.length;
-    final totalPages =
-        totalFiltered == 0 ? 1 : (totalFiltered / _pageSize).ceil();
+    final totalPages = totalFiltered == 0
+        ? 1
+        : (totalFiltered / _pageSize).ceil();
     final safePage = _currentPage.clamp(0, totalPages - 1);
     final startIndex = safePage * _pageSize;
     final endIndex = (startIndex + _pageSize).clamp(0, totalFiltered);
@@ -1469,7 +1843,7 @@ class _AdminAdministrativeAreasScreenState
             ),
           ),
           const SizedBox(
-            width: 170,
+            width: 360,
             child: Align(
               alignment: Alignment.centerRight,
               child: Text(
@@ -1531,6 +1905,7 @@ class _AdminAdministrativeAreasScreenState
             if (_hoveredCode == province.code) _hoveredCode = null;
           }),
           child: InkWell(
+            key: _areaRowKeys.putIfAbsent(province.code, GlobalKey.new),
             onTap: () => _toggleProvinceExpansion(province),
             child: Container(
               color: isExpanded
@@ -1600,46 +1975,54 @@ class _AdminAdministrativeAreasScreenState
                   Expanded(
                     flex: 2,
                     child: Text(
-                      children != null
-                          ? '${children.length} đơn vị trực thuộc'
-                          : '—',
-                      style: TextStyle(
+                      '${children?.length ?? province.childrenCount} đơn vị trực thuộc',
+                      style: const TextStyle(
                         fontSize: 12.5,
-                        fontWeight: children != null
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                        color: children != null
-                            ? AppColors.textPrimary
-                            : AppColors.textMuted,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ),
                   SizedBox(
-                    width: 170,
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        icon: Icon(
-                          isExpanded
-                              ? Icons.unfold_less
-                              : Icons.account_tree_outlined,
-                          size: 15,
+                    width: 360,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        IconButton(
+                          tooltip: 'Thêm đơn vị trực thuộc',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _isSavingArea
+                              ? null
+                              : () => _showAreaForm(
+                                  isProvince: false,
+                                  parentCode: province.code,
+                                ),
+                          icon: const Icon(Icons.add, size: 17),
                         ),
-                        label: Text(
-                          isExpanded ? 'Thu gọn' : 'Xem trực thuộc',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                        IconButton(
+                          tooltip: 'Sửa tỉnh/thành phố',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _isSavingArea
+                              ? null
+                              : () => _showAreaForm(
+                                  isProvince: true,
+                                  area: province,
+                                ),
+                          icon: const Icon(Icons.edit_outlined, size: 17),
+                        ),
+                        IconButton(
+                          tooltip: 'Ngừng hoạt động tỉnh/thành phố',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _isSavingArea
+                              ? null
+                              : () => _confirmDeactivate(province),
+                          icon: const Icon(
+                            Icons.delete_outline,
+                            size: 17,
+                            color: AppColors.error,
                           ),
                         ),
-                        style: TextButton.styleFrom(
-                          foregroundColor: isExpanded
-                              ? AppColors.textSecondary
-                              : AppColors.primary,
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        onPressed: () => _toggleProvinceExpansion(province),
-                      ),
+                      ],
                     ),
                   ),
                 ],
@@ -1718,6 +2101,7 @@ class _AdminAdministrativeAreasScreenState
 
   Widget _buildChildRow(AdministrativeAreaNodeModel child) {
     return Container(
+      key: _areaRowKeys.putIfAbsent(child.code, GlobalKey.new),
       decoration: const BoxDecoration(
         color: Color(0xFFF8FAFC),
         border: Border(
@@ -1782,7 +2166,38 @@ class _AdminAdministrativeAreasScreenState
               style: TextStyle(fontSize: 12, color: AppColors.textMuted),
             ),
           ),
-          const SizedBox(width: 170),
+          SizedBox(
+            width: 250,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton(
+                  tooltip: 'Sửa đơn vị cấp dưới',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _isSavingArea
+                      ? null
+                      : () => _showAreaForm(
+                          isProvince: false,
+                          area: child,
+                          parentCode: child.parentCode,
+                        ),
+                  icon: const Icon(Icons.edit_outlined, size: 17),
+                ),
+                IconButton(
+                  tooltip: 'Ngừng hoạt động đơn vị cấp dưới',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _isSavingArea
+                      ? null
+                      : () => _confirmDeactivate(child),
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    size: 17,
+                    color: AppColors.error,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -1880,9 +2295,9 @@ class _AdminAdministrativeAreasScreenState
                     ),
                     onPressed: canGoPrev
                         ? () => setState(() {
-                              _currentPage = currentPage - 1;
-                              _expandedProvinces.clear();
-                            })
+                            _currentPage = currentPage - 1;
+                            _expandedProvinces.clear();
+                          })
                         : null,
                   ),
                   const SizedBox(width: 6),
@@ -1894,9 +2309,9 @@ class _AdminAdministrativeAreasScreenState
                         onTap: isSelected
                             ? null
                             : () => setState(() {
-                                  _currentPage = idx;
-                                  _expandedProvinces.clear();
-                                }),
+                                _currentPage = idx;
+                                _expandedProvinces.clear();
+                              }),
                         borderRadius: BorderRadius.circular(4),
                         child: Container(
                           width: 28,
@@ -1938,9 +2353,9 @@ class _AdminAdministrativeAreasScreenState
                     ),
                     onPressed: canGoNext
                         ? () => setState(() {
-                              _currentPage = currentPage + 1;
-                              _expandedProvinces.clear();
-                            })
+                            _currentPage = currentPage + 1;
+                            _expandedProvinces.clear();
+                          })
                         : null,
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,

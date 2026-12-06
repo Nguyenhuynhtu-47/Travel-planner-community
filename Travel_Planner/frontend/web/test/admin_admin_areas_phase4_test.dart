@@ -106,6 +106,7 @@ void main() {
                   'normalizedName': 'ha noi',
                   'areaType': 'PROVINCE',
                   'status': 'ACTIVE',
+                  'childrenCount': 1,
                 },
                 {
                   'areaId': 2,
@@ -544,6 +545,7 @@ void main() {
                   'name': 'Thành phố Hà Nội',
                   'areaType': 'PROVINCE',
                   'status': 'ACTIVE',
+                  'childrenCount': 1,
                 },
                 {
                   'areaId': 2,
@@ -553,6 +555,31 @@ void main() {
                   'status': 'INACTIVE',
                 },
               ]),
+              200,
+              headers: jsonHeaders,
+            );
+          }
+          if (request.url.path == '/api/administrative-areas/search') {
+            final query = request.url.queryParameters['q'];
+            final result = query == '79'
+                ? {
+                    'areaId': 2,
+                    'code': '79',
+                    'name': 'Thành phố Hồ Chí Minh',
+                    'areaType': 'PROVINCE',
+                    'status': 'ACTIVE',
+                  }
+                : {
+                    'areaId': 101,
+                    'code': '00070',
+                    'name': 'Phường Hoàn Kiếm',
+                    'areaType': 'WARD',
+                    'parentCode': '01',
+                    'parentName': 'Thành phố Hà Nội',
+                    'status': 'ACTIVE',
+                  };
+            return http.Response(
+              jsonEncode([result]),
               200,
               headers: jsonHeaders,
             );
@@ -599,6 +626,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        // Backend count is shown immediately, before any child request.
+        expect(find.text('1 đơn vị trực thuộc'), findsOneWidget);
+
         // Expand Hà Nội -> triggers child error -> tap Thử lại -> loads Phường Hoàn Kiếm
         await tester.tap(find.text('Thành phố Hà Nội'));
         await tester.pumpAndSettle();
@@ -617,6 +647,14 @@ void main() {
         expect(find.text('Thành phố Hồ Chí Minh'), findsOneWidget);
         expect(find.text('Thành phố Hà Nội'), findsNothing);
 
+        // A global child search succeeds without expanding the parent from the result view.
+        await tester.enterText(find.byType(TextField).first, 'hoan kiem');
+        await tester.pumpAndSettle();
+        expect(find.text('Phường Hoàn Kiếm'), findsOneWidget);
+        await tester.tap(find.text('Phường Hoàn Kiếm'));
+        await tester.pumpAndSettle();
+        expect(find.text('Phường Hoàn Kiếm'), findsOneWidget);
+
         // Open Batch dialog -> toggle dryRun off and overwrite on
         await tester.tap(find.text('Liên kết hàng loạt'));
         await tester.pumpAndSettle();
@@ -629,6 +667,138 @@ void main() {
         expect(find.text('Thực thi liên kết'), findsOneWidget);
         expect(
           find.textContaining('Cảnh báo: Khi tắt Chế độ chạy thử'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'Admin can create and rename areas and sees Backend delete conflicts',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 960);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        var deleteCalled = false;
+        final areas = <Map<String, dynamic>>[
+          {
+            'areaId': 1,
+            'code': '01',
+            'name': 'Thành phố Hà Nội',
+            'areaType': 'CENTRAL_CITY',
+            'status': 'ACTIVE',
+            'childrenCount': 0,
+          },
+        ];
+        final mockClient = MockClient((request) async {
+          if (request.url.path == '/api/auth/me') {
+            return http.Response(
+              jsonEncode({
+                'userId': 1,
+                'username': 'admin_root',
+                'role': 'ADMIN',
+              }),
+              200,
+              headers: jsonHeaders,
+            );
+          }
+          if (request.url.path ==
+              '/api/admin/places/administrative-area/stats') {
+            return http.Response(
+              jsonEncode({
+                'totalPlaces': 1,
+                'linkedPlaces': 0,
+                'unlinkedPlaces': 1,
+                'coveragePercentage': 0.0,
+              }),
+              200,
+              headers: jsonHeaders,
+            );
+          }
+          if (request.url.path == '/api/administrative-areas/provinces') {
+            return http.Response(jsonEncode(areas), 200, headers: jsonHeaders);
+          }
+          if (request.url.path == '/api/administrative-areas' &&
+              request.method == 'POST') {
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            final created = {
+              'areaId': 99,
+              'code': body['code'],
+              'name': body['name'],
+              'areaType': body['areaType'],
+              'status': 'ACTIVE',
+              'parentCode': body['parentCode'],
+              'childrenCount': 0,
+            };
+            areas.add(created);
+            return http.Response(
+              jsonEncode(created),
+              201,
+              headers: jsonHeaders,
+            );
+          }
+          if (request.url.path == '/api/administrative-areas/99' &&
+              request.method == 'PUT') {
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            final area = areas.firstWhere((item) => item['code'] == '99');
+            area['name'] = body['name'];
+            return http.Response(jsonEncode(area), 200, headers: jsonHeaders);
+          }
+          if (request.url.path == '/api/administrative-areas/99' &&
+              request.method == 'DELETE') {
+            deleteCalled = true;
+            return http.Response(
+              jsonEncode({
+                'message':
+                    'Không thể ngừng hoạt động vì còn dữ liệu phụ thuộc.',
+              }),
+              409,
+              headers: jsonHeaders,
+            );
+          }
+          return http.Response('Not Found', 404, headers: jsonHeaders);
+        });
+        final apiClient = ApiClient(client: mockClient);
+        final authNotifier = await _buildNotifier(mockClient);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AdminAdministrativeAreasScreen(
+              authNotifier: authNotifier,
+              repository: AdministrativeAreaRepository(apiClient: apiClient),
+              placeRepository: PlaceRepository(apiClient: apiClient),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Thêm đơn vị cấp tỉnh'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField).at(0), '99');
+        await tester.enterText(
+          find.byType(TextFormField).at(1),
+          'Tỉnh Kiểm Thử',
+        );
+        await tester.tap(find.text('Tạo đơn vị'));
+        await tester.pumpAndSettle();
+        expect(find.text('Tỉnh Kiểm Thử'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Sửa tỉnh/thành phố').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField).at(1), 'Tỉnh Đã Sửa');
+        await tester.tap(find.text('Lưu thay đổi'));
+        await tester.pumpAndSettle();
+        expect(find.text('Tỉnh Đã Sửa'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Ngừng hoạt động tỉnh/thành phố').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Xác nhận'));
+        await tester.pumpAndSettle();
+        expect(deleteCalled, isTrue);
+        expect(
+          find.textContaining(
+            'Không thể ngừng hoạt động vì còn dữ liệu phụ thuộc.',
+          ),
           findsOneWidget,
         );
       },
@@ -750,6 +920,21 @@ void main() {
               headers: jsonHeaders,
             );
           }
+          if (request.url.path == '/api/administrative-areas/search') {
+            return http.Response(
+              jsonEncode([
+                {
+                  'areaId': 31,
+                  'code': '31',
+                  'name': 'Tỉnh Bắc 31',
+                  'areaType': 'PROVINCE',
+                  'status': 'ACTIVE',
+                },
+              ]),
+              200,
+              headers: jsonHeaders,
+            );
+          }
           if (request.url.path == '/api/administrative-areas/01/children') {
             return http.Response(
               jsonEncode([
@@ -813,10 +998,9 @@ void main() {
         expect(find.text('Hiển thị 1–10 trên 15 đơn vị'), findsOneWidget);
         expect(find.text('Thành phố Cần Thơ'), findsNothing);
 
-        // Combine search + region filter (Miền Bắc + "31" -> 1 result)
+        // Global search resolves the province from Backend regardless of local pagination.
         await tester.enterText(find.byType(TextField).first, '31');
         await tester.pumpAndSettle();
-        expect(find.text('Hiển thị 1–1 trên 1 đơn vị'), findsOneWidget);
         expect(find.text('Tỉnh Bắc 31'), findsOneWidget);
       },
     );

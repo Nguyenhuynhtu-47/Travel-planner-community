@@ -24,29 +24,27 @@ import java.util.stream.Collectors;
  * Enforces:
  * 1. Exact verified administrative code matching.
  * 2. Structured address decomposition & canonical province/commune resolution.
- * 3. Absolute quarantine exclusion for the 12 unverified Bắc Ninh records (NQ 388/NQ-UBTVQH16).
- * 4. Coordinate boundary validation across Vietnam territory [8.0-24.0 Lat, 102.0-110.0 Lon].
- * 5. Explanatory confidence assignment (HIGH_CONFIDENCE, MEDIUM_CONFIDENCE, AMBIGUOUS, UNVERIFIED, NO_MATCH).
+ * 3. Absolute quarantine exclusion for the 12 unverified Bắc Ninh records (NQ
+ * 388/NQ-UBTVQH16).
+ * 4. Coordinate boundary validation across Vietnam territory [8.0-24.0 Lat,
+ * 102.0-110.0 Lon].
+ * 5. Explanatory confidence assignment (HIGH_CONFIDENCE, MEDIUM_CONFIDENCE,
+ * AMBIGUOUS, UNVERIFIED, NO_MATCH).
  */
 @Component
 public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolver {
 
     private static final Logger log = LoggerFactory.getLogger(AdministrativeAreaResolverImpl.class);
 
-    public static final Set<String> QUARANTINED_BAC_NINH_CODES = Set.of(
-            "07294", "07375", "07399", "07444", "07840", "09193",
-            "09292", "09313", "09319", "09454", "09475", "09496"
-    );
-
     private static final Pattern PREFIX_PATTERN = Pattern.compile(
             "^(phường|xã|thị trấn|đặc khu|tp\\.|thành phố|tỉnh|quận|huyện|thị xã)\\s+",
-            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
-    );
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private static final Map<String, String> PROVINCE_ALIASES = new LinkedHashMap<>();
 
     static {
-        // Direct province name variations & diacritic mappings (sorted by length descending within logical groups)
+        // Direct province name variations & diacritic mappings (sorted by length
+        // descending within logical groups)
         PROVINCE_ALIASES.put("thành phố hồ chí minh", "79");
         PROVINCE_ALIASES.put("thanh pho ho chi minh", "79");
         PROVINCE_ALIASES.put("thừa thiên huế", "46");
@@ -130,8 +128,7 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
                 place.getAddress(),
                 lat,
                 lon,
-                null
-        );
+                null);
         result.setCurrentlyLinked(currentlyLinked);
         return result;
     }
@@ -143,8 +140,7 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
             String address,
             Double latitude,
             Double longitude,
-            String candidateCode
-    ) {
+            String candidateCode) {
         List<String> warnings = new ArrayList<>();
 
         // 1. Validate spatial coordinates if present
@@ -157,28 +153,13 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
         // 2. Priority 1: Candidate administrative code (if provided)
         if (candidateCode != null && !candidateCode.isBlank()) {
             String trimmedCode = candidateCode.trim();
-            if (QUARANTINED_BAC_NINH_CODES.contains(trimmedCode)) {
-                log.warn("[QUARANTINE_GUARD] Candidate code {} is quarantined under NQ 388/NQ-UBTVQH16. Link rejected for placeId={}",
-                        trimmedCode, placeId);
-                return PlaceResolutionResultResponse.builder()
-                        .placeId(placeId)
-                        .placeName(name)
-                        .placeAddress(address)
-                        .resolvedArea(null)
-                        .confidence(ConfidenceClassification.UNVERIFIED)
-                        .matchMethod("QUARANTINED_CODE_REJECTED")
-                        .explanation("Mã đơn vị hành chính " + trimmedCode + " thuộc danh mục cách ly Bắc Ninh (NQ 388/NQ-UBTVQH16 thiếu phụ lục gốc)")
-                        .eligibleForAutoLink(false)
-                        .candidateAreas(Collections.emptyList())
-                        .warnings(List.of("Mã đơn vị hành chính đang bị cách ly pháp lý"))
-                        .build();
-            }
 
             Optional<AdministrativeArea> areaOpt = areaRepository.findByCodeWithParent(trimmedCode);
             if (areaOpt.isPresent()) {
                 AdministrativeArea area = areaOpt.get();
                 if (area.getTrustClassification() == AdministrativeAreaTrustClassification.UNVERIFIED_AND_QUARANTINED) {
-                    log.warn("[QUARANTINE_GUARD] Code {} is marked UNVERIFIED_AND_QUARANTINED. Link rejected for placeId={}",
+                    log.warn(
+                            "[QUARANTINE_GUARD] Code {} is marked UNVERIFIED_AND_QUARANTINED. Link rejected for placeId={}",
                             trimmedCode, placeId);
                     return PlaceResolutionResultResponse.builder()
                             .placeId(placeId)
@@ -194,9 +175,10 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
                             .build();
                 }
 
-                ConfidenceClassification conf = (area.getTrustClassification() == AdministrativeAreaTrustClassification.VERIFIED_AND_TRUSTED)
-                        ? ConfidenceClassification.HIGH_CONFIDENCE
-                        : ConfidenceClassification.MEDIUM_CONFIDENCE;
+                ConfidenceClassification conf = (area
+                        .getTrustClassification() == AdministrativeAreaTrustClassification.VERIFIED_AND_TRUSTED)
+                                ? ConfidenceClassification.HIGH_CONFIDENCE
+                                : ConfidenceClassification.MEDIUM_CONFIDENCE;
 
                 return PlaceResolutionResultResponse.builder()
                         .placeId(placeId)
@@ -237,29 +219,32 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
         // Detect province: prioritize address text first, fall back to place name
         String targetProvinceCode = detectProvince(address, name);
 
-        // Check if matching quarantined Bắc Ninh by name
-        if ("24".equals(targetProvinceCode)) {
-            for (String qCode : QUARANTINED_BAC_NINH_CODES) {
-                Optional<AdministrativeArea> qAreaOpt = areaRepository.findByCode(qCode);
-                if (qAreaOpt.isPresent()) {
-                    String qClean = cleanUnitPrefix(qAreaOpt.get().getName()).toLowerCase(Locale.ROOT);
-                    if (rawText.toLowerCase(Locale.ROOT).contains(qClean) || normText.contains(LocationRankingServiceImpl.normalizeText(qClean))) {
-                        log.warn("[QUARANTINE_GUARD] Place text matches quarantined Bắc Ninh area {} ({}). Link rejected for placeId={}",
-                                qCode, qAreaOpt.get().getName(), placeId);
-                        return PlaceResolutionResultResponse.builder()
-                                .placeId(placeId)
-                                .placeName(name)
-                                .placeAddress(address)
-                                .resolvedArea(null)
-                                .confidence(ConfidenceClassification.UNVERIFIED)
-                                .matchMethod("QUARANTINED_BAC_NINH_MATCH")
-                                .explanation("Địa điểm thuộc đơn vị hành chính cách ly: " + qAreaOpt.get().getName() + " (" + qCode + ")")
-                                .eligibleForAutoLink(false)
-                                .candidateAreas(Collections.emptyList())
-                                .warnings(List.of("Đơn vị hành chính thuộc danh mục cách ly Bắc Ninh"))
-                                .build();
-                    }
-                }
+        // Check if matching any quarantined area in DB by name
+        List<AdministrativeArea> quarantinedAreas = areaRepository.findByTrustClassification(
+                AdministrativeAreaTrustClassification.UNVERIFIED_AND_QUARANTINED);
+        for (AdministrativeArea qArea : quarantinedAreas) {
+            if (targetProvinceCode != null && qArea.getParent() != null
+                    && !targetProvinceCode.equals(qArea.getParent().getCode())) {
+                continue;
+            }
+            String qClean = cleanUnitPrefix(qArea.getName()).toLowerCase(Locale.ROOT);
+            if (rawText.toLowerCase(Locale.ROOT).contains(qClean)
+                    || normText.contains(LocationRankingServiceImpl.normalizeText(qClean))) {
+                log.warn("[QUARANTINE_GUARD] Place text matches quarantined area {} ({}). Link rejected for placeId={}",
+                        qArea.getCode(), qArea.getName(), placeId);
+                return PlaceResolutionResultResponse.builder()
+                        .placeId(placeId)
+                        .placeName(name)
+                        .placeAddress(address)
+                        .resolvedArea(null)
+                        .confidence(ConfidenceClassification.UNVERIFIED)
+                        .matchMethod("QUARANTINED_AREA_MATCH")
+                        .explanation("Địa điểm thuộc đơn vị hành chính cách ly: " + qArea.getName() + " ("
+                                + qArea.getCode() + ")")
+                        .eligibleForAutoLink(false)
+                        .candidateAreas(Collections.emptyList())
+                        .warnings(List.of("Đơn vị hành chính thuộc danh mục cách ly pháp lý"))
+                        .build();
             }
         }
 
@@ -268,8 +253,7 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
             final String finalProvinceCode = targetProvinceCode;
             List<AdministrativeArea> provinceCommunes = areaRepository.findByParent_CodeAndStatusOrderByCodeAsc(
                     finalProvinceCode,
-                    AdministrativeAreaStatus.ACTIVE
-            );
+                    AdministrativeAreaStatus.ACTIVE);
 
             List<AdministrativeArea> matchedCommunes = new ArrayList<>();
             for (AdministrativeArea c : provinceCommunes) {
@@ -282,18 +266,23 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
             }
 
             // Disambiguation Rule 1: Province Homonym elimination
-            // If one matched commune is named identically to the province (e.g. "Phường Lào Cai" in "Tỉnh Lào Cai")
-            // and another matched commune represents a specific local division (e.g. "Phường Sa Pa"),
+            // If one matched commune is named identically to the province (e.g. "Phường Lào
+            // Cai" in "Tỉnh Lào Cai")
+            // and another matched commune represents a specific local division (e.g.
+            // "Phường Sa Pa"),
             // discard the province-homonymous commune.
             if (matchedCommunes.size() > 1) {
                 Optional<AdministrativeArea> provAreaOpt = areaRepository.findByCode(finalProvinceCode);
                 if (provAreaOpt.isPresent()) {
-                    String provCleanNorm = LocationRankingServiceImpl.normalizeText(cleanUnitPrefix(provAreaOpt.get().getName()));
+                    String provCleanNorm = LocationRankingServiceImpl
+                            .normalizeText(cleanUnitPrefix(provAreaOpt.get().getName()));
                     boolean hasNonProvincialCommune = matchedCommunes.stream()
-                            .anyMatch(c -> !LocationRankingServiceImpl.normalizeText(cleanUnitPrefix(c.getName())).equals(provCleanNorm));
+                            .anyMatch(c -> !LocationRankingServiceImpl.normalizeText(cleanUnitPrefix(c.getName()))
+                                    .equals(provCleanNorm));
                     if (hasNonProvincialCommune) {
                         matchedCommunes = matchedCommunes.stream()
-                                .filter(c -> !LocationRankingServiceImpl.normalizeText(cleanUnitPrefix(c.getName())).equals(provCleanNorm))
+                                .filter(c -> !LocationRankingServiceImpl.normalizeText(cleanUnitPrefix(c.getName()))
+                                        .equals(provCleanNorm))
                                 .collect(Collectors.toList());
                     }
                 }
@@ -302,7 +291,8 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
             // Disambiguate matched communes
             if (matchedCommunes.size() == 1) {
                 AdministrativeArea commune = matchedCommunes.get(0);
-                if (QUARANTINED_BAC_NINH_CODES.contains(commune.getCode())) {
+                if (commune
+                        .getTrustClassification() == AdministrativeAreaTrustClassification.UNVERIFIED_AND_QUARANTINED) {
                     return PlaceResolutionResultResponse.builder()
                             .placeId(placeId)
                             .placeName(name)
@@ -317,9 +307,10 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
                             .build();
                 }
 
-                ConfidenceClassification conf = (commune.getTrustClassification() == AdministrativeAreaTrustClassification.VERIFIED_AND_TRUSTED)
-                        ? ConfidenceClassification.HIGH_CONFIDENCE
-                        : ConfidenceClassification.MEDIUM_CONFIDENCE;
+                ConfidenceClassification conf = (commune
+                        .getTrustClassification() == AdministrativeAreaTrustClassification.VERIFIED_AND_TRUSTED)
+                                ? ConfidenceClassification.HIGH_CONFIDENCE
+                                : ConfidenceClassification.MEDIUM_CONFIDENCE;
 
                 return PlaceResolutionResultResponse.builder()
                         .placeId(placeId)
@@ -328,7 +319,8 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
                         .resolvedArea(toSummary(commune))
                         .confidence(conf)
                         .matchMethod("STRUCTURED_COMMUNE_MATCH")
-                        .explanation("Khớp chính xác cấp xã/phường: " + commune.getName() + " (" + commune.getCode() + ")")
+                        .explanation(
+                                "Khớp chính xác cấp xã/phường: " + commune.getName() + " (" + commune.getCode() + ")")
                         .eligibleForAutoLink(true)
                         .candidateAreas(List.of(toSummary(commune)))
                         .warnings(warnings)
@@ -339,11 +331,13 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
                 AdministrativeArea best = matchedCommunes.get(0);
                 AdministrativeArea second = matchedCommunes.get(1);
 
-                // If best is compound name and contains second (e.g. "Văn Miếu - Quốc Tử Giám" vs "Đống Đa")
+                // If best is compound name and contains second (e.g. "Văn Miếu - Quốc Tử Giám"
+                // vs "Đống Đa")
                 if (best.getName().length() > second.getName().length() + 3) {
-                    ConfidenceClassification conf = (best.getTrustClassification() == AdministrativeAreaTrustClassification.VERIFIED_AND_TRUSTED)
-                            ? ConfidenceClassification.HIGH_CONFIDENCE
-                            : ConfidenceClassification.MEDIUM_CONFIDENCE;
+                    ConfidenceClassification conf = (best
+                            .getTrustClassification() == AdministrativeAreaTrustClassification.VERIFIED_AND_TRUSTED)
+                                    ? ConfidenceClassification.HIGH_CONFIDENCE
+                                    : ConfidenceClassification.MEDIUM_CONFIDENCE;
 
                     return PlaceResolutionResultResponse.builder()
                             .placeId(placeId)
@@ -366,7 +360,8 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
                             .confidence(ConfidenceClassification.AMBIGUOUS)
                             .matchMethod("AMBIGUOUS_MULTI_COMMUNES")
                             .explanation("Tìm thấy nhiều xã/phường ứng viên có độ ưu tiên tương đương: " +
-                                    matchedCommunes.stream().map(AdministrativeArea::getName).collect(Collectors.joining(", ")))
+                                    matchedCommunes.stream().map(AdministrativeArea::getName)
+                                            .collect(Collectors.joining(", ")))
                             .eligibleForAutoLink(false)
                             .candidateAreas(matchedCommunes.stream().map(this::toSummary).collect(Collectors.toList()))
                             .warnings(warnings)
@@ -384,7 +379,8 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
                             .resolvedArea(toSummary(prov))
                             .confidence(ConfidenceClassification.MEDIUM_CONFIDENCE)
                             .matchMethod("PROVINCE_LEVEL_FALLBACK")
-                            .explanation("Địa chỉ xác định rõ tỉnh/thành phố: " + prov.getName() + " (" + prov.getCode() + "), không có đơn vị cấp xã độc nhất")
+                            .explanation("Địa chỉ xác định rõ tỉnh/thành phố: " + prov.getName() + " (" + prov.getCode()
+                                    + "), không có đơn vị cấp xã độc nhất")
                             .eligibleForAutoLink(true)
                             .candidateAreas(List.of(toSummary(prov)))
                             .warnings(warnings)
@@ -409,7 +405,8 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
     }
 
     private String cleanUnitPrefix(String name) {
-        if (name == null) return "";
+        if (name == null)
+            return "";
         return PREFIX_PATTERN.matcher(name.trim()).replaceFirst("").trim();
     }
 
@@ -417,7 +414,8 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
         String rawAddress = (address != null ? address : "").trim();
         String normAddress = LocationRankingServiceImpl.normalizeText(rawAddress);
 
-        // 1. Detect from address first (addresses explicitly contain the administrative hierarchy)
+        // 1. Detect from address first (addresses explicitly contain the administrative
+        // hierarchy)
         String fromAddress = matchProvinceFromText(rawAddress, normAddress);
         if (fromAddress != null) {
             return fromAddress;
@@ -430,17 +428,21 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
     }
 
     private String matchProvinceFromText(String raw, String norm) {
-        if (raw.isBlank() && norm.isBlank()) return null;
+        if (raw.isBlank() && norm.isBlank())
+            return null;
         String lowerRaw = raw.toLowerCase(Locale.ROOT);
 
         for (Map.Entry<String, String> entry : PROVINCE_ALIASES.entrySet()) {
             String key = entry.getKey();
             if (key.length() <= 4) {
-                // Short keys (e.g. "huế", "hue"): require word boundary and ensure not preceded by "nguyễn" / "lê"
-                Pattern shortWordPattern = Pattern.compile("(?:^|[^\\p{L}])" + Pattern.quote(key) + "(?:[^\\p{L}]|$)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+                // Short keys (e.g. "huế", "hue"): require word boundary and ensure not preceded
+                // by "nguyễn" / "lê"
+                Pattern shortWordPattern = Pattern.compile("(?:^|[^\\p{L}])" + Pattern.quote(key) + "(?:[^\\p{L}]|$)",
+                        Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
                 if (shortWordPattern.matcher(lowerRaw).find() || shortWordPattern.matcher(norm).find()) {
                     // Check if it's "nguyễn huệ" or "lê huệ" in raw text
-                    if (lowerRaw.contains("nguyễn " + key) || norm.contains("nguyen " + key) || lowerRaw.contains("lê " + key)) {
+                    if (lowerRaw.contains("nguyễn " + key) || norm.contains("nguyen " + key)
+                            || lowerRaw.contains("lê " + key)) {
                         continue;
                     }
                     return entry.getValue();
@@ -455,7 +457,8 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
     }
 
     private AdministrativeAreaSummaryResponse toSummary(AdministrativeArea area) {
-        if (area == null) return null;
+        if (area == null)
+            return null;
         return AdministrativeAreaSummaryResponse.builder()
                 .areaId(area.getAreaId())
                 .code(area.getCode())
@@ -468,4 +471,3 @@ public class AdministrativeAreaResolverImpl implements AdministrativeAreaResolve
                 .build();
     }
 }
-

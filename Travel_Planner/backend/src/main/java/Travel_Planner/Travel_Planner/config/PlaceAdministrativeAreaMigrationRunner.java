@@ -39,8 +39,8 @@ public class PlaceAdministrativeAreaMigrationRunner implements ApplicationRunner
     private final DataSource dataSource;
     private final PlaceAdministrativeAreaService linkingService;
 
-    @Value("${app.place-administrative-areas.linking.enabled:true}")
-    private boolean linkingEnabled = true;
+    @Value("${app.place-administrative-areas.linking.enabled:false}")
+    private boolean linkingEnabled = false;
 
     private int lockTimeoutSeconds = 10;
     private int maxLockRetries = 3;

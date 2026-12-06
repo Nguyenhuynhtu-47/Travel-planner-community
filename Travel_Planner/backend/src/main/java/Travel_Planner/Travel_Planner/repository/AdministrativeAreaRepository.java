@@ -94,6 +94,16 @@ public interface AdministrativeAreaRepository extends JpaRepository<Administrati
             Pageable pageable
     );
 
+    @Query("SELECT a.parent.code, COUNT(a) FROM AdministrativeArea a " +
+           "WHERE a.parent IS NOT NULL AND a.status = :status " +
+           "AND a.trustClassification <> :quarantined GROUP BY a.parent.code")
+    List<Object[]> countChildrenByParentCode(
+            @Param("status") AdministrativeAreaStatus status,
+            @Param("quarantined") AdministrativeAreaTrustClassification quarantined
+    );
+
+    boolean existsByParent_AreaId(Long parentAreaId);
+
     long countByAreaTypeIn(List<AdministrativeAreaType> types);
 
     long countByAreaType(AdministrativeAreaType type);

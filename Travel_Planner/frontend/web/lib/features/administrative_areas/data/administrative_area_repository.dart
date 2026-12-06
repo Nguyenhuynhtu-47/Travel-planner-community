@@ -10,18 +10,18 @@ class AdministrativeAreaRepository {
   final ApiClient _apiClient;
   final AuthStorage _authStorage;
 
-  AdministrativeAreaRepository({
-    ApiClient? apiClient,
-    AuthStorage? authStorage,
-  })  : _apiClient = apiClient ?? ApiClient(),
-        _authStorage = authStorage ?? AuthStorage();
+  AdministrativeAreaRepository({ApiClient? apiClient, AuthStorage? authStorage})
+    : _apiClient = apiClient ?? ApiClient(),
+      _authStorage = authStorage ?? AuthStorage();
 
   Future<String?> _resolveToken(String? token) async {
     return token ?? await _authStorage.getToken();
   }
 
   /// ID 5.6: Load dynamic province-level administrative units.
-  Future<List<AdministrativeAreaNodeModel>> getProvinces({String? token}) async {
+  Future<List<AdministrativeAreaNodeModel>> getProvinces({
+    String? token,
+  }) async {
     final effectiveToken = await _resolveToken(token);
     final response = await _apiClient.get(
       ApiConstants.administrativeAreasProvincesEndpoint,
@@ -44,7 +44,8 @@ class AdministrativeAreaRepository {
     final effectiveToken = await _resolveToken(token);
     final response = await _apiClient.get(
       ApiConstants.administrativeAreaChildrenEndpoint(
-          Uri.encodeComponent(parentCode)),
+        Uri.encodeComponent(parentCode),
+      ),
       token: effectiveToken,
     );
     if (response is List) {
@@ -75,6 +76,58 @@ class AdministrativeAreaRepository {
           .toList();
     }
     return [];
+  }
+
+  /// Create a province or a direct child. Hierarchy is revalidated by Backend.
+  Future<AdministrativeAreaNodeModel> createArea({
+    required String code,
+    required String name,
+    required String areaType,
+    String? parentCode,
+    String? token,
+  }) async {
+    final effectiveToken = await _resolveToken(token);
+    final response = await _apiClient.post(
+      '/api/administrative-areas',
+      body: {
+        'code': code.trim(),
+        'name': name.trim(),
+        'areaType': areaType,
+        'parentCode': parentCode,
+      },
+      token: effectiveToken,
+    );
+    if (response is Map<String, dynamic>) {
+      return AdministrativeAreaNodeModel.fromJson(response);
+    }
+    throw Exception('Phản hồi tạo đơn vị hành chính không hợp lệ.');
+  }
+
+  /// Rename an area. Codes and hierarchy are immutable to preserve references.
+  Future<AdministrativeAreaNodeModel> updateArea({
+    required String code,
+    required String name,
+    String? token,
+  }) async {
+    final effectiveToken = await _resolveToken(token);
+    final response = await _apiClient.put(
+      '/api/administrative-areas/${Uri.encodeComponent(code)}',
+      body: {'name': name.trim()},
+      token: effectiveToken,
+    );
+    if (response is Map<String, dynamic>) {
+      return AdministrativeAreaNodeModel.fromJson(response);
+    }
+    throw Exception('Phản hồi cập nhật đơn vị hành chính không hợp lệ.');
+  }
+
+  /// Soft-deactivate an area through the Backend.
+  Future<void> deleteArea(String code, {String? token}) async {
+    final effectiveToken = await _resolveToken(token);
+    await _apiClient.delete(
+      '/api/administrative-areas/${Uri.encodeComponent(code)}',
+      token: effectiveToken,
+    );
   }
 
   /// ID 5.7: Retrieve real-time administrative area coverage statistics.
@@ -172,10 +225,7 @@ class AdministrativeAreaRepository {
   }
 
   /// ID 5.9: Unlink administrative area from a place.
-  Future<PlaceModel> unlinkPlace(
-    int placeId, {
-    String? token,
-  }) async {
+  Future<PlaceModel> unlinkPlace(int placeId, {String? token}) async {
     final effectiveToken = await _resolveToken(token);
     final response = await _apiClient.delete(
       ApiConstants.adminPlaceAdminAreaUnlinkEndpoint(placeId),

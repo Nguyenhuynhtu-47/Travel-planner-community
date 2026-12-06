@@ -18,7 +18,6 @@ import Travel_Planner.Travel_Planner.model.enums.ConfidenceClassification;
 import Travel_Planner.Travel_Planner.repository.AdministrativeAreaRepository;
 import Travel_Planner.Travel_Planner.repository.PlaceRepository;
 import Travel_Planner.Travel_Planner.resolver.AdministrativeAreaResolver;
-import Travel_Planner.Travel_Planner.resolver.impl.AdministrativeAreaResolverImpl;
 import Travel_Planner.Travel_Planner.service.AuditLogService;
 import Travel_Planner.Travel_Planner.service.PlaceAdministrativeAreaService;
 import Travel_Planner.Travel_Planner.service.PlaceService;
@@ -51,8 +50,7 @@ public class PlaceAdministrativeAreaServiceImpl implements PlaceAdministrativeAr
             PlaceRepository placeRepository,
             AdministrativeAreaRepository areaRepository,
             AdministrativeAreaResolver resolver,
-            PlaceService placeService
-    ) {
+            PlaceService placeService) {
         this(placeRepository, areaRepository, resolver, placeService, null);
     }
 
@@ -62,8 +60,7 @@ public class PlaceAdministrativeAreaServiceImpl implements PlaceAdministrativeAr
             AdministrativeAreaRepository areaRepository,
             AdministrativeAreaResolver resolver,
             PlaceService placeService,
-            AuditLogService auditLogService
-    ) {
+            AuditLogService auditLogService) {
         this.placeRepository = placeRepository;
         this.areaRepository = areaRepository;
         this.resolver = resolver;
@@ -96,11 +93,10 @@ public class PlaceAdministrativeAreaServiceImpl implements PlaceAdministrativeAr
         PlaceResolutionResultResponse result = resolver.resolve(place);
 
         if (result.isEligibleForAutoLink() && result.getResolvedArea() != null) {
-            String code = result.getResolvedArea().getCode();
-
-            // Strict quarantine check
-            if (AdministrativeAreaResolverImpl.QUARANTINED_BAC_NINH_CODES.contains(code)) {
-                log.warn("[QUARANTINE_GUARD] Refusing to link placeId={} to quarantined code {}", placeId, code);
+            if (result.getResolvedArea()
+                    .getTrustClassification() == AdministrativeAreaTrustClassification.UNVERIFIED_AND_QUARANTINED) {
+                log.warn("[QUARANTINE_GUARD] Refusing to link placeId={} to quarantined code {}",
+                        placeId, result.getResolvedArea().getCode());
                 result.setEligibleForAutoLink(false);
                 result.setResolvedArea(null);
                 result.setConfidence(ConfidenceClassification.UNVERIFIED);
@@ -108,10 +104,12 @@ public class PlaceAdministrativeAreaServiceImpl implements PlaceAdministrativeAr
             }
 
             AdministrativeArea area = areaRepository.findById(result.getResolvedArea().getAreaId())
-                    .orElseThrow(() -> new IllegalStateException("Đơn vị hành chính đã phân giải không tồn tại: " + result.getResolvedArea().getAreaId()));
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Đơn vị hành chính đã phân giải không tồn tại: " + result.getResolvedArea().getAreaId()));
 
             if (area.getTrustClassification() == AdministrativeAreaTrustClassification.UNVERIFIED_AND_QUARANTINED) {
-                log.warn("[QUARANTINE_GUARD] Area entity {} is marked UNVERIFIED_AND_QUARANTINED. Linking blocked.", area.getCode());
+                log.warn("[QUARANTINE_GUARD] Area entity {} is marked UNVERIFIED_AND_QUARANTINED. Linking blocked.",
+                        area.getCode());
                 result.setEligibleForAutoLink(false);
                 result.setResolvedArea(null);
                 result.setConfidence(ConfidenceClassification.UNVERIFIED);
@@ -136,16 +134,12 @@ public class PlaceAdministrativeAreaServiceImpl implements PlaceAdministrativeAr
 
         String code = request.getAdministrativeAreaCode().trim();
 
-        if (AdministrativeAreaResolverImpl.QUARANTINED_BAC_NINH_CODES.contains(code)) {
-            log.warn("[QUARANTINE_GUARD] Manual linking rejected for placeId={} to quarantined code {}", placeId, code);
-            throw new BadRequestException("Không thể liên kết thủ công với đơn vị hành chính đang bị cách ly pháp lý (NQ 388/NQ-UBTVQH16): " + code);
-        }
-
         AdministrativeArea area = areaRepository.findByCodeWithParent(code)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn vị hành chính với mã: " + code));
 
         if (area.getTrustClassification() == AdministrativeAreaTrustClassification.UNVERIFIED_AND_QUARANTINED) {
-            throw new BadRequestException("Đơn vị hành chính này thuộc diện cách ly pháp lý, không được phép liên kết.");
+            throw new BadRequestException(
+                    "Đơn vị hành chính này thuộc diện cách ly pháp lý, không được phép liên kết.");
         }
 
         String previousCode = place.getAdministrativeArea() != null ? place.getAdministrativeArea().getCode() : null;
@@ -162,7 +156,8 @@ public class PlaceAdministrativeAreaServiceImpl implements PlaceAdministrativeAr
                     .targetId(String.valueOf(placeId))
                     .reason(request.getReason())
                     .beforeSnapshot(previousCode != null ? Map.of("administrativeAreaCode", previousCode) : null)
-                    .afterSnapshot(Map.of("administrativeAreaCode", area.getCode(), "administrativeAreaName", area.getName()))
+                    .afterSnapshot(
+                            Map.of("administrativeAreaCode", area.getCode(), "administrativeAreaName", area.getName()))
                     .build());
         }
 
