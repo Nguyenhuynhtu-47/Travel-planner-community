@@ -145,44 +145,49 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
     final reasonController = TextEditingController();
 
     final isHide = status == 'HIDDEN';
+    final isReject = status == 'REJECTED';
+    final isApproval = status == 'ACTIVE';
+    final needsReason = isHide || isReject;
     final confirmed = await AdminDialog.show<bool>(
       context: context,
       width: 480,
-      title: isHide ? 'Ẩn bài viết vi phạm' : 'Khôi phục bài viết',
+      title: isReject ? 'Từ chối bài viết' : isHide ? 'Ẩn bài viết vi phạm' : isApproval ? 'Duyệt bài viết' : 'Khôi phục bài viết',
       titleBadge: AdminStatusBadge(status: status),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isHide
-                ? 'Nhập lý do kiểm duyệt để thông báo cho người dùng hoặc lưu audit log:'
-                : 'Bạn có chắc muốn khôi phục hiển thị cho bài viết này?',
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-              height: 1.4,
-            ),
+            isReject
+                ? 'Bài viết sẽ không được công khai. Hãy ghi rõ lý do để người đăng biết.'
+                : isHide
+                    ? 'Nhập lý do kiểm duyệt để thông báo cho người dùng hoặc lưu audit log:'
+                    : isApproval
+                        ? 'Bài viết sẽ được công khai trong cộng đồng.'
+                        : 'Bạn có chắc muốn khôi phục hiển thị cho bài viết này?',
+            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
           ),
-          const SizedBox(height: AppSpacing.md),
-          TextField(
-            controller: reasonController,
-            style: const TextStyle(fontSize: 13),
-            decoration: InputDecoration(
-              labelText: 'Lý do kiểm duyệt (gửi cho chủ bài viết)',
-              hintText: 'VD: Vi phạm tiêu chuẩn cộng đồng, spam...',
-              hintStyle: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                borderSide: const BorderSide(color: AppColors.border),
+          if (needsReason) ...[
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: reasonController,
+              style: const TextStyle(fontSize: 13),
+              decoration: InputDecoration(
+                labelText: 'Lý do kiểm duyệt (gửi cho chủ bài viết)',
+                hintText: 'VD: Vi phạm tiêu chuẩn cộng đồng, spam...',
+                hintStyle: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  borderSide: const BorderSide(color: AppColors.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+                ),
               ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
-              ),
+              maxLines: 3,
             ),
-            maxLines: 3,
-          ),
+          ],
         ],
       ),
       actions: [
@@ -196,13 +201,13 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: isHide ? AppColors.accentDark : AppColors.success,
+            backgroundColor: needsReason ? AppColors.accentDark : AppColors.success,
             foregroundColor: Colors.white,
             elevation: 0,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
           ),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(isHide ? 'Xác nhận ẩn' : 'Xác nhận khôi phục'),
+          child: Text(isReject ? 'Xác nhận từ chối' : isHide ? 'Xác nhận ẩn' : isApproval ? 'Duyệt bài' : 'Xác nhận khôi phục'),
         ),
       ],
     );
@@ -221,9 +226,7 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(isHide
-                ? 'Đã ẩn bài viết thành công.'
-                : 'Đã khôi phục bài viết.'),
+            content: Text(isReject ? 'Đã từ chối bài viết.' : isHide ? 'Đã ẩn bài viết thành công.' : isApproval ? 'Đã duyệt bài viết.' : 'Đã khôi phục bài viết.'),
           ),
         );
         _loadPosts();
@@ -479,7 +482,14 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
         ],
       ),
       actions: [
-        if (post.status == 'ACTIVE')
+        if (post.status == 'PENDING') ...[
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.success, foregroundColor: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm))),
+            onPressed: () { Navigator.of(context).pop(); _moderatePost(post.postId, 'ACTIVE'); },
+            child: const Text('Duyệt bài'),
+          ),
+          OutlinedButton(onPressed: () { Navigator.of(context).pop(); _moderatePost(post.postId, 'REJECTED'); }, child: const Text('Từ chối')),
+        ] else if (post.status == 'ACTIVE')
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.accentDark,
@@ -658,7 +668,9 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                             fontSize: 12.5, color: AppColors.textPrimary),
                         items: const [
                           DropdownMenuItem(value: 'ALL', child: Text('Tất cả trạng thái')),
-                          DropdownMenuItem(value: 'ACTIVE', child: Text('Hoạt động (ACTIVE)')),
+                          DropdownMenuItem(value: 'PENDING', child: Text('Chờ duyệt')),
+                          DropdownMenuItem(value: 'ACTIVE', child: Text('Đã duyệt')),
+                          DropdownMenuItem(value: 'REJECTED', child: Text('Bị từ chối')),
                           DropdownMenuItem(value: 'HIDDEN', child: Text('Đã ẩn (HIDDEN)')),
                           DropdownMenuItem(value: 'DELETED', child: Text('Đã xóa (DELETED)')),
                         ],

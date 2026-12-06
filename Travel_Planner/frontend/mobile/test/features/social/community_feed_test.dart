@@ -29,6 +29,7 @@ class MockCommunityPostRepository extends CommunityPostRepository {
   int deleteCommentCallCount = 0;
   int createPostCallCount = 0;
   String? lastCreatedContent;
+  String createStatus = 'PENDING';
   int unreadCount = 3;
 
   @override
@@ -133,7 +134,7 @@ class MockCommunityPostRepository extends CommunityPostRepository {
       mediaUrls: const [],
       mediaAssetIds: mediaAssetIds ?? const [],
       visibility: visibility,
-      status: 'ACTIVE',
+      status: createStatus,
       likeCount: 0,
       commentCount: 0,
       isLikedByMe: false,
@@ -252,6 +253,20 @@ void main() {
       expect(post.itinerary, isNotNull);
       expect(post.itinerary!.title, 'Chuyến đi Đà Lạt 3N2Đ');
       expect(post.itineraryUnavailable, false);
+    });
+
+    test('parses moderation state and rejection reason for an owned post', () {
+      final post = PostModel.fromJson({
+        'postId': 3,
+        'content': 'Bài viết cần chỉnh sửa',
+        'status': 'REJECTED',
+        'moderationReason': 'Thiếu nguồn ảnh',
+        'author': {'userId': 100, 'handle': 'traveler_bob'},
+        'createdAt': '2026-11-12T11:00:00Z',
+      });
+
+      expect(post.status, 'REJECTED');
+      expect(post.moderationReason, 'Thiếu nguồn ảnh');
     });
 
     test('parses post with fallback unavailable itinerary correctly', () {
@@ -743,6 +758,15 @@ void main() {
       expect(
         repo.lastCreatedContent,
         'Chuyến đi Vũng Tàu cuối tuần tuyệt vời!',
+      );
+      expect(
+        notifier.publicPosts,
+        isEmpty,
+        reason: 'Posts awaiting moderation must not be inserted into the public feed',
+      );
+      expect(
+        find.text('Đăng bài thành công. Bài viết đang chờ Admin kiểm duyệt.'),
+        findsOneWidget,
       );
     });
   });

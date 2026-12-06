@@ -69,13 +69,17 @@ class PostItineraryModel {
       totalDays: json['totalDays'] is int
           ? json['totalDays'] as int
           : int.tryParse('${json['totalDays']}'),
-      budget: json['budget'] != null ? double.tryParse('${json['budget']}') : null,
+      budget: json['budget'] != null
+          ? double.tryParse('${json['budget']}')
+          : null,
       location: json['location']?.toString(),
       averageRating: json['averageRating'] != null
           ? double.tryParse('${json['averageRating']}')
           : null,
       owner: json['owner'] != null
-          ? PostAuthorModel.fromJson(Map<String, dynamic>.from(json['owner'] as Map))
+          ? PostAuthorModel.fromJson(
+              Map<String, dynamic>.from(json['owner'] as Map),
+            )
           : null,
     );
   }
@@ -103,6 +107,7 @@ class PostModel {
   final String? itineraryUnavailableReason;
   final String visibility;
   final String status;
+  final String? moderationReason;
   final int likeCount;
   final int commentCount;
   final int shareCount;
@@ -122,6 +127,7 @@ class PostModel {
     this.itineraryUnavailableReason,
     this.visibility = 'PUBLIC',
     this.status = 'ACTIVE',
+    this.moderationReason,
     this.likeCount = 0,
     this.commentCount = 0,
     this.shareCount = 0,
@@ -142,6 +148,7 @@ class PostModel {
     String? itineraryUnavailableReason,
     String? visibility,
     String? status,
+    String? moderationReason,
     int? likeCount,
     int? commentCount,
     int? shareCount,
@@ -162,6 +169,7 @@ class PostModel {
           itineraryUnavailableReason ?? this.itineraryUnavailableReason,
       visibility: visibility ?? this.visibility,
       status: status ?? this.status,
+      moderationReason: moderationReason ?? this.moderationReason,
       likeCount: likeCount ?? this.likeCount,
       commentCount: commentCount ?? this.commentCount,
       shareCount: shareCount ?? this.shareCount,
@@ -179,24 +187,30 @@ class PostModel {
           : int.tryParse('${json['postId']}') ?? 0,
       content: json['content']?.toString() ?? '',
       author: PostAuthorModel.fromJson(
-          Map<String, dynamic>.from(json['author'] as Map? ?? {})),
-      mediaUrls: (json['mediaUrls'] as List<dynamic>?)
+        Map<String, dynamic>.from(json['author'] as Map? ?? {}),
+      ),
+      mediaUrls:
+          (json['mediaUrls'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           [],
-      mediaAssetIds: (json['mediaAssetIds'] as List<dynamic>?)
+      mediaAssetIds:
+          (json['mediaAssetIds'] as List<dynamic>?)
               ?.map((e) => e is int ? e : int.tryParse('$e') ?? 0)
               .where((id) => id > 0)
               .toList() ??
           [],
       itinerary: json['itinerary'] != null
           ? PostItineraryModel.fromJson(
-              Map<String, dynamic>.from(json['itinerary'] as Map))
+              Map<String, dynamic>.from(json['itinerary'] as Map),
+            )
           : null,
       itineraryUnavailable: json['itineraryUnavailable'] == true,
-      itineraryUnavailableReason: json['itineraryUnavailableReason']?.toString(),
+      itineraryUnavailableReason: json['itineraryUnavailableReason']
+          ?.toString(),
       visibility: json['visibility']?.toString() ?? 'PUBLIC',
       status: json['status']?.toString() ?? 'ACTIVE',
+      moderationReason: json['moderationReason']?.toString(),
       likeCount: json['likeCount'] is int
           ? json['likeCount'] as int
           : int.tryParse('${json['likeCount']}') ?? 0,
@@ -228,6 +242,7 @@ class PostModel {
     'itineraryUnavailableReason': itineraryUnavailableReason,
     'visibility': visibility,
     'status': status,
+    'moderationReason': moderationReason,
     'likeCount': likeCount,
     'commentCount': commentCount,
     'shareCount': shareCount,
@@ -237,4 +252,3 @@ class PostModel {
     'updatedAt': updatedAt?.toIso8601String(),
   };
 }
-

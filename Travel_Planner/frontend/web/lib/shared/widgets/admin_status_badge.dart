@@ -81,6 +81,7 @@ class AdminStatusBadge extends StatelessWidget {
           AppColors.warning,
           s == 'HIDDEN' ? 'Đã ẩn' : 'Cảnh báo',
         );
+      case 'REJECTED':
       case 'DELETED':
       case 'BANNED':
       case 'PURGED':
@@ -90,7 +91,9 @@ class AdminStatusBadge extends StatelessWidget {
           AppColors.errorLight,
           AppColors.errorBorder,
           AppColors.error,
-          s == 'DELETED'
+          s == 'REJECTED'
+              ? 'Bị từ chối'
+              : s == 'DELETED'
               ? 'Đã xóa'
               : s == 'BANNED'
               ? 'Đã khóa'

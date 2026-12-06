@@ -96,7 +96,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
         return;
       }
       if (event.type == SyncEventType.updated && event.payload is PostModel) {
-        _notifier.updatePostInList(event.payload as PostModel);
+        final updated = event.payload as PostModel;
+        if (updated.status.toUpperCase() == 'ACTIVE') {
+          _notifier.updatePostInList(updated);
+        } else {
+          _notifier.removePost(updated.postId);
+        }
         return;
       }
       if (event.type == SyncEventType.created && event.payload is PostModel) {

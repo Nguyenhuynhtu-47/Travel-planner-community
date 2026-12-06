@@ -1335,12 +1335,21 @@ class _ProfileScreenState extends State<ProfileScreen>
           }
 
           final post = _myPosts[index];
+          final status = post.status.toUpperCase();
+          final isPublished = status == 'ACTIVE';
+          final canEdit = status != 'HIDDEN' && status != 'DELETED';
+          final moderationLabel = switch (post.status.toUpperCase()) {
+            'PENDING' => 'Chờ duyệt',
+            'REJECTED' => 'Bị từ chối',
+            'HIDDEN' => 'Đang ẩn',
+            _ => null,
+          };
           final item = FeedPostItem(
             post: post,
-            onLike: () => _likeMyPost(post),
-            onComment: () => _openPostComments(post),
-            onShare: () => _openSharePost(post),
-            onEdit: () => _openEditMyPost(post),
+            onLike: isPublished ? () => _likeMyPost(post) : null,
+            onComment: isPublished ? () => _openPostComments(post) : null,
+            onShare: isPublished ? () => _openSharePost(post) : null,
+            onEdit: canEdit ? () => _openEditMyPost(post) : null,
             onDelete: () => _deleteMyPost(post),
             onItineraryTap: (itineraryId) {
               Navigator.of(context).push(
@@ -1354,10 +1363,57 @@ class _ProfileScreenState extends State<ProfileScreen>
               );
             },
           );
+          final ownPostItem = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (moderationLabel != null)
+                Container(
+                  margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: post.status.toUpperCase() == 'REJECTED'
+                        ? AppColors.surfaceSoft
+                        : AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        moderationLabel,
+                        style: TextStyle(
+                          color: post.status.toUpperCase() == 'REJECTED'
+                              ? AppColors.error
+                              : AppColors.warning,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
+                      ),
+                      if (post.status.toUpperCase() == 'REJECTED' &&
+                          (post.moderationReason?.trim().isNotEmpty ??
+                              false)) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Lý do: ${post.moderationReason}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              item,
+            ],
+          );
           if (index == 0) {
-            return Column(children: [const FeedSectionDivider(), item]);
+            return Column(children: [const FeedSectionDivider(), ownPostItem]);
           }
-          return item;
+          return ownPostItem;
         },
       ),
     );

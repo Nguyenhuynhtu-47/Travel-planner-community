@@ -306,11 +306,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           detachItinerary: detachItinerary,
           token: token,
         );
-        widget.notifier?.updatePostInList(updated);
+        if (updated.status.toUpperCase() == 'ACTIVE') {
+          widget.notifier?.updatePostInList(updated);
+        } else {
+          widget.notifier?.removePost(updated.postId);
+        }
         AppSyncBus.emitPostUpdated(updated, widget.editingPost!.postId);
         if (mounted) {
           Navigator.pop(context, updated);
-          AppToast.showSuccess(context, 'Chỉnh sửa bài viết thành công');
+          AppToast.showSuccess(context, updated.status.toUpperCase() == 'PENDING'
+              ? 'Chỉnh sửa thành công. Bài viết đang chờ Admin kiểm duyệt.'
+              : 'Chỉnh sửa bài viết thành công');
         }
       } else {
         // Create Post
@@ -322,11 +328,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           token: token,
         );
 
-        widget.notifier?.addPost(created);
-        AppSyncBus.emitPostCreated(created);
+        // Do not optimistically insert a post that has not passed moderation.
+        if (created.status.toUpperCase() == 'ACTIVE') {
+          widget.notifier?.addPost(created);
+          AppSyncBus.emitPostCreated(created);
+        }
         if (mounted) {
           Navigator.pop(context, created);
-          AppToast.showSuccess(context, 'Đăng bài viết thành công');
+          AppToast.showSuccess(context, created.status.toUpperCase() == 'PENDING'
+              ? 'Đăng bài thành công. Bài viết đang chờ Admin kiểm duyệt.'
+              : 'Đăng bài viết thành công');
         }
       }
     } catch (e) {
