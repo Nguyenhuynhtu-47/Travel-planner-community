@@ -5,6 +5,7 @@ import Travel_Planner.Travel_Planner.model.MediaAsset;
 import Travel_Planner.Travel_Planner.model.User;
 import Travel_Planner.Travel_Planner.model.enums.MediaAssetStatus;
 import Travel_Planner.Travel_Planner.model.enums.PostVisibility;
+import Travel_Planner.Travel_Planner.model.enums.PostStatus;
 import Travel_Planner.Travel_Planner.model.enums.Role;
 import Travel_Planner.Travel_Planner.model.enums.UserStatus;
 import Travel_Planner.Travel_Planner.repository.MediaAssetRepository;
@@ -25,7 +26,10 @@ import org.springframework.web.context.WebApplicationContext;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -102,6 +106,27 @@ class PostServiceJpaIntegrationTest {
         String responseBody = result.getResponse().getContentAsString();
         System.out.println("RESPONSE BODY: " + responseBody);
 
+        PostResponse created = objectMapper.readValue(responseBody, PostResponse.class);
+        assertEquals(PostStatus.PENDING, created.getStatus());
+
+        MvcResult myPostsResult = mockMvc.perform(get("/api/community/me/posts"))
+                .andExpect(status().isOk())
+                .andReturn();
+        var myPosts = objectMapper.readTree(myPostsResult.getResponse().getContentAsString()).get("content");
+        assertTrue(myPosts.findValues("postId").stream()
+                .anyMatch(id -> id.asLong() == created.getPostId()));
+        assertTrue(myPosts.toString().contains("PENDING"));
+
+        mockMvc.perform(get("/api/community/posts/" + created.getPostId()))
+                .andExpect(status().isNotFound());
+
+        MvcResult publicFeedResult = mockMvc.perform(get("/api/community/feed"))
+                .andExpect(status().isOk())
+                .andReturn();
+        var publicPosts = objectMapper.readTree(publicFeedResult.getResponse().getContentAsString()).get("content");
+        assertFalse(publicPosts.findValues("postId").stream()
+                .anyMatch(id -> id.asLong() == created.getPostId()));
+
         MediaAsset reloaded = mediaAssetRepository.findById(asset.getMediaAssetId()).orElseThrow();
         assertEquals(MediaAssetStatus.ATTACHED, reloaded.getStatus());
     }
@@ -137,6 +162,7 @@ class PostServiceJpaIntegrationTest {
 
         PostResponse createdPost = objectMapper.readValue(createResult.getResponse().getContentAsString(), PostResponse.class);
         Long postId = createdPost.getPostId();
+        assertEquals(PostStatus.PENDING, createdPost.getStatus());
 
         // 3. Create asset 2 (newly picked image)
         MediaAsset asset2 = MediaAsset.builder()
@@ -162,6 +188,7 @@ class PostServiceJpaIntegrationTest {
                 .andReturn();
 
         PostResponse updatedPost = objectMapper.readValue(updateResult.getResponse().getContentAsString(), PostResponse.class);
+        assertEquals(PostStatus.PENDING, updatedPost.getStatus());
         assertEquals(2, updatedPost.getMediaAssetIds().size());
         assertEquals(asset1.getMediaAssetId(), updatedPost.getMediaAssetIds().get(0));
         assertEquals(asset2.getMediaAssetId(), updatedPost.getMediaAssetIds().get(1));

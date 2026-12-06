@@ -144,6 +144,29 @@ class CommunityPostServiceTest {
     }
 
     @Test
+    @DisplayName("Admin can reject a pending post and preserve the moderation reason")
+    void moderatePostCanRejectPendingPost() {
+        Post post = Post.builder()
+                .postId(503L)
+                .author(activeUser)
+                .status(PostStatus.PENDING)
+                .visibility(PostVisibility.PUBLIC)
+                .build();
+        when(userRepository.findByUsername("admin_user")).thenReturn(Optional.of(adminUser));
+        when(postRepository.findByIdForUpdate(503L)).thenReturn(Optional.of(post));
+        when(postRepository.save(any(Post.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(postMediaRepository.findByPost_PostIdOrderByDisplayOrderAsc(503L)).thenReturn(List.of());
+
+        postService.moderatePost(503L, ModeratePostRequest.builder()
+                .status(PostStatus.REJECTED).moderationReason("Thiếu nguồn ảnh").build(), "admin_user");
+
+        assertEquals(PostStatus.REJECTED, post.getStatus());
+        assertEquals("Thiếu nguồn ảnh", post.getModerationReason());
+        verify(socialNotifications).postModerationTransition(eq(post), any(User.class),
+                eq(PostStatus.PENDING), eq(PostStatus.REJECTED), eq("Thiếu nguồn ảnh"));
+    }
+
+    @Test
     @DisplayName("Create post successfully with valid text and mediaAssetIds")
     void createPost_success() {
         when(userRepository.findByUsername("active_user")).thenReturn(Optional.of(activeUser));
@@ -176,10 +199,29 @@ class CommunityPostServiceTest {
         assertNotNull(response);
         assertEquals(501L, response.getPostId());
         assertEquals("Hành trình khám phá Tây Bắc", response.getContent());
+        assertEquals(PostStatus.PENDING, response.getStatus(), "New community posts must wait for admin review");
         assertEquals(1, response.getMediaUrls().size());
         assertEquals("https://cloudinary.com/101.jpg", response.getMediaUrls().get(0));
         assertEquals(MediaAssetStatus.ATTACHED, asset1.getStatus());
         verify(postMediaRepository).save(any(PostMedia.class));
+    }
+
+    @Test
+    @DisplayName("Public post detail does not expose a post awaiting moderation")
+    void getPostById_pendingPostIsNotFound() {
+        Post pendingPost = Post.builder()
+                .postId(502L)
+                .author(activeUser)
+                .content("Awaiting review")
+                .status(PostStatus.PENDING)
+                .visibility(PostVisibility.PUBLIC)
+                .build();
+        when(postRepository.findByIdWithDetails(502L)).thenReturn(Optional.of(pendingPost));
+        when(userRepository.findByUsername("other_user")).thenReturn(Optional.of(otherUser));
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> postService.getPostById(502L, "other_user"));
+        verify(postMediaRepository, never()).findByPost_PostIdOrderByDisplayOrderAsc(502L);
     }
 
     @Test

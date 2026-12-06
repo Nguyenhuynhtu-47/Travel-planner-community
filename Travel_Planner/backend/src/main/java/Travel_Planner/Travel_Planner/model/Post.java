@@ -51,7 +51,7 @@ public class Post {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     @Builder.Default
-    private PostStatus status = PostStatus.ACTIVE;
+    private PostStatus status = PostStatus.PENDING;
 
     @Column(name = "like_count", nullable = false)
     @Builder.Default
@@ -97,7 +97,7 @@ public class Post {
         if (commentCount == null) commentCount = 0;
         if (shareCount == null) shareCount = 0;
         if (visibility == null) visibility = PostVisibility.PUBLIC;
-        if (status == null) status = PostStatus.ACTIVE;
+        if (status == null) status = PostStatus.PENDING;
     }
 
     @PreUpdate

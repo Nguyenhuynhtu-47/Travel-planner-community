@@ -407,7 +407,7 @@ public class PostServiceImpl implements PostService {
                 .itinerary(itinerary)
                 .content(request.getContent() != null ? request.getContent().trim() : "")
                 .visibility(visibility)
-                .status(PostStatus.ACTIVE)
+                .status(PostStatus.PENDING)
                 .likeCount(0)
                 .commentCount(0)
                 .build();
@@ -447,9 +447,16 @@ public class PostServiceImpl implements PostService {
         if (!post.getAuthor().getUserId().equals(author.getUserId())) {
             throw new ForbiddenException("Bạn không có quyền chỉnh sửa bài viết này");
         }
-        if (post.getStatus() != PostStatus.ACTIVE) {
+        if (post.getStatus() != PostStatus.ACTIVE
+                && post.getStatus() != PostStatus.PENDING
+                && post.getStatus() != PostStatus.REJECTED) {
             throw new ResourceNotFoundException("Bài viết không tồn tại hoặc đã bị xóa");
         }
+        // Any owner edit must return the post to moderation before it can be public again.
+        post.setStatus(PostStatus.PENDING);
+        post.setModeratedAt(null);
+        post.setModeratedBy(null);
+        post.setModerationReason(null);
 
         if (request.getContent() != null) {
             post.setContent(request.getContent().trim());

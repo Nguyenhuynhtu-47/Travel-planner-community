@@ -127,17 +127,20 @@ public class SocialNotificationServiceImpl implements SocialNotificationService 
             PostStatus nextStatus, String publicReason) {
         if (post == null || post.getAuthor() == null || post.getPostId() == null
                 || post.getAuthor().getUserId() == null || admin == null || admin.getUserId() == null
-                || previousStatus == nextStatus || nextStatus == null) return;
+                || previousStatus == nextStatus || nextStatus == null || nextStatus == PostStatus.PENDING) return;
         NotificationActionType action = switch (nextStatus) {
-            case HIDDEN -> NotificationActionType.POST_HIDDEN;
+            case HIDDEN, REJECTED -> NotificationActionType.POST_HIDDEN;
             case DELETED -> NotificationActionType.POST_REMOVED;
             case ACTIVE -> NotificationActionType.POST_RESTORED;
+            case PENDING -> throw new IllegalStateException("Pending transitions are not notified");
         };
-        String body = switch (action) {
-            case POST_HIDDEN -> "Bài viết của bạn đã bị ẩn sau khi kiểm duyệt.";
-            case POST_REMOVED -> "Bài viết của bạn đã bị gỡ sau khi kiểm duyệt.";
-            default -> "Bài viết của bạn đã được khôi phục.";
-        };
+        String body = nextStatus == PostStatus.REJECTED
+                ? "Bài viết của bạn đã bị từ chối sau khi kiểm duyệt."
+                : switch (action) {
+                    case POST_HIDDEN -> "Bài viết của bạn đã bị ẩn sau khi kiểm duyệt.";
+                    case POST_REMOVED -> "Bài viết của bạn đã bị gỡ sau khi kiểm duyệt.";
+                    default -> "Bài viết của bạn đã được khôi phục.";
+                };
         notifications.createAdminAction(post.getAuthor().getUserId(), admin.getUserId(), action,
                 "Cập nhật về bài viết", appendPublicReason(body, publicReason),
                 NotificationTargetType.POST, post.getPostId().toString(),
