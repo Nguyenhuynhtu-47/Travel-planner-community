@@ -9,6 +9,7 @@ public class ItineraryCategoryResponse {
     private Long categoryId;
     private String name;
     private String description;
+    private String iconCode;
     private Boolean active;
     private Long itineraryCount;
     private LocalDateTime createdAt;

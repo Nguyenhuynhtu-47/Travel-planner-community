@@ -65,6 +65,7 @@ public class DestinationConsolidationMigrationRunnerTest {
                 .build());
 
         testItinerary = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .user(testUser)
                 .title("Consolidation Trip")
                 .location("Hà Nội")

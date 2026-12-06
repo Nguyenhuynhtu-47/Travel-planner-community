@@ -98,6 +98,89 @@ class ItineraryCategoryServiceTest {
     }
 
     @Test
+    void createPersistsSupportedIconCode() {
+        SaveItineraryCategoryRequest request = new SaveItineraryCategoryRequest();
+        request.setName("Food");
+        request.setIconCode("restaurant");
+        when(categories.saveAndFlush(any(ItineraryCategory.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = service.create(request);
+
+        assertEquals("restaurant", response.getIconCode());
+        verify(categories).saveAndFlush(argThat(category -> "restaurant".equals(category.getIconCode())));
+    }
+
+    @Test
+    void createDefaultsMissingIconCodeForLegacyClients() {
+        SaveItineraryCategoryRequest request = new SaveItineraryCategoryRequest();
+        request.setName("New category");
+        when(categories.saveAndFlush(any(ItineraryCategory.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = service.create(request);
+
+        assertEquals("category", response.getIconCode());
+    }
+
+    @Test
+    void createRejectsUnsupportedIconCode() {
+        SaveItineraryCategoryRequest request = new SaveItineraryCategoryRequest();
+        request.setName("Unsupported icon");
+        request.setIconCode("not-a-real-icon");
+
+        assertThrows(BadRequestException.class, () -> service.create(request));
+
+        verify(categories, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void updatePersistsNewIconCodeAndReturnsIt() {
+        ItineraryCategory category = category(12L, true);
+        category.setIconCode("category");
+        SaveItineraryCategoryRequest request = new SaveItineraryCategoryRequest();
+        request.setName(category.getName());
+        request.setIconCode("mountain");
+        when(categories.findByIdForUpdate(12L)).thenReturn(Optional.of(category));
+        when(itineraries.countByCategory_CategoryId(12L)).thenReturn(4L);
+        when(categories.saveAndFlush(any(ItineraryCategory.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = service.update(12L, request);
+
+        assertEquals("mountain", category.getIconCode());
+        assertEquals("mountain", response.getIconCode());
+        assertEquals(4L, response.getItineraryCount());
+    }
+
+    @Test
+    void updatePreservesExistingIconWhenLegacyClientOmitsField() {
+        ItineraryCategory category = category(13L, true);
+        category.setIconCode("restaurant");
+        SaveItineraryCategoryRequest request = new SaveItineraryCategoryRequest();
+        request.setName(category.getName());
+        when(categories.findByIdForUpdate(13L)).thenReturn(Optional.of(category));
+        when(itineraries.countByCategory_CategoryId(13L)).thenReturn(0L);
+        when(categories.saveAndFlush(any(ItineraryCategory.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = service.update(13L, request);
+
+        assertEquals("restaurant", response.getIconCode());
+    }
+
+    @Test
+    void activeResponseIncludesIconCodeAndSafeFallbackForLegacyRow() {
+        ItineraryCategory legacy = category(14L, true);
+        legacy.setIconCode(null);
+        when(categories.findByActiveTrueOrderByNameAsc()).thenReturn(List.of(legacy));
+
+        var response = service.listActive().get(0);
+
+        assertEquals("category", response.getIconCode());
+    }
+
+    @Test
     void createRejectsDuplicateNameIgnoringCase() {
         SaveItineraryCategoryRequest request = new SaveItineraryCategoryRequest();
         request.setName("  Beach  ");

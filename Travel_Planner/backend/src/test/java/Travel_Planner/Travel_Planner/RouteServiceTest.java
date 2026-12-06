@@ -134,6 +134,7 @@ public class RouteServiceTest {
                 .build());
 
         publicItinerary = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .user(ownerUser)
                 .title("Khám Phá Đà Lạt")
                 .location("Đà Lạt")
@@ -434,6 +435,7 @@ public class RouteServiceTest {
 
             // 2. Private itinerary created by ownerUser with same coordinates
             Itinerary privateItinerary = itineraryRepository.save(Itinerary.builder()
+                    .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                     .user(ownerUser)
                     .title("Lịch trình riêng tư")
                     .location("Đà Lạt")
@@ -553,6 +555,7 @@ public class RouteServiceTest {
 
             // Create another itinerary with its own day
             Itinerary otherItinerary = itineraryRepository.save(Itinerary.builder()
+                    .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                     .user(ownerUser)
                     .title("Hà Nội 1 Ngày")
                     .location("Hà Nội")
@@ -598,6 +601,7 @@ public class RouteServiceTest {
         @DisplayName("Non-owner accessing private itinerary receives ResourceNotFoundException (preventing ID enumeration)")
         void testNonOwnerCannotAccessPrivateItinerary() {
             Itinerary privateItinerary = itineraryRepository.save(Itinerary.builder()
+                    .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                     .user(ownerUser)
                     .title("Lịch Trình Riêng Tư")
                     .location("Huế")
@@ -656,6 +660,7 @@ public class RouteServiceTest {
         @DisplayName("GET /api/itineraries/{id}/days/{dayId}/route with mismatched dayId returns HTTP 400 Bad Request")
         void testGetRouteEndpointCrossDayMismatch() throws Exception {
             Itinerary anotherItinerary = itineraryRepository.save(Itinerary.builder()
+                    .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                     .user(ownerUser)
                     .title("Lịch trình khác")
                     .location("Hà Nội")

@@ -188,6 +188,7 @@ class ItineraryCloneTest {
                 .build());
 
         deletedItinerary = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Lịch Trình Đã Bị Xóa")
                 .description("Đã xóa khỏi hệ thống")
                 .location("Hà Nội")

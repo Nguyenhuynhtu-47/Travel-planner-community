@@ -2,6 +2,7 @@ package Travel_Planner.Travel_Planner.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 import java.time.LocalDateTime;
 
 @Entity
@@ -19,6 +20,11 @@ public class ItineraryCategory {
     @Column(name = "description", length = 500)
     private String description;
 
+    @Column(name = "icon_code", nullable = false, length = 100)
+    @ColumnDefault("'category'")
+    @Builder.Default
+    private String iconCode = "category";
+
     @Column(name = "is_active", nullable = false)
     @Builder.Default
     private Boolean active = true;
@@ -35,6 +41,7 @@ public class ItineraryCategory {
         createdAt = now;
         updatedAt = now;
         if (active == null) active = true;
+        if (iconCode == null || iconCode.isBlank()) iconCode = "category";
         normalizeName();
     }
 

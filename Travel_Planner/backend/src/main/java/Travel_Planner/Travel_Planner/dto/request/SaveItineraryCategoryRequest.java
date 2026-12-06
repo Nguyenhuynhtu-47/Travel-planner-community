@@ -13,4 +13,7 @@ public class SaveItineraryCategoryRequest {
 
     @Size(max = 500, message = "Mô tả danh mục tối đa 500 ký tự")
     private String description;
+
+    @Size(max = 100, message = "Mã icon tối đa 100 ký tự")
+    private String iconCode;
 }

@@ -425,6 +425,15 @@ void main() {
         final mockClient = MockClient((request) async {
           final path = request.url.path;
           final query = request.url.queryParameters;
+          if (path == '/api/itinerary-categories') {
+            return http.Response(
+              jsonEncode([
+                {'categoryId': 1, 'name': 'Nghỉ dưỡng', 'iconCode': 'hotel'},
+              ]),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
 
           List<Map<String, dynamic>> items = [];
 
@@ -487,7 +496,7 @@ void main() {
         expect(find.text('Gợi ý cho bạn'), findsOneWidget);
         expect(find.text('Gợi ý Hội An'), findsOneWidget);
 
-        expect(find.text('Khám phá theo chủ đề'), findsOneWidget);
+        expect(find.text('Khám phá theo danh mục'), findsOneWidget);
         expect(find.text('Nghỉ dưỡng'), findsWidgets);
 
         expect(find.text('Đánh giá cao nhất'), findsOneWidget);
@@ -505,6 +514,15 @@ void main() {
       tester,
     ) async {
       final mockClient = MockClient((request) async {
+        if (request.url.path == '/api/itinerary-categories') {
+          return http.Response(
+            jsonEncode([
+              {'categoryId': 1, 'name': 'Nghỉ dưỡng', 'iconCode': 'hotel'},
+            ]),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
         return http.Response(
           jsonEncode({
             'content': [
@@ -556,7 +574,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.text('Khám phá theo chủ đề'), findsOneWidget);
+      expect(find.text('Khám phá theo danh mục'), findsOneWidget);
     });
   });
 
@@ -567,6 +585,15 @@ void main() {
         final mockClient = MockClient((request) async {
           final path = request.url.path;
           final query = request.url.queryParameters;
+          if (path == '/api/itinerary-categories') {
+            return http.Response(
+              jsonEncode([
+                {'categoryId': 1, 'name': 'Nghỉ dưỡng', 'iconCode': 'hotel'},
+              ]),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
 
           List<Map<String, dynamic>> items = [];
 

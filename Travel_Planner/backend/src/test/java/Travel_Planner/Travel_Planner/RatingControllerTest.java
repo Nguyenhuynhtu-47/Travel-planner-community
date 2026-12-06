@@ -217,6 +217,7 @@ class RatingControllerTest {
     @DisplayName("6. Rating private itinerary of another user returns 404 Not Found")
     void rateItinerary_PrivateItinerary_Returns404() throws Exception {
         Itinerary privateItinerary = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Private trip")
                 .location("Private")
                 .budget(BigDecimal.ZERO)
@@ -239,6 +240,7 @@ class RatingControllerTest {
     @DisplayName("7. Rating deleted itinerary returns 404 Not Found")
     void rateItinerary_DeletedItinerary_Returns404() throws Exception {
         Itinerary deletedItinerary = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Deleted trip")
                 .location("Deleted")
                 .budget(BigDecimal.ZERO)

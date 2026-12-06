@@ -3,6 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:travel_planner_web/core/network/api_exception.dart';
 import 'package:travel_planner_web/core/theme/app_colors.dart';
+import 'package:travel_planner_web/features/itinerary_categories/data/category_icon_catalog.dart';
+import 'package:travel_planner_web/features/itinerary_categories/presentation/widgets/itinerary_category_form_dialog.dart';
+import 'package:travel_planner_web/shared/widgets/admin_data_table.dart';
+import 'package:travel_planner_web/shared/widgets/admin_page_header.dart';
+import 'package:travel_planner_web/shared/widgets/admin_status_badge.dart';
+import 'package:travel_planner_web/shared/widgets/admin_toolbar.dart';
 import 'package:travel_planner_web/features/auth/presentation/auth_notifier.dart';
 import 'package:travel_planner_web/features/itinerary_categories/data/itinerary_category_admin_repository.dart';
 
@@ -101,66 +107,26 @@ class _AdminItineraryCategoriesScreenState
   }
 
   Future<void> _edit({Map<String, dynamic>? item}) async {
-    final name = TextEditingController(text: item?['name']?.toString() ?? '');
-    final description = TextEditingController(
-      text: item?['description']?.toString() ?? '',
-    );
-    final formKey = GlobalKey<FormState>();
-    final saved = await showDialog<bool>(
+    final value = await showDialog<ItineraryCategoryFormValue>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(item == null ? 'Thêm danh mục' : 'Chỉnh sửa danh mục'),
-        content: SizedBox(
-          width: 460,
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: name,
-                  maxLength: 100,
-                  decoration: const InputDecoration(labelText: 'Tên danh mục'),
-                  validator: (v) => v == null || v.trim().isEmpty
-                      ? 'Nhập tên danh mục'
-                      : null,
-                ),
-                TextFormField(
-                  controller: description,
-                  maxLength: 500,
-                  maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Mô tả'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Hủy'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(context, true);
-              }
-            },
-            child: const Text('Lưu'),
-          ),
-        ],
+      builder: (_) => ItineraryCategoryFormDialog(
+        initialName: item?['name']?.toString(),
+        initialDescription: item?['description']?.toString(),
+        initialIconCode: item?['iconCode']?.toString(),
       ),
     );
-    if (saved != true || !mounted) return;
+    if (value == null || !mounted) return;
     final token = widget.authNotifier.token;
-    if (token == null) return;
+    if (token == null || token.isEmpty) return;
+
     setState(() => _saving = true);
     try {
       await widget.repository.save(
         token,
         id: (item?['categoryId'] as num?)?.toInt(),
-        name: name.text,
-        description: description.text,
+        name: value.name,
+        description: value.description,
+        iconCode: value.iconCode,
       );
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -171,13 +137,13 @@ class _AdminItineraryCategoriesScreenState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Không thể lưu. Tên danh mục có thể đã tồn tại.'),
+            content: Text(
+              'Không thể lưu. Tên danh mục hoặc icon không hợp lệ.',
+            ),
           ),
         );
       }
     } finally {
-      name.dispose();
-      description.dispose();
       if (mounted) setState(() => _saving = false);
     }
   }
@@ -318,59 +284,81 @@ class _AdminItineraryCategoriesScreenState
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final hasFilters = _search.text.trim().isNotEmpty || _status != 'ALL';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Danh mục lịch trình',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Quản lý danh mục được dùng khi tạo và lọc lịch trình.',
-                    style: TextStyle(color: AppColors.textSecondary),
-                  ),
-                ],
+        AdminPageHeader(
+          title: 'Quản lý danh mục lịch trình',
+          subtitle: 'Quản lý danh mục, biểu tượng và trạng thái sử dụng.',
+          actions: [
+            Text(
+              '$_total danh mục',
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
+            const SizedBox(width: 12),
+            OutlinedButton.icon(
+              onPressed: _loading ? null : _load,
+              icon: const Icon(Icons.refresh, size: 16),
+              label: const Text('Làm mới'),
+            ),
+            const SizedBox(width: 8),
             FilledButton.icon(
               onPressed: _saving ? null : () => _edit(),
-              icon: const Icon(Icons.add),
+              icon: const Icon(Icons.add, size: 17),
               label: const Text('Thêm danh mục'),
             ),
           ],
         ),
-        const SizedBox(height: 20),
-        Wrap(
-          spacing: 12,
-          runSpacing: 10,
-          children: [
-            SizedBox(
-              width: 320,
-              child: TextField(
-                controller: _search,
-                onChanged: _searchChanged,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  hintText: 'Tìm danh mục',
-                ),
-              ),
+        AdminToolbar(
+          searchField: TextField(
+            controller: _search,
+            onChanged: _searchChanged,
+            onSubmitted: (value) {
+              _debounce?.cancel();
+              _page = 0;
+              _load();
+            },
+            style: const TextStyle(fontSize: 13),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: 'Tìm tên hoặc mô tả danh mục',
+              prefixIcon: const Icon(Icons.search, size: 17),
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Xóa tìm kiếm',
+                      onPressed: () {
+                        _search.clear();
+                        _page = 0;
+                        _load();
+                      },
+                      icon: const Icon(Icons.close, size: 16),
+                    ),
+              filled: true,
+              fillColor: AppColors.surface,
             ),
+          ),
+          filters: [
             SizedBox(
-              width: 200,
+              width: 190,
               child: DropdownButtonFormField<String>(
                 initialValue: _status,
-                decoration: const InputDecoration(labelText: 'Trạng thái'),
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  isDense: true,
+                  labelText: 'Trạng thái',
+                ),
                 items: const [
-                  DropdownMenuItem(value: 'ALL', child: Text('Tất cả')),
+                  DropdownMenuItem(
+                    value: 'ALL',
+                    child: Text('Tất cả trạng thái'),
+                  ),
                   DropdownMenuItem(
                     value: 'ACTIVE',
                     child: Text('Đang hoạt động'),
@@ -380,155 +368,244 @@ class _AdminItineraryCategoriesScreenState
                     child: Text('Ngừng hoạt động'),
                   ),
                 ],
-                onChanged: (v) {
-                  if (v != null) {
-                    setState(() {
-                      _status = v;
-                      _page = 0;
-                    });
-                  }
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() {
+                    _status = value;
+                    _page = 0;
+                  });
                   _load();
                 },
               ),
             ),
-            IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+            if (hasFilters)
+              TextButton.icon(
+                onPressed: () {
+                  _search.clear();
+                  setState(() {
+                    _status = 'ALL';
+                    _page = 0;
+                  });
+                  _load();
+                },
+                icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
+                label: const Text('Xóa bộ lọc'),
+              ),
           ],
         ),
-        const SizedBox(height: 16),
-        Expanded(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _error != null
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(_error!),
-                      TextButton(
-                        onPressed: _load,
-                        child: const Text('Thử lại'),
-                      ),
-                    ],
-                  ),
-                )
-              : Card(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: DataTable(
-                      columns: const [
-                        DataColumn(label: Text('STT')),
-                        DataColumn(label: Text('Tên danh mục')),
-                        DataColumn(label: Text('Mô tả')),
-                        DataColumn(label: Text('Số lịch trình')),
-                        DataColumn(label: Text('Trạng thái')),
-                        DataColumn(label: Text('Thao tác')),
-                      ],
-                      rows: List.generate(_items.length, (index) {
-                        final item = _items[index];
-                        final active = item['active'] == true;
-                        return DataRow(
-                          cells: [
-                            DataCell(Text('${_page * 20 + index + 1}')),
-                            DataCell(Text(item['name']?.toString() ?? '')),
-                            DataCell(
-                              SizedBox(
-                                width: 240,
-                                child: Text(
-                                  item['description']?.toString() ?? '-',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ),
-                            DataCell(Text('${item['itineraryCount'] ?? 0}')),
-                            DataCell(
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: active
-                                      ? Colors.green.withValues(alpha: 0.06)
-                                      : AppColors.textSecondary.withValues(
-                                          alpha: 0.06,
-                                        ),
-                                  border: Border.all(
-                                    color: active
-                                        ? Colors.green.withValues(alpha: 0.28)
-                                        : AppColors.textSecondary.withValues(
-                                            alpha: 0.25,
-                                          ),
-                                  ),
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                                child: Text(
-                                  active ? 'Hoạt động' : 'Ngừng hoạt động',
-                                  style: TextStyle(
-                                    color: active
-                                        ? Colors.green.shade700
-                                        : AppColors.textSecondary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            DataCell(
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: 'Chỉnh sửa',
-                                    onPressed: _saving
-                                        ? null
-                                        : () => _edit(item: item),
-                                    icon: const Icon(Icons.edit_outlined),
-                                  ),
-                                  Switch(
-                                    value: active,
-                                    activeTrackColor: Colors.green,
-                                    inactiveTrackColor: Colors.black12,
-                                    onChanged: _saving
-                                        ? null
-                                        : (_) => _changeStatus(item),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        );
-                      }),
+        if (_error != null)
+          Container(
+            margin: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(
+              color: AppColors.errorLight,
+              border: Border.all(color: AppColors.errorBorder),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.error_outline,
+                  color: AppColors.error,
+                  size: 18,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(
+                      color: AppColors.error,
+                      fontSize: 13,
                     ),
                   ),
                 ),
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            Text('$_total mục'),
-            const SizedBox(width: 12),
-            IconButton(
-              onPressed: _page > 0
-                  ? () {
-                      setState(() => _page--);
-                      _load();
-                    }
-                  : null,
-              icon: const Icon(Icons.chevron_left),
+                TextButton(onPressed: _load, child: const Text('Thử lại')),
+              ],
             ),
-            Text('${_pages == 0 ? 0 : _page + 1} / $_pages'),
-            IconButton(
-              onPressed: _page + 1 < _pages
-                  ? () {
-                      setState(() => _page++);
-                      _load();
-                    }
-                  : null,
-              icon: const Icon(Icons.chevron_right),
+          ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                const minTableWidth = 1050.0;
+                const columnSpacing = 18.0;
+                const horizontalMargin = 14.0;
+                final tableWidth = constraints.maxWidth > minTableWidth
+                    ? constraints.maxWidth
+                    : minTableWidth;
+                final columnContentWidth =
+                    tableWidth - horizontalMargin * 2 - columnSpacing * 6;
+                final sttWidth = columnContentWidth * 0.05;
+                final nameWidth = columnContentWidth * 0.19;
+                final iconWidth = columnContentWidth * 0.10;
+                final descriptionWidth = columnContentWidth * 0.27;
+                final countWidth = columnContentWidth * 0.12;
+                final statusWidth = columnContentWidth * 0.14;
+                final actionsWidth = columnContentWidth * 0.13;
+
+                return AdminDataTable(
+                  isLoading: _loading,
+                  emptyMessage: _error == null
+                      ? 'Không tìm thấy danh mục phù hợp.'
+                      : 'Không thể tải danh mục. Hãy thử lại.',
+                  minWidth: tableWidth,
+                  columnSpacing: columnSpacing,
+                  horizontalMargin: horizontalMargin,
+                  currentPage: _page,
+                  totalPages: _pages,
+                  totalElements: _total,
+                  pageSize: 20,
+                  onPageChanged: (page) {
+                    if (page == _page || page < 0) return;
+                    setState(() => _page = page);
+                    _load();
+                  },
+                  columns: [
+                    AdminDataColumn(
+                      label: SizedBox(
+                        width: sttWidth,
+                        child: const Center(child: Text('STT')),
+                      ),
+                    ),
+                    AdminDataColumn(
+                      label: SizedBox(
+                        width: nameWidth,
+                        child: const Text('TÊN DANH MỤC'),
+                      ),
+                    ),
+                    AdminDataColumn(
+                      label: SizedBox(
+                        width: iconWidth,
+                        child: const Text('ICON'),
+                      ),
+                    ),
+                    AdminDataColumn(
+                      label: SizedBox(
+                        width: descriptionWidth,
+                        child: const Text('MÔ TẢ'),
+                      ),
+                    ),
+                    AdminDataColumn(
+                      label: SizedBox(
+                        width: countWidth,
+                        child: const Center(child: Text('SỐ LỊCH TRÌNH')),
+                      ),
+                    ),
+                    AdminDataColumn(
+                      label: SizedBox(
+                        width: statusWidth,
+                        child: const Center(child: Text('TRẠNG THÁI')),
+                      ),
+                    ),
+                    AdminDataColumn(
+                      label: SizedBox(
+                        width: actionsWidth,
+                        child: const Center(child: Text('THAO TÁC')),
+                      ),
+                    ),
+                  ],
+                  rows: List.generate(_items.length, (index) {
+                    final item = _items[index];
+                    final active = item['active'] == true;
+                    final iconOption = CategoryIconCatalog.resolve(
+                      item['iconCode']?.toString(),
+                    );
+                    return AdminDataRow(
+                      cells: [
+                        SizedBox(
+                          width: sttWidth,
+                          child: Center(
+                            child: Text('${_page * 20 + index + 1}'),
+                          ),
+                        ),
+                        SizedBox(
+                          width: nameWidth,
+                          child: Text(
+                            item['name']?.toString() ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        SizedBox(
+                          width: iconWidth,
+                          child: Tooltip(
+                            message: '${iconOption.label} · ${iconOption.code}',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  iconOption.icon,
+                                  color: AppColors.primary,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 7),
+                                Flexible(
+                                  child: Text(
+                                    iconOption.code,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: descriptionWidth,
+                          child: Text(
+                            item['description']?.toString() ?? '-',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        SizedBox(
+                          width: countWidth,
+                          child: Center(
+                            child: Text('${item['itineraryCount'] ?? 0}'),
+                          ),
+                        ),
+                        SizedBox(
+                          width: statusWidth,
+                          child: Center(
+                            child: AdminStatusBadge(
+                              status: active ? 'ACTIVE' : 'INACTIVE',
+                              customLabel: active
+                                  ? 'Hoạt động'
+                                  : 'Ngừng hoạt động',
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: actionsWidth,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton(
+                                tooltip: 'Chỉnh sửa',
+                                onPressed: _saving
+                                    ? null
+                                    : () => _edit(item: item),
+                                icon: const Icon(Icons.edit_outlined, size: 18),
+                              ),
+                              Switch.adaptive(
+                                value: active,
+                                activeTrackColor: AppColors.success,
+                                onChanged: _saving
+                                    ? null
+                                    : (_) => _changeStatus(item),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  }),
+                );
+              },
             ),
-          ],
+          ),
         ),
       ],
-    ),
-  );
+    );
+  }
 }

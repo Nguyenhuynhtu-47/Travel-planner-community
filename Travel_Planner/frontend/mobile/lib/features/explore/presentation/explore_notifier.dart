@@ -180,9 +180,12 @@ class ExploreNotifier extends ChangeNotifier {
   SectionState<ItinerarySummary> get popularSection => _popularSection;
   SectionState<ItinerarySummary> get recentSection => _recentSection;
 
-  Set<int> get favoritedItineraryIds => Set.unmodifiable(_favoritedItineraryIds);
-  bool isFavorited(int itineraryId) => _favoritedItineraryIds.contains(itineraryId);
-  bool isFavoriteLoading(int itineraryId) => _inFlightFavoriteIds.contains(itineraryId);
+  Set<int> get favoritedItineraryIds =>
+      Set.unmodifiable(_favoritedItineraryIds);
+  bool isFavorited(int itineraryId) =>
+      _favoritedItineraryIds.contains(itineraryId);
+  bool isFavoriteLoading(int itineraryId) =>
+      _inFlightFavoriteIds.contains(itineraryId);
 
   bool get isSearchOrFilterActive =>
       _searchKeyword.isNotEmpty || !_filter.isEmpty || _isViewingAll;
@@ -201,6 +204,7 @@ class ExploreNotifier extends ChangeNotifier {
     await Future.wait([
       fetchItineraries(resetPage: true, token: token),
       loadHomeSections(token: token),
+      loadCategories(token: token),
     ]);
   }
 
@@ -686,18 +690,22 @@ class ExploreNotifier extends ChangeNotifier {
     bool changed = false;
 
     if (update.isFavorited != null) {
-      if (update.isFavorited == true && !_favoritedItineraryIds.contains(update.itineraryId)) {
+      if (update.isFavorited == true &&
+          !_favoritedItineraryIds.contains(update.itineraryId)) {
         _favoritedItineraryIds.add(update.itineraryId);
         _updateItemFavoriteCount(update.itineraryId, 1);
         changed = true;
-      } else if (update.isFavorited == false && _favoritedItineraryIds.contains(update.itineraryId)) {
+      } else if (update.isFavorited == false &&
+          _favoritedItineraryIds.contains(update.itineraryId)) {
         _favoritedItineraryIds.remove(update.itineraryId);
         _updateItemFavoriteCount(update.itineraryId, -1);
         changed = true;
       }
     }
 
-    if (update.favoriteCount != null || update.averageRating != null || update.ratingCount != null) {
+    if (update.favoriteCount != null ||
+        update.averageRating != null ||
+        update.ratingCount != null) {
       ItinerarySummary syncItem(ItinerarySummary item) {
         if (item.itineraryId != update.itineraryId) return item;
         changed = true;

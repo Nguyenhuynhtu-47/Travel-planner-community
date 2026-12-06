@@ -15,6 +15,7 @@ import '../../../../shared/widgets/app_header_button.dart';
 import '../../../../shared/widgets/app_toast.dart';
 import '../../../auth/presentation/auth_notifier.dart';
 import '../../data/itinerary_crud_repository.dart';
+import '../../data/itinerary_category_icon_registry.dart';
 import '../../data/itinerary_repository.dart';
 import '../../data/models/activity_detail.dart';
 import '../../data/models/itinerary_day_detail.dart';
@@ -274,7 +275,10 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
     } catch (_) {
       if (!mounted) return;
       setState(() => _isDeleting = false);
-      AppToast.showError(context, 'Không thể xóa lịch trình. Vui lòng thử lại.');
+      AppToast.showError(
+        context,
+        'Không thể xóa lịch trình. Vui lòng thử lại.',
+      );
     }
   }
 
@@ -531,10 +535,7 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
       AppToast.showError(context, e.message);
     } catch (_) {
       if (!mounted) return;
-      AppToast.showError(
-        context,
-        'Không thể xóa hoạt động. Vui lòng thử lại.',
-      );
+      AppToast.showError(context, 'Không thể xóa hoạt động. Vui lòng thử lại.');
     }
   }
 
@@ -1095,7 +1096,8 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
 
         final expandedHeight = 265.0;
         final topPadding = MediaQuery.paddingOf(context).top;
-        final collapseThreshold = expandedHeight - kToolbarHeight - topPadding - 16;
+        final collapseThreshold =
+            expandedHeight - kToolbarHeight - topPadding - 16;
 
         return PopScope(
           canPop: true,
@@ -1109,7 +1111,8 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
             body: NotificationListener<ScrollNotification>(
               onNotification: (notification) {
                 if (notification.depth == 0) {
-                  final collapsed = notification.metrics.pixels >= collapseThreshold;
+                  final collapsed =
+                      notification.metrics.pixels >= collapseThreshold;
                   if (collapsed != _isHeaderCollapsed.value) {
                     _isHeaderCollapsed.value = collapsed;
                   }
@@ -1187,9 +1190,9 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
                               onPressed: _isTogglingFavorite
                                   ? null
                                   : () => _handleToggleFavorite(
-                                        itinerary,
-                                        isOwner,
-                                      ),
+                                      itinerary,
+                                      isOwner,
+                                    ),
                             ),
                             const SizedBox(width: 8),
                           ],
@@ -1581,8 +1584,7 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
                   ),
                   child: AppEmptyState(
                     title: 'Chưa có lịch trình theo ngày',
-                    message:
-                        'Lịch trình này chưa có ngày hoặc hoạt động được lên kế hoạch.',
+                    message: 'Lịch trình này chưa có ngày hoặc hoạt động được lên kế hoạch.',
                     icon: Icons.calendar_today_outlined,
                     actionText: isOwner ? 'Thêm ngày đầu tiên' : null,
                     onActionPressed: isOwner
@@ -1620,7 +1622,8 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
                         onActivityTap: (act) =>
                             _handleViewActivityDetail(act, day),
                         onActivityVisited:
-                            isOwner && _effectiveToken?.trim().isNotEmpty == true
+                            isOwner &&
+                                _effectiveToken?.trim().isNotEmpty == true
                             ? (act, visited) =>
                                   _handleActivityVisited(act, day, visited)
                             : null,
@@ -1629,15 +1632,20 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
                                 itinerary.visibility == 'PUBLIC' &&
                                 (itinerary.status == 'ACTIVE' ||
                                     itinerary.status == 'PUBLISHED')
-                            ? (act) =>
-                                  _openActivityComments(act.activityId, act.name)
+                            ? (act) => _openActivityComments(
+                                act.activityId,
+                                act.name,
+                              )
                             : null,
                         onReorderActivities: isOwner
                             ? () => _handleReorderActivities(itinerary, day)
                             : null,
                         onSaveActivityOrder: isOwner
-                            ? (items) =>
-                                  _handleSaveActivityOrder(itinerary, day, items)
+                            ? (items) => _handleSaveActivityOrder(
+                                itinerary,
+                                day,
+                                items,
+                              )
                             : null,
                         onSavePlace: (act) =>
                             _openSavePlaceToMyItinerariesSheet(activity: act),
@@ -1647,70 +1655,71 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
                   );
                 },
               ),
-            if (isOwner && _selectedDayNumber == null)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 36),
-                  child: BounceTap(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        side: const BorderSide(color: AppColors.hairline),
-                        backgroundColor: AppColors.surfaceSoft,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+              if (isOwner && _selectedDayNumber == null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 36),
+                    child: BounceTap(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          side: const BorderSide(color: AppColors.hairline),
+                          backgroundColor: AppColors.surfaceSoft,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                      ),
-                      icon: const Icon(
-                        Icons.add_rounded,
-                        color: AppColors.primary,
-                      ),
-                      label: Text(
-                        'Thêm Ngày ${itinerary.days.length + 1}',
-                        style: const TextStyle(
+                        icon: const Icon(
+                          Icons.add_rounded,
                           color: AppColors.primary,
-                          fontWeight: FontWeight.w600,
                         ),
+                        label: Text(
+                          'Thêm Ngày ${itinerary.days.length + 1}',
+                          style: const TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        onPressed: () => _handleAddDay(itinerary),
                       ),
-                      onPressed: () => _handleAddDay(itinerary),
                     ),
                   ),
                 ),
-              ),
-            if (_selectedDayNumber != null)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 36),
-                  child: BounceTap(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        side: const BorderSide(color: AppColors.hairline),
-                        backgroundColor: AppColors.surfaceSoft,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+              if (_selectedDayNumber != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 36),
+                    child: BounceTap(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          side: const BorderSide(color: AppColors.hairline),
+                          backgroundColor: AppColors.surfaceSoft,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                      ),
-                      icon: const Icon(
-                        Icons.view_agenda_outlined,
-                        color: AppColors.textSecondary,
-                      ),
-                      label: const Text(
-                        'Xem toàn bộ các ngày',
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w600,
+                        icon: const Icon(
+                          Icons.view_agenda_outlined,
+                          color: AppColors.textSecondary,
                         ),
+                        label: const Text(
+                          'Xem toàn bộ các ngày',
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        onPressed: () =>
+                            setState(() => _selectedDayNumber = null),
                       ),
-                      onPressed: () => setState(() => _selectedDayNumber = null),
                     ),
                   ),
                 ),
-              ),
+            ],
+            const SliverToBoxAdapter(child: SizedBox(height: 40)),
           ],
-          const SliverToBoxAdapter(child: SizedBox(height: 40)),
-        ],
-      ),
+        ),
       ),
     );
   }
@@ -1926,39 +1935,39 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Average rating score (large)
-                Text(
-                  effectiveRatingCount > 0
-                      ? effectiveAverageRating.toStringAsFixed(1)
-                      : '0.0',
-                  style: const TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF1E1E1E),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Stars display
-                      Row(
-                        children: List.generate(5, (index) {
-                          final starThreshold = index + 1;
-                          final isFilled =
-                              effectiveRatingCount > 0 &&
-                              (effectiveAverageRating >= starThreshold ||
-                                  (effectiveAverageRating >=
-                                      starThreshold - 0.25));
-                          final isHalf =
-                              effectiveRatingCount > 0 &&
-                              !isFilled &&
-                              effectiveAverageRating >=
-                                  starThreshold - 0.75;
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // Average rating score (large)
+                    Text(
+                      effectiveRatingCount > 0
+                          ? effectiveAverageRating.toStringAsFixed(1)
+                          : '0.0',
+                      style: const TextStyle(
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1E1E1E),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Stars display
+                          Row(
+                            children: List.generate(5, (index) {
+                              final starThreshold = index + 1;
+                              final isFilled =
+                                  effectiveRatingCount > 0 &&
+                                  (effectiveAverageRating >= starThreshold ||
+                                      (effectiveAverageRating >=
+                                          starThreshold - 0.25));
+                              final isHalf =
+                                  effectiveRatingCount > 0 &&
+                                  !isFilled &&
+                                  effectiveAverageRating >=
+                                      starThreshold - 0.75;
                               return Icon(
                                 isFilled
                                     ? Icons.star_rounded
@@ -2030,7 +2039,8 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
                       ),
                       BounceTap(
                         child: TextButton(
-                          onPressed: () => _openRatingDialog(itinerary, isOwner),
+                          onPressed: () =>
+                              _openRatingDialog(itinerary, isOwner),
                           child: const Text('Đánh giá'),
                         ),
                       ),
@@ -2145,7 +2155,8 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
                               borderRadius: BorderRadius.circular(8),
                             ),
                           ),
-                          onPressed: () => _openRatingDialog(itinerary, isOwner),
+                          onPressed: () =>
+                              _openRatingDialog(itinerary, isOwner),
                           icon: const Icon(
                             Icons.star_outline_rounded,
                             size: 16,
@@ -2206,12 +2217,11 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
   Widget _buildSliverCoverBackground(ItineraryDetail itinerary) {
     final imageUrl = itinerary.coverImage?.trim();
     final hasImage = imageUrl != null && imageUrl.isNotEmpty;
-    final creatorName =
-        (itinerary.creator?.fullName?.trim().isNotEmpty == true)
+    final creatorName = (itinerary.creator?.fullName?.trim().isNotEmpty == true)
         ? itinerary.creator!.fullName!.trim()
         : ((itinerary.creator?.username.trim().isNotEmpty == true)
-            ? itinerary.creator!.username.trim()
-            : 'Traveler');
+              ? itinerary.creator!.username.trim()
+              : 'Traveler');
 
     return Stack(
       fit: StackFit.expand,
@@ -2371,7 +2381,12 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
                 itinerary.visibility == 'PUBLIC' ? 'Công khai' : 'Riêng tư',
               ),
               if (itinerary.categoryName.trim().isNotEmpty)
-                _meta(Icons.category_outlined, itinerary.categoryName.trim()),
+                _meta(
+                  ItineraryCategoryIconRegistry.resolve(
+                    itinerary.categoryIconCode,
+                  ),
+                  itinerary.categoryName.trim(),
+                ),
               _meta(Icons.payments_outlined, _formatBudget(itinerary.budget)),
               if (itinerary.reuseCount > 0)
                 _meta(
@@ -2403,32 +2418,33 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
                       child: InkWell(
                         onTap: itinerary.creator!.userId == 0
                             ? null
-                            : () =>
-                                  _openCreatorProfile(itinerary.creator!.userId),
-                        borderRadius: BorderRadius.circular(8),
-                      child: Row(
-                        children: [
-                          _creatorAvatar(itinerary.creator!.avatar),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              itinerary.creator!.displayName != 'anonymous'
-                                  ? 'Tạo bởi ${itinerary.creator!.displayName}'
-                                  : (itinerary.creator!.userId != 0
-                                        ? 'Tạo bởi Người dùng #${itinerary.creator!.userId}'
-                                        : 'Tạo bởi người dùng ẩn danh'),
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.textPrimary,
+                            : () => _openCreatorProfile(
+                                itinerary.creator!.userId,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Row(
+                          children: [
+                            _creatorAvatar(itinerary.creator!.avatar),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                itinerary.creator!.displayName != 'anonymous'
+                                    ? 'Tạo bởi ${itinerary.creator!.displayName}'
+                                    : (itinerary.creator!.userId != 0
+                                          ? 'Tạo bởi Người dùng #${itinerary.creator!.userId}'
+                                          : 'Tạo bởi người dùng ẩn danh'),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.textPrimary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
                     ),
                     const SizedBox(height: 4),
                   ],

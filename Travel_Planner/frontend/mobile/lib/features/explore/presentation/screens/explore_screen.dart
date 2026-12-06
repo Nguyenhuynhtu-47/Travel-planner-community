@@ -15,6 +15,7 @@ import '../../../auth/presentation/auth_notifier.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
 import '../../../profile/presentation/screens/public_profile_screen.dart';
+import '../../../itinerary/data/itinerary_category_icon_registry.dart';
 import '../../../itinerary/presentation/itinerary_detail_notifier.dart';
 import '../../../itinerary/presentation/screens/itinerary_detail_screen.dart';
 import '../../../notifications/presentation/screens/notifications_screen.dart';
@@ -919,7 +920,7 @@ class _ExploreScreenState extends State<ExploreScreen>
               final category = _exploreNotifier.categories[index];
               final item = ItineraryCategoryItem(
                 title: category.name,
-                icon: Icons.category_outlined,
+                icon: ItineraryCategoryIconRegistry.resolve(category.iconCode),
               );
               final isSelected =
                   _exploreNotifier.filter.categoryId == category.categoryId;

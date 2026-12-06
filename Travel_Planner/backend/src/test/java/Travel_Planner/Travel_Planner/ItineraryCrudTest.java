@@ -214,6 +214,7 @@ class ItineraryCrudTest {
     void testGetMyItineraries() throws Exception {
         // Create 2 trips for owner (1 public, 1 private)
         Itinerary trip1 = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Trip Public Owner")
                 .location("Hà Nội")
                 .totalDays(2)
@@ -224,6 +225,7 @@ class ItineraryCrudTest {
                 .build());
 
         Itinerary trip2 = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Trip Private Owner")
                 .location("Sài Gòn")
                 .totalDays(3)
@@ -235,6 +237,7 @@ class ItineraryCrudTest {
 
         // Create 1 trip for otherUser
         itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Trip Other User")
                 .location("Đà Nẵng")
                 .totalDays(4)
@@ -265,6 +268,7 @@ class ItineraryCrudTest {
     @DisplayName("5. Update itinerary by owner succeeds; non-owner is rejected with 403")
     void testUpdateItineraryOwnership() throws Exception {
         Itinerary trip = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Trip Gốc")
                 .location("Hội An")
                 .totalDays(2)
@@ -303,6 +307,7 @@ class ItineraryCrudTest {
     @DisplayName("6. Soft delete itinerary: excluded from Explore and Detail returns 404")
     void testSoftDeleteItinerary() throws Exception {
         Itinerary trip = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Trip Cần Xóa")
                 .location("Huế")
                 .totalDays(2)
@@ -341,6 +346,7 @@ class ItineraryCrudTest {
     @DisplayName("7. Add, update, and delete days with automatic totalDays synchronization")
     void testDayManagement() throws Exception {
         Itinerary trip = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Trip Quản Lý Ngày")
                 .location("Sa Pa")
                 .totalDays(2)
@@ -404,6 +410,7 @@ class ItineraryCrudTest {
     @DisplayName("8. Cannot delete the only remaining day (totalDays <= 1 returns 400)")
     void testCannotDeleteLastDay() throws Exception {
         Itinerary trip = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Trip 1 Ngày")
                 .location("Vũng Tàu")
                 .totalDays(1)
@@ -426,6 +433,7 @@ class ItineraryCrudTest {
     @DisplayName("9. Add activity with canonical place AND activity without place (null canonicalPlaceId supported)")
     void testActivityWithAndWithoutPlace() throws Exception {
         Itinerary trip = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Trip Hoạt Động")
                 .location("Đà Lạt")
                 .totalDays(1)
@@ -517,12 +525,14 @@ class ItineraryCrudTest {
     @DisplayName("10. Reject cross-itinerary and cross-day activity tampering (400/404)")
     void testCrossResourceTamperingRejected() throws Exception {
         Itinerary trip1 = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Trip 1").location("Loc").totalDays(1).budget(BigDecimal.ZERO)
                 .visibility(Visibility.PRIVATE).status(ItineraryStatus.ACTIVE).user(ownerUser).build());
         ItineraryDay day1 = itineraryDayRepository.save(ItineraryDay.builder()
                 .itinerary(trip1).dayNumber(1).title("Day 1").build());
 
         Itinerary trip2 = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Trip 2").location("Loc").totalDays(1).budget(BigDecimal.ZERO)
                 .visibility(Visibility.PRIVATE).status(ItineraryStatus.ACTIVE).user(ownerUser).build());
         ItineraryDay day2 = itineraryDayRepository.save(ItineraryDay.builder()
@@ -544,6 +554,7 @@ class ItineraryCrudTest {
     @DisplayName("11. Two-pass activity reordering successfully avoids unique key collisions on (day_id, display_order)")
     void testReorderActivitiesSuccess() throws Exception {
         Itinerary trip = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Trip Sắp Xếp").location("Loc").totalDays(1).budget(BigDecimal.ZERO)
                 .visibility(Visibility.PRIVATE).status(ItineraryStatus.ACTIVE).user(ownerUser).build());
         ItineraryDay day = itineraryDayRepository.save(ItineraryDay.builder()

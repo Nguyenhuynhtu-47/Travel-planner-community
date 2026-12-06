@@ -33,8 +33,13 @@ class ItineraryCategoryAdminRepository {
     int? id,
     required String name,
     String? description,
+    required String iconCode,
   }) async {
-    final body = {'name': name.trim(), 'description': description?.trim()};
+    final body = {
+      'name': name.trim(),
+      'description': description?.trim(),
+      'iconCode': iconCode,
+    };
     if (id == null) {
       await _api.post('/api/itinerary-categories', body: body, token: token);
     } else {

@@ -25,6 +25,7 @@ public class ItineraryDetailResponse {
     private BigDecimal budget;
     private Long categoryId;
     private String categoryName;
+    private String categoryIconCode;
     private String visibility;
     private String status;
     private Integer viewCount;

@@ -147,6 +147,7 @@ public class MessagingShareTest {
                 .build();
 
         publicItinerary = Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .itineraryId(100)
                 .user(owner)
                 .title("Public Da Lat Trip")
@@ -157,6 +158,7 @@ public class MessagingShareTest {
                 .build();
 
         privateItinerary = Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .itineraryId(200)
                 .user(owner)
                 .title("Private Secret Trip")
@@ -474,6 +476,7 @@ public class MessagingShareTest {
                 .thenReturn(Collections.emptyList());
 
         Itinerary cloned = Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .itineraryId(999)
                 .user(recipient1)
                 .title("Private Secret Trip (Bản sao)")

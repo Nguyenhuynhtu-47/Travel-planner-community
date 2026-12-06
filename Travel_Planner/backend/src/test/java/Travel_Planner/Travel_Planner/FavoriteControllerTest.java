@@ -172,6 +172,7 @@ class FavoriteControllerTest {
     @DisplayName("4. Favoriting private itinerary returns 404 Not Found")
     void addFavorite_PrivateItinerary_Returns404() throws Exception {
         Itinerary privateItin = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Private trip")
                 .location("Private")
                 .budget(BigDecimal.ZERO)
@@ -192,6 +193,7 @@ class FavoriteControllerTest {
     @DisplayName("5. Favoriting deleted itinerary returns 404 Not Found")
     void addFavorite_DeletedItinerary_Returns404() throws Exception {
         Itinerary deletedItin = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Deleted trip")
                 .location("Deleted")
                 .budget(BigDecimal.ZERO)
@@ -260,6 +262,7 @@ class FavoriteControllerTest {
     @DisplayName("9. User favorites silently filters out deleted or hidden itineraries")
     void getUserFavorites_ExcludesDeletedItineraries() throws Exception {
         Itinerary deletedItin = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Deleted favorited trip")
                 .location("Deleted")
                 .budget(BigDecimal.ZERO)

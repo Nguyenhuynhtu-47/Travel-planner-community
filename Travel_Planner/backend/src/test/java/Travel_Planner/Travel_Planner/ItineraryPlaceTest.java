@@ -141,6 +141,7 @@ class ItineraryPlaceTest {
                 .build());
 
         publicItinerary = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Khám phá Sài Gòn Công Khai")
                 .description("Hành trình dạo quanh Sài Gòn")
                 .location("TP. Hồ Chí Minh")
@@ -151,6 +152,7 @@ class ItineraryPlaceTest {
                 .build());
 
         privateItinerary = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Hành Trình Bí Mật Riêng Tư")
                 .description("Chỉ chủ sở hữu được xem")
                 .location("TP. Hồ Chí Minh")
@@ -252,6 +254,7 @@ class ItineraryPlaceTest {
     @DisplayName("6. Same place can be saved into multiple different itineraries independently")
     void testSamePlaceInMultipleItineraries() throws Exception {
         Itinerary anotherItinerary = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Lịch trình thứ hai")
                 .description("Hành trình khác")
                 .location("TP. Hồ Chí Minh")
@@ -441,6 +444,7 @@ class ItineraryPlaceTest {
     @DisplayName("18. Removing saved place from Itinerary A does NOT affect Itinerary B")
     void testDeleteItineraryPlace_DoesNotAffectOtherItineraries() throws Exception {
         Itinerary itineraryB = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Lịch trình B")
                 .description("Hành trình của người dùng khác")
                 .location("TP. Hồ Chí Minh")

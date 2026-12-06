@@ -89,6 +89,7 @@ public class SampleItineraryPlaceMigrationRunnerTest {
                 .build());
 
         testItinerary = itineraryRepository.save(Itinerary.builder()
+                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
                 .title("Lịch trình mẫu kiểm tra migration")
                 .description("Mô tả lịch trình mẫu")
                 .location("Hà Nội")

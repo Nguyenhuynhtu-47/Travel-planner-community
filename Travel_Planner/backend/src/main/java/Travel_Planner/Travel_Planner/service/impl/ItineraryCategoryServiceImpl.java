@@ -5,6 +5,7 @@ import Travel_Planner.Travel_Planner.dto.response.ItineraryCategoryResponse;
 import Travel_Planner.Travel_Planner.exception.BadRequestException;
 import Travel_Planner.Travel_Planner.exception.ResourceNotFoundException;
 import Travel_Planner.Travel_Planner.model.ItineraryCategory;
+import Travel_Planner.Travel_Planner.model.enums.ItineraryCategoryIconCode;
 import Travel_Planner.Travel_Planner.repository.ItineraryCategoryRepository;
 import Travel_Planner.Travel_Planner.repository.ItineraryRepository;
 import Travel_Planner.Travel_Planner.service.ItineraryCategoryService;
@@ -54,8 +55,9 @@ public class ItineraryCategoryServiceImpl implements ItineraryCategoryService {
     public ItineraryCategoryResponse create(SaveItineraryCategoryRequest request) {
         String name = normalize(request.getName());
         ensureUnique(name, null);
+        String iconCode = normalizeIconCode(request.getIconCode(), "category");
         ItineraryCategory category = ItineraryCategory.builder().name(name)
-                .description(normalizeNullable(request.getDescription())).active(true).build();
+                .description(normalizeNullable(request.getDescription())).iconCode(iconCode).active(true).build();
         try { return response(categories.saveAndFlush(category), 0L); }
         catch (DataIntegrityViolationException ex) { throw new BadRequestException("Tên danh mục đã tồn tại"); }
     }
@@ -68,6 +70,9 @@ public class ItineraryCategoryServiceImpl implements ItineraryCategoryService {
         ensureUnique(name, id);
         category.setName(name);
         category.setDescription(normalizeNullable(request.getDescription()));
+        if (request.getIconCode() != null) {
+            category.setIconCode(normalizeIconCode(request.getIconCode(), "category"));
+        }
         try { return response(categories.saveAndFlush(category), itineraries.countByCategory_CategoryId(id)); }
         catch (DataIntegrityViolationException ex) { throw new BadRequestException("Tên danh mục đã tồn tại"); }
     }
@@ -115,9 +120,23 @@ public class ItineraryCategoryServiceImpl implements ItineraryCategoryService {
         return value.trim();
     }
     private String normalizeNullable(String value) { return value == null || value.isBlank() ? null : value.trim(); }
+
+    private String normalizeIconCode(String value, String fallback) {
+        String code = value == null || value.isBlank() ? fallback : value.trim();
+        if (!ItineraryCategoryIconCode.supports(code)) {
+            throw new BadRequestException("Mã icon danh mục không được hỗ trợ: " + code);
+        }
+        return code;
+    }
+
+    private String safeIconCode(String value) {
+        return ItineraryCategoryIconCode.supports(value) ? value : "category";
+    }
+
     private ItineraryCategoryResponse response(ItineraryCategory c, Long count) {
         return ItineraryCategoryResponse.builder().categoryId(c.getCategoryId()).name(c.getName())
-                .description(c.getDescription()).active(c.getActive()).itineraryCount(count)
+                .description(c.getDescription()).iconCode(safeIconCode(c.getIconCode()))
+                .active(c.getActive()).itineraryCount(count)
                 .createdAt(c.getCreatedAt()).updatedAt(c.getUpdatedAt()).build();
     }
 }
