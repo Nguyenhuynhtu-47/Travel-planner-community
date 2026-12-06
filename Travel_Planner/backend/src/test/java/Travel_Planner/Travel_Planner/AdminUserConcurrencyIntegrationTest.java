@@ -4,13 +4,12 @@ import Travel_Planner.Travel_Planner.dto.request.UpdateUserRoleRequest;
 import Travel_Planner.Travel_Planner.dto.request.UpdateUserStatusRequest;
 import Travel_Planner.Travel_Planner.dto.response.UserAdminResponse;
 import Travel_Planner.Travel_Planner.exception.BadRequestException;
-import Travel_Planner.Travel_Planner.model.AdminRoleGuard;
 import Travel_Planner.Travel_Planner.model.User;
 import Travel_Planner.Travel_Planner.model.enums.Role;
 import Travel_Planner.Travel_Planner.model.enums.UserStatus;
-import Travel_Planner.Travel_Planner.repository.AdminRoleGuardRepository;
 import Travel_Planner.Travel_Planner.repository.UserRepository;
 import Travel_Planner.Travel_Planner.security.CustomUserDetails;
+import Travel_Planner.Travel_Planner.service.AdminLockService;
 import Travel_Planner.Travel_Planner.service.AdminUserOrchestrationService;
 import Travel_Planner.Travel_Planner.service.impl.AdminUserTransactionalWorker;
 import org.junit.jupiter.api.AfterEach;
@@ -41,7 +40,9 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.reset;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:mysql://localhost:3306/travel_planner_admin_lock_refactor_test?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh&characterEncoding=UTF-8"
+})
 class AdminUserConcurrencyIntegrationTest {
 
     @Autowired
@@ -54,7 +55,7 @@ class AdminUserConcurrencyIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
-    private AdminRoleGuardRepository adminRoleGuardRepository;
+    private AdminLockService adminLockService;
 
     @Autowired
     private PlatformTransactionManager transactionManager;
@@ -67,19 +68,22 @@ class AdminUserConcurrencyIntegrationTest {
     @BeforeEach
     void setUp() {
         reset(workerSpy);
-        jdbcTemplate.execute("DELETE FROM audit_logs");
+        assertEquals("travel_planner_admin_lock_refactor_test",
+                jdbcTemplate.queryForObject("SELECT DATABASE()", String.class),
+                "Concurrency fixtures require their isolated schema; never point this suite at a shared test DB");
     }
 
     @AfterEach
     void tearDown() {
         reset(workerSpy);
         SecurityContextHolder.clearContext();
-        jdbcTemplate.execute("DELETE FROM audit_logs");
         for (Integer uid : createdUserIds) {
-            try {
-                jdbcTemplate.update("DELETE FROM user_sessions WHERE user_id = ?", uid);
-                userRepository.deleteById(uid);
-            } catch (Exception ignored) {}
+            jdbcTemplate.update("DELETE FROM notification_like_actors WHERE notification_id IN "
+                    + "(SELECT notification_id FROM notifications WHERE actor_user_id = ? OR recipient_user_id = ?)", uid, uid);
+            jdbcTemplate.update("DELETE FROM notifications WHERE actor_user_id = ? OR recipient_user_id = ?", uid, uid);
+            jdbcTemplate.update("DELETE FROM audit_logs WHERE actor_id = ?", uid);
+            jdbcTemplate.update("DELETE FROM user_sessions WHERE user_id = ?", uid);
+            userRepository.deleteById(uid);
         }
         createdUserIds.clear();
     }
@@ -117,19 +121,18 @@ class AdminUserConcurrencyIntegrationTest {
     }
 
     @Test
-    @DisplayName("Test 1: Anti Self-Demotion rejects Admin demoting self")
-    void antiSelfDemotion_rejected() {
+    @DisplayName("Self-demotion succeeds while another ACTIVE ADMIN remains")
+    void selfDemotionWithAnotherActiveAdmin_succeeds() {
         User admin1 = createUser("self_dem", Role.ADMIN, UserStatus.ACTIVE);
         User admin2 = createUser("other_adm", Role.ADMIN, UserStatus.ACTIVE);
         setSecurityContext(admin1);
 
-        assertThrows(BadRequestException.class, () ->
-                orchestrationService.updateUserRoleWithRetry(
-                        admin1.getUserId(),
-                        new UpdateUserRoleRequest(Role.USER, "Self demotion attempt"),
-                        admin1.getUsername()));
+        orchestrationService.updateUserRoleWithRetry(
+                admin1.getUserId(),
+                new UpdateUserRoleRequest(Role.USER, "Self demotion attempt"),
+                admin1.getUsername());
 
-        assertEquals(Role.ADMIN, userRepository.findById(admin1.getUserId()).orElseThrow().getRole());
+        assertEquals(Role.USER, userRepository.findById(admin1.getUserId()).orElseThrow().getRole());
         assertEquals(Role.ADMIN, userRepository.findById(admin2.getUserId()).orElseThrow().getRole());
     }
 
@@ -167,7 +170,7 @@ class AdminUserConcurrencyIntegrationTest {
                 adminA.getUsername());
         assertEquals(1L, userRepository.countByRoleAndStatus(Role.ADMIN, UserStatus.ACTIVE));
 
-        // Now only adminA is ACTIVE ADMIN; self-demote also blocked, and even an inactive/external guard check enforces count <= 1
+        // Now only adminA is ACTIVE ADMIN; the last-active-admin invariant blocks self-demotion.
         assertThrows(BadRequestException.class, () ->
                 orchestrationService.updateUserRoleWithRetry(
                         adminA.getUserId(),
@@ -362,7 +365,7 @@ class AdminUserConcurrencyIntegrationTest {
     }
 
     @Test
-    @DisplayName("Test 8: Actor demoted while waiting on InnoDB ADMIN_ROLE_MUTEX is rejected immediately with AccessDeniedException")
+    @DisplayName("Test 8: Actor demoted while waiting on MySQL Named Lock is rejected immediately with AccessDeniedException")
     void actorLosesPrivilegeWhileWaitingForMutex_rejected() throws Exception {
         User adminA = createUser("wait_a", Role.ADMIN, UserStatus.ACTIVE);
         User adminB = createUser("wait_b", Role.ADMIN, UserStatus.ACTIVE);
@@ -374,14 +377,14 @@ class AdminUserConcurrencyIntegrationTest {
 
         ExecutorService pool = Executors.newFixedThreadPool(2);
 
-        // Thread 1 holds ADMIN_ROLE_MUTEX, waits until Thread 2 enters lock queue, demotes adminB, then commits
+        // Thread 1 holds MySQL Named Lock, waits until Thread 2 enters lock queue, demotes adminB, then commits
         Future<Void> holderFuture = pool.submit(() -> {
             txTemplate.executeWithoutResult(status -> {
-                adminRoleGuardRepository.findByGuardNameForUpdate(AdminRoleGuard.ADMIN_ROLE_MUTEX).orElseThrow();
+                adminLockService.acquireLock("thread1_holder");
                 mutexHeldLatch.countDown();
                 try {
                     assertTrue(thread2AboutToBlockLatch.await(5, TimeUnit.SECONDS));
-                    Thread.sleep(200); // Ensure Thread 2 is waiting on InnoDB row lock
+                    Thread.sleep(200); // Ensure Thread 2 is waiting on MySQL lock
                 } catch (InterruptedException ignored) {
                     Thread.currentThread().interrupt();
                 }
@@ -392,7 +395,7 @@ class AdminUserConcurrencyIntegrationTest {
             return null;
         });
 
-        // Thread 2 acts as adminB attempting to BAN adminC while waiting for ADMIN_ROLE_MUTEX
+        // Thread 2 acts as adminB attempting to BAN adminC while waiting for MySQL Named Lock
         Future<Throwable> blockedActorFuture = pool.submit(() -> {
             assertTrue(mutexHeldLatch.await(5, TimeUnit.SECONDS));
             setSecurityContext(adminB);

@@ -22,13 +22,12 @@ import java.util.Set;
 /**
  * Idempotent database schema migration runner for Phase 2: Admin User Management.
  *
- * Ensures the standalone {@code admin_role_guard} mutex table, its {@code ADMIN_ROLE_MUTEX}
- * seed row, and {@code idx_users_admin_filter} index on {@code users} exist under a
- * connection-scoped MySQL advisory lock BEFORE JPA EntityManagerFactory runs ddl-auto=validate.
+ * Retires the legacy admin_role_guard table and ensures the
+ * {@code idx_users_admin_filter} index on {@code users} under a connection-scoped
+ * MySQL advisory lock before JPA EntityManagerFactory initialization.
  *
- * Rollback SQL:
- * DROP TABLE IF EXISTS admin_role_guard;
- * DROP INDEX idx_users_admin_filter ON users;
+ * Deployment must stop old backend instances first: the old application version
+ * still requires admin_role_guard and cannot safely coexist with this migration.
  */
 @Component("adminUserMigrationRunner")
 @Order(8)
@@ -80,26 +79,6 @@ public class AdminUserMigrationRunner implements InitializingBean, ApplicationRu
                 String catalog = conn.getCatalog();
 
                 try (Statement stmt = conn.createStatement()) {
-                    if (!tableExists(meta, catalog, "admin_role_guard")) {
-                        log.info("--- [AdminUserMigration] Creating 'admin_role_guard' table... ---");
-                        stmt.execute("""
-                            CREATE TABLE IF NOT EXISTS admin_role_guard (
-                                guard_id INT PRIMARY KEY,
-                                guard_name VARCHAR(50) NOT NULL UNIQUE,
-                                locked_at DATETIME NULL,
-                                locked_by VARCHAR(50) NULL
-                            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-                        """);
-                        log.info("--- [AdminUserMigration] Successfully created 'admin_role_guard' table ---");
-                    }
-
-                    // Idempotent mutex seed row
-                    stmt.execute("""
-                        INSERT INTO admin_role_guard (guard_id, guard_name)
-                        VALUES (1, 'ADMIN_ROLE_MUTEX')
-                        ON DUPLICATE KEY UPDATE guard_name = guard_name
-                    """);
-
                     // Ensure admin filter index on users if users table already exists
                     if (tableExists(meta, catalog, "users")) {
                         Set<String> userIndexes = getExistingIndexNames(meta, catalog, "users");
@@ -107,6 +86,13 @@ public class AdminUserMigrationRunner implements InitializingBean, ApplicationRu
                             log.info("--- [AdminUserMigration] Creating 'idx_users_admin_filter' on 'users'... ---");
                             stmt.execute("CREATE INDEX idx_users_admin_filter ON users (role, status, created_at DESC)");
                         }
+                    }
+
+                    // Safe only after all old application instances have stopped and new named-lock
+                    // code has been deployed. DDL is idempotent; this runner never recreates the table.
+                    if (tableExists(meta, catalog, "admin_role_guard")) {
+                        log.info("--- [AdminUserMigration] Dropping legacy 'admin_role_guard' table... ---");
+                        stmt.execute("DROP TABLE admin_role_guard");
                     }
                 }
             } finally {
@@ -123,15 +109,8 @@ public class AdminUserMigrationRunner implements InitializingBean, ApplicationRu
         try {
             DatabaseMetaData meta = conn.getMetaData();
             String catalog = conn.getCatalog();
-            if (!tableExists(meta, catalog, "admin_role_guard")) {
+            if (tableExists(meta, catalog, "admin_role_guard")) {
                 return false;
-            }
-            try (PreparedStatement ps = conn.prepareStatement(
-                    "SELECT COUNT(*) FROM admin_role_guard WHERE guard_name = 'ADMIN_ROLE_MUTEX'");
-                 ResultSet rs = ps.executeQuery()) {
-                if (!rs.next() || rs.getInt(1) < 1) {
-                    return false;
-                }
             }
             if (tableExists(meta, catalog, "users")) {
                 Set<String> userIndexes = getExistingIndexNames(meta, catalog, "users");

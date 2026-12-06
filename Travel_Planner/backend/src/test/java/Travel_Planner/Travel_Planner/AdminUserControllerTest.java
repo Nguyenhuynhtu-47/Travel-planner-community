@@ -45,7 +45,9 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:mysql://localhost:3306/travel_planner_admin_user_controller_test?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh&characterEncoding=UTF-8"
+})
 class AdminUserControllerTest {
 
     @Autowired
@@ -115,7 +117,7 @@ class AdminUserControllerTest {
                 .handle("usrctrl_" + suffix)
                 .password("EncodedPass#2")
                 .email("usr_ctrl_" + suffix + "@example.com")
-                .fullName("Nguyen Van Regular")
+                .fullName("Nguyen Van Regular " + suffix)
                 .role(Role.USER)
                 .status(UserStatus.ACTIVE)
                 .emailVerified(true)
@@ -144,23 +146,31 @@ class AdminUserControllerTest {
     @AfterEach
     void tearDown() {
         reset(auditLogService);
-        jdbcTemplate.execute("DELETE FROM audit_logs");
         for (User u : List.of(adminUser, regularUser, bannedUser)) {
             if (u != null && u.getUserId() != null) {
-                try {
-                    jdbcTemplate.update("DELETE FROM user_sessions WHERE user_id = ?", u.getUserId());
-                    userRepository.deleteById(u.getUserId());
-                } catch (Exception ignored) {}
+                Integer uid = u.getUserId();
+                jdbcTemplate.update("DELETE FROM notification_like_actors WHERE notification_id IN "
+                        + "(SELECT notification_id FROM notifications WHERE actor_user_id = ? OR recipient_user_id = ?)", uid, uid);
+                jdbcTemplate.update("DELETE FROM notifications WHERE actor_user_id = ? OR recipient_user_id = ?", uid, uid);
+                jdbcTemplate.update("DELETE FROM audit_logs WHERE actor_id = ?", uid);
+                jdbcTemplate.update("DELETE FROM user_sessions WHERE user_id = ?", uid);
+                userRepository.deleteById(uid);
             }
         }
     }
 
     @Test
-    @DisplayName("Phase 2 migration runner ensures admin_role_guard, ADMIN_ROLE_MUTEX, and idx_users_admin_filter")
+    @DisplayName("Phase 2 migration runner removes admin_role_guard and preserves idx_users_admin_filter")
     void migrationRunner_schemaComplete() throws Exception {
         try (Connection conn = dataSource.getConnection()) {
             assertTrue(adminUserMigrationRunner.isSchemaComplete(conn));
         }
+        assertEquals(0, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'admin_role_guard'",
+                Integer.class));
+        assertTrue(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'users' AND index_name = 'idx_users_admin_filter'",
+                Integer.class) > 0);
     }
 
     @Test
@@ -198,7 +208,7 @@ class AdminUserControllerTest {
     @DisplayName("Admin GET /api/admin/users supports keyword, role, status filters, pagination, and never leaks secrets")
     void getUsers_admin_supportsFiltersAndHidesSensitiveFields() throws Exception {
         String body = mockMvc.perform(get("/api/admin/users")
-                        .param("keyword", "Nguyen Van Regular")
+                        .param("keyword", regularUser.getFullName())
                         .param("role", "USER")
                         .param("status", "ACTIVE")
                         .param("page", "0")

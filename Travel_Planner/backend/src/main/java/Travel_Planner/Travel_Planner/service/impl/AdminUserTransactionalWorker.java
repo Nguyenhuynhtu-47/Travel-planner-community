@@ -7,11 +7,10 @@ import Travel_Planner.Travel_Planner.dto.request.UpdateUserStatusRequest;
 import Travel_Planner.Travel_Planner.dto.response.UserAdminResponse;
 import Travel_Planner.Travel_Planner.exception.BadRequestException;
 import Travel_Planner.Travel_Planner.exception.ResourceNotFoundException;
-import Travel_Planner.Travel_Planner.model.AdminRoleGuard;
 import Travel_Planner.Travel_Planner.model.User;
 import Travel_Planner.Travel_Planner.model.enums.*;
-import Travel_Planner.Travel_Planner.repository.AdminRoleGuardRepository;
 import Travel_Planner.Travel_Planner.repository.UserRepository;
+import Travel_Planner.Travel_Planner.service.AdminLockService;
 import Travel_Planner.Travel_Planner.service.AuditLogService;
 import Travel_Planner.Travel_Planner.service.SocialNotificationService;
 import Travel_Planner.Travel_Planner.service.UserSessionService;
@@ -21,34 +20,38 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
  * Isolated Spring Bean executing critical Admin User mutations inside a fresh
  * physical transaction ({@code REQUIRES_NEW}, {@code READ_COMMITTED}) protected by
- * {@code ADMIN_ROLE_MUTEX} pessimistic write lock.
+ * MySQL Named Lock via {@link AdminLockService}.
  *
  * Separated from {@link AdminUserOrchestrationServiceImpl} to guarantee Spring AOP
  * proxy invocation on every {@code @Retryable} attempt without self-invocation bypass.
+ *
+ * Lock management:
+ * - Lock is acquired at the start of each transaction method
+ * - AdminLockService releases the lock AFTER commit/rollback on the same connection
+ * - A method-body finally block would release too early (before the AOP commit)
  */
 @Component
 public class AdminUserTransactionalWorker {
 
-    private final AdminRoleGuardRepository adminRoleGuardRepository;
+    private final AdminLockService adminLockService;
     private final UserRepository userRepository;
     private final UserSessionService userSessionService;
     private final AuditLogService auditLogService;
     private final SocialNotificationService socialNotifications;
 
     public AdminUserTransactionalWorker(
-            AdminRoleGuardRepository adminRoleGuardRepository,
+            AdminLockService adminLockService,
             UserRepository userRepository,
             UserSessionService userSessionService,
             AuditLogService auditLogService,
             SocialNotificationService socialNotifications) {
-        this.adminRoleGuardRepository = adminRoleGuardRepository;
+        this.adminLockService = adminLockService;
         this.userRepository = userRepository;
         this.userSessionService = userSessionService;
         this.auditLogService = auditLogService;
@@ -129,10 +132,6 @@ public class AdminUserTransactionalWorker {
         User actor = reloadAndVerifyActiveAdmin(actorUsername);
         User target = userRepository.findById(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng."));
-
-        if (actor.getUserId().equals(target.getUserId())) {
-            throw new BadRequestException("Không thể tự thay đổi vai trò của chính mình.");
-        }
 
         if (target.getRole() == request.getRole()) {
             throw new BadRequestException("Tài khoản hiện đã mang vai trò " + request.getRole().name() + ".");
@@ -221,15 +220,17 @@ public class AdminUserTransactionalWorker {
         return revokedCount;
     }
 
+    /**
+     * Acquires MySQL Named Lock for Admin mutation serialization.
+     *
+     * AdminLockService registers explicit release after transaction completion.
+     * MySQL named locks do not automatically release on commit, rollback or pool return.
+     *
+     * @param actorUsername Username for logging/debugging
+     * @throws org.springframework.dao.CannotAcquireLockException if lock timeout
+     */
     private void acquireAdminMutex(String actorUsername) {
-        AdminRoleGuard guard = adminRoleGuardRepository
-                .findByGuardNameForUpdate(AdminRoleGuard.ADMIN_ROLE_MUTEX)
-                .orElseThrow(() -> new IllegalStateException(
-                        "Critical infrastructure error: ADMIN_ROLE_MUTEX row is missing from admin_role_guard."));
-        guard.setLockedAt(LocalDateTime.now());
-        guard.setLockedBy(actorUsername != null && actorUsername.length() > 50
-                ? actorUsername.substring(0, 50)
-                : actorUsername);
+        adminLockService.acquireLock(actorUsername);
     }
 
     private User reloadAndVerifyActiveAdmin(String actorUsername) {
