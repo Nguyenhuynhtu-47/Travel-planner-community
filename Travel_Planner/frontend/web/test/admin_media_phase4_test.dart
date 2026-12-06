@@ -107,7 +107,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Header & Total elements badge
-      expect(find.text('Quản lý tài nguyên Media'), findsOneWidget);
+      expect(find.text('Quản lý Hình ảnh'), findsOneWidget);
       expect(find.text('Tổng: 52 tài nguyên'), findsOneWidget);
 
       // Verify row items in AdminDataTable
@@ -480,7 +480,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Quản lý tài nguyên Media'), findsOneWidget);
+      expect(find.text('Quản lý Hình ảnh'), findsOneWidget);
       expect(find.text('shell_media_uploader'), findsOneWidget);
       expect(find.text('tp/posts/shell_888'), findsOneWidget);
     });

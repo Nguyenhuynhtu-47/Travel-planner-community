@@ -1027,6 +1027,40 @@ class CommunityPostServiceTest {
     }
 
     @Test
+    @DisplayName("Admin can retry only a media asset already in DELETING state")
+    void retryMediaAsset_requiresDeletingState() {
+        MediaAsset deleting = MediaAsset.builder()
+                .mediaAssetId(990L)
+                .status(MediaAssetStatus.DELETING)
+                .retryCount(4)
+                .deadLetteredAt(LocalDateTime.now())
+                .lastError("Cloudinary unavailable")
+                .build();
+        when(userRepository.findByUsername("admin_user")).thenReturn(Optional.of(adminUser));
+        when(mediaAssetRepository.findByIdsForUpdate(List.of(990L))).thenReturn(List.of(deleting));
+        when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertDoesNotThrow(() -> postService.retryMediaAsset(990L, "admin_user"));
+        assertNull(deleting.getDeadLetteredAt());
+        assertEquals(0, deleting.getRetryCount());
+        verify(mediaAssetRepository).save(deleting);
+    }
+
+    @Test
+    @DisplayName("Admin cannot retry cleanup for an asset outside DELETING state")
+    void retryMediaAsset_rejectsNonDeletingAsset() {
+        MediaAsset attached = MediaAsset.builder()
+                .mediaAssetId(991L)
+                .status(MediaAssetStatus.ATTACHED)
+                .build();
+        when(userRepository.findByUsername("admin_user")).thenReturn(Optional.of(adminUser));
+        when(mediaAssetRepository.findByIdsForUpdate(List.of(991L))).thenReturn(List.of(attached));
+
+        assertThrows(ConflictException.class, () -> postService.retryMediaAsset(991L, "admin_user"));
+        verify(mediaAssetRepository, never()).save(any(MediaAsset.class));
+    }
+
+    @Test
     @DisplayName("getUserPosts returns active posts for owner including private posts")
     void getUserPosts_owner_seesAllPosts() {
         when(userRepository.findByUsername("active_user")).thenReturn(Optional.of(activeUser));

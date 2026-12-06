@@ -1273,8 +1273,12 @@ public class PostServiceImpl implements PostService {
             throw new ForbiddenException("Chỉ quản trị viên mới có quyền kích hoạt retry media");
         }
 
-        MediaAsset asset = mediaAssetRepository.findById(mediaAssetId)
+        MediaAsset asset = mediaAssetRepository.findByIdsForUpdate(List.of(mediaAssetId)).stream()
+                .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Tệp phương tiện không tồn tại"));
+        if (asset.getStatus() != MediaAssetStatus.DELETING) {
+            throw new ConflictException("Chỉ có thể thử lại xóa media đang ở trạng thái DELETING");
+        }
 
         asset.setDeadLetteredAt(null);
         asset.setRetryCount(0);

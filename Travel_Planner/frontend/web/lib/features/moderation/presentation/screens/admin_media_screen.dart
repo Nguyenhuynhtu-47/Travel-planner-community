@@ -52,6 +52,7 @@ class _AdminMediaScreenState extends State<AdminMediaScreen> {
   String _searchQuery = '';
   String? _token;
   String? _errorMessage;
+  final Set<int> _retryingMediaIds = <int>{};
 
   bool get isAdmin {
     final role = widget.authNotifier.currentUser?['role']
@@ -149,7 +150,8 @@ class _AdminMediaScreenState extends State<AdminMediaScreen> {
   }
 
   Future<void> _retryMedia(int mediaAssetId) async {
-    if (_token == null) return;
+    if (_token == null || _retryingMediaIds.contains(mediaAssetId)) return;
+    setState(() => _retryingMediaIds.add(mediaAssetId));
     try {
       await _repository.retryMediaAsset(mediaAssetId, token: _token!);
       if (mounted) {
@@ -159,7 +161,7 @@ class _AdminMediaScreenState extends State<AdminMediaScreen> {
             backgroundColor: AppColors.primary,
           ),
         );
-        _loadMediaAssets();
+        await _loadMediaAssets();
       }
     } catch (e) {
       final msg = _parseErrorMessage(e, 'Không thể thử lại xóa media');
@@ -168,6 +170,8 @@ class _AdminMediaScreenState extends State<AdminMediaScreen> {
           SnackBar(content: Text(msg), backgroundColor: AppColors.error),
         );
       }
+    } finally {
+      if (mounted) setState(() => _retryingMediaIds.remove(mediaAssetId));
     }
   }
 
@@ -975,7 +979,9 @@ class _AdminMediaScreenState extends State<AdminMediaScreen> {
                         child: Tooltip(
                           message: 'Thử lại tiến trình xóa ảnh trên Cloudinary',
                           child: TextButton(
-                            onPressed: () => _retryMedia(asset.mediaAssetId),
+                            onPressed: _retryingMediaIds.contains(asset.mediaAssetId)
+                                ? null
+                                : () => _retryMedia(asset.mediaAssetId),
                             style: TextButton.styleFrom(
                               foregroundColor: AppColors.primaryAccessible,
                               visualDensity: VisualDensity.compact,
@@ -983,13 +989,19 @@ class _AdminMediaScreenState extends State<AdminMediaScreen> {
                                 horizontal: 8,
                               ),
                             ),
-                            child: const Text(
-                              'Thử lại xóa',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                            child: _retryingMediaIds.contains(asset.mediaAssetId)
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                  )
+                                : const Text(
+                                    'Thử lại xóa',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                           ),
                         ),
                       ),
