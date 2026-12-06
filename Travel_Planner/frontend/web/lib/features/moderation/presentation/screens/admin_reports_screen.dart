@@ -40,7 +40,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   final int _pageSize = 20;
   int _totalPages = 0;
   int _totalElements = 0;
-  String _statusFilter = 'PENDING';
+  String _statusFilter = 'ALL';
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String? _token;

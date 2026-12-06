@@ -707,6 +707,7 @@ void main() {
       await authNotifier.checkAuthStatus();
 
       bool resolvedCalled = false;
+      final requestedReportStatuses = <String?>[];
       final mockClient = MockClient((request) async {
         if (request.url.path == '/api/admin/community/posts') {
           return http.Response(jsonEncode({'content': []}), 200,
@@ -714,6 +715,7 @@ void main() {
         }
         if (request.url.path == '/api/admin/community/reports' &&
             request.method == 'GET') {
+          requestedReportStatuses.add(request.url.queryParameters['status']);
           return http.Response(
             jsonEncode({
               'content': [
@@ -735,6 +737,10 @@ void main() {
             200,
             headers: {'content-type': 'application/json'},
           );
+        }
+        if (request.url.path == '/api/admin/community/posts/105' &&
+            request.method == 'GET') {
+          return http.Response(jsonEncode({'postId': 105, 'content': 'Bài viết được báo cáo', 'author': {'userId': 30, 'handle': 'author'}, 'mediaUrls': <String>[], 'mediaAssetIds': <int>[], 'visibility': 'PUBLIC', 'status': 'ACTIVE', 'createdAt': '2026-11-12T10:00:00Z'}), 200, headers: {'content-type': 'application/json'});
         }
         if (request.url.path == '/api/admin/community/reports/77/resolve' &&
             request.method == 'PATCH') {
@@ -771,16 +777,32 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Switch tab to Reports
+      // The first Reports request omits status; selecting a filter scopes it.
       await tester.tap(find.text('Báo cáo vi phạm'));
       await tester.pumpAndSettle();
 
+      expect(requestedReportStatuses, isNotEmpty);
+      expect(requestedReportStatuses.first, isNull);
       expect(find.text('Nội dung phản cảm'), findsOneWidget);
+
+      Future<void> chooseReportStatus(String label, String? expected) async {
+        await tester.tap(find.byType(DropdownButton<String>).last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label).last);
+        await tester.pumpAndSettle();
+        expect(requestedReportStatuses.last, expected);
+      }
+      await chooseReportStatus('Chờ xử lý (PENDING)', 'PENDING');
+      await chooseReportStatus('Đã xử lý (RESOLVED)', 'RESOLVED');
+      await chooseReportStatus('Đã bỏ qua (DISMISSED)', 'DISMISSED');
+      await chooseReportStatus('Tất cả trạng thái', null);
       expect(find.text('Người Báo Cáo'), findsOneWidget);
 
       // Tap Xử lý vi phạm
       await tester.ensureVisible(find.text('Xử lý vi phạm'));
       await tester.tap(find.text('Xử lý vi phạm'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xác nhận xử lý'));
       await tester.pumpAndSettle();
 
       expect(resolvedCalled, true);
