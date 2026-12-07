@@ -114,7 +114,7 @@ the product or data model.
 ## 10. Sources of Truth
 - Mandatory agent instructions: `AGENTS.md`
 - Root visual design reference: `DESIGN.md`
-- Feature scope: `docs/Travel_Planner_Function_Specification.md`
+- Feature scope: `docs/requirements/Travel_Planner_Function_Specification.md`
 - Architecture: `docs/ai/01-architecture.md`
 - Coding conventions: `docs/ai/02-coding-rules.md`
 - API contracts: `docs/ai/03-api-contract.md`

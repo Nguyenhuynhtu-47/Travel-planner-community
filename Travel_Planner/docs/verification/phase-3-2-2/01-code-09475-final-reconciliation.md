@@ -19,8 +19,8 @@ This artifact provides an exhaustive, forensic investigation to determine:
 | Data Layer | Source File / Resource | Code | Entity Name | Entity Type | Parent Code / Name | Trust Classification |
 | :--- | :--- | :---: | :--- | :---: | :---: | :---: |
 | **Layer 1: Canonical Seed** | `communes.json` (Line 6688) | `09475` | `Phường Nhân Thắng` | `WARD` | `24` (Bắc Ninh) | — |
-| **Layer 2: Correction CSV** | `03-commune-level-correction.csv` (Line 957) | `09475` | `Phường Nhân Thắng` | `WARD` | `24` (Bắc Ninh) | `UNVERIFIED_SOURCE_DOCUMENT_MISSING` |
-| **Layer 3: Verification CSV** | `07-independent-record-verification.csv` (Line 957) | `09475` | `Phường Nhân Thắng` | `WARD` | `24` (Bắc Ninh) | `UNVERIFIED_SOURCE_DOCUMENT_MISSING` |
+| **Layer 2: Correction CSV** | `artifacts/verification/phase-3-1-2-4/03-commune-level-correction.csv` (Line 957) | `09475` | `Phường Nhân Thắng` | `WARD` | `24` (Bắc Ninh) | `UNVERIFIED_SOURCE_DOCUMENT_MISSING` |
+| **Layer 3: Verification CSV** | `artifacts/verification/phase-3-1-2-4/07-independent-record-verification.csv` (Line 957) | `09475` | `Phường Nhân Thắng` | `WARD` | `24` (Bắc Ninh) | `UNVERIFIED_SOURCE_DOCUMENT_MISSING` |
 | **Layer 4: MySQL Database** | `travel_planner.administrative_areas` (`area_id = 990`) | `09475` | `Phường Nhân Thắng` | `WARD` | `11` (Bắc Ninh) | `UNVERIFIED_AND_QUARANTINED` |
 | **Layer 5: Java Resolver Code** | `AdministrativeAreaResolverImpl.java` (Line 38) | `09475` | *(Quarantined Set)* | — | — | Excluded from resolution |
 | **Phase 3.2 Original Report** | `03-trust-classification-report.md` (Line 92 prior to edit) | `09475` | `Xã Hòa Tiến` | — | — | *(Prose transcription error)* |

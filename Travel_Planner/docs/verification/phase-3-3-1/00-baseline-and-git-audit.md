@@ -30,7 +30,7 @@ Tracked Modified Files:
   Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/service/impl/LocationServiceImpl.java
   Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/service/impl/PlaceServiceImpl.java
   Travel_Planner/docs/ai/09-development-log.md
-  Travel_Planner/docs/ai/12-project-status-and-next-steps.md
+  Travel_Planner/docs/project/status-and-next-steps.md
 ```
 
 ### Detailed File Analysis:

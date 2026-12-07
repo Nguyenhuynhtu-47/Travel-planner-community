@@ -64,7 +64,7 @@ Chấp nhận JPEG, PNG hoặc WebP tối đa 5 MiB; response chứa `secureUrl`
 
 - Mặc định ở môi trường phát triển (Local), backend tự động khởi tạo dữ liệu mẫu thực tế và đồng nhất (10 tài khoản thử nghiệm, 20 địa điểm, 18 lịch trình, 47 ngày, 111 hoạt động, cùng các tương tác bình luận, đánh giá, yêu thích, lưu, theo dõi, chia sẻ, tải ngoại tuyến).
 - Cơ chế khởi tạo hoàn toàn **idempotent** (chạy nhiều lần không trùng lặp và bảo toàn dữ liệu hiện có).
-- Xem danh sách tài khoản thử nghiệm và mật khẩu tại: [docs/ai/test-accounts.md](docs/ai/test-accounts.md).
+- Xem danh sách tài khoản thử nghiệm và mật khẩu tại: [docs/guides/local-development-test-accounts.md](docs/guides/local-development-test-accounts.md).
 - Để tắt tự động nạp seed data:
   ```powershell
   .\mvnw.cmd spring-boot:run -Dspring-boot.run.arguments="--app.seed.enabled=false"

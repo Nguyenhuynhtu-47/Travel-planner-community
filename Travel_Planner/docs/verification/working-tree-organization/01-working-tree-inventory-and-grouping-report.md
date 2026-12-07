@@ -183,7 +183,7 @@ Kế hoạch được chia thành **6 Commit Groups** tuần tự, đảm bảo 
     - `Travel_Planner/backend/src/test/java/Travel_Planner/Travel_Planner/LocationDeduplicationTest.java`
     - `Travel_Planner/backend/src/test/java/Travel_Planner/Travel_Planner/ProviderFailureAndResilienceTest.java`
   - *Plan Doc:*
-    - `Travel_Planner/docs/plan/phase-3-implementation-roadmap.md`
+    - `Travel_Planner/docs/plans/phase-3-implementation-roadmap.md`
 
 ---
 
@@ -227,7 +227,7 @@ Kế hoạch được chia thành **6 Commit Groups** tuần tự, đảm bảo 
 - **Danh sách file chi tiết:**
   - *Project Tracking Logs (2 files):*
     - `Travel_Planner/docs/ai/09-development-log.md`
-    - `Travel_Planner/docs/ai/12-project-status-and-next-steps.md`
+    - `Travel_Planner/docs/project/status-and-next-steps.md`
   - *Phase 3.1.2.4 Verification Reports (13 files):*
     - `Travel_Planner/docs/verification/phase-3-1-2-4/00-canonical-correction-reference.md` đến `12-final-independent-acceptance.md`
   - *Phase 3.2 Verification Reports (8 files):*

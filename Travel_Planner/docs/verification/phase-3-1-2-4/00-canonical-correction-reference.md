@@ -300,8 +300,8 @@ If any mandatory code, legal identity, or parent cannot be confirmed from the su
 Create/update the Phase 3.1.2.4 artifacts, including:
 
 1. `01-canonical-correction-results.md`
-2. `02-province-level-reconciliation.csv`
-3. `03-commune-level-correction.csv`
+2. `artifacts/verification/phase-3-1-2-4/02-province-level-reconciliation.csv`
+3. `artifacts/verification/phase-3-1-2-4/03-commune-level-correction.csv`
 4. `04-source-database-integrity.md`
 5. `05-place-activity-preservation.md`
 6. `06-final-acceptance-report.md`

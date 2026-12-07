@@ -4,7 +4,7 @@
 ## 1. Source of Truth
 The main functional specification is:
 
-docs/Travel_Planner_Function_Specification.md
+docs/requirements/Travel_Planner_Function_Specification.md
 
 Read the relevant sections before implementing a feature.
 
@@ -85,7 +85,7 @@ Implement only the layers required by the feature. Visual styling must consume t
 ## 8. Acceptance Criteria
 Before coding, define observable acceptance criteria:
 - Visual presentation adheres to canonical design tokens (colors, typography, spacing, 48x48dp touch targets, responsive layouts).
-- Feature behavior conforms to the functional specification (`docs/Travel_Planner_Function_Specification.md`).
+- Feature behavior conforms to the functional specification (`docs/requirements/Travel_Planner_Function_Specification.md`).
 - Loading, empty (`AppEmptyState`), error (`AppErrorState`), and disabled states are handled.
 - Server-side permissions and ownership checks are fully verified.
 

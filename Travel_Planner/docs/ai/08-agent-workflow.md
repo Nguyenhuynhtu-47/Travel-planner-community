@@ -9,7 +9,7 @@
    - API contracts: `docs/ai/03-api-contract.md`
    - Canonical UI design system: `docs/ai/04-ui-design-system.md` (canonical project-specific implementation guide)
    - UX guidelines: `docs/ai/05-ux-guidelines.md`
-   - Feature specifications: `docs/ai/06-feature-spec.md` and `docs/Travel_Planner_Function_Specification.md`
+   - Feature specifications: `docs/ai/06-feature-spec.md` and `docs/requirements/Travel_Planner_Function_Specification.md`
    - Testing & quality: `docs/ai/07-testing-quality.md`
    - Development history: `docs/ai/09-development-log.md`
    - Animation guidelines: `docs/ai/10-animation-guidelines.md` (mandatory for relevant Flutter UI tasks; backend-only tasks exempt)
@@ -81,6 +81,13 @@ Check for:
    - Key technical or design-system decisions.
    - Tests and commands actually executed with real results.
    - Known limitations or remaining follow-ups.
+
+### Documentation placement requirements
+- Before creating a document, read `docs/README.md` and inspect the existing `docs/` tree to select the correct functional folder.
+- `docs/README.md` is the only file permitted directly under `docs/`; never create documentation at the `docs/` root.
+- Put human-readable specifications, plans, analysis, audit and verification reports in the matching `docs/` function folder. Put raw datasets, exports, TSV/CSV/JSON snapshots, archived SQL, logs, and generated tool artifacts in repository-level `artifacts/`.
+- Before moving a raw data file, search application source, tests, scripts, and workflows for consumers. If an active dependency or uncertainty remains, do not move it; report the issue.
+- Update affected links when files move, preserve historical context, and avoid redundant copies.
 
 ## Phase 8: Report
 Provide:

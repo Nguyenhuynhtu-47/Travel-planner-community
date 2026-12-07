@@ -441,7 +441,7 @@ Trong Phase 3.1.2.4.1, hệ thống đã hoàn thành kiểm chứng độc lậ
    - Bảng `places` giữ nguyên đúng 12 cột (không có cột thừa, không có `administrative_area_id`), 24 địa điểm giữ nguyên vẹn tọa độ và metadata.
    - Bảng `activities` giữ nguyên 121 hoạt động (111 linked via `canonical_place_id`, 10 free-form custom locations), phân biệt rõ `canonical_place_id` (khóa ngoại nội bộ) và `place_id` (mã địa điểm ngoại vi).
 4. **Bộ 6 Artifacts Nghiệm thu Bổ sung tại `docs/verification/phase-3-1-2-4/`:**
-   - `07-independent-record-verification.csv`
+   - `artifacts/verification/phase-3-1-2-4/07-independent-record-verification.csv`
    - `08-unverified-records-and-runtime-exclusion.md`
    - `09-dong-nai-code-evidence.md`
    - `10-place-activity-row-level-preservation.md`

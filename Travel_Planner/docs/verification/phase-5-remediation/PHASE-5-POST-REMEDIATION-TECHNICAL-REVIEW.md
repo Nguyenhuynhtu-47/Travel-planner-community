@@ -248,7 +248,7 @@ All 3 failures are strictly UI mock/widget assertion discrepancies originating p
   - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/service/impl/ItineraryServiceImpl.java` (Atomic increment invocation + thread-safe fault injector hook)
   - `Travel_Planner/backend/src/test/resources/application.properties` (Standardized MySQL test connection profile)
   - `Travel_Planner/docs/ai/09-development-log.md` (Engineering log updates)
-  - `Travel_Planner/docs/ai/12-project-status-and-next-steps.md` (Status updates)
+  - `Travel_Planner/docs/project/status-and-next-steps.md` (Status updates)
 - **Untracked Files:**
   - `Travel_Planner/backend/src/test/java/Travel_Planner/Travel_Planner/CloneConcurrencyAndRollbackTest.java` (Phase 5.1 & 5.2 test suite)
   - `Travel_Planner/docs/verification/phase-5-remediation/` (Remediation documentation)

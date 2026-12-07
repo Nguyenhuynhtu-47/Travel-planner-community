@@ -16,7 +16,7 @@ In accordance with Phase 3.2.2 safety guidelines, this phase operated in **audit
 
 ### Item 1: Conclusive Reconciliation of Code 09475
 - **Subject:** Code `09475` documented as `Phường Nhân Thắng` vs `Xã Hòa Tiến`.
-- **Finding:** Canonical seed (`communes.json`), correction CSV (`03-commune-level-correction.csv`), independent verification CSV (`07-independent-record-verification.csv`), and MySQL database (`administrative_areas`) have **always** held code `09475` as `Phường Nhân Thắng`. The presence of `Xã Hòa Tiến` was strictly a prose transcription error in the original Phase 3.2 report, caused by inadvertently pasting the 12 rural communes of Yên Phong district into the report.
+- **Finding:** Canonical seed (`communes.json`), correction CSV (`artifacts/verification/phase-3-1-2-4/03-commune-level-correction.csv`), independent verification CSV (`artifacts/verification/phase-3-1-2-4/07-independent-record-verification.csv`), and MySQL database (`administrative_areas`) have **always** held code `09475` as `Phường Nhân Thắng`. The presence of `Xã Hòa Tiến` was strictly a prose transcription error in the original Phase 3.2 report, caused by inadvertently pasting the 12 rural communes of Yên Phong district into the report.
 - **Action Taken:** Validated that Section 3 of `03-trust-classification-report.md` correctly reflects `Phường Nhân Thắng`. Created comprehensive forensic proof in `01-code-09475-final-reconciliation.md`.
 - **Classification:** `DOCUMENTATION_TRANSCRIPTION_ERROR`.
 

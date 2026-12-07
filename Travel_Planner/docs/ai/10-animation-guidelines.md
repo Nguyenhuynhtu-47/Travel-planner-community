@@ -214,7 +214,7 @@ For lists where users rearrange itinerary days or activities, use Flutter's buil
 
 ## 5. Travel Planner Feature Mappings
 
-The following table prescribes the standard animation specifications for each major feature area defined in `DESIGN.md`, `docs/Travel_Planner_Function_Specification.md`, and `docs/ai/04-ui-design-system.md`:
+The following table prescribes the standard animation specifications for each major feature area defined in `DESIGN.md`, `docs/requirements/Travel_Planner_Function_Specification.md`, and `docs/ai/04-ui-design-system.md`:
 
 | Feature Area | Component | Motion Level | Flutter Implementation | Behavior & Constraints |
 |---|---|---|---|---|

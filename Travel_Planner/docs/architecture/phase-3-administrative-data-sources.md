@@ -229,8 +229,8 @@ Giai đoạn Phase 3.1.2.3 đã rà soát độc lập toàn diện và hoàn th
    - Sequential Concatenated SHA-256: `8fa358a085cdc10e4533ef41a51ee02b8e2a81dd6b0cb642e44ab33f2b60b816`.
 4. **Bộ 7 Artifacts Hoàn chỉnh tại `docs/verification/phase-3-1-2-3/`:**
    - `01-legal-timeline-and-official-documents.md`
-   - `02-province-level-catalog-verification.csv` (34 đơn vị 100% Primary)
-   - `03-commune-level-catalog-verification.csv` (3.321 đơn vị: 45 Primary, 3.276 Secondary)
+   - `artifacts/verification/phase-3-1-2-3/02-province-level-catalog-verification.csv` (34 đơn vị 100% Primary)
+   - `artifacts/verification/phase-3-1-2-3/03-commune-level-catalog-verification.csv` (3.321 đơn vị: 45 Primary, 3.276 Secondary)
    - `04-22-ward-transitions-verification.md` (10 Đồng Nai, 12 Bắc Ninh)
    - `05-dataset-provenance-and-license-review.md`
    - `06-checksum-importer-concurrency-integrity.md`
@@ -249,8 +249,8 @@ Thực hiện theo tài liệu chỉ đạo chuẩn tắc `docs/verification/pha
 5. **Bảo tồn tuyệt đối:** 24 địa điểm và 121 hoạt động hành trình nguyên vẹn; không thêm cột `places.administrative_area_id` trước khi có migration Phase 3.2.
 6. **Bộ Artifacts mới tại `docs/verification/phase-3-1-2-4/`:**
    - `01-canonical-correction-results.md`
-   - `02-province-level-reconciliation.csv` (34 rows)
-   - `03-commune-level-correction.csv` (3.321 rows: 33 Primary, 12 Unverified Missing Doc, 3.276 Secondary)
+   - `artifacts/verification/phase-3-1-2-4/02-province-level-reconciliation.csv` (34 rows)
+   - `artifacts/verification/phase-3-1-2-4/03-commune-level-correction.csv` (3.321 rows: 33 Primary, 12 Unverified Missing Doc, 3.276 Secondary)
    - `04-source-database-integrity.md`
    - `05-place-activity-preservation.md`
    - `06-final-acceptance-report.md`
@@ -271,7 +271,7 @@ Giai đoạn Phase 3.1.2.4.1 đã thực hiện kiểm chứng độc lập chuy
 4. **Kiểm chứng Độc quyền Đồng thời Đa Tiến trình (Multi-Process Concurrency):** Kiểm chứng thành công bằng hai tiến trình hệ điều hành độc lập (`mysql.exe`, PID 20144 và PID 1256/1136) kết nối qua 2 TCP socket riêng biệt, chứng minh `GET_LOCK('administrative_area_migration_lock')` loại trừ tương tranh tuyệt đối (bác bỏ tiến trình B với return `0` khi đang khóa, bàn giao thành công với return `1` khi tiến trình A giải phóng).
 5. **Bảo tồn Tuyệt đối Places & Activities:** 24 Places (đúng 12 cột, 0 cột mới, không có `administrative_area_id`) và 121 Activities (111 linked via `canonical_place_id`, 10 free-form custom locations) được đối soát từng dòng, bảo tồn 100%.
 6. **Bộ 6 Artifacts Nghiệm thu Bổ sung tại `docs/verification/phase-3-1-2-4/`:**
-   - `07-independent-record-verification.csv` (3.321 rows)
+   - `artifacts/verification/phase-3-1-2-4/07-independent-record-verification.csv` (3.321 rows)
    - `08-unverified-records-and-runtime-exclusion.md`
    - `09-dong-nai-code-evidence.md`
    - `10-place-activity-row-level-preservation.md`

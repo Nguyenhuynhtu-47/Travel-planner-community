@@ -8,15 +8,15 @@ During the review of Phase 3.2 deliverables, an apparent inconsistency was flagg
 
 This independent audit conducted a forensic, byte-level investigation across all four project layers:
 1. Canonical Seed Dataset (`communes.json`).
-2. Phase 3.1.2.4 Reconciliation CSV (`03-commune-level-correction.csv`).
-3. Phase 3.1.2.4.1 Independent Verification CSV (`07-independent-record-verification.csv`).
+2. Phase 3.1.2.4 Reconciliation CSV (`artifacts/verification/phase-3-1-2-4/03-commune-level-correction.csv`).
+3. Phase 3.1.2.4.1 Independent Verification CSV (`artifacts/verification/phase-3-1-2-4/07-independent-record-verification.csv`).
 4. Active MySQL Production Database (`travel_planner.administrative_areas`).
 
 ---
 
 ## 2. Four-Layer Forensic Data Comparison
 
-| Code | Layer 1: Canonical Seed (`communes.json`) | Layer 2: Phase 3.1.2.4 CSV (`03-commune-level-correction.csv`) | Layer 3: Phase 3.1.2.4.1 CSV (`07-independent-record-verification.csv`) | Layer 4: MySQL Database (`administrative_areas`) | Phase 3.2 Markdown Report Section 3 (Erronous Text) |
+| Code | Layer 1: Canonical Seed (`communes.json`) | Layer 2: Phase 3.1.2.4 CSV (`artifacts/verification/phase-3-1-2-4/03-commune-level-correction.csv`) | Layer 3: Phase 3.1.2.4.1 CSV (`artifacts/verification/phase-3-1-2-4/07-independent-record-verification.csv`) | Layer 4: MySQL Database (`administrative_areas`) | Phase 3.2 Markdown Report Section 3 (Erronous Text) |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | `07294` | `Phường Bố Hạ` | `Phường Bố Hạ` | `Phường Bố Hạ` | `Phường Bố Hạ` | *Xã Tam Giang* |
 | `07375` | `Phường Lạng Giang` | `Phường Lạng Giang` | `Phường Lạng Giang` | `Phường Lạng Giang` | *Xã Yên Phụ* |

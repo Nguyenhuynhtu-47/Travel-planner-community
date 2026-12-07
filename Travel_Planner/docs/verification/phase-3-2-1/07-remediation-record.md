@@ -11,7 +11,7 @@ This remediation record catalogs all corrections, documentation updates, and dat
 ### Remediation Item 1: Correction of Bắc Ninh Quarantined Records in Phase 3.2 Documentation
 - **File Impacted:** `Travel_Planner/docs/verification/phase-3-2/03-trust-classification-report.md` (Section 3).
 - **Issue:** Section 3 inadvertently listed 12 commune names from Yên Phong district (`Xã Tam Giang`, `Xã Yên Phụ`, etc.) alongside the 12 quarantined codes (`07294..09496`).
-- **Investigation:** Audit of `communes.json`, `03-commune-level-correction.csv`, `07-independent-record-verification.csv`, and MySQL `travel_planner.administrative_areas` proved that the database and seed files always contained the canonical names (`Phường Bố Hạ`, `Phường Lạng Giang`, `Phường Kép`, `Phường Lục Nam`, `Phường Hiệp Hoà`, `Phường Yên Phong`, `Phường Phù Lãng`, `Phường Chi Lăng`, `Phường Tiên Du`, `Phường Gia Bình`, `Phường Nhân Thắng`, `Phường Lương Tài`).
+- **Investigation:** Audit of `communes.json`, `artifacts/verification/phase-3-1-2-4/03-commune-level-correction.csv`, `artifacts/verification/phase-3-1-2-4/07-independent-record-verification.csv`, and MySQL `travel_planner.administrative_areas` proved that the database and seed files always contained the canonical names (`Phường Bố Hạ`, `Phường Lạng Giang`, `Phường Kép`, `Phường Lục Nam`, `Phường Hiệp Hoà`, `Phường Yên Phong`, `Phường Phù Lãng`, `Phường Chi Lăng`, `Phường Tiên Du`, `Phường Gia Bình`, `Phường Nhân Thắng`, `Phường Lương Tài`).
 - **Action Taken:** Updated Section 3 of `03-trust-classification-report.md` to reflect the canonical names in full alignment with the database, seed files, and legal documents.
 - **Verification:** Verified via `git diff` that the text now accurately displays the canonical ward names.
 

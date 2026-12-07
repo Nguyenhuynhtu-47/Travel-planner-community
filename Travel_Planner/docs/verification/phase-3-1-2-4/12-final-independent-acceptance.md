@@ -95,7 +95,7 @@ Empirical testing using two independent operating system processes connecting vi
 ## 7. Deliverables Index
 
 The complete documentation suite for Phase 3.1.2.4.1 is filed under `docs/verification/phase-3-1-2-4/`:
-1. `07-independent-record-verification.csv`: Row-level verification of all 3,321 commune-level records.
+1. `artifacts/verification/phase-3-1-2-4/07-independent-record-verification.csv`: Row-level verification of all 3,321 commune-level records.
 2. `08-unverified-records-and-runtime-exclusion.md`: Detailed audit of the 12 Bắc Ninh records and the runtime exclusion architecture.
 3. `09-dong-nai-code-evidence.md`: Statutory and code provenance dossier for all 10 Đồng Nai wards under NQ 237.
 4. `10-place-activity-row-level-preservation.md`: Complete row-level verification for all 24 Places and 121 Activities.

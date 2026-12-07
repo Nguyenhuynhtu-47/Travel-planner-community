@@ -30,11 +30,20 @@ Before implementing a task, read the relevant documents:
 - docs/ai/10-animation-guidelines.md
 
 For business requirements, also consult:
-- docs/Travel_Planner_Function_Specification.md
+- docs/requirements/Travel_Planner_Function_Specification.md
 
 Read UI and UX documents for all interface changes.
 Read docs/ai/10-animation-guidelines.md for relevant Flutter UI animation decisions (backend-only tasks are exempt).
 Read API and architecture documents for frontend-backend changes.
+
+### Documentation placement (mandatory)
+- Before creating or moving any project documentation, read `docs/README.md` and inspect the current `docs/` tree so the new file follows the established functional structure.
+- Never create a document directly under `docs/`; `docs/README.md` is the only file allowed at the `docs/` root.
+- Place reader-facing documentation in the appropriate functional folder: `ai/`, `project/`, `requirements/`, `analysis/`, `architecture/`, `api/`, `database/`, `plans/`, `audit/`, `verification/`, `reports/`, `prompts/`, or `guides/`.
+- Place raw datasets, exports, snapshots, CSV/JSON/TSV data, archived SQL, logs, and other tool-generated technical artifacts under repository-level `artifacts/`, not `docs/`.
+- Before moving any data or artifact, search source code, tests, scripts, and workflows for consumers. Preserve any file with an active or uncertain dependency in its current location and report the blocker.
+- Preserve history and existing working-tree changes. Do not overwrite, delete, duplicate, stage, commit, or push files unless explicitly authorized.
+- When moving documentation, update affected links and references and verify them. Keep one canonical document per purpose; if identical historical copies cannot safely be consolidated, document the exception.
 
 ## 3. Existing Project Rules
 - Inspect the existing project before changing code.

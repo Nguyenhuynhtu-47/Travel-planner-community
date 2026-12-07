@@ -65,8 +65,8 @@ Danh sách 12 đơn vị cấp xã tại Bắc Ninh bị chặn và đánh dấu
 ### 4.1. Thay đổi dữ liệu & Tài liệu xác minh
 - **Artifacts mới tại `Travel_Planner/docs/verification/phase-3-1-2-4/`:**
   1. `01-canonical-correction-results.md`: Tổng hợp kết quả sửa đổi, biên niên sử pháp lý và rào cản Bắc Ninh.
-  2. `02-province-level-reconciliation.csv`: Đối soát chi tiết 34 đơn vị cấp tỉnh (100% VERIFIED_PRIMARY).
-  3. `03-commune-level-correction.csv`: Đối soát chi tiết 3.321 đơn vị cấp xã (33 PRIMARY, 12 UNVERIFIED, 3.276 SECONDARY).
+  2. `artifacts/verification/phase-3-1-2-4/02-province-level-reconciliation.csv`: Đối soát chi tiết 34 đơn vị cấp tỉnh (100% VERIFIED_PRIMARY).
+  3. `artifacts/verification/phase-3-1-2-4/03-commune-level-correction.csv`: Đối soát chi tiết 3.321 đơn vị cấp xã (33 PRIMARY, 12 UNVERIFIED, 3.276 SECONDARY).
   4. `04-source-database-integrity.md`: Thông số file nguồn, checksums và kết quả audit DB-Source.
   5. `05-place-activity-preservation.md`: Bằng chứng bảo tồn 100% dữ liệu Places (24) và Activities (121).
   6. `06-final-acceptance-report.md`: Báo cáo nghiệm thu kỹ thuật hoàn chỉnh.
@@ -74,8 +74,8 @@ Danh sách 12 đơn vị cấp xã tại Bắc Ninh bị chặn và đánh dấu
 ### 4.2. Cập nhật tài liệu kiến trúc và tiến độ
 - `Travel_Planner/docs/architecture/phase-3-administrative-data-sources.md`: Cập nhật kết quả hiệu chỉnh Phase 3.1.2.4.
 - `Travel_Planner/docs/architecture/phase-3-administrative-area-design.md`: Ghi nhận rào cản Bắc Ninh và quy tắc kiểm soát Phase 3.2.
-- `Travel_Planner/docs/plan/phase-3-implementation-roadmap.md`: Cập nhật tiến độ Phase 3.1.2.4 hoàn tất, mở khóa Phase 3.2.
-- `Travel_Planner/docs/ai/12-project-status-and-next-steps.md`: Cập nhật trạng thái Phase 3.1.2.4 ACCEPTED WITH EXPLICIT LIMITATIONS.
+- `Travel_Planner/docs/plans/phase-3-implementation-roadmap.md`: Cập nhật tiến độ Phase 3.1.2.4 hoàn tất, mở khóa Phase 3.2.
+- `Travel_Planner/docs/project/status-and-next-steps.md`: Cập nhật trạng thái Phase 3.1.2.4 ACCEPTED WITH EXPLICIT LIMITATIONS.
 - `Travel_Planner/docs/ai/09-development-log.md`: Bổ sung nhật ký Session 48 bằng tiếng Anh.
 
 ---
