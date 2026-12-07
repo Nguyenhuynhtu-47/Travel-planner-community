@@ -37,6 +37,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@org.junit.jupiter.api.Tag("mysql-integration")
 @SpringBootTest
 class AdminItineraryControllerTest {
 
@@ -106,14 +107,7 @@ class AdminItineraryControllerTest {
     }
 
     private void cleanDatabase() {
-        jdbcTemplate.execute("DELETE FROM audit_logs");
-        jdbcTemplate.execute("DELETE FROM post_reports");
-        jdbcTemplate.execute("DELETE FROM posts");
-        jdbcTemplate.execute("DELETE FROM activities");
-        jdbcTemplate.execute("DELETE FROM itinerary_days");
-        jdbcTemplate.execute("DELETE FROM itineraries");
-        jdbcTemplate.execute("DELETE FROM user_sessions");
-        jdbcTemplate.execute("DELETE FROM users");
+        TestDatabaseCleaner.clean(jdbcTemplate);
     }
 
     private String suffix() {

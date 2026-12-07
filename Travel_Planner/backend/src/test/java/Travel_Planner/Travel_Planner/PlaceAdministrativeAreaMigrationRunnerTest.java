@@ -25,6 +25,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("mysql-integration")
 @SpringBootTest
 public class PlaceAdministrativeAreaMigrationRunnerTest {
 

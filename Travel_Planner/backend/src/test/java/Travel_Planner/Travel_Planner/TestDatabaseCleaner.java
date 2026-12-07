@@ -2,6 +2,9 @@ package Travel_Planner.Travel_Planner;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.util.List;
 import java.util.Set;
 
@@ -70,9 +73,45 @@ public final class TestDatabaseCleaner {
     private TestDatabaseCleaner() {
     }
 
+    /**
+     * Fail closed unless this connection is the exact loopback-mapped, per-run schema
+     * created by the disposable-test launcher. The launcher exports the schema and
+     * MySQL container hostname only after verifying the new container and its mounts.
+     */
+    public static void assertDisposable(JdbcTemplate jdbcTemplate) {
+        if (jdbcTemplate == null) throw new IllegalStateException("Disposable test JdbcTemplate is required");
+        String expectedDatabase = System.getenv("DB_TEST_DATABASE");
+        String expectedHostname = System.getenv("TP_TEST_MYSQL_HOSTNAME");
+        String runId = System.getenv("TP_TEST_RUN_ID");
+        String expectedUrl = System.getenv("DB_TEST_URL");
+        if (expectedDatabase == null || !expectedDatabase.matches("tp_it_[a-z0-9]{8,16}_main")
+                || runId == null || !expectedDatabase.equals("tp_it_" + runId + "_main")
+                || expectedHostname == null || expectedHostname.isBlank()
+                || expectedUrl == null || !expectedUrl.matches("jdbc:mysql://127\\.0\\.0\\.1:[0-9]+/"
+                        + expectedDatabase + "(?:\\?.*)?")) {
+            throw new IllegalStateException("Refusing destructive test cleanup: database is not an approved disposable target");
+        }
+        try (Connection connection = jdbcTemplate.getDataSource().getConnection()) {
+            String configuredUrl = connection.getMetaData().getURL();
+            if (!expectedUrl.equals(configuredUrl)) {
+                throw new IllegalStateException("Refusing destructive test cleanup: configured JDBC URL mismatch");
+            }
+            try (Statement statement = connection.createStatement();
+                 ResultSet identity = statement.executeQuery("SELECT DATABASE(), @@hostname")) {
+                if (!identity.next() || !expectedDatabase.equals(identity.getString(1))
+                        || !expectedHostname.equals(identity.getString(2))) {
+                    throw new IllegalStateException("Refusing destructive test cleanup: live MySQL identity mismatch");
+                }
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Refusing destructive test cleanup: cannot verify database identity", e);
+        }
+    }
+
     public static void clean(JdbcTemplate jdbcTemplate) {
         if (jdbcTemplate == null)
-            return;
+            throw new IllegalStateException("Refusing destructive test cleanup without a datasource");
+        assertDisposable(jdbcTemplate);
 
         for (String sql : SELF_REFERENCING_RESETS) {
             String table = extractTableName(sql);

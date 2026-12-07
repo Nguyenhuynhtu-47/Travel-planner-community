@@ -6,16 +6,13 @@ import Travel_Planner.Travel_Planner.service.UserHandleService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.Connection;
-import java.sql.DatabaseMetaData;
-import java.sql.ResultSet;
 import java.util.List;
 
 @Component
@@ -26,58 +23,35 @@ public class UserHandleBackfillRunner implements ApplicationRunner {
 
     private final UserRepository userRepository;
     private final UserHandleService userHandleService;
-    private final JdbcTemplate jdbcTemplate;
+    @Value("${app.user-handle.backfill.enabled:false}")
+    private boolean backfillEnabled;
 
     public UserHandleBackfillRunner(UserRepository userRepository,
                                     UserHandleService userHandleService) {
-        this(userRepository, userHandleService, null);
-    }
-
-    @Autowired
-    public UserHandleBackfillRunner(UserRepository userRepository,
-                                    UserHandleService userHandleService,
-                                    JdbcTemplate jdbcTemplate) {
         this.userRepository = userRepository;
         this.userHandleService = userHandleService;
-        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public boolean isBackfillEnabled() {
+        return backfillEnabled;
+    }
+
+    public void setBackfillEnabled(boolean backfillEnabled) {
+        this.backfillEnabled = backfillEnabled;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        if (!backfillEnabled) {
+            log.info("User handle data backfill is disabled; no database work performed.");
+            return;
+        }
         ensureSchemaAndBackfill();
     }
 
     public void ensureSchemaAndBackfill() {
-        try {
-            ensureColumnExists();
-            backfillUsers();
-            ensureConstraints();
-        } catch (Exception e) {
-            log.warn("--- [UserHandleBackfill] Schema check/migration note: {} ---", e.getMessage());
-        }
-    }
-
-    private void ensureColumnExists() {
-        if (jdbcTemplate == null || jdbcTemplate.getDataSource() == null) return;
-        try (Connection conn = jdbcTemplate.getDataSource().getConnection()) {
-            DatabaseMetaData meta = conn.getMetaData();
-            boolean exists = false;
-            try (ResultSet rs = meta.getColumns(conn.getCatalog(), null, "users", "handle")) {
-                if (rs.next()) exists = true;
-            }
-            if (!exists) {
-                try (ResultSet rs = meta.getColumns(conn.getCatalog(), null, "USERS", "HANDLE")) {
-                    if (rs.next()) exists = true;
-                }
-            }
-            if (!exists) {
-                log.info("--- [UserHandleBackfill] Column 'handle' does not exist in 'users'. Adding column... ---");
-                jdbcTemplate.execute("ALTER TABLE users ADD COLUMN handle VARCHAR(30) NULL");
-            }
-        } catch (Exception e) {
-            log.warn("--- [UserHandleBackfill] Could not check/add 'handle' column via metadata: {} ---", e.getMessage());
-        }
+        backfillUsers();
     }
 
     private void backfillUsers() {
@@ -91,24 +65,9 @@ public class UserHandleBackfillRunner implements ApplicationRunner {
             String generatedHandle = userHandleService.generateUniqueHandle(user.getFullName(), user.getUserId());
             user.setHandle(generatedHandle);
             userRepository.save(user);
-            log.info("--- [UserHandleBackfill] Backfilled handle '@{}' for user ID {} (display name: '{}') ---",
-                    generatedHandle, user.getUserId(), user.getFullName());
+            log.info("Backfilled missing user handle for user ID {}.", user.getUserId());
         }
         log.info("--- [UserHandleBackfill] Successfully backfilled {} handle(s). ---", usersNeedingHandle.size());
     }
 
-    private void ensureConstraints() {
-        if (jdbcTemplate == null) return;
-        try {
-            jdbcTemplate.execute("ALTER TABLE users MODIFY COLUMN handle VARCHAR(30) NOT NULL");
-        } catch (Exception e) {
-            log.debug("--- [UserHandleBackfill] Column already NOT NULL or cannot alter: {} ---", e.getMessage());
-        }
-
-        try {
-            jdbcTemplate.execute("ALTER TABLE users ADD UNIQUE KEY uk_users_handle (handle)");
-        } catch (Exception e) {
-            log.debug("--- [UserHandleBackfill] Unique key uk_users_handle already exists or cannot add: {} ---", e.getMessage());
-        }
-    }
 }

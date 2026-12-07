@@ -45,9 +45,8 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:mysql://localhost:3306/travel_planner_admin_user_controller_test?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh&characterEncoding=UTF-8"
-})
+@org.junit.jupiter.api.Tag("mysql-integration")
+@SpringBootTest
 class AdminUserControllerTest {
 
     @Autowired
@@ -160,8 +159,8 @@ class AdminUserControllerTest {
     }
 
     @Test
-    @DisplayName("Phase 2 migration runner removes admin_role_guard and preserves idx_users_admin_filter")
-    void migrationRunner_schemaComplete() throws Exception {
+    @DisplayName("Entity schema exposes the admin user index without requiring the legacy guard table")
+    void entityOwnedAdminIndexIsAvailableWithoutLegacyGuardTable() throws Exception {
         try (Connection conn = dataSource.getConnection()) {
             assertTrue(adminUserMigrationRunner.isSchemaComplete(conn));
         }

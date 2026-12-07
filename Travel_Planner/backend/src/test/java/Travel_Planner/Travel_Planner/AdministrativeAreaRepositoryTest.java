@@ -17,6 +17,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("mysql-integration")
 @SpringBootTest
 @Transactional
 public class AdministrativeAreaRepositoryTest {

@@ -289,6 +289,7 @@ class UserHandleServiceTest {
         when(userRepository.existsByHandle(anyString())).thenReturn(false);
 
         UserHandleBackfillRunner runner = new UserHandleBackfillRunner(userRepository, handleService);
+        runner.setBackfillEnabled(true);
         runner.run(null);
 
         verify(userRepository, times(2)).save(any(User.class));

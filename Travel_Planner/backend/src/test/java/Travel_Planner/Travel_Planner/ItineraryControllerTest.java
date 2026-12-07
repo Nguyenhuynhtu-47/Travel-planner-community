@@ -36,6 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@org.junit.jupiter.api.Tag("mysql-integration")
 @SpringBootTest
 class ItineraryControllerTest {
 
@@ -81,6 +82,7 @@ class ItineraryControllerTest {
                 .build();
 
         TestDatabaseCleaner.clean(jdbcTemplate);
+        TestItineraryCategoryFixtures.ensureDefaultCategories(itineraryCategoryRepository);
 
         activeUser = userRepository.save(User.builder()
                 .username("traveler1")
@@ -133,10 +135,10 @@ class ItineraryControllerTest {
 
     private String canonicalCategoryName(String oldFixtureLabel) {
         return switch (oldFixtureLabel.toLowerCase()) {
-            case "kham pha", "phuot" -> "Khám phá thiên nhiên";
-            case "nghi duong" -> "Nghỉ dưỡng";
-            case "am thuc" -> "Ẩm thực";
-            case "van hoa" -> "Văn hóa – lịch sử";
+            case "kham pha", "phuot", "khám phá thiên nhiên" -> "Khám phá thiên nhiên";
+            case "nghi duong", "nghỉ dưỡng" -> "Nghỉ dưỡng";
+            case "am thuc", "ẩm thực" -> "Ẩm thực";
+            case "van hoa", "văn hóa – lịch sử" -> "Văn hóa – lịch sử";
             default -> "Khác";
         };
     }
@@ -659,7 +661,8 @@ class ItineraryControllerTest {
                         .header("Authorization", token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].itineraryId").value(recTrip.getItineraryId()))
-                .andExpect(jsonPath("$.content[0].title").value("Other Nghỉ dưỡng Trip"));
+                .andExpect(jsonPath("$.content[0].title").value("Other Nghỉ dưỡng Trip"))
+                .andExpect(jsonPath("$.content[*].itineraryId", not(hasItem(myTrip.getItineraryId()))));
     }
 
     @Test

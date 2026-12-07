@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("mysql-integration")
 @SpringBootTest
 public class PasswordResetConcurrencyTest {
 

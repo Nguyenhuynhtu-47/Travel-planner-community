@@ -50,6 +50,7 @@ public class MessagingShareTest {
     @Mock private PostMediaRepository postMediaRepository;
     @Mock private ItineraryAccessGrantService itineraryAccessGrantService;
     @Mock private ItineraryAccessGrantRepository itineraryAccessGrantRepository;
+    @Mock private ItineraryCategoryRepository itineraryCategoryRepository;
 
     @Mock private RatingRepository ratingRepository;
     @Mock private ItineraryDayRepository itineraryDayRepository;
@@ -111,7 +112,8 @@ public class MessagingShareTest {
                 commentRepository,
                 itineraryPlaceRepository,
                 friendshipService,
-                accessGrantServiceImpl
+                accessGrantServiceImpl,
+                itineraryCategoryRepository
         );
 
         owner = User.builder()
@@ -467,6 +469,8 @@ public class MessagingShareTest {
     @Test
     @DisplayName("Case 11: Clone PRIVATE itinerary when grant ACTIVE -> success")
     void test11_clonePrivateItinerary_whenGrantActive_success() {
+        when(itineraryCategoryRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(
+                ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build()));
         when(itineraryRepository.findById(200)).thenReturn(Optional.of(privateItinerary));
         when(userRepository.findByUsername("recipient1")).thenReturn(Optional.of(recipient1));
         when(itineraryAccessGrantRepository.existsByItinerary_ItineraryIdAndGrantee_UserIdAndStatus(200, 2, GrantStatus.ACTIVE))

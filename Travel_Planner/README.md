@@ -20,7 +20,7 @@ Dự án quản lý tập trung các biến môi trường và thông tin xác t
 
 ### 1. Khởi chạy Backend (Spring Boot)
 
-Backend tự động đọc thông tin xác thực từ file `.env` hoặc từ biến môi trường hệ điều hành:
+Backend đọc cấu hình datasource từ file `.env` (nếu có) hoặc biến môi trường hệ điều hành. Phải cấu hình tường minh `DB_URL`, `DB_USERNAME` và `DB_PASSWORD`; ứng dụng không có fallback tới schema localhost/project.
 
 1. Mở cửa sổ dòng lệnh (Terminal/PowerShell) và chuyển vào thư mục `backend`:
    ```powershell
@@ -44,9 +44,7 @@ Backend tự động đọc thông tin xác thực từ file `.env` hoặc từ 
 
 Push mặc định tắt (`FCM_ENABLED=false`). Android đã dùng Firebase project `travel-planner-54f53`; để gửi push từ backend, trước tiên bật FCM HTTP v1 trong Firebase Console và cấp quyền **Firebase Cloud Messaging API Admin** cho service account mà backend dùng. Cấu hình ADC bằng `gcloud auth application-default login` hoặc đặt `GOOGLE_APPLICATION_CREDENTIALS` trỏ tới service-account JSON nằm ngoài repository. Không chép khóa service account vào `google-services.json`, `.env` hoặc Git.
 
-Ở local/test, cấu hình JPA hiện tại dùng `ddl-auto=update`, nên Hibernate cập nhật schema từ Entity khi backend khởi động. Notification dùng cùng cơ chế Entity/Repository này, không có bộ migration hay SQL triển khai riêng. Profile dùng `ddl-auto=validate` chỉ xác minh schema; môi trường production phải provision schema qua quy trình quản trị database của dự án trước khi triển khai ứng dụng. Không đổi `ddl-auto` hoặc áp dụng DDL lên production như một cách triển khai nhanh. Sau khi schema đã được provision và ADC đã được cấp quyền, trong PowerShell khởi động backend:
-
-Notification Admin actions reuse `notifications` and add nullable `action_type`; shared announcements use the single `SYSTEM` group. Before deploying with `ddl-auto=validate`, the DBA provisioning step must ensure `notifications.type` accepts `SYSTEM`, add nullable `notifications.action_type`, and convert legacy `system_announcements.type` to `VARCHAR(24)`. Inspect the actual production schema first and preserve all existing rows. No dev/production database was changed by this code task; JPA auto-update was verified only on `travel_planner_test`.
+Hibernate dùng `ddl-auto=validate` trong default, test và production; ứng dụng không tự tạo hoặc cập nhật schema. Mọi môi trường phải được provision trước theo quy trình được phê duyệt. `DB_URL`, `DB_USERNAME` và `DB_PASSWORD` là bắt buộc; không có localhost/project fallback hoặc implicit database creation. Các test database yêu cầu riêng `DB_TEST_URL`, `DB_TEST_USERNAME` và `DB_TEST_PASSWORD`; chỉ chạy integration tests qua launcher disposable đã xác minh an toàn (`backend/scripts/run-disposable-tests.ps1`). Không đổi `ddl-auto` sang `update` hoặc chạy DDL trực tiếp trên database có dữ liệu thật. Sau khi schema đã được provision và ADC đã được cấp quyền, trong PowerShell khởi động backend:
 
 ```powershell
 $env:FCM_ENABLED = "true"

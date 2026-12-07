@@ -29,6 +29,8 @@
 	</scm>
 	<properties>
 		<java.version>22</java.version>
+		<surefire.reportsDirectory>${project.build.directory}/surefire-reports</surefire.reportsDirectory>
+		<failsafe.reportsDirectory>${project.build.directory}/failsafe-reports</failsafe.reportsDirectory>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -207,12 +209,34 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
+					<reportsDirectory>${surefire.reportsDirectory}</reportsDirectory>
+					<excludedGroups>mysql-integration</excludedGroups>
 					<systemPropertyVariables>
 						<!-- Prevent a developer .env from enabling external delivery during tests. -->
 						<app.mail.enabled>false</app.mail.enabled>
 						<app.firebase.messaging.enabled>false</app.firebase.messaging.enabled>
 					</systemPropertyVariables>
 				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<version>3.5.6</version>
+				<configuration>
+					<reportsDirectory>${failsafe.reportsDirectory}</reportsDirectory>
+					<groups>mysql-integration</groups>
+					<includes>
+						<include>**/*Test.java</include>
+					</includes>
+				</configuration>
+				<executions>
+					<execution>
+						<goals>
+							<goal>integration-test</goal>
+							<goal>verify</goal>
+						</goals>
+					</execution>
+				</executions>
 			</plugin>
 		</plugins>
 	</build>

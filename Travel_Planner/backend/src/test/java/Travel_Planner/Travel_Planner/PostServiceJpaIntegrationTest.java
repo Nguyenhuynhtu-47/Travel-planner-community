@@ -37,6 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import Travel_Planner.Travel_Planner.dto.request.UpdatePostRequest;
 import Travel_Planner.Travel_Planner.dto.response.PostResponse;
 
+@org.junit.jupiter.api.Tag("mysql-integration")
 @SpringBootTest
 class PostServiceJpaIntegrationTest {
 

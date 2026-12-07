@@ -50,6 +50,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@org.junit.jupiter.api.Tag("mysql-integration")
 @SpringBootTest
 class ActivityLocationTest {
 
@@ -985,7 +986,7 @@ class ActivityLocationTest {
         @Test
         @DisplayName("Only itinerary owner can change visit status; shared viewers never see visit markers")
         void activityVisitStatus_isOwnerOnlyAndHiddenFromOtherViewers() throws Exception {
-                Activity activity = activityRepository.save(Activity.builder()
+                Activity activity = activityRepository.saveAndFlush(Activity.builder()
                                 .itineraryDay(testDay)
                                 .name("Điểm cần ghé")
                                 .displayOrder(1)
@@ -993,7 +994,9 @@ class ActivityLocationTest {
                                 .longitude(new BigDecimal("106.7009"))
                                 .build());
                 assertFalse(activity.getVisited());
-                LocalDateTime activityUpdatedAt = activity.getUpdatedAt();
+                // Compare persisted DATETIME(6) precision, not the pre-flush nanosecond value.
+                LocalDateTime activityUpdatedAt = activityRepository.findById(activity.getActivityId())
+                                .orElseThrow().getUpdatedAt();
                 String visitStatusUrl = "/api/itineraries/{itineraryId}/days/{dayId}/activities/{activityId}/visit-status";
 
                 mockMvc.perform(put(visitStatusUrl, testItinerary.getItineraryId(), testDay.getDayId(),

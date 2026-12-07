@@ -46,19 +46,12 @@ Verify:
 - Both mobile and web remain compatible with the same endpoint contract.
 
 ## 5. Database Schema & Migration Safety
-- **Hibernate DDL Auto Limitations**:
-  - The backend uses `spring.jpa.hibernate.ddl-auto=update`.
-  - Hibernate creates missing tables and adds missing columns automatically, but **NEVER drops or renames columns**.
-  - Renaming an entity property in Java creates a new orphaned column in MySQL, leaving the old column with stale data.
-  - Do not treat `ddl-auto=update` as a complete schema migration tool.
-- **Safety Rules**:
-  - Before renaming, modifying data types, or removing fields in an Entity, thoroughly assess the impact on existing data, queries, and constraints.
-  - Never drop tables, truncate user data, reset the database, or execute destructive DDL commands on environments containing real data.
-  - Always verify that JPA entity annotations (`@Column(name = "...")`, `@Table(name = "...")`) strictly match the MySQL schema.
-  - Ensure foreign key relationships use `FetchType.LAZY` to prevent N+1 query performance degradation.
-- **Migration Recommendation**:
-  - For future production stability, moving from `ddl-auto=update` to a versioned migration tool (Flyway or Liquibase) is strongly recommended.
-  - Do NOT introduce Flyway/Liquibase unilaterally; submit it as an explicit architectural proposal for project owner approval.
+- **Schema ownership:** JPA Entity mappings are the sole application schema definition authority. Ordinary/default, test, and production profiles use `spring.jpa.hibernate.ddl-auto=validate`. Hibernate `update` is prohibited as a schema-upgrade mechanism; Flyway, Liquibase, SQL migration resources, and Java DDL runners are not part of the selected architecture.
+- **Disposable creation:** Hibernate `create` is allowed only for a newly created disposable database whose identity and empty-schema preconditions are independently verified. Use the approved disposable harness; never point the create/rehearsal path at Local, shared Test, or Production data.
+- **Existing schemas:** Provision/reconcile schemas only through a separately approved owner/DBA procedure. Hibernate `validate` does not prove index order/uniqueness, FK actions, defaults, collation, legacy-object state, or data invariants; compare authorized metadata exports and preserve a tested backup/restore path.
+- **Datasource safety:** Ordinary startup requires explicit `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`, with no localhost/project fallback or implicit database creation. Database-backed tests require the generated disposable `DB_TEST_*` identity. Never read or expose credentials in logs or reports.
+- **Mapping changes:** Before renaming, changing data types, nullability, keys, or removing fields in an Entity, assess existing data, queries, constraints, and backward compatibility. Do not add uniqueness or destructive behavior without evidence and approval.
+- **Relationship behavior:** Choose nullable associations, ORM cascades/orphan removal, and physical FK actions based on current business services and evidence; these mechanisms are not interchangeable. Prefer lazy associations where they match existing query paths, and test fetch behavior to avoid N+1 regressions.
 
 ## 6. Security
 Test relevant cases for:

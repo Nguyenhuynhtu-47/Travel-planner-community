@@ -1,0 +1,345 @@
+activities	activity_id	int	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+activities	cost	decimal(15,2)	NO	<NULL>		<NULL>	<NULL>	<NULL>	15	2	<NULL>	
+activities	day_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+activities	display_order	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+activities	end_time	time	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	0	
+activities	latitude	decimal(10,7)	YES	<NULL>		<NULL>	<NULL>	<NULL>	10	7	<NULL>	
+activities	longitude	decimal(10,7)	YES	<NULL>		<NULL>	<NULL>	<NULL>	10	7	<NULL>	
+activities	start_time	time	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	0	
+activities	visited	tinyint(1)	NO	0		<NULL>	<NULL>	<NULL>	3	0	<NULL>	
+activities	canonical_place_id	bigint	YES	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+activities	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+activities	deleted_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+activities	object_id	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+activities	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+activities	location_provider	varchar(30)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	30	<NULL>	<NULL>	<NULL>	
+activities	place_id	varchar(100)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	100	<NULL>	<NULL>	<NULL>	
+activities	location_name	varchar(150)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	150	<NULL>	<NULL>	<NULL>	
+activities	name	varchar(150)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	150	<NULL>	<NULL>	<NULL>	
+activities	image_url	varchar(500)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	500	<NULL>	<NULL>	<NULL>	
+activities	description	text	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	65535	<NULL>	<NULL>	<NULL>	
+activities	location_address	varchar(255)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	255	<NULL>	<NULL>	<NULL>	
+administrative_areas	effective_from	date	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	
+administrative_areas	effective_to	date	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	
+administrative_areas	area_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+administrative_areas	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+administrative_areas	parent_id	bigint	YES	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+administrative_areas	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+administrative_areas	code	varchar(20)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	20	<NULL>	<NULL>	<NULL>	
+administrative_areas	source	varchar(50)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	50	<NULL>	<NULL>	<NULL>	
+administrative_areas	name	varchar(150)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	150	<NULL>	<NULL>	<NULL>	
+administrative_areas	normalized_name	varchar(150)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	150	<NULL>	<NULL>	<NULL>	
+administrative_areas	area_type	enum('CENTRAL_CITY','COMMUNE','PROVINCE','SPECIAL_ZONE','WARD')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	12	<NULL>	<NULL>	<NULL>	
+administrative_areas	status	enum('ACTIVE','HISTORICAL','INACTIVE')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	10	<NULL>	<NULL>	<NULL>	
+administrative_areas	trust_classification	enum('MISMATCH','UNVERIFIED_AND_QUARANTINED','VERIFIED_AND_TRUSTED','VERIFIED_WITH_LIMITATIONS')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	26	<NULL>	<NULL>	<NULL>	
+announcement_reads	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+announcement_reads	announcement_id	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+announcement_reads	read_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+audit_logs	actor_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+audit_logs	created_at	datetime	NO	CURRENT_TIMESTAMP	DEFAULT_GENERATED	<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	0	
+audit_logs	log_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+audit_logs	result_status	varchar(30)	NO	SUCCESS		utf8mb4	utf8mb4_0900_ai_ci	30	<NULL>	<NULL>	<NULL>	
+audit_logs	ip_address	varchar(45)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	45	<NULL>	<NULL>	<NULL>	
+audit_logs	action_type	varchar(50)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	50	<NULL>	<NULL>	<NULL>	
+audit_logs	actor_username	varchar(50)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	50	<NULL>	<NULL>	<NULL>	
+audit_logs	target_type	varchar(50)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	50	<NULL>	<NULL>	<NULL>	
+audit_logs	correlation_id	varchar(64)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	64	<NULL>	<NULL>	<NULL>	
+audit_logs	target_id	varchar(100)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	100	<NULL>	<NULL>	<NULL>	
+audit_logs	after_data_json	text	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	65535	<NULL>	<NULL>	<NULL>	
+audit_logs	before_data_json	text	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	65535	<NULL>	<NULL>	<NULL>	
+audit_logs	reason	varchar(255)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	255	<NULL>	<NULL>	<NULL>	
+audit_logs	user_agent	varchar(255)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	255	<NULL>	<NULL>	<NULL>	
+comments	comment_id	int	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+comments	parent_comment_id	int	YES	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+comments	root_comment_id	int	YES	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+comments	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+comments	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+comments	object_id	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+comments	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+comments	content	text	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	65535	<NULL>	<NULL>	<NULL>	
+comments	status	enum('ACTIVE','DELETED','HIDDEN')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	7	<NULL>	<NULL>	<NULL>	
+content_objects	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+content_objects	object_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+content_objects	object_type	enum('ACTIVITY','ITINERARY','POST')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	9	<NULL>	<NULL>	<NULL>	
+conversation_read_states	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+conversation_read_states	conversation_id	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+conversation_read_states	last_read_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+conversation_read_states	last_read_sequence	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+conversations	request_recipient_user_id	int	YES	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+conversations	requester_user_id	int	YES	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+conversations	user_high_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+conversations	user_low_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+conversations	conversation_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+conversations	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+conversations	last_message_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+conversations	last_message_id	bigint	YES	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+conversations	last_message_sequence	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+conversations	request_created_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+conversations	request_declined_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+conversations	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+conversations	conversation_status	enum('ACCEPTED','DECLINED','PENDING')	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	8	<NULL>	<NULL>	<NULL>	
+email_change_requests	attempts	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+email_change_requests	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+email_change_requests	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+email_change_requests	expires_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+email_change_requests	id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+email_change_requests	otp_hash	varchar(64)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	64	<NULL>	<NULL>	<NULL>	
+email_change_requests	new_email	varchar(100)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	100	<NULL>	<NULL>	<NULL>	
+email_change_requests	old_email	varchar(100)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	100	<NULL>	<NULL>	<NULL>	
+email_change_requests	status	enum('CANCELLED','COMPLETED','EXPIRED','PENDING')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	9	<NULL>	<NULL>	<NULL>	
+email_verification_tokens	attempts	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+email_verification_tokens	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+email_verification_tokens	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+email_verification_tokens	expires_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+email_verification_tokens	token_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+email_verification_tokens	token_type	varchar(30)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	30	<NULL>	<NULL>	<NULL>	
+email_verification_tokens	token_hash	varchar(64)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	64	<NULL>	<NULL>	<NULL>	
+favorites	favorite_id	int	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+favorites	itinerary_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+favorites	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+favorites	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+follows	follow_id	int	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+follows	follower_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+follows	following_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+follows	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+friendships	requested_by_user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+friendships	user_high_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+friendships	user_low_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+friendships	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+friendships	friendship_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+friendships	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+friendships	status	enum('ACCEPTED','PENDING','REJECTED')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	8	<NULL>	<NULL>	<NULL>	
+itineraries	budget	decimal(15,2)	NO	<NULL>		<NULL>	<NULL>	<NULL>	15	2	<NULL>	
+itineraries	comment_count	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itineraries	favorite_count	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itineraries	itinerary_id	int	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itineraries	original_itinerary_id	int	YES	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itineraries	rating_count	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itineraries	reuse_count	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itineraries	total_days	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itineraries	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itineraries	view_count	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itineraries	category_id	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+itineraries	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+itineraries	deleted_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+itineraries	object_id	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+itineraries	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+itineraries	location	varchar(150)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	150	<NULL>	<NULL>	<NULL>	
+itineraries	title	varchar(150)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	150	<NULL>	<NULL>	<NULL>	
+itineraries	cover_image	varchar(500)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	500	<NULL>	<NULL>	<NULL>	
+itineraries	description	text	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	65535	<NULL>	<NULL>	<NULL>	
+itineraries	status	enum('ACTIVE','DELETED','HIDDEN')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	7	<NULL>	<NULL>	<NULL>	
+itineraries	visibility	enum('PRIVATE','PUBLIC')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	7	<NULL>	<NULL>	<NULL>	
+itinerary_access_grants	granted_by_user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itinerary_access_grants	grantee_user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itinerary_access_grants	itinerary_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itinerary_access_grants	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+itinerary_access_grants	grant_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+itinerary_access_grants	revoked_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+itinerary_access_grants	status	enum('ACTIVE','REVOKED')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	7	<NULL>	<NULL>	<NULL>	
+itinerary_categories	is_active	bit(1)	NO	<NULL>		<NULL>	<NULL>	<NULL>	1	<NULL>	<NULL>	
+itinerary_categories	category_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+itinerary_categories	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+itinerary_categories	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+itinerary_categories	icon_code	varchar(100)	NO	category		utf8mb4	utf8mb4_0900_ai_ci	100	<NULL>	<NULL>	<NULL>	
+itinerary_categories	name	varchar(100)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	100	<NULL>	<NULL>	<NULL>	
+itinerary_categories	description	varchar(500)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	500	<NULL>	<NULL>	<NULL>	
+itinerary_days	date	date	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	
+itinerary_days	day_id	int	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itinerary_days	day_number	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itinerary_days	itinerary_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itinerary_days	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+itinerary_days	deleted_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+itinerary_days	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+itinerary_days	title	varchar(150)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	150	<NULL>	<NULL>	<NULL>	
+itinerary_places	itinerary_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itinerary_places	id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+itinerary_places	place_id	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+itinerary_places	saved_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+itinerary_shares	itinerary_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itinerary_shares	share_id	int	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+itinerary_shares	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+itinerary_shares	expires_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+itinerary_shares	share_token	varchar(255)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	255	<NULL>	<NULL>	<NULL>	
+media_assets	retry_count	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+media_assets	uploaded_by	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+media_assets	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+media_assets	dead_lettered_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+media_assets	locked_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+media_assets	media_asset_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+media_assets	next_retry_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+media_assets	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+media_assets	claim_token	varchar(36)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	36	<NULL>	<NULL>	<NULL>	
+media_assets	media_type	varchar(50)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	50	<NULL>	<NULL>	<NULL>	
+media_assets	locked_by	varchar(100)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	100	<NULL>	<NULL>	<NULL>	
+media_assets	last_error	varchar(500)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	500	<NULL>	<NULL>	<NULL>	
+media_assets	secure_url	varchar(500)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	500	<NULL>	<NULL>	<NULL>	
+media_assets	cloudinary_public_id	varchar(255)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	255	<NULL>	<NULL>	<NULL>	
+media_assets	status	enum('ATTACHED','DELETED','DELETING','UNATTACHED')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	10	<NULL>	<NULL>	<NULL>	
+messages	recipient_visible	bit(1)	YES	<NULL>		<NULL>	<NULL>	<NULL>	1	<NULL>	<NULL>	
+messages	sender_user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+messages	conversation_id	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+messages	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+messages	message_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+messages	sequence_number	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+messages	share_target_id	bigint	YES	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+messages	client_message_id	varchar(36)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	36	<NULL>	<NULL>	<NULL>	
+messages	share_batch_id	varchar(64)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	64	<NULL>	<NULL>	<NULL>	
+messages	content	text	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	65535	<NULL>	<NULL>	<NULL>	
+messages	share_metadata	text	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	65535	<NULL>	<NULL>	<NULL>	
+messages	message_type	enum('SHARE','TEXT')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	5	<NULL>	<NULL>	<NULL>	
+messages	share_target_type	enum('ITINERARY','POST')	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	9	<NULL>	<NULL>	<NULL>	
+notification_like_actors	actor_user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+notification_like_actors	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+notification_like_actors	notification_id	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+notification_like_actors	notification_like_actor_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+notifications	actor_user_id	int	YES	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+notifications	recipient_user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+notifications	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+notifications	notification_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+notifications	read_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+notifications	target_id	varchar(100)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	100	<NULL>	<NULL>	<NULL>	
+notifications	title	varchar(160)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	160	<NULL>	<NULL>	<NULL>	
+notifications	source_event_key	varchar(191)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	191	<NULL>	<NULL>	<NULL>	
+notifications	body	varchar(500)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	500	<NULL>	<NULL>	<NULL>	
+notifications	action_type	enum('ACCOUNT_RESTORED','ACCOUNT_ROLE_CHANGED','ACCOUNT_SESSIONS_REVOKED','ACCOUNT_SUSPENDED','ITINERARY_HIDDEN','ITINERARY_RESTORED','POST_HIDDEN','POST_PURGED','POST_REMOVED','POST_RESTORED','REPORT_DISMISSED','REPORT_RESOLVED')	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	24	<NULL>	<NULL>	<NULL>	
+notifications	target_type	enum('ACTIVITY','COMMENT','ITINERARY','POST','REPORT','USER')	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	9	<NULL>	<NULL>	<NULL>	
+notifications	type	enum('ACTIVITY_COMMENT','COMMENT_REPLY','FRIEND_REQUEST','FRIEND_REQUEST_ACCEPTED','ITINERARY_COMMENT','MODERATION_UPDATE','NEW_FOLLOWER','POST_COMMENT','POST_COMMENT_REPLY','POST_LIKE','SYSTEM')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	23	<NULL>	<NULL>	<NULL>	
+offline_downloads	download_id	int	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+offline_downloads	itinerary_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+offline_downloads	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+offline_downloads	downloaded_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+password_reset_tokens	attempts	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+password_reset_tokens	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+password_reset_tokens	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+password_reset_tokens	expires_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+password_reset_tokens	token_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+password_reset_tokens	token_hash	varchar(64)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	64	<NULL>	<NULL>	<NULL>	
+place_provider_mappings	last_synced_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+place_provider_mappings	mapping_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+place_provider_mappings	place_id	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+place_provider_mappings	provider	varchar(50)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	50	<NULL>	<NULL>	<NULL>	
+place_provider_mappings	provider_type	varchar(50)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	50	<NULL>	<NULL>	<NULL>	
+place_provider_mappings	metadata_json	text	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	65535	<NULL>	<NULL>	<NULL>	
+place_provider_mappings	provider_place_id	varchar(255)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	255	<NULL>	<NULL>	<NULL>	
+places	latitude	decimal(10,7)	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	7	<NULL>	
+places	longitude	decimal(10,7)	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	7	<NULL>	
+places	administrative_area_id	bigint	YES	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+places	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+places	place_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+places	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+places	name	varchar(150)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	150	<NULL>	<NULL>	<NULL>	
+places	normalized_name	varchar(150)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	150	<NULL>	<NULL>	<NULL>	
+places	image_url	varchar(500)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	500	<NULL>	<NULL>	<NULL>	
+places	address	varchar(255)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	255	<NULL>	<NULL>	<NULL>	
+places	description	text	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	65535	<NULL>	<NULL>	<NULL>	
+places	category	enum('ATTRACTION','CAFE','ENTERTAINMENT','HOTEL','OTHER','RESTAURANT','SHOPPING')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	13	<NULL>	<NULL>	<NULL>	
+places	status	enum('ACTIVE','HIDDEN')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	6	<NULL>	<NULL>	<NULL>	
+post_likes	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+post_likes	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+post_likes	like_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+post_likes	post_id	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+post_media	display_order	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+post_media	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+post_media	media_asset_id	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+post_media	post_id	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+post_media	post_media_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+post_reports	reporter_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+post_reports	resolved_by_id	int	YES	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+post_reports	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+post_reports	post_id	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+post_reports	report_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+post_reports	resolved_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+post_reports	reason	varchar(50)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	50	<NULL>	<NULL>	<NULL>	
+post_reports	details	text	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	65535	<NULL>	<NULL>	<NULL>	
+post_reports	status	enum('DISMISSED','PENDING','RESOLVED')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	9	<NULL>	<NULL>	<NULL>	
+posts	author_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+posts	comment_count	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+posts	itinerary_id	int	YES	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+posts	like_count	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+posts	moderated_by_id	int	YES	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+posts	share_count	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+posts	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+posts	deleted_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+posts	moderated_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+posts	object_id	bigint	NO	<NULL>		<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+posts	post_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+posts	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+posts	content	text	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	65535	<NULL>	<NULL>	<NULL>	
+posts	moderation_reason	varchar(255)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	255	<NULL>	<NULL>	<NULL>	
+posts	status	enum('ACTIVE','DELETED','HIDDEN','PENDING','REJECTED')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	8	<NULL>	<NULL>	<NULL>	
+posts	visibility	enum('FRIENDS','PRIVATE','PUBLIC')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	7	<NULL>	<NULL>	<NULL>	
+ratings	itinerary_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+ratings	rating_id	int	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+ratings	score	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+ratings	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+ratings	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+ratings	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+saved_itineraries	itinerary_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+saved_itineraries	save_id	int	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+saved_itineraries	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+saved_itineraries	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+system_announcements	created_by_user_id	int	YES	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+system_announcements	announcement_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+system_announcements	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+system_announcements	expires_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+system_announcements	published_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+system_announcements	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+system_announcements	type	varchar(24)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	24	<NULL>	<NULL>	<NULL>	
+system_announcements	title	varchar(160)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	160	<NULL>	<NULL>	<NULL>	
+system_announcements	body	text	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	65535	<NULL>	<NULL>	<NULL>	
+system_announcements	status	enum('CANCELLED','DRAFT','PUBLISHED')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	9	<NULL>	<NULL>	<NULL>	
+system_settings	updated_at	datetime	NO	CURRENT_TIMESTAMP	DEFAULT_GENERATED on update CURRENT_TIMESTAMP	<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	0	
+system_settings	value_type	varchar(20)	NO	STRING		utf8mb4	utf8mb4_0900_ai_ci	20	<NULL>	<NULL>	<NULL>	
+system_settings	setting_group	varchar(50)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	50	<NULL>	<NULL>	<NULL>	
+system_settings	updated_by	varchar(50)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	50	<NULL>	<NULL>	<NULL>	
+system_settings	setting_key	varchar(100)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	100	<NULL>	<NULL>	<NULL>	
+system_settings	description	varchar(255)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	255	<NULL>	<NULL>	<NULL>	
+system_settings	setting_value	text	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	65535	<NULL>	<NULL>	<NULL>	
+user_blocks	blocked_user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+user_blocks	blocker_user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+user_blocks	block_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+user_blocks	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+user_device_tokens	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+user_device_tokens	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+user_device_tokens	device_token_id	bigint	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	19	0	<NULL>	
+user_device_tokens	disabled_at	datetime(6)	YES	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+user_device_tokens	last_seen_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+user_device_tokens	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+user_device_tokens	platform	varchar(16)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	16	<NULL>	<NULL>	<NULL>	
+user_device_tokens	fcm_token_hash	varchar(64)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	64	<NULL>	<NULL>	<NULL>	
+user_device_tokens	fcm_token	text	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	65535	<NULL>	<NULL>	<NULL>	
+user_identities	identity_id	int	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+user_identities	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+user_identities	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+user_identities	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+user_identities	provider	varchar(50)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	50	<NULL>	<NULL>	<NULL>	
+user_identities	email	varchar(100)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	100	<NULL>	<NULL>	<NULL>	
+user_identities	provider_subject	varchar(255)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	255	<NULL>	<NULL>	<NULL>	
+user_messaging_settings	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+user_messaging_settings	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+user_messaging_settings	inbound_policy	enum('EVERYONE','FRIENDS_ONLY','NOBODY')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	12	<NULL>	<NULL>	<NULL>	
+user_sessions	user_id	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+user_sessions	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+user_sessions	expires_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+user_sessions	last_active_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+user_sessions	session_id	varchar(36)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	36	<NULL>	<NULL>	<NULL>	
+user_sessions	ip_address	varchar(45)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	45	<NULL>	<NULL>	<NULL>	
+user_sessions	device_info	varchar(255)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	255	<NULL>	<NULL>	<NULL>	
+user_sessions	status	enum('ACTIVE','EXPIRED','REVOKED')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	7	<NULL>	<NULL>	<NULL>	
+users	email_verified	bit(1)	NO	<NULL>		<NULL>	<NULL>	<NULL>	1	<NULL>	<NULL>	
+users	token_version	int	NO	<NULL>		<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+users	user_id	int	NO	<NULL>	auto_increment	<NULL>	<NULL>	<NULL>	10	0	<NULL>	
+users	created_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+users	updated_at	datetime(6)	NO	<NULL>		<NULL>	<NULL>	<NULL>	<NULL>	<NULL>	6	
+users	phone	varchar(20)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	20	<NULL>	<NULL>	<NULL>	
+users	handle	varchar(30)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	30	<NULL>	<NULL>	<NULL>	
+users	username	varchar(50)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	50	<NULL>	<NULL>	<NULL>	
+users	email	varchar(100)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	100	<NULL>	<NULL>	<NULL>	
+users	full_name	varchar(100)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	100	<NULL>	<NULL>	<NULL>	
+users	avatar	varchar(500)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	500	<NULL>	<NULL>	<NULL>	
+users	address	varchar(255)	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	255	<NULL>	<NULL>	<NULL>	
+users	bio	text	YES	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	65535	<NULL>	<NULL>	<NULL>	
+users	password	varchar(255)	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	255	<NULL>	<NULL>	<NULL>	
+users	role	enum('ADMIN','USER')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	5	<NULL>	<NULL>	<NULL>	
+users	status	enum('ACTIVE','BANNED','INACTIVE')	NO	<NULL>		utf8mb4	utf8mb4_0900_ai_ci	8	<NULL>	<NULL>	<NULL>	

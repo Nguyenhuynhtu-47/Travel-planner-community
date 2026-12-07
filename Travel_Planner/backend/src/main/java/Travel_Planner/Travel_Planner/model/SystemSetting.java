@@ -2,6 +2,7 @@ package Travel_Planner.Travel_Planner.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.time.LocalDateTime;
 
@@ -27,11 +28,13 @@ public class SystemSetting {
     @Column(name = "description", length = 255)
     private String description;
 
+    @ColumnDefault("'STRING'")
     @Column(name = "value_type", nullable = false, length = 20)
     @Builder.Default
     private String valueType = "STRING";
 
-    @Column(name = "updated_at", nullable = false)
+    @Column(name = "updated_at", nullable = false,
+            columnDefinition = "DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
     private LocalDateTime updatedAt;
 
     @Column(name = "updated_by", length = 50)
@@ -40,6 +43,9 @@ public class SystemSetting {
     @PrePersist
     @PreUpdate
     protected void onSave() {
+        if (this.valueType == null) {
+            this.valueType = "STRING";
+        }
         this.updatedAt = LocalDateTime.now();
     }
 }

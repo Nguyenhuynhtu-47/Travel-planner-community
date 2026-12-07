@@ -3,6 +3,7 @@ package Travel_Planner.Travel_Planner.config;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
@@ -21,17 +22,20 @@ import java.sql.*;
  * guarantees idempotency, and never duplicates existing place associations.
  */
 @Component
-@Order(5)
+@Order(8)
 public class SampleItineraryPlaceMigrationRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(SampleItineraryPlaceMigrationRunner.class);
     public static final String MIGRATION_LOCK = "sample_itinerary_place_migration_lock";
 
     private final DataSource dataSource;
+
+    @Value("${app.sample-itinerary-place.backfill.enabled:false}")
+    private boolean backfillEnabled;
     private int lockTimeoutSeconds = 5;
     private int maxLockRetries = 3;
     private long retryDelayMs = 500;
-    private boolean strictLockRequired = false;
+    private boolean strictLockRequired = true;
 
     @Autowired
     public SampleItineraryPlaceMigrationRunner(JdbcTemplate jdbcTemplate) {
@@ -58,8 +62,16 @@ public class SampleItineraryPlaceMigrationRunner implements ApplicationRunner {
         this.strictLockRequired = strict;
     }
 
+    public void setBackfillEnabled(boolean enabled) {
+        this.backfillEnabled = enabled;
+    }
+
     @Override
     public void run(ApplicationArguments args) {
+        if (!backfillEnabled) {
+            log.info("Sample itinerary/place data backfill is disabled; no database work performed.");
+            return;
+        }
         backfillSampleItineraryPlaces();
     }
 
@@ -117,7 +129,9 @@ public class SampleItineraryPlaceMigrationRunner implements ApplicationRunner {
         String countSql = "SELECT COUNT(DISTINCT CONCAT(d.itinerary_id, '_', a.canonical_place_id)) " +
                 "FROM activities a " +
                 "JOIN itinerary_days d ON a.day_id = d.day_id " +
+                "JOIN itineraries i ON i.itinerary_id = d.itinerary_id " +
                 "WHERE a.canonical_place_id IS NOT NULL " +
+                "  AND a.deleted_at IS NULL AND d.deleted_at IS NULL AND i.deleted_at IS NULL " +
                 "  AND NOT EXISTS (" +
                 "    SELECT 1 FROM itinerary_places ip " +
                 "    WHERE ip.itinerary_id = d.itinerary_id " +
@@ -139,11 +153,13 @@ public class SampleItineraryPlaceMigrationRunner implements ApplicationRunner {
 
         log.info("--- [SampleItineraryPlaceMigration] Found {} missing itinerary_places associations. Backfilling now... ---", missingCount);
 
-        String insertSql = "INSERT INTO itinerary_places (itinerary_id, place_id, saved_at) " +
+        String insertSql = "INSERT IGNORE INTO itinerary_places (itinerary_id, place_id, saved_at) " +
                 "SELECT DISTINCT d.itinerary_id, a.canonical_place_id, NOW() " +
                 "FROM activities a " +
                 "JOIN itinerary_days d ON a.day_id = d.day_id " +
+                "JOIN itineraries i ON i.itinerary_id = d.itinerary_id " +
                 "WHERE a.canonical_place_id IS NOT NULL " +
+                "  AND a.deleted_at IS NULL AND d.deleted_at IS NULL AND i.deleted_at IS NULL " +
                 "  AND NOT EXISTS (" +
                 "    SELECT 1 FROM itinerary_places ip " +
                 "    WHERE ip.itinerary_id = d.itinerary_id " +

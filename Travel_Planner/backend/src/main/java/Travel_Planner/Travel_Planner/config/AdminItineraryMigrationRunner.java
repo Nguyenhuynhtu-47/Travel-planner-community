@@ -1,8 +1,5 @@
 package Travel_Planner.Travel_Planner.config;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -13,29 +10,15 @@ import org.springframework.stereotype.Component;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.Statement;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.Locale;
 
-/**
- * Idempotent database schema migration runner for Phase 3: Admin Itinerary Moderation.
- *
- * Ensures {@code idx_itineraries_admin_query} index on {@code itineraries(status, visibility, created_at DESC)}
- * exists under a connection-scoped MySQL advisory lock prior to JPA EntityManagerFactory validation.
- *
- * Rollback SQL:
- * DROP INDEX idx_itineraries_admin_query ON itineraries;
- */
+/** Read-only post-EntityManagerFactory contract check for the Entity-owned admin index. */
 @Component("adminItineraryMigrationRunner")
-@Order(9)
-public class AdminItineraryMigrationRunner implements InitializingBean, ApplicationRunner {
-
-    private static final Logger log = LoggerFactory.getLogger(AdminItineraryMigrationRunner.class);
+@Order(12)
+public class AdminItineraryMigrationRunner implements ApplicationRunner {
     public static final String MIGRATION_LOCK = "admin_itinerary_migration_lock";
     private static final String INDEX_NAME = "idx_itineraries_admin_query";
-
     private final DataSource dataSource;
 
     @Autowired
@@ -44,12 +27,7 @@ public class AdminItineraryMigrationRunner implements InitializingBean, Applicat
     }
 
     public AdminItineraryMigrationRunner(JdbcTemplate jdbcTemplate) {
-        this.dataSource = jdbcTemplate != null ? jdbcTemplate.getDataSource() : null;
-    }
-
-    @Override
-    public void afterPropertiesSet() {
-        ensureSchemaAndMigration();
+        this.dataSource = jdbcTemplate == null ? null : jdbcTemplate.getDataSource();
     }
 
     @Override
@@ -57,88 +35,41 @@ public class AdminItineraryMigrationRunner implements InitializingBean, Applicat
         ensureSchemaAndMigration();
     }
 
+    /** Verifies Entity-provisioned metadata only; it never repairs or mutates schema. */
     public void ensureSchemaAndMigration() {
         if (dataSource == null) {
-            return;
+            throw new IllegalStateException("DataSource is required to verify the admin itinerary index");
         }
-
-        try (Connection conn = dataSource.getConnection()) {
-            boolean lockAcquired = acquireLock(conn);
-
-            if (!lockAcquired) {
-                if (isIndexPresent(conn)) {
-                    log.info("--- [AdminItineraryMigration] Migration lock held by another instance, and index is already present. ---");
-                    return;
-                }
-                throw new IllegalStateException("CRITICAL: Failed to acquire migration lock '" + MIGRATION_LOCK
-                        + "' and admin itinerary index is missing! Halting startup.");
+        try (Connection connection = dataSource.getConnection()) {
+            if (!tableExists(connection.getMetaData(), connection.getCatalog(), "itineraries")) {
+                throw new IllegalStateException("Entity-managed itineraries table is missing");
             }
-
-            try (Statement stmt = conn.createStatement()) {
-                if (!tableExists(conn, "itineraries")) {
-                    return;
-                }
-                if (!isIndexPresent(conn)) {
-                    stmt.execute("CREATE INDEX " + INDEX_NAME + " ON itineraries (status, visibility, created_at DESC)");
-                    log.info("--- [AdminItineraryMigration] Created index {} on itineraries ---", INDEX_NAME);
-                }
-            } finally {
-                releaseLock(conn);
+            if (!indexExists(connection.getMetaData(), connection.getCatalog(), "itineraries", INDEX_NAME)) {
+                throw new IllegalStateException("Entity-managed index " + INDEX_NAME + " is missing");
             }
-        } catch (IllegalStateException ex) {
-            throw ex;
         } catch (Exception ex) {
-            throw new IllegalStateException("CRITICAL: Failed to initialize Phase 3 admin itinerary index: " + ex.getMessage(), ex);
+            if (ex instanceof IllegalStateException illegalStateException) throw illegalStateException;
+            throw new IllegalStateException("Failed to verify Entity-managed admin itinerary index", ex);
         }
     }
 
-    private boolean isIndexPresent(Connection conn) throws Exception {
-        if (!tableExists(conn, "itineraries")) {
-            return true;
-        }
-        Set<String> indexes = new HashSet<>();
-        DatabaseMetaData meta = conn.getMetaData();
-        String catalog = conn.getCatalog();
-        try (ResultSet rs = meta.getIndexInfo(catalog, null, "itineraries", false, false)) {
-            while (rs.next()) {
-                String idx = rs.getString("INDEX_NAME");
-                if (idx != null) {
-                    indexes.add(idx.toLowerCase());
+    private boolean indexExists(DatabaseMetaData metadata, String catalog, String table, String index) throws Exception {
+        for (String candidate : new String[]{table, table.toUpperCase(Locale.ROOT), table.toLowerCase(Locale.ROOT)}) {
+            try (ResultSet result = metadata.getIndexInfo(catalog, null, candidate, false, false)) {
+                while (result.next()) {
+                    if (index.equalsIgnoreCase(result.getString("INDEX_NAME"))) return true;
                 }
             }
         }
-        return indexes.contains(INDEX_NAME);
+        return false;
     }
 
-    private boolean tableExists(Connection conn, String tableName) throws Exception {
-        DatabaseMetaData meta = conn.getMetaData();
-        String catalog = conn.getCatalog();
-        try (ResultSet rs = meta.getTables(catalog, null, tableName, new String[]{"TABLE"})) {
-            if (rs.next()) {
-                return true;
+    private boolean tableExists(DatabaseMetaData metadata, String catalog, String table) throws Exception {
+        for (String candidate : new String[]{table, table.toUpperCase(Locale.ROOT), table.toLowerCase(Locale.ROOT)}) {
+            try (ResultSet result = metadata.getTables(catalog, null, candidate, new String[]{"TABLE"})) {
+                if (result.next()) return true;
             }
         }
-        try (ResultSet rs = meta.getTables(catalog, null, tableName.toUpperCase(), new String[]{"TABLE"})) {
-            return rs.next();
-        }
-    }
-
-    private boolean acquireLock(Connection conn) throws Exception {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT GET_LOCK(?, 15)")) {
-            ps.setString(1, MIGRATION_LOCK);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() && rs.getInt(1) == 1;
-            }
-        }
-    }
-
-    private void releaseLock(Connection conn) {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT RELEASE_LOCK(?)")) {
-            ps.setString(1, MIGRATION_LOCK);
-            ps.execute();
-        } catch (Exception ex) {
-            log.warn("--- [AdminItineraryMigration] Failed to release advisory lock '{}': {} ---",
-                    MIGRATION_LOCK, ex.getMessage());
-        }
+        return false;
     }
 }

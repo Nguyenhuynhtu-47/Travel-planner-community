@@ -15,9 +15,8 @@ import java.sql.Statement;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Real MySQL sessions: tests the lock lifetime, not a mocked JDBC result. */
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:mysql://localhost:3306/travel_planner_admin_named_lock_test?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh&characterEncoding=UTF-8"
-})
+@org.junit.jupiter.api.Tag("mysql-integration")
+@SpringBootTest
 class AdminNamedLockMySqlTest {
     @Autowired AdminLockService locks;
     @Autowired PlatformTransactionManager transactions;

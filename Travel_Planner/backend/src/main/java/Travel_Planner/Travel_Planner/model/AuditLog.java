@@ -6,7 +6,10 @@ import Travel_Planner.Travel_Planner.model.enums.AuditResultStatus;
 import Travel_Planner.Travel_Planner.model.enums.AuditTargetType;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Immutable;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
@@ -18,10 +21,10 @@ import java.time.LocalDateTime;
 @Entity
 @Immutable
 @Table(name = "audit_logs", indexes = {
-        @Index(name = "idx_audit_actor_created", columnList = "actor_id, created_at"),
-        @Index(name = "idx_audit_action_created", columnList = "action_type, created_at"),
-        @Index(name = "idx_audit_target_created", columnList = "target_type, target_id, created_at"),
-        @Index(name = "idx_audit_created_at", columnList = "created_at"),
+        @Index(name = "idx_audit_actor_created", columnList = "actor_id, created_at DESC"),
+        @Index(name = "idx_audit_action_created", columnList = "action_type, created_at DESC"),
+        @Index(name = "idx_audit_target_created", columnList = "target_type, target_id, created_at DESC"),
+        @Index(name = "idx_audit_created_at", columnList = "created_at DESC"),
         @Index(name = "idx_audit_correlation_id", columnList = "correlation_id")
 })
 @Getter
@@ -42,10 +45,12 @@ public class AuditLog {
     private String actorUsername;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "action_type", nullable = false, length = 50, updatable = false)
     private AuditActionType actionType;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "target_type", nullable = false, length = 50, updatable = false)
     private AuditTargetType targetType;
 
@@ -56,6 +61,8 @@ public class AuditLog {
     private String reason;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @ColumnDefault("'SUCCESS'")
     @Column(name = "result_status", nullable = false, length = 30, updatable = false)
     @Builder.Default
     private AuditResultStatus resultStatus = AuditResultStatus.SUCCESS;
@@ -75,7 +82,8 @@ public class AuditLog {
     @Column(name = "correlation_id", length = 64, updatable = false)
     private String correlationId;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false,
+            columnDefinition = "DATETIME DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime createdAt;
 
     @PrePersist

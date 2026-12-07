@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Phase 5.1 — Atomic reuse_count Increment & Concurrency Hardening (Zero Lost Update)
  * Phase 5.2 — Clone Transaction Rollback Verification (Atomic All-or-Nothing Guarantee)
  */
+@org.junit.jupiter.api.Tag("mysql-integration")
 @SpringBootTest
 class CloneConcurrencyAndRollbackTest {
 

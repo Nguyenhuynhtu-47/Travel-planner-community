@@ -43,7 +43,7 @@ import java.util.*;
  * 6. Place & Activity entities and data are strictly preserved and untouched.
  */
 @Component
-@Order(5)
+@Order(6)
 public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(AdministrativeAreaMigrationRunner.class);
@@ -136,10 +136,14 @@ public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
                 DatabaseMetaData meta = lockConn.getMetaData();
                 String catalog = lockConn.getCatalog();
 
-                // Step 1: Ensure tables and indexes exist
-                ensureSchemaExists(lockConn, meta, catalog);
+                // The EntityManagerFactory has already validated the Entity-owned schema.
+                // This job is data-only and refuses to create or alter schema objects.
+                if (!tableExists(meta, catalog, "administrative_areas")
+                        || !columnExists(meta, catalog, "administrative_areas", "trust_classification")) {
+                    throw new IllegalStateException("Entity-managed administrative_areas schema is unavailable or incomplete");
+                }
 
-                // Step 2: Load and validate source datasets
+                // Load and validate source datasets
                 List<ProvinceSourceDto> provinceData = loadProvincesData();
                 List<CommuneSourceDto> communeData = loadCommunesData();
 
@@ -162,45 +166,6 @@ public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
                 log.info("=== [AdministrativeAreas] Phase 3.1.2 Migration & Import completed successfully. ===");
             } finally {
                 releaseAdvisoryLock(lockConn);
-            }
-        }
-    }
-
-    public void ensureSchemaExists(Connection conn, DatabaseMetaData meta, String catalog) throws Exception {
-        if (!tableExists(meta, catalog, "administrative_areas")) {
-            log.info("--- [AdministrativeAreas] Creating table 'administrative_areas' ---");
-            String ddl = """
-                CREATE TABLE IF NOT EXISTS administrative_areas (
-                  area_id BIGINT AUTO_INCREMENT PRIMARY KEY,
-                  code VARCHAR(20) NOT NULL,
-                  name VARCHAR(150) NOT NULL,
-                  normalized_name VARCHAR(150) NOT NULL,
-                  area_type VARCHAR(30) NOT NULL,
-                  parent_id BIGINT NULL,
-                  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
-                  trust_classification VARCHAR(40) NOT NULL DEFAULT 'VERIFIED_WITH_LIMITATIONS',
-                  source VARCHAR(50) NOT NULL DEFAULT 'GSO_2025',
-                  effective_from DATE NULL,
-                  effective_to DATE NULL,
-                  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-                  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-                  UNIQUE KEY uk_admin_areas_code (code),
-                  KEY idx_admin_areas_parent_id (parent_id),
-                  KEY idx_admin_areas_normalized_name (normalized_name),
-                  KEY idx_admin_areas_type_status (area_type, status),
-                  KEY idx_admin_areas_trust_class (trust_classification),
-                  CONSTRAINT fk_admin_areas_parent FOREIGN KEY (parent_id) REFERENCES administrative_areas(area_id) ON DELETE RESTRICT
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-                """;
-            try (Statement stmt = conn.createStatement()) {
-                stmt.execute(ddl);
-            }
-        } else {
-            if (!columnExists(meta, catalog, "administrative_areas", "trust_classification")) {
-                try (Statement stmt = conn.createStatement()) {
-                    stmt.execute("ALTER TABLE administrative_areas ADD COLUMN trust_classification VARCHAR(40) NOT NULL DEFAULT 'VERIFIED_WITH_LIMITATIONS'");
-                    stmt.execute("CREATE INDEX idx_admin_areas_trust_class ON administrative_areas(trust_classification)");
-                }
             }
         }
     }
@@ -314,14 +279,6 @@ public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
         conn.setAutoCommit(false);
 
         try {
-            Set<String> validCodes = new HashSet<>();
-            for (ProvinceSourceDto p : provinces) {
-                validCodes.add(p.code);
-            }
-            for (CommuneSourceDto c : communes) {
-                validCodes.add(c.code);
-            }
-
             // 1. Upsert provinces
             String provinceUpsertSql = """
                 INSERT INTO administrative_areas (code, name, normalized_name, area_type, parent_id, status, source, trust_classification, created_at, updated_at)
@@ -403,76 +360,25 @@ public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
                 ps.executeBatch();
             }
 
-            // 4. Clean up any obsolete/synthetic records not present in the current official dataset
-            reconcileObsoleteRecords(conn, validCodes);
-
+            // Preserve rows not present in the current source catalog. They may be manually managed
+            // or referenced by application data; absence from the feed is not authorization to delete.
             String canonicalChecksum = validator.computeCanonicalChecksum(provinces, communes);
 
-            conn.commit();
-            log.info("--- [AdministrativeAreas] Successfully imported {} provinces and {} communes into database (version: v5.2.0-decree388, migratedAt: {}, canonicalChecksum: {}). ---",
-                    provinces.size(), communes.size(), Instant.now(), canonicalChecksum);
-
-            // 5. Post-import verification: audit database content against source
+            // Verify before committing so a mismatch can still roll the import back atomically.
             AdministrativeAreaValidator.DatabaseAuditResult auditResult = validator.auditDatabaseAgainstSource(conn, provinces, communes);
             if (!auditResult.isMatch()) {
                 throw new IllegalStateException("Post-import validation failed! Database does not match source. Discrepancies: " + auditResult.getDiscrepancies());
             }
+
+            conn.commit();
+            log.info("--- [AdministrativeAreas] Successfully imported {} provinces and {} communes into database (version: v5.2.0-decree388, migratedAt: {}, canonicalChecksum: {}). ---",
+                    provinces.size(), communes.size(), Instant.now(), canonicalChecksum);
         } catch (Exception ex) {
             conn.rollback();
             log.error("--- [AdministrativeAreas] Error importing catalog: {}. Transaction rolled back. ---", ex.getMessage(), ex);
             throw ex;
         } finally {
             conn.setAutoCommit(originalAutoCommit);
-        }
-    }
-
-    public void reconcileObsoleteRecords(Connection conn, Set<String> validCodes) throws Exception {
-        List<String> obsoleteCommunes = new ArrayList<>();
-        List<String> obsoleteProvinces = new ArrayList<>();
-
-        try (PreparedStatement ps = conn.prepareStatement("SELECT code, parent_id FROM administrative_areas");
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                String code = rs.getString("code");
-                Long parentId = rs.getObject("parent_id") != null ? rs.getLong("parent_id") : null;
-                if (!validCodes.contains(code)) {
-                    if (parentId != null) {
-                        obsoleteCommunes.add(code);
-                    } else {
-                        obsoleteProvinces.add(code);
-                    }
-                }
-            }
-        }
-
-        if (!obsoleteCommunes.isEmpty()) {
-            log.info("--- [AdministrativeAreas] Reconciling {} obsolete commune records (e.g. {})... ---",
-                    obsoleteCommunes.size(), obsoleteCommunes.size() <= 5 ? obsoleteCommunes : obsoleteCommunes.subList(0, 5) + "...");
-            String delSql = "DELETE FROM administrative_areas WHERE parent_id IS NOT NULL AND code = ?";
-            try (PreparedStatement ps = conn.prepareStatement(delSql)) {
-                int batch = 0;
-                for (String code : obsoleteCommunes) {
-                    ps.setString(1, code);
-                    ps.addBatch();
-                    if (++batch % 200 == 0) {
-                        ps.executeBatch();
-                    }
-                }
-                ps.executeBatch();
-            }
-        }
-
-        if (!obsoleteProvinces.isEmpty()) {
-            log.info("--- [AdministrativeAreas] Reconciling {} obsolete province records (codes: {})... ---",
-                    obsoleteProvinces.size(), obsoleteProvinces);
-            String delSql = "DELETE FROM administrative_areas WHERE parent_id IS NULL AND code = ?";
-            try (PreparedStatement ps = conn.prepareStatement(delSql)) {
-                for (String code : obsoleteProvinces) {
-                    ps.setString(1, code);
-                    ps.addBatch();
-                }
-                ps.executeBatch();
-            }
         }
     }
 

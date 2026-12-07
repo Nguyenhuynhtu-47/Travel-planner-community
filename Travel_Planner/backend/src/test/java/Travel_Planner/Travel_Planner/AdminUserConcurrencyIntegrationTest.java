@@ -40,9 +40,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.reset;
 
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:mysql://localhost:3306/travel_planner_admin_lock_refactor_test?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh&characterEncoding=UTF-8"
-})
+@org.junit.jupiter.api.Tag("mysql-integration")
+@SpringBootTest
 class AdminUserConcurrencyIntegrationTest {
 
     @Autowired
@@ -68,9 +67,7 @@ class AdminUserConcurrencyIntegrationTest {
     @BeforeEach
     void setUp() {
         reset(workerSpy);
-        assertEquals("travel_planner_admin_lock_refactor_test",
-                jdbcTemplate.queryForObject("SELECT DATABASE()", String.class),
-                "Concurrency fixtures require their isolated schema; never point this suite at a shared test DB");
+        TestDatabaseCleaner.assertDisposable(jdbcTemplate);
     }
 
     @AfterEach

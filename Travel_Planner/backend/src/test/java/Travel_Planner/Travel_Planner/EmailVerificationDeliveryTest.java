@@ -42,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+@org.junit.jupiter.api.Tag("mysql-integration")
 @SpringBootTest
 public class EmailVerificationDeliveryTest {
 

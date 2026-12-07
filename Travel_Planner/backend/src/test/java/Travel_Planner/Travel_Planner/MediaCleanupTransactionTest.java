@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
+@org.junit.jupiter.api.Tag("mysql-integration")
 @SpringBootTest
 public class MediaCleanupTransactionTest {
 

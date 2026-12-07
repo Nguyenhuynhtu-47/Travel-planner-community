@@ -29,6 +29,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("mysql-integration")
 @SpringBootTest
 class DataSeederTest {
 
@@ -94,37 +95,7 @@ class DataSeederTest {
     }
 
     private void cleanDatabase() {
-        if (jdbcTemplate != null) {
-            try {
-                jdbcTemplate.execute("SET FOREIGN_KEY_CHECKS = 0");
-                jdbcTemplate.execute("DELETE FROM post_reports");
-                jdbcTemplate.execute("DELETE FROM post_media");
-                jdbcTemplate.execute("DELETE FROM post_likes");
-                jdbcTemplate.execute("DELETE FROM posts");
-                jdbcTemplate.execute("DELETE FROM media_assets");
-            } catch (Exception ignored) {
-            } finally {
-                try {
-                    jdbcTemplate.execute("SET FOREIGN_KEY_CHECKS = 1");
-                } catch (Exception ignored) {}
-            }
-        }
-        // Clean test database tables in reverse foreign-key order
-        offlineDownloadRepository.deleteAll();
-        itineraryShareRepository.deleteAll();
-        followRepository.deleteAll();
-        savedItineraryRepository.deleteAll();
-        favoriteRepository.deleteAll();
-        commentRepository.deleteAll();
-        ratingRepository.deleteAll();
-        itineraryPlaceRepository.deleteAll();
-        activityRepository.deleteAll();
-        itineraryDayRepository.deleteAll();
-        itineraryRepository.deleteAll();
-        jdbcTemplate.execute("DELETE FROM content_objects");
-        placeProviderMappingRepository.deleteAll();
-        placeRepository.deleteAll();
-        userRepository.deleteAll();
+        TestDatabaseCleaner.clean(jdbcTemplate);
     }
 
 

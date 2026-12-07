@@ -29,6 +29,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@org.junit.jupiter.api.Tag("mysql-integration")
 @SpringBootTest
 class ItineraryCrudTest {
 
@@ -40,6 +41,9 @@ class ItineraryCrudTest {
 
     @Autowired
     private ItineraryRepository itineraryRepository;
+
+    @Autowired
+    private ItineraryCategoryRepository itineraryCategoryRepository;
 
     @Autowired
     private ItineraryDayRepository itineraryDayRepository;
@@ -83,6 +87,7 @@ class ItineraryCrudTest {
         objectMapper.disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
         cleanupDatabase();
+        TestItineraryCategoryFixtures.ensureDefaultCategories(itineraryCategoryRepository);
 
         ownerUser = userRepository.save(User.builder()
                 .username("itinerary_owner")
@@ -282,6 +287,7 @@ class ItineraryCrudTest {
                 .title("Trip Đã Cập Nhật")
                 .location("Hội An & Đà Nẵng")
                 .budget(new BigDecimal("2500000"))
+                .categoryId(itineraryCategoryRepository.findByNameIgnoreCase("Nghỉ dưỡng").orElseThrow().getCategoryId())
                 .visibility(Visibility.PUBLIC)
                 .build();
 

@@ -9,7 +9,9 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -52,6 +54,7 @@ public class DataSeeder implements CommandLineRunner {
     private final ItineraryPlaceRepository itineraryPlaceRepository;
     private final ItineraryCategoryRepository itineraryCategoryRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final TransactionTemplate transactionTemplate;
     private Connection lockConnection = null;
 
     public DataSeeder(PasswordEncoder passwordEncoder,
@@ -74,7 +77,7 @@ public class DataSeeder implements CommandLineRunner {
                 itineraryRepository, itineraryDayRepository, activityRepository, ratingRepository,
                 commentRepository, favoriteRepository, savedItineraryRepository, followRepository,
                 itineraryShareRepository, offlineDownloadRepository, itineraryPlaceRepository,
-                itineraryCategoryRepository, null);
+                itineraryCategoryRepository, null, null);
     }
 
     @Autowired
@@ -94,7 +97,8 @@ public class DataSeeder implements CommandLineRunner {
                       OfflineDownloadRepository offlineDownloadRepository,
                       ItineraryPlaceRepository itineraryPlaceRepository,
                       ItineraryCategoryRepository itineraryCategoryRepository,
-                      @Autowired(required = false) JdbcTemplate jdbcTemplate) {
+                      @Autowired(required = false) JdbcTemplate jdbcTemplate,
+                      @Autowired(required = false) PlatformTransactionManager transactionManager) {
         this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepository;
         this.placeRepository = placeRepository;
@@ -112,6 +116,7 @@ public class DataSeeder implements CommandLineRunner {
         this.itineraryPlaceRepository = itineraryPlaceRepository;
         this.itineraryCategoryRepository = itineraryCategoryRepository;
         this.jdbcTemplate = jdbcTemplate;
+        this.transactionTemplate = transactionManager == null ? null : new TransactionTemplate(transactionManager);
     }
 
     private synchronized boolean acquireDistributedLock() {
@@ -158,9 +163,7 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     @Override
-    @Transactional
     public void run(String... args) {
-        seedDefaultCategories();
         if (!seedEnabled) {
             log.info("--- [DataSeeder] Automatic startup seeding is disabled (app.seed.enabled=false). Skipping. ---");
             return;
@@ -173,9 +176,14 @@ public class DataSeeder implements CommandLineRunner {
         }
 
         try {
-            log.info("--- [DataSeeder] Initializing realistic development seed data ---");
-            SeedResult result = seedData();
-            log.info("--- [DataSeeder] Completed successfully. Summary: {} ---", result);
+            if (transactionTemplate == null) {
+                throw new IllegalStateException("A transaction manager is required when startup seeding is enabled.");
+            }
+            transactionTemplate.executeWithoutResult(status -> {
+                log.info("--- [DataSeeder] Initializing realistic development seed data ---");
+                SeedResult result = seedData();
+                log.info("--- [DataSeeder] Completed successfully. Summary: {} ---", result);
+            });
         } finally {
             releaseDistributedLock();
         }
@@ -200,6 +208,7 @@ public class DataSeeder implements CommandLineRunner {
 
     @Transactional
     public SeedResult seedData() {
+        seedDefaultCategories();
         Map<String, User> userMap = seedUsers();
         Map<String, Place> placeMap = seedPlaces();
         Map<String, Itinerary> itineraryMap = seedItineraries(userMap);

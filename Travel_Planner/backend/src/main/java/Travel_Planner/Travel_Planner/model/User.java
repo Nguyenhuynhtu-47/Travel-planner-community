@@ -12,7 +12,9 @@ import java.util.UUID;
 
 @Entity
 @DynamicUpdate
-@Table(name = "users")
+@Table(name = "users", indexes = {
+        @Index(name = "idx_users_admin_filter", columnList = "role, status, created_at DESC")
+})
 @Getter
 @Setter
 @Builder

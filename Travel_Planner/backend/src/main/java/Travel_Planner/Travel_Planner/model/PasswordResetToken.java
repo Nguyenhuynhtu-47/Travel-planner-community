@@ -6,7 +6,10 @@ import lombok.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "password_reset_tokens")
+@Table(name = "password_reset_tokens", indexes = {
+        @Index(name = "idx_prt_token_hash", columnList = "token_hash"),
+        @Index(name = "idx_prt_user", columnList = "user_id")
+})
 @Getter
 @Setter
 @Builder

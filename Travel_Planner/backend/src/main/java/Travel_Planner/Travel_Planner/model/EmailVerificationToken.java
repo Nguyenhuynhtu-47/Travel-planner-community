@@ -6,7 +6,10 @@ import lombok.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "email_verification_tokens")
+@Table(name = "email_verification_tokens", indexes = {
+        @Index(name = "idx_evt_token_hash", columnList = "token_hash"),
+        @Index(name = "idx_evt_user_type", columnList = "user_id, token_type")
+})
 @Getter
 @Setter
 @Builder

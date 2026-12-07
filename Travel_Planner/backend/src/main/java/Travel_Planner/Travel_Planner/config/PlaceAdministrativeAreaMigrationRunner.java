@@ -30,7 +30,7 @@ import java.util.Locale;
  * 5. Fast bypass if already migrated.
  */
 @Component
-@Order(6)
+@Order(7)
 public class PlaceAdministrativeAreaMigrationRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(PlaceAdministrativeAreaMigrationRunner.class);
@@ -99,16 +99,12 @@ public class PlaceAdministrativeAreaMigrationRunner implements ApplicationRunner
     }
 
     public void ensureSchemaExists(Connection conn, DatabaseMetaData meta, String catalog) throws Exception {
-        // 1. Ensure trust_classification exists on administrative_areas
+        // Entity mappings own schema; this gated job only updates data after schema validation.
+        if (!tableExists(meta, catalog, "administrative_areas")
+                || !columnExists(meta, catalog, "administrative_areas", "trust_classification")) {
+            throw new IllegalStateException("Entity-managed administrative_areas schema is unavailable or incomplete");
+        }
         if (tableExists(meta, catalog, "administrative_areas")) {
-            if (!columnExists(meta, catalog, "administrative_areas", "trust_classification")) {
-                log.info("--- [PlaceAdministrativeArea] Adding 'trust_classification' to 'administrative_areas' ---");
-                try (Statement stmt = conn.createStatement()) {
-                    stmt.execute("ALTER TABLE administrative_areas ADD COLUMN trust_classification VARCHAR(40) NOT NULL DEFAULT 'VERIFIED_WITH_LIMITATIONS'");
-                    stmt.execute("CREATE INDEX idx_admin_areas_trust_class ON administrative_areas(trust_classification)");
-                }
-            }
-
             // Populate / Refresh trust classifications
             try (Statement stmt = conn.createStatement()) {
                 // Tier A: Provinces/Central Cities (parent_id IS NULL)
@@ -151,16 +147,9 @@ public class PlaceAdministrativeAreaMigrationRunner implements ApplicationRunner
             }
         }
 
-        // 2. Ensure administrative_area_id exists on places
-        if (tableExists(meta, catalog, "places")) {
-            if (!columnExists(meta, catalog, "places", "administrative_area_id")) {
-                log.info("--- [PlaceAdministrativeArea] Adding 'administrative_area_id' column to 'places' ---");
-                try (Statement stmt = conn.createStatement()) {
-                    stmt.execute("ALTER TABLE places ADD COLUMN administrative_area_id BIGINT NULL");
-                    stmt.execute("ALTER TABLE places ADD CONSTRAINT fk_places_admin_area FOREIGN KEY (administrative_area_id) REFERENCES administrative_areas(area_id) ON DELETE SET NULL");
-                    stmt.execute("CREATE INDEX idx_places_admin_area ON places(administrative_area_id)");
-                }
-            }
+        if (!tableExists(meta, catalog, "places")
+                || !columnExists(meta, catalog, "places", "administrative_area_id")) {
+            throw new IllegalStateException("Entity-managed places.administrative_area_id schema is unavailable or incomplete");
         }
     }
 
@@ -180,7 +169,8 @@ public class PlaceAdministrativeAreaMigrationRunner implements ApplicationRunner
                     report.getNoMatchCount(),
                     report.getSkippedCount());
         } catch (Exception ex) {
-            log.error("--- [PlaceAdministrativeArea] Error during initial linking: {} ---", ex.getMessage(), ex);
+            log.error("--- [PlaceAdministrativeArea] Initial linking failed; startup must not report readiness. ---", ex);
+            throw new IllegalStateException("Place-to-administrative-area linking failed", ex);
         }
     }
 
