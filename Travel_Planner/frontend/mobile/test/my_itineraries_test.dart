@@ -16,6 +16,19 @@ import 'package:mobile/features/itinerary/presentation/widgets/my_itinerary_card
 import 'package:mobile/shared/widgets/app_empty_state.dart';
 import 'package:mobile/shared/widgets/app_error_state.dart';
 
+Future<void> scrollActivitiesUntilVisible(
+  WidgetTester tester,
+  Finder target,
+) async {
+  final scrollView = find.byKey(
+    const PageStorageKey<String>('itinerary_activities_scroll'),
+  );
+  for (var attempt = 0; attempt < 10 && !tester.any(target); attempt++) {
+    await tester.drag(scrollView, const Offset(0, -300));
+    await tester.pumpAndSettle();
+  }
+}
+
 void main() {
   group('My Itineraries Data Layer Tests', () {
     test(
@@ -29,7 +42,8 @@ void main() {
           'coverImage': 'https://example.com/dalat.jpg',
           'totalDays': 4,
           'budget': 5000000.0,
-          'categoryId': 1, 'categoryName': '',
+          'categoryId': 1,
+          'categoryName': '',
           'visibility': 'PRIVATE',
           'status': 'ACTIVE',
           'viewCount': 10,
@@ -380,7 +394,8 @@ void main() {
                     'location': 'Tây Bắc',
                     'totalDays': 5,
                     'budget': 4500000,
-                    'categoryId': 1, 'categoryName': '',
+                    'categoryId': 1,
+                    'categoryName': '',
                     'visibility': 'PRIVATE',
                     'status': 'DRAFT',
                     'viewCount': 0,
@@ -410,7 +425,8 @@ void main() {
               'coverImage': null,
               'totalDays': 5,
               'budget': 4500000,
-              'categoryId': 1, 'categoryName': '',
+              'categoryId': 1,
+              'categoryName': '',
               'visibility': 'PRIVATE',
               'viewCount': 0,
               'favoriteCount': 0,
@@ -471,9 +487,11 @@ void main() {
         expect(find.text('Chuyến phượt Tây Bắc'), findsWidgets);
         expect(find.text('Tây Bắc'), findsWidgets);
         expect(find.text('5 ngày'), findsWidgets);
-        // Owner actions are visible
-        expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
-        expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+        // Owner actions are available in the AppBar options sheet.
+        await tester.tap(find.byTooltip('Tùy chọn'));
+        await tester.pumpAndSettle();
+        expect(find.text('Chỉnh sửa lịch trình'), findsOneWidget);
+        expect(find.text('Xóa lịch trình'), findsOneWidget);
       },
     );
 
@@ -491,7 +509,8 @@ void main() {
                     'location': 'Cần Thơ',
                     'totalDays': 2,
                     'budget': 1500000,
-                    'categoryId': 1, 'categoryName': '',
+                    'categoryId': 1,
+                    'categoryName': '',
                     'visibility': 'PUBLIC',
                     'status': 'ACTIVE',
                     'viewCount': 10,
@@ -520,7 +539,8 @@ void main() {
               'location': 'Cần Thơ',
               'totalDays': 2,
               'budget': 1500000,
-              'categoryId': 1, 'categoryName': '',
+              'categoryId': 1,
+              'categoryName': '',
               'visibility': 'PUBLIC',
               'status': 'ACTIVE',
               'days': [],
@@ -572,7 +592,8 @@ void main() {
                     'location': 'Nha Trang',
                     'totalDays': 3,
                     'budget': 3000000,
-                    'categoryId': 1, 'categoryName': '',
+                    'categoryId': 1,
+                    'categoryName': '',
                     'visibility': 'PUBLIC',
                     'status': 'ACTIVE',
                   },
@@ -596,7 +617,8 @@ void main() {
               'location': 'Nha Trang',
               'totalDays': 3,
               'budget': 3000000,
-              'categoryId': 1, 'categoryName': '',
+              'categoryId': 1,
+              'categoryName': '',
               'visibility': 'PUBLIC',
               'status': 'ACTIVE',
               'days': [
@@ -647,8 +669,12 @@ void main() {
 
         expect(find.byType(ItineraryDetailScreen), findsOneWidget);
         expect(find.text('Lịch trình Mới Tạo'), findsWidgets);
-        expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
-        expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+        await tester.tap(find.byTooltip('Tùy chọn'));
+        await tester.pumpAndSettle();
+        expect(find.text('Chỉnh sửa lịch trình'), findsOneWidget);
+        expect(find.text('Xóa lịch trình'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
 
         // Verify Tab 1 "Tổng quan" & Tab 2 "Hoạt động" exist
         expect(find.text('Tổng quan'), findsWidgets);
@@ -658,7 +684,11 @@ void main() {
         await tester.tap(find.text('Hoạt động'));
         await tester.pumpAndSettle();
 
-        // Days section is visible in Hoạt động tab
+        // The map preview precedes the day section in the scrollable Activities tab.
+        await scrollActivitiesUntilVisible(
+          tester,
+          find.text('Lịch trình theo ngày (3 ngày)'),
+        );
         expect(find.text('Lịch trình theo ngày (3 ngày)'), findsOneWidget);
         expect(find.text('Thêm ngày'), findsOneWidget);
 

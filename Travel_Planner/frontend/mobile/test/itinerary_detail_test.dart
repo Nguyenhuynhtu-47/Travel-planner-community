@@ -17,6 +17,19 @@ import 'package:mobile/features/itinerary/data/models/itinerary_detail.dart';
 import 'package:mobile/features/itinerary/presentation/itinerary_detail_notifier.dart';
 import 'package:mobile/features/itinerary/presentation/screens/itinerary_detail_screen.dart';
 
+Future<void> scrollActivitiesUntilVisible(
+  WidgetTester tester,
+  Finder target,
+) async {
+  final scrollView = find.byKey(
+    const PageStorageKey<String>('itinerary_activities_scroll'),
+  );
+  for (var attempt = 0; attempt < 10 && !tester.any(target); attempt++) {
+    await tester.drag(scrollView, const Offset(0, -300));
+    await tester.pumpAndSettle();
+  }
+}
+
 void main() {
   test('ActivityDetail maps backend cost field', () async {
     final client = MockClient((request) async {
@@ -38,7 +51,16 @@ void main() {
     tester,
   ) async {
     final requestedDetailPaths = <String>[];
+    var categoryRequestCount = 0;
     final client = MockClient((request) async {
+      if (request.url.path == '/api/itinerary-categories') {
+        categoryRequestCount++;
+        return http.Response(
+          jsonEncode([]),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
       if (request.url.path == '/api/itineraries' ||
           request.url.path == '/api/itineraries/recommendations') {
         return http.Response(
@@ -103,12 +125,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
+    expect(categoryRequestCount, 1);
     expect(requestedDetailPaths, ['/api/itineraries/42']);
     expect(find.byType(ItineraryDetailScreen), findsOneWidget);
-    expect(find.text('Lịch trình Đà Nẵng'), findsOneWidget);
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    expect(find.text('Lịch trình Đà Nẵng'), findsNWidgets(2));
+    await tester.tap(find.text('Hoạt động'));
     await tester.pumpAndSettle();
-    expect(find.text('Bà Nà Hills'), findsNWidgets(2));
+    await scrollActivitiesUntilVisible(tester, find.text('Bà Nà Hills'));
+    expect(find.text('Bà Nà Hills'), findsOneWidget);
     expect(find.text('1.234.000 ₫'), findsOneWidget);
 
     await tester.pumpWidget(const MaterialApp(home: SizedBox()));
@@ -153,7 +177,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(requestCount, 2);
-    expect(find.text('Lịch trình Đà Nẵng'), findsOneWidget);
+    expect(find.text('Lịch trình Đà Nẵng'), findsNWidgets(2));
     notifier.dispose();
   });
 
@@ -194,22 +218,29 @@ void main() {
       // Final transition
       await tester.pump(const Duration(milliseconds: 200));
 
-      // Verify AppBar
+      // Verify AppBar and owner actions through the options sheet.
       expect(find.text('Chi tiết lịch trình'), findsOneWidget);
-      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+      await tester.tap(find.byTooltip('Tùy chọn'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chỉnh sửa lịch trình'), findsOneWidget);
+      expect(find.text('Xóa lịch trình'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
 
       // Verify body content
-      expect(find.text('Lịch trình Đà Nẵng'), findsOneWidget);
+      expect(find.text('Lịch trình Đà Nẵng'), findsNWidgets(2));
       expect(find.text('Đà Nẵng'), findsWidgets);
 
-      // Scroll to see day cards
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+      // Day cards and activity categories live in the Activities tab.
+      await tester.tap(find.text('Hoạt động'));
       await tester.pumpAndSettle();
+      await scrollActivitiesUntilVisible(tester, find.text('Tham quan'));
       expect(find.text('Tham quan'), findsOneWidget);
 
-      // Verify render object size of the CustomScrollView
-      final csvFinder = find.byType(CustomScrollView);
+      // Verify the Activities CustomScrollView has non-zero dimensions.
+      final csvFinder = find.byKey(
+        const PageStorageKey<String>('itinerary_activities_scroll'),
+      );
       expect(csvFinder, findsOneWidget);
       final size = tester.getSize(csvFinder);
       expect(size.width, greaterThan(0));
@@ -257,13 +288,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify AppBar actions
+      // Verify AppBar and owner actions through the options sheet.
       expect(find.text('Chi tiết lịch trình'), findsOneWidget);
-      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+      await tester.tap(find.byTooltip('Tùy chọn'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chỉnh sửa lịch trình'), findsOneWidget);
+      expect(find.text('Xóa lịch trình'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
 
       // Verify body content
-      expect(find.text('Lịch trình Đà Nẵng'), findsOneWidget);
+      expect(find.text('Lịch trình Đà Nẵng'), findsNWidgets(2));
       expect(find.text('Đà Nẵng'), findsWidgets);
     },
   );
@@ -300,6 +335,8 @@ void main() {
         ),
       );
 
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hoạt động'));
       await tester.pumpAndSettle();
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
       await tester.pumpAndSettle();
@@ -342,8 +379,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Chi tiết lịch trình'), findsOneWidget);
-      expect(find.byIcon(Icons.edit_outlined), findsNothing);
-      expect(find.byIcon(Icons.delete_outline), findsNothing);
+      await tester.tap(find.byTooltip('Tùy chọn'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chỉnh sửa lịch trình'), findsNothing);
+      expect(find.text('Xóa lịch trình'), findsNothing);
+      expect(find.text('Sao chép lịch trình này'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hoạt động'));
+      await tester.pumpAndSettle();
       expect(find.text('Thêm ngày'), findsNothing);
     },
   );
@@ -402,8 +446,8 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Title and location
-      expect(find.text('Chuyến đi Măng Đen Tự Túc'), findsOneWidget);
+      // The itinerary title appears in both the AppBar and body heading.
+      expect(find.text('Chuyến đi Măng Đen Tự Túc'), findsNWidgets(2));
       expect(find.text('Kon Tum'), findsWidgets);
 
       // Metadata: visibility badge
@@ -416,11 +460,17 @@ void main() {
       // Budget
       expect(find.text('3.000.000 ₫'), findsOneWidget);
 
-      // Owner controls in AppBar
-      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+      // Owner controls are available from the AppBar options sheet.
+      await tester.tap(find.byTooltip('Tùy chọn'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chỉnh sửa lịch trình'), findsOneWidget);
+      expect(find.text('Xóa lịch trình'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
 
-      // Scroll down to view days section
+      // Days are shown in the Activities tab.
+      await tester.tap(find.text('Hoạt động'));
+      await tester.pumpAndSettle();
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
       await tester.pumpAndSettle();
 
@@ -484,7 +534,7 @@ void main() {
         'totalDays': 3,
         'budget': 3000000.00,
         'categoryId': 1,
-        'categoryName': '',
+        'categoryName': 'Văn hóa',
         'visibility': 'PUBLIC',
         'creator': {
           'userId': 577,
@@ -553,8 +603,8 @@ void main() {
       // Settle async fetch
       await tester.pumpAndSettle();
 
-      // Title
-      expect(find.text('neww'), findsOneWidget);
+      // The itinerary title appears in both the AppBar and body heading.
+      expect(find.text('neww'), findsNWidgets(2));
 
       // Location
       expect(find.text('đà lạt'), findsWidgets);
@@ -578,23 +628,25 @@ void main() {
 
       // Creator avatar fallback (person icon) and display name
       expect(find.byIcon(Icons.person_outline), findsWidgets);
-      expect(find.text('Tạo bởi Người Tạo 577'), findsOneWidget);
+      expect(find.text('Tạo bởi Người Tạo 577'), findsWidgets);
 
-      // Days section header
-      await tester.scrollUntilVisible(
+      // Days section is rendered in the Activities tab.
+      await tester.tap(find.text('Hoạt động'));
+      await tester.pumpAndSettle();
+      await scrollActivitiesUntilVisible(
+        tester,
         find.text('Lịch trình theo ngày (3 ngày)'),
-        200,
       );
       expect(find.text('Lịch trình theo ngày (3 ngày)'), findsOneWidget);
 
       // Days: Ngày 1, Ngày 2, Ngày 3 rendered
-      await tester.scrollUntilVisible(find.text('Ngày 1'), 150);
+      await scrollActivitiesUntilVisible(tester, find.text('Ngày 1'));
       expect(find.text('Ngày 1'), findsOneWidget);
 
-      await tester.scrollUntilVisible(find.text('Ngày 2'), 150);
+      await scrollActivitiesUntilVisible(tester, find.text('Ngày 2'));
       expect(find.text('Ngày 2'), findsOneWidget);
 
-      await tester.scrollUntilVisible(find.text('Ngày 3'), 150);
+      await scrollActivitiesUntilVisible(tester, find.text('Ngày 3'));
       expect(find.text('Ngày 3'), findsOneWidget);
 
       // All 3 days have empty activities state
@@ -606,9 +658,12 @@ void main() {
       // Owner controls: Add first activity
       expect(find.text('Thêm hoạt động đầu tiên'), findsWidgets);
 
-      // Owner buttons: Edit & Delete in AppBar
-      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+      // Owner edit/delete actions are in the day card's overflow menu.
+      await scrollActivitiesUntilVisible(tester, find.text('Ngày 1'));
+      await tester.tap(find.byIcon(Icons.more_horiz).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Sửa ngày'), findsOneWidget);
+      expect(find.text('Xóa ngày'), findsOneWidget);
     },
   );
 
@@ -669,7 +724,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Days section and day selector are immediately visible WITHOUT scrolling
+      // Days section and day selector are in the Activities tab.
+      await tester.tap(find.text('Hoạt động'));
+      await tester.pumpAndSettle();
+      await scrollActivitiesUntilVisible(
+        tester,
+        find.text('Lịch trình theo ngày (2 ngày)'),
+      );
       expect(find.text('Lịch trình theo ngày (2 ngày)'), findsOneWidget);
       expect(find.text('Tất cả (2)'), findsOneWidget);
       expect(find.text('Ngày 1 (1)'), findsOneWidget);
@@ -730,7 +791,13 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      // Heading and Thêm ngày button are rendered without layout exception
+      // Heading and Thêm ngày button are rendered in the Activities tab.
+      await tester.tap(find.text('Hoạt động'));
+      await tester.pumpAndSettle();
+      await scrollActivitiesUntilVisible(
+        tester,
+        find.text('Lịch trình theo ngày (2 ngày)'),
+      );
       expect(find.text('Lịch trình theo ngày (2 ngày)'), findsOneWidget);
       expect(find.text('Thêm ngày'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -773,7 +840,13 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      // Heading is present, owner-only button is absent
+      // Heading is present in Activities; owner-only button is absent.
+      await tester.tap(find.text('Hoạt động'));
+      await tester.pumpAndSettle();
+      await scrollActivitiesUntilVisible(
+        tester,
+        find.text('Lịch trình theo ngày (2 ngày)'),
+      );
       expect(find.text('Lịch trình theo ngày (2 ngày)'), findsOneWidget);
       expect(find.text('Thêm ngày'), findsNothing);
       expect(tester.takeException(), isNull);

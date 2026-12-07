@@ -110,14 +110,14 @@ void main() {
 
       // Verify like and comment counts
       expect(find.text('1'), findsOneWidget); // like count
-      expect(find.text('2'), findsOneWidget); // comment count
+      expect(find.text('2 bình luận'), findsOneWidget); // comment count
 
       // Verify share button displays 'Chia sẻ' and NOT '0' when shareCount is 0
       expect(find.text('Chia sẻ'), findsOneWidget);
       expect(find.text('0'), findsNothing);
 
-      // Verify right-curved share icon (flipped Icons.reply)
-      expect(find.byIcon(Icons.reply), findsOneWidget);
+      // Verify the current share action icon.
+      expect(find.byIcon(Icons.share_outlined), findsOneWidget);
     });
 
     testWidgets('6. PostCardWidget displays share count when > 0 and calls onShare', (tester) async {
@@ -148,12 +148,12 @@ void main() {
         ),
       );
 
-      // Verify share count displays '5'
-      expect(find.text('5'), findsOneWidget);
-      expect(find.text('Chia sẻ'), findsNothing);
+      // Verify share count displays with its visible context.
+      expect(find.text('1 bình luận • 5 lượt chia sẻ'), findsOneWidget);
+      expect(find.text('Chia sẻ'), findsOneWidget);
 
-      // Tap the share button
-      await tester.tap(find.text('5'));
+      // Tap the share action button, not the summary count.
+      await tester.tap(find.text('Chia sẻ'));
       await tester.pumpAndSettle();
 
       expect(shareTapped, isTrue);

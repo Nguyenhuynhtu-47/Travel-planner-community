@@ -528,7 +528,7 @@ void main() {
       expect(find.text('3 ngày'), findsOneWidget);
       expect(find.text('Phú Quốc, Kiên Giang'), findsOneWidget);
       expect(find.text('15'), findsOneWidget);
-      expect(find.text('3'), findsOneWidget);
+      expect(find.text('3 bình luận'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.favorite_border));
       await tester.pump();
@@ -571,13 +571,8 @@ void main() {
         ),
       );
 
-      expect(find.text('Lịch trình không khả dụng'), findsOneWidget);
-      expect(
-        find.text(
-          'Lịch trình đính kèm đã bị xóa, đặt về riêng tư hoặc không còn khả dụng.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Lịch trình không còn khả dụng'), findsOneWidget);
+      expect(find.byIcon(Icons.link_off_rounded), findsOneWidget);
     });
   });
 
@@ -652,12 +647,13 @@ void main() {
         ),
       );
 
-      expect(find.text('Cộng đồng du lịch'), findsOneWidget);
+      expect(find.text('Cộng đồng'), findsOneWidget);
       expect(find.text('Dành cho bạn'), findsOneWidget);
       expect(find.text('Đang theo dõi'), findsOneWidget);
       expect(find.byTooltip('Tin nhắn'), findsOneWidget);
       expect(find.byTooltip('Bạn bè và lời mời'), findsOneWidget);
-      expect(find.byTooltip('Thông báo'), findsOneWidget);
+      // Community currently exposes messaging and friend-request shortcuts only.
+      expect(find.byTooltip('Thông báo'), findsNothing);
       expect(find.text('Đăng bài'), findsOneWidget);
     });
   });

@@ -585,8 +585,10 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+      await tester.tap(find.byTooltip('Tùy chọn'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chỉnh sửa lịch trình'), findsOneWidget);
+      expect(find.text('Xóa lịch trình'), findsOneWidget);
     });
 
     testWidgets('hides Edit and Delete buttons when user is NOT the owner', (
@@ -614,8 +616,11 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.edit_outlined), findsNothing);
-      expect(find.byIcon(Icons.delete_outline), findsNothing);
+      expect(find.byTooltip('Tùy chọn'), findsOneWidget);
+      await tester.tap(find.byTooltip('Tùy chọn'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chỉnh sửa lịch trình'), findsNothing);
+      expect(find.text('Xóa lịch trình'), findsNothing);
     });
 
     testWidgets(
@@ -676,8 +681,10 @@ void main() {
         await tester.tap(find.text('Xem chi tiết'));
         await tester.pumpAndSettle();
 
-        // Tap Delete icon
-        await tester.tap(find.byIcon(Icons.delete_outline));
+        // Open the itinerary options sheet and choose the owner-only delete action.
+        await tester.tap(find.byTooltip('Tùy chọn'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Xóa lịch trình'));
         await tester.pumpAndSettle();
 
         // Confirm in dialog
@@ -765,10 +772,10 @@ void main() {
       expect(find.text('Chuyến đi Vũng Tàu'), findsOneWidget);
 
       // Open 3-dots popup menu
-      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.tap(find.byIcon(Icons.more_horiz_rounded));
       await tester.pumpAndSettle();
 
-      expect(find.text('Chỉnh sửa'), findsOneWidget);
+      expect(find.text('Chỉnh sửa lịch trình'), findsOneWidget);
       expect(find.text('Xóa lịch trình'), findsOneWidget);
 
       // Tap Xóa lịch trình

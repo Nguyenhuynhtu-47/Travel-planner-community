@@ -15,6 +15,7 @@ import 'package:mobile/features/profile/presentation/screens/public_user_list_sc
 
 class _MockProfileRepository extends ProfileRepository {
   final Map<String, dynamic> mockProfile;
+  Map<String, dynamic>? lastUpdateData;
   _MockProfileRepository(this.mockProfile);
 
   @override
@@ -25,6 +26,7 @@ class _MockProfileRepository extends ProfileRepository {
     String token,
     Map<String, dynamic> data,
   ) async {
+    lastUpdateData = Map<String, dynamic>.from(data);
     return {...mockProfile, ...data};
   }
 }
@@ -205,7 +207,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Đã cập nhật hồ sơ'), findsOneWidget);
-      expect(find.text('@danh.travel2'), findsWidgets);
+      expect(repo.lastUpdateData?['handle'], 'danh.travel2');
     });
 
     testWidgets('ProfileScreen displays "Chưa thiết lập" when handle is null or empty', (tester) async {

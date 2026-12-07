@@ -562,12 +562,11 @@ void main() {
         );
 
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Hoạt động'));
+        await tester.pumpAndSettle();
 
-        // Owner sees "Thêm ngày" in section header
-        expect(
-          find.widgetWithText(OutlinedButton, 'Thêm ngày'),
-          findsOneWidget,
-        );
+        // Owner sees the custom Add Day action in the section header.
+        expect(find.text('Thêm ngày'), findsOneWidget);
 
         // Owner sees "Thêm Ngày 3" at the bottom of the list
         final bottomAddBtn = find.text('Thêm Ngày 3');
@@ -603,8 +602,10 @@ void main() {
         );
 
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Hoạt động'));
+        await tester.pumpAndSettle();
 
-        expect(find.widgetWithText(OutlinedButton, 'Thêm ngày'), findsNothing);
+        expect(find.text('Thêm ngày'), findsNothing);
         expect(find.text('Thêm Ngày 3'), findsNothing);
         expect(find.byIcon(Icons.more_horiz), findsNothing);
       },
@@ -657,6 +658,8 @@ void main() {
           ),
         );
 
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Hoạt động'));
         await tester.pumpAndSettle();
 
         // Find more_horiz on Day 2
@@ -738,6 +741,20 @@ void main() {
 
       await tester.pumpAndSettle();
 
+      await tester.tap(find.text('Hoạt động'));
+      await tester.pumpAndSettle();
+      final dayHeading = find.text('Ngày 1');
+      final activityScrollView = find.byKey(
+        const PageStorageKey<String>('itinerary_activities_scroll'),
+      );
+      for (
+        var attempt = 0;
+        attempt < 10 && !tester.any(dayHeading);
+        attempt++
+      ) {
+        await tester.drag(activityScrollView, const Offset(0, -300));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byIcon(Icons.more_horiz));
       await tester.pumpAndSettle();
 
@@ -801,6 +818,8 @@ void main() {
           ),
         );
 
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Hoạt động'));
         await tester.pumpAndSettle();
 
         expect(find.text('Chưa có lịch trình theo ngày'), findsOneWidget);

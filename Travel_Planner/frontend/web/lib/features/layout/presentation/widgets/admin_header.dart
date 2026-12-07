@@ -28,21 +28,28 @@ class AdminHeader extends StatelessWidget implements PreferredSizeWidget {
     final fullName =
         currentUser?['fullName'] ?? currentUser?['username'] ?? 'Quản trị viên';
     final isOnline = healthStatus == 'UP';
+    final healthLabel = healthStatus == 'UP'
+        ? 'Hệ thống: Trực tuyến'
+        : healthStatus == null
+        ? 'Hệ thống: Chưa xác định'
+        : 'Hệ thống: Ngoại tuyến';
 
     return Container(
       height: AppHeights.header,
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        border: Border(
-          bottom: BorderSide(color: AppColors.border, width: 1),
-        ),
+        border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(
         children: [
           // Sidebar toggle
           IconButton(
-            icon: const Icon(Icons.menu, color: AppColors.textPrimary, size: 20),
+            icon: const Icon(
+              Icons.menu,
+              color: AppColors.textPrimary,
+              size: 20,
+            ),
             tooltip: 'Đóng/Mở menu',
             splashRadius: 20,
             onPressed: onToggleSidebar,
@@ -67,7 +74,13 @@ class AdminHeader extends StatelessWidget implements PreferredSizeWidget {
                   ),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 6),
-                    child: Text('/', style: TextStyle(fontSize: 12, color: AppColors.borderStrong)),
+                    child: Text(
+                      '/',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.borderStrong,
+                      ),
+                    ),
                   ),
                   Text(
                     currentTab.group.label,
@@ -79,7 +92,13 @@ class AdminHeader extends StatelessWidget implements PreferredSizeWidget {
                   ),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 6),
-                    child: Text('/', style: TextStyle(fontSize: 12, color: AppColors.borderStrong)),
+                    child: Text(
+                      '/',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.borderStrong,
+                      ),
+                    ),
                   ),
                   Text(
                     currentTab.shortTitle,
@@ -93,6 +112,43 @@ class AdminHeader extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
           ),
+
+          // Global service health indicator; AdminShell owns the health request.
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            decoration: BoxDecoration(
+              color: isOnline ? AppColors.successLight : AppColors.errorLight,
+              border: Border.all(
+                color: isOnline
+                    ? AppColors.successBorder
+                    : AppColors.errorBorder,
+              ),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: isOnline ? AppColors.success : AppColors.error,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  healthLabel,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: isOnline ? AppColors.success : AppColors.error,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
 
           // Profile chip button
           InkWell(
@@ -146,7 +202,11 @@ class AdminHeader extends StatelessWidget implements PreferredSizeWidget {
 
           // Logout Icon button
           IconButton(
-            icon: const Icon(Icons.logout, size: 18, color: AppColors.textMuted),
+            icon: const Icon(
+              Icons.logout,
+              size: 18,
+              color: AppColors.textMuted,
+            ),
             tooltip: 'Đăng xuất',
             splashRadius: 18,
             onPressed: onLogout,

@@ -221,7 +221,7 @@ class AdminSidebar extends StatelessWidget {
                   ),
                   SizedBox(width: 8),
                   Text(
-                    'Thu gọn',
+                    'Thu gọn menu',
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,

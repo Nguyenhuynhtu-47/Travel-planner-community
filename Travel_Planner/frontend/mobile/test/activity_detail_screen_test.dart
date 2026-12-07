@@ -31,10 +31,7 @@ class _FakeItineraryDetailNotifier extends ItineraryDetailNotifier {
   final ItineraryDetail _preset;
 
   _FakeItineraryDetailNotifier(this._preset)
-      : super(
-          itineraryId: _preset.itineraryId,
-          initialDetail: _preset,
-        );
+    : super(itineraryId: _preset.itineraryId, initialDetail: _preset);
 
   @override
   Future<void> loadDetail({String? token}) async {
@@ -53,18 +50,12 @@ void main() {
         ActivityDetailScreen.calculateDuration('08:00', '10:30'),
         '2 giờ 30 phút',
       );
-      expect(
-        ActivityDetailScreen.calculateDuration('09:00', '10:00'),
-        '1 giờ',
-      );
+      expect(ActivityDetailScreen.calculateDuration('09:00', '10:00'), '1 giờ');
       expect(
         ActivityDetailScreen.calculateDuration('14:15', '14:45'),
         '30 phút',
       );
-      expect(
-        ActivityDetailScreen.calculateDuration('23:00', '01:00'),
-        '2 giờ',
-      );
+      expect(ActivityDetailScreen.calculateDuration('23:00', '01:00'), '2 giờ');
       expect(
         ActivityDetailScreen.calculateDuration('08:00:00', '09:30:00'),
         '1 giờ 30 phút',
@@ -72,7 +63,10 @@ void main() {
       expect(ActivityDetailScreen.calculateDuration(null, '10:00'), isNull);
       expect(ActivityDetailScreen.calculateDuration('10:00', null), isNull);
       expect(ActivityDetailScreen.calculateDuration('10:00', '10:00'), isNull);
-      expect(ActivityDetailScreen.calculateDuration('invalid', '10:00'), isNull);
+      expect(
+        ActivityDetailScreen.calculateDuration('invalid', '10:00'),
+        isNull,
+      );
     });
 
     test('formatCost handles zero, negative, and positive amounts', () {
@@ -84,7 +78,9 @@ void main() {
   });
 
   group('ActivityDetailScreen - UI Rendering & Cases', () {
-    testWidgets('Case 1: Renders activity with full information', (tester) async {
+    testWidgets('Case 1: Renders activity with full information', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -92,7 +88,8 @@ void main() {
       const activity = ActivityDetail(
         activityId: 101,
         name: 'Thăm Dinh Độc Lập',
-        description: 'Tham quan di tích lịch sử nổi tiếng tại trung tâm TP.HCM.',
+        description:
+            'Tham quan di tích lịch sử nổi tiếng tại trung tâm TP.HCM.',
         activityType: 'VISIT',
         startTime: '08:00',
         endTime: '10:30',
@@ -124,16 +121,24 @@ void main() {
       expect(find.text('08:00 - 10:30'), findsOneWidget);
       expect(find.text('Thời lượng ước tính: 2 giờ 30 phút'), findsOneWidget);
       expect(find.text('65.000 ₫'), findsOneWidget);
-      expect(find.text('Tham quan di tích lịch sử nổi tiếng tại trung tâm TP.HCM.'), findsOneWidget);
+      expect(
+        find.text('Tham quan di tích lịch sử nổi tiếng tại trung tâm TP.HCM.'),
+        findsOneWidget,
+      );
       expect(find.text('Dinh Độc Lập'), findsOneWidget);
-      expect(find.text('135 Nam Kỳ Khởi Nghĩa, Bến Thành, Quận 1, TP.HCM'), findsOneWidget);
+      expect(
+        find.text('135 Nam Kỳ Khởi Nghĩa, Bến Thành, Quận 1, TP.HCM'),
+        findsOneWidget,
+      );
       expect(find.text('10.77690, 106.69530'), findsOneWidget);
       expect(find.text('Chỉ đường'), findsOneWidget);
       expect(find.text('Vị trí trên bản đồ'), findsOneWidget);
       expect(find.text('Chế độ xem chi tiết (chỉ đọc)'), findsOneWidget);
     });
 
-    testWidgets('Case 2: Renders activity without image cleanly', (tester) async {
+    testWidgets('Case 2: Renders activity without image cleanly', (
+      tester,
+    ) async {
       const activity = ActivityDetail(
         activityId: 102,
         name: 'Ăn trưa cơm tấm',
@@ -147,10 +152,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.lightTheme,
-          home: const ActivityDetailScreen(
-            activity: activity,
-            dayNumber: 2,
-          ),
+          home: const ActivityDetailScreen(activity: activity, dayNumber: 2),
         ),
       );
       await tester.pumpAndSettle();
@@ -162,7 +164,9 @@ void main() {
       expect(find.text('Quán Cơm Tấm Ba Ghiền'), findsOneWidget);
     });
 
-    testWidgets('Case 3: Renders activity without location or coordinates', (tester) async {
+    testWidgets('Case 3: Renders activity without location or coordinates', (
+      tester,
+    ) async {
       const activity = ActivityDetail(
         activityId: 103,
         name: 'Nghỉ ngơi tự do tại khách sạn',
@@ -173,10 +177,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.lightTheme,
-          home: const ActivityDetailScreen(
-            activity: activity,
-            dayNumber: 1,
-          ),
+          home: const ActivityDetailScreen(activity: activity, dayNumber: 1),
         ),
       );
       await tester.pumpAndSettle();
@@ -190,88 +191,95 @@ void main() {
       expect(find.text('Chỉ đường'), findsNothing);
     });
 
-    testWidgets('Case 4: Renders activity with long description without overflow', (tester) async {
-      tester.view.physicalSize = const Size(360, 640);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'Case 4: Renders activity with long description without overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final longDescription = 'Đây là đoạn mô tả rất dài về hoạt động trải nghiệm. ' * 20;
+        final longDescription =
+            'Đây là đoạn mô tả rất dài về hoạt động trải nghiệm. ' * 20;
 
-      final activity = ActivityDetail(
-        activityId: 104,
-        name: 'Hội thảo trải nghiệm văn hóa truyền thống',
-        description: longDescription,
-        displayOrder: 1,
-      );
+        final activity = ActivityDetail(
+          activityId: 104,
+          name: 'Hội thảo trải nghiệm văn hóa truyền thống',
+          description: longDescription,
+          displayOrder: 1,
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: ActivityDetailScreen(
-            activity: activity,
-            dayNumber: 3,
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: ActivityDetailScreen(activity: activity, dayNumber: 3),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-      expect(find.text('Hội thảo trải nghiệm văn hóa truyền thống'), findsOneWidget);
-      expect(find.text(longDescription.trim()), findsOneWidget);
-    });
+        expect(tester.takeException(), isNull);
+        expect(
+          find.text('Hội thảo trải nghiệm văn hóa truyền thống'),
+          findsOneWidget,
+        );
+        expect(find.text(longDescription.trim()), findsOneWidget);
+      },
+    );
 
-    testWidgets('Case 5 & 6: Back button returns to caller without modifying data', (tester) async {
-      const activity = ActivityDetail(
-        activityId: 105,
-        name: 'Chợ Bến Thành',
-        displayOrder: 1,
-      );
+    testWidgets(
+      'Case 5 & 6: Back button returns to caller without modifying data',
+      (tester) async {
+        const activity = ActivityDetail(
+          activityId: 105,
+          name: 'Chợ Bến Thành',
+          displayOrder: 1,
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: Center(
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ActivityDetailScreen(
-                          activity: activity,
-                          dayNumber: 1,
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ActivityDetailScreen(
+                            activity: activity,
+                            dayNumber: 1,
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                  child: const Text('Mở chi tiết'),
+                      );
+                    },
+                    child: const Text('Mở chi tiết'),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Mở chi tiết'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Mở chi tiết'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Chợ Bến Thành'), findsOneWidget);
+        expect(find.text('Chợ Bến Thành'), findsOneWidget);
 
-      // Tap back button
-      await tester.tap(find.byTooltip('Quay lại'));
-      await tester.pumpAndSettle();
+        // Tap back button
+        await tester.tap(find.byTooltip('Quay lại'));
+        await tester.pumpAndSettle();
 
-      // Verified back at origin screen
-      expect(find.text('Mở chi tiết'), findsOneWidget);
-      expect(find.text('Chợ Bến Thành'), findsNothing);
-    });
+        // Verified back at origin screen
+        expect(find.text('Mở chi tiết'), findsOneWidget);
+        expect(find.text('Chợ Bến Thành'), findsNothing);
+      },
+    );
 
-    testWidgets('Renders empty state when activity is null or empty', (tester) async {
+    testWidgets('Renders empty state when activity is null or empty', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: ActivityDetailScreen(activity: null),
-        ),
+        const MaterialApp(home: ActivityDetailScreen(activity: null)),
       );
       await tester.pumpAndSettle();
 
@@ -305,12 +313,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Bình luận hoạt động (4)'), findsOneWidget);
-      await tester.tap(find.text('Bình luận hoạt động (4)'));
+      final commentIcon = find.byIcon(Icons.mode_comment_outlined);
+      final commentAction = find
+          .ancestor(of: commentIcon, matching: find.byType(InkWell))
+          .first;
+      expect(commentAction, findsOneWidget);
+      await tester.tap(commentIcon);
       expect(openedComments, isTrue);
     });
 
-    testWidgets('Tapping activity information area invokes onTap callback', (tester) async {
+    testWidgets('Tapping activity information area invokes onTap callback', (
+      tester,
+    ) async {
       bool tapped = false;
 
       const activity = ActivityDetail(
@@ -340,49 +354,52 @@ void main() {
       expect(tapped, isTrue);
     });
 
-    testWidgets('Selecting "Xem chi tiết" from popup menu invokes onTap without edit/delete conflict', (tester) async {
-      bool tapped = false;
-      bool edited = false;
-      bool deleted = false;
+    testWidgets(
+      'Selecting "Xem chi tiết địa điểm" from options sheet invokes onTap without edit/delete conflict',
+      (tester) async {
+        bool tapped = false;
+        bool edited = false;
+        bool deleted = false;
 
-      const activity = ActivityDetail(
-        activityId: 202,
-        name: 'Nhà thờ Đức Bà',
-        startTime: '09:00',
-        displayOrder: 1,
-      );
+        const activity = ActivityDetail(
+          activityId: 202,
+          name: 'Nhà thờ Đức Bà',
+          startTime: '09:00',
+          displayOrder: 1,
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: Scaffold(
-            body: ActivityTimelineItem(
-              activity: activity,
-              onTap: () => tapped = true,
-              onEdit: () => edited = true,
-              onDelete: () => deleted = true,
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: ActivityTimelineItem(
+                activity: activity,
+                onTap: () => tapped = true,
+                onEdit: () => edited = true,
+                onDelete: () => deleted = true,
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Open 3-dot popup menu
-      await tester.tap(find.byType(PopupMenuButton<String>));
-      await tester.pumpAndSettle();
+        // Open the activity options sheet
+        await tester.tap(find.byIcon(Icons.more_horiz));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Xem chi tiết'), findsOneWidget);
-      expect(find.text('Sửa hoạt động'), findsOneWidget);
-      expect(find.text('Xóa hoạt động'), findsOneWidget);
+        expect(find.text('Xem chi tiết địa điểm'), findsOneWidget);
+        expect(find.text('Chỉnh sửa hoạt động'), findsOneWidget);
+        expect(find.text('Xóa hoạt động'), findsOneWidget);
 
-      // Tap 'Xem chi tiết'
-      await tester.tap(find.text('Xem chi tiết'));
-      await tester.pumpAndSettle();
+        // Tap 'Xem chi tiết địa điểm'
+        await tester.tap(find.text('Xem chi tiết địa điểm'));
+        await tester.pumpAndSettle();
 
-      expect(tapped, isTrue);
-      expect(edited, isFalse);
-      expect(deleted, isFalse);
-    });
+        expect(tapped, isTrue);
+        expect(edited, isFalse);
+        expect(deleted, isFalse);
+      },
+    );
   });
 
   group('Requirement 1: Comments Visibility in Personal Itinerary Edit vs Public View', () {
@@ -417,110 +434,131 @@ void main() {
       days: [testDay],
     );
 
-    testWidgets('Owner viewing itinerary: comments section is rendered in Overview tab, not in Activities tab', (tester) async {
-      final notifier = _FakeItineraryDetailNotifier(publicActiveItinerary);
-      final authNotifier = _FakeAuthNotifier(user: {'username': 'test_author', 'userId': 1});
+    testWidgets(
+      'Owner viewing itinerary: comments section is rendered in Overview tab, not in Activities tab',
+      (tester) async {
+        final notifier = _FakeItineraryDetailNotifier(publicActiveItinerary);
+        final authNotifier = _FakeAuthNotifier(
+          user: {'username': 'test_author', 'userId': 1},
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: Scaffold(
-            body: ItineraryDetailScreen(
-              itineraryId: 999,
-              initialDetail: publicActiveItinerary,
-              isOwner: true,
-              notifier: notifier,
-              authNotifier: authNotifier,
-              initialTab: 0,
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: ItineraryDetailScreen(
+                itineraryId: 999,
+                initialDetail: publicActiveItinerary,
+                isOwner: true,
+                notifier: notifier,
+                authNotifier: authNotifier,
+                initialTab: 0,
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // In Overview tab (Tab 0), ItineraryCommentsSection is visible for owner
-      expect(find.byType(ItineraryCommentsSection), findsOneWidget);
+        // In Overview tab (Tab 0), ItineraryCommentsSection is visible for owner
+        expect(find.byType(ItineraryCommentsSection), findsOneWidget);
 
-      // Switch to Activities tab (Tab 1)
-      await tester.tap(find.text('Hoạt động'));
-      await tester.pumpAndSettle();
+        // Switch to Activities tab (Tab 1)
+        await tester.tap(find.text('Hoạt động'));
+        await tester.pumpAndSettle();
 
-      // Inside activity: Activity comments button is hidden for owner editing
-      expect(find.text('Bình luận hoạt động'), findsNothing);
+        // Inside activity: Activity comments button is hidden for owner editing
+        expect(find.text('Bình luận hoạt động'), findsNothing);
 
-      // Activity should still be tappable to view detail
-      expect(find.text('Đi bộ phố đi bộ Nguyễn Huệ'), findsOneWidget);
-    });
+        // Activity should still be tappable to view detail
+        expect(find.text('Đi bộ phố đi bộ Nguyễn Huệ'), findsOneWidget);
+      },
+    );
 
-    testWidgets('Non-owner viewing public itinerary: comments in Overview tab and activity comments button in Activities tab', (tester) async {
-      final notifier = _FakeItineraryDetailNotifier(publicActiveItinerary);
-      final authNotifier = _FakeAuthNotifier(user: {'username': 'guest_user', 'userId': 2});
+    testWidgets(
+      'Non-owner viewing public itinerary: comments in Overview tab and activity comments button in Activities tab',
+      (tester) async {
+        final notifier = _FakeItineraryDetailNotifier(publicActiveItinerary);
+        final authNotifier = _FakeAuthNotifier(
+          user: {'username': 'guest_user', 'userId': 2},
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: Scaffold(
-            body: ItineraryDetailScreen(
-              itineraryId: 999,
-              initialDetail: publicActiveItinerary,
-              isOwner: false,
-              notifier: notifier,
-              authNotifier: authNotifier,
-              initialTab: 0,
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: ItineraryDetailScreen(
+                itineraryId: 999,
+                initialDetail: publicActiveItinerary,
+                isOwner: false,
+                notifier: notifier,
+                authNotifier: authNotifier,
+                initialTab: 0,
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Overview tab has ItineraryCommentsSection for non-owner
-      expect(find.byType(ItineraryCommentsSection), findsOneWidget);
+        // Overview tab has ItineraryCommentsSection for non-owner
+        expect(find.byType(ItineraryCommentsSection), findsOneWidget);
 
-      // Switch to Activities tab (Tab 1)
-      await tester.tap(find.text('Hoạt động'));
-      await tester.pumpAndSettle();
+        // Switch to Activities tab (Tab 1)
+        await tester.tap(find.text('Hoạt động'));
+        await tester.pumpAndSettle();
 
-        // Activity comments include the activity-specific count.
-        expect(find.text('Bình luận hoạt động (0)'), findsOneWidget);
-    });
+        // The activity comment control exposes its count next to the comment icon.
+        expect(
+          find.descendant(
+            of: find.byType(ActivityTimelineItem),
+            matching: find.text('0'),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('Tapping activity in personal itinerary navigates to ActivityDetailScreen', (tester) async {
-      final notifier = _FakeItineraryDetailNotifier(publicActiveItinerary);
-      final authNotifier = _FakeAuthNotifier(user: {'username': 'test_author', 'userId': 1});
+    testWidgets(
+      'Tapping activity in personal itinerary navigates to ActivityDetailScreen',
+      (tester) async {
+        final notifier = _FakeItineraryDetailNotifier(publicActiveItinerary);
+        final authNotifier = _FakeAuthNotifier(
+          user: {'username': 'test_author', 'userId': 1},
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: Scaffold(
-            body: ItineraryDetailScreen(
-              itineraryId: 999,
-              initialDetail: publicActiveItinerary,
-              isOwner: true,
-              notifier: notifier,
-              authNotifier: authNotifier,
-              initialTab: 1, // Start on Activities tab to tap activity
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: ItineraryDetailScreen(
+                itineraryId: 999,
+                initialDetail: publicActiveItinerary,
+                isOwner: true,
+                notifier: notifier,
+                authNotifier: authNotifier,
+                initialTab: 1, // Start on Activities tab to tap activity
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Tap on the activity in personal itinerary
-      await tester.tap(find.text('Đi bộ phố đi bộ Nguyễn Huệ'));
-      await tester.pumpAndSettle();
+        // Tap on the activity in personal itinerary
+        await tester.tap(find.text('Đi bộ phố đi bộ Nguyễn Huệ'));
+        await tester.pumpAndSettle();
 
-      // Should open ActivityDetailScreen
-      expect(find.byType(ActivityDetailScreen), findsOneWidget);
-      expect(find.text('Chi tiết hoạt động'), findsOneWidget);
-      expect(find.text('Thời lượng ước tính: 2 giờ'), findsOneWidget);
+        // Should open ActivityDetailScreen
+        expect(find.byType(ActivityDetailScreen), findsOneWidget);
+        expect(find.text('Chi tiết hoạt động'), findsOneWidget);
+        expect(find.text('Thời lượng ước tính: 2 giờ'), findsOneWidget);
 
-      // Tap back button
-      await tester.tap(find.byTooltip('Quay lại'));
-      await tester.pumpAndSettle();
+        // Tap back button
+        await tester.tap(find.byTooltip('Quay lại'));
+        await tester.pumpAndSettle();
 
-      // Returned to ItineraryDetailScreen
-      expect(find.byType(ActivityDetailScreen), findsNothing);
-      expect(find.text('Đi bộ phố đi bộ Nguyễn Huệ'), findsOneWidget);
-    });
+        // Returned to ItineraryDetailScreen
+        expect(find.byType(ActivityDetailScreen), findsNothing);
+        expect(find.text('Đi bộ phố đi bộ Nguyễn Huệ'), findsOneWidget);
+      },
+    );
   });
 }

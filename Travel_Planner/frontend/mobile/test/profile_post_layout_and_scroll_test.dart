@@ -20,7 +20,7 @@ class MockAuthNotifier extends AuthNotifier {
   final bool _authenticated;
 
   MockAuthNotifier({Map<String, dynamic>? user, this._authenticated = true})
-      : _user = user ?? {'userId': 100, 'username': 'current_user', 'avatar': ''};
+    : _user = user ?? {'userId': 100, 'username': 'current_user', 'avatar': ''};
 
   @override
   String? get token => _authenticated ? 'valid_test_token' : null;
@@ -46,7 +46,8 @@ class MockPublicProfileRepo extends PublicProfileRepository {
   MockPublicProfileRepo(this.profile, this.itinerariesList);
 
   @override
-  Future<PublicProfile> getProfile(int userId, {String? token}) async => profile;
+  Future<PublicProfile> getProfile(int userId, {String? token}) async =>
+      profile;
 
   @override
   Future<PageResult<ItinerarySummary>> itineraries(
@@ -54,15 +55,14 @@ class MockPublicProfileRepo extends PublicProfileRepository {
     int page = 0,
     int size = 10,
     String? token,
-  }) async =>
-      PageResult(
-        content: itinerariesList,
-        pageNumber: page,
-        pageSize: size,
-        totalElements: itinerariesList.length,
-        totalPages: 1,
-        isLast: true,
-      );
+  }) async => PageResult(
+    content: itinerariesList,
+    pageNumber: page,
+    pageSize: size,
+    totalElements: itinerariesList.length,
+    totalPages: 1,
+    isLast: true,
+  );
 }
 
 class MockCommunityPostRepo extends CommunityPostRepository {
@@ -78,8 +78,7 @@ class MockCommunityPostRepo extends CommunityPostRepository {
     int page = 0,
     int size = 10,
     String? token,
-  }) async =>
-      myPostsList;
+  }) async => myPostsList;
 
   @override
   Future<List<PostModel>> getUserPosts(
@@ -87,8 +86,7 @@ class MockCommunityPostRepo extends CommunityPostRepository {
     int page = 0,
     int size = 10,
     String? token,
-  }) async =>
-      userPostsList;
+  }) async => userPostsList;
 }
 
 PostModel makeTestPost({
@@ -129,10 +127,7 @@ ItinerarySummary makeTestSummary({required int id, required int creatorId}) {
     favoriteCount: 5,
     ratingCount: 2,
     averageRating: 4.5,
-    creator: CreatorSummary(
-      userId: creatorId,
-      username: 'creator$creatorId',
-    ),
+    creator: CreatorSummary(userId: creatorId, username: 'creator$creatorId'),
   );
 }
 
@@ -151,7 +146,7 @@ void main() {
         MaterialApp(
           theme: AppTheme.lightTheme,
           home: Scaffold(
-            body: PostCardWidget(post: post),
+            body: SingleChildScrollView(child: PostCardWidget(post: post)),
           ),
         ),
       );
@@ -162,67 +157,68 @@ void main() {
       expect(aspectFinder, findsOneWidget);
     });
 
-    testWidgets('2 photos have 3/2 AspectRatio and 3 photos have 4/3 AspectRatio', (tester) async {
-      final post2 = makeTestPost(
-        id: 2,
-        authorId: 100,
-        mediaUrls: [
-          'https://example.com/p1.jpg',
-          'https://example.com/p2.jpg',
-        ],
-      );
+    testWidgets(
+      '2 photos have 3/2 AspectRatio and 3 photos have 4/3 AspectRatio',
+      (tester) async {
+        final post2 = makeTestPost(
+          id: 2,
+          authorId: 100,
+          mediaUrls: [
+            'https://example.com/p1.jpg',
+            'https://example.com/p2.jpg',
+          ],
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: PostCardWidget(post: post2),
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: SingleChildScrollView(child: PostCardWidget(post: post2)),
             ),
           ),
-        ),
-      );
+        );
 
-      final aspectFinder2 = find.byWidgetPredicate(
-        (w) => w is AspectRatio && (w.aspectRatio - (3 / 2)).abs() < 0.01,
-      );
-      expect(aspectFinder2, findsOneWidget);
+        final aspectFinder2 = find.byWidgetPredicate(
+          (w) => w is AspectRatio && (w.aspectRatio - (3 / 2)).abs() < 0.01,
+        );
+        expect(aspectFinder2, findsOneWidget);
 
-      final post3 = makeTestPost(
-        id: 3,
-        authorId: 100,
-        mediaUrls: [
-          'https://example.com/p1.jpg',
-          'https://example.com/p2.jpg',
-          'https://example.com/p3.jpg',
-        ],
-      );
+        final post3 = makeTestPost(
+          id: 3,
+          authorId: 100,
+          mediaUrls: [
+            'https://example.com/p1.jpg',
+            'https://example.com/p2.jpg',
+            'https://example.com/p3.jpg',
+          ],
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: PostCardWidget(post: post3),
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: SingleChildScrollView(child: PostCardWidget(post: post3)),
             ),
           ),
-        ),
-      );
+        );
 
-      final aspectFinder3 = find.byWidgetPredicate(
-        (w) => w is AspectRatio && (w.aspectRatio - (4 / 3)).abs() < 0.01,
-      );
-      expect(aspectFinder3, findsOneWidget);
-    });
+        final aspectFinder3 = find.byWidgetPredicate(
+          (w) => w is AspectRatio && (w.aspectRatio - (4 / 3)).abs() < 0.01,
+        );
+        expect(aspectFinder3, findsOneWidget);
+      },
+    );
 
-    testWidgets('PostCardWidget default margin is horizontal 12, vertical 6', (tester) async {
+    testWidgets('PostCardWidget default margin is horizontal 12, vertical 6', (
+      tester,
+    ) async {
       final post = makeTestPost(id: 1, authorId: 100);
 
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.lightTheme,
           home: Scaffold(
-            body: PostCardWidget(post: post),
+            body: SingleChildScrollView(child: PostCardWidget(post: post)),
           ),
         ),
       );
@@ -239,415 +235,459 @@ void main() {
   });
 
   group('Requirement 2: ProfileScreen Scroll Architecture', () {
-    testWidgets('ProfileScreen uses NestedScrollView with ProfileTabBarDelegate pinned header', (tester) async {
-      final auth = MockAuthNotifier(user: {'userId': 100, 'username': 'testuser'});
-      final profileRepo = MockProfileRepo({
-        'userId': 100,
-        'fullName': 'Nguyen Van A',
-        'handle': 'nguyenvana',
-        'bio': 'Travel enthusiast',
-        'role': 'USER',
-        'status': 'ACTIVE',
-        'avatar': '',
-      });
-      final postRepo = MockCommunityPostRepo(
-        myPostsList: [
-          makeTestPost(id: 10, authorId: 100, content: 'Bài viết cá nhân 10', isOwner: true),
-        ],
-      );
+    testWidgets(
+      'ProfileScreen uses NestedScrollView with ProfileTabBarDelegate pinned header',
+      (tester) async {
+        final auth = MockAuthNotifier(
+          user: {'userId': 100, 'username': 'testuser'},
+        );
+        final profileRepo = MockProfileRepo({
+          'userId': 100,
+          'fullName': 'Nguyen Van A',
+          'handle': 'nguyenvana',
+          'bio': 'Travel enthusiast',
+          'role': 'USER',
+          'status': 'ACTIVE',
+          'avatar': '',
+        });
+        final postRepo = MockCommunityPostRepo(
+          myPostsList: [
+            makeTestPost(
+              id: 10,
+              authorId: 100,
+              content: 'Bài viết cá nhân 10',
+              isOwner: true,
+            ),
+          ],
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: ProfileScreen(
-            authNotifier: auth,
-            repository: profileRepo,
-            postRepository: postRepo,
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: ProfileScreen(
+              authNotifier: auth,
+              repository: profileRepo,
+              postRepository: postRepo,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byType(NestedScrollView), findsOneWidget);
-      expect(find.byType(SliverPersistentHeader), findsOneWidget);
-      expect(find.text('Lịch trình').last, findsOneWidget);
-      expect(find.text('Bài viết'), findsOneWidget);
-      expect(find.text('Nguyen Van A'), findsOneWidget);
+        expect(find.byType(NestedScrollView), findsOneWidget);
+        expect(find.byType(SliverPersistentHeader), findsOneWidget);
+        expect(find.text('Lịch trình').last, findsOneWidget);
+        expect(find.text('Bài viết'), findsOneWidget);
+        expect(find.text('Nguyen Van A'), findsOneWidget);
 
-      final profileScrollView = find.byType(NestedScrollView);
-      for (var i = 0; i < 3; i++) {
-        await tester.fling(profileScrollView, const Offset(0, -700), 1400);
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.fling(profileScrollView, const Offset(0, 700), 1400);
-        await tester.pump(const Duration(milliseconds: 300));
-      }
-      expect(tester.takeException(), isNull);
+        final profileScrollView = find.byType(NestedScrollView);
+        for (var i = 0; i < 3; i++) {
+          await tester.fling(profileScrollView, const Offset(0, -700), 1400);
+          await tester.pump(const Duration(milliseconds: 300));
+          await tester.fling(profileScrollView, const Offset(0, 700), 1400);
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        expect(tester.takeException(), isNull);
 
-      // Tap "Bài viết" tab
-      await tester.tap(find.text('Bài viết'));
-      await tester.pumpAndSettle();
+        // Tap "Bài viết" tab
+        await tester.tap(find.text('Bài viết'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Bài viết cá nhân 10'), findsOneWidget);
-    });
+        expect(find.text('Bài viết cá nhân 10'), findsOneWidget);
+      },
+    );
   });
 
   group('Requirement 3: PublicProfileScreen Tabs and Posts', () {
-    testWidgets('PublicProfileScreen renders NestedScrollView, TabBar, and both tabs', (tester) async {
-      final auth = MockAuthNotifier(user: {'userId': 999, 'username': 'current_user'});
-      const publicProfile = PublicProfile(
-        userId: 200,
-        username: 'otheruser',
-        handle: 'otheruser',
-        fullName: 'Tran Van B',
-        avatar: null,
-        bio: 'Exploring Vietnam',
-        isFollowing: false,
-        isOwnProfile: false,
-        followerCount: 42,
-        followingCount: 15,
-      );
+    testWidgets(
+      'PublicProfileScreen renders NestedScrollView, TabBar, and both tabs',
+      (tester) async {
+        final auth = MockAuthNotifier(
+          user: {'userId': 999, 'username': 'current_user'},
+        );
+        const publicProfile = PublicProfile(
+          userId: 200,
+          username: 'otheruser',
+          handle: 'otheruser',
+          fullName: 'Tran Van B',
+          avatar: null,
+          bio: 'Exploring Vietnam',
+          isFollowing: false,
+          isOwnProfile: false,
+          followerCount: 42,
+          followingCount: 15,
+        );
 
-      final mockPublicRepo = MockPublicProfileRepo(
-        publicProfile,
-        [makeTestSummary(id: 50, creatorId: 200)],
-      );
+        final mockPublicRepo = MockPublicProfileRepo(publicProfile, [
+          makeTestSummary(id: 50, creatorId: 200),
+        ]);
 
-      final mockPostRepo = MockCommunityPostRepo(
-        userPostsList: [
-          makeTestPost(
-            id: 88,
-            authorId: 200,
-            content: 'Bài viết của Tran Van B',
-            isOwner: false,
+        final mockPostRepo = MockCommunityPostRepo(
+          userPostsList: [
+            makeTestPost(
+              id: 88,
+              authorId: 200,
+              content: 'Bài viết của Tran Van B',
+              isOwner: false,
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: PublicProfileScreen(
+              key: const ValueKey('public-profile-200'),
+              userId: 200,
+              authNotifier: auth,
+              repository: mockPublicRepo,
+              postRepository: mockPostRepo,
+            ),
           ),
-        ],
-      );
+        );
+        await tester.pumpAndSettle();
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: PublicProfileScreen(
-            userId: 200,
-            authNotifier: auth,
-            repository: mockPublicRepo,
-            postRepository: mockPostRepo,
+        // Verify NestedScrollView exists
+        expect(find.byType(NestedScrollView), findsOneWidget);
+
+        // Verify header info
+        expect(find.text('Tran Van B'), findsWidgets);
+        expect(find.text('@otheruser'), findsOneWidget);
+        expect(find.text('Exploring Vietnam'), findsOneWidget);
+
+        // Verify both tabs exist
+        expect(find.text('Lịch trình'), findsNWidgets(2));
+        expect(find.text('Bài viết'), findsOneWidget);
+
+        // Tab 0 shows Itinerary
+        expect(find.text('Itinerary 50'), findsOneWidget);
+
+        // Switch to Tab 1: "Bài viết"
+        await tester.tap(find.text('Bài viết'));
+        await tester.pumpAndSettle();
+
+        // Tab 1 shows other user's post
+        expect(find.text('Bài viết của Tran Van B'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Viewer cannot edit or delete another user post on PublicProfileScreen',
+      (tester) async {
+        final auth = MockAuthNotifier(
+          user: {'userId': 999, 'username': 'current_user'},
+        );
+        const publicProfile = PublicProfile(
+          userId: 200,
+          username: 'otheruser',
+          handle: 'otheruser',
+          fullName: 'Tran Van B',
+          avatar: null,
+          bio: null,
+          isFollowing: false,
+          isOwnProfile: false,
+          followerCount: 0,
+          followingCount: 0,
+        );
+
+        final mockPublicRepo = MockPublicProfileRepo(publicProfile, []);
+        final mockPostRepo = MockCommunityPostRepo(
+          userPostsList: [
+            makeTestPost(
+              id: 99,
+              authorId: 200,
+              content: 'Post by someone else',
+              isOwner: false,
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: PublicProfileScreen(
+              key: const ValueKey('public-profile-200'),
+              userId: 200,
+              authNotifier: auth,
+              repository: mockPublicRepo,
+              postRepository: mockPostRepo,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Verify NestedScrollView exists
-      expect(find.byType(NestedScrollView), findsOneWidget);
+        // Switch to posts tab
+        await tester.tap(find.text('Bài viết'));
+        await tester.pumpAndSettle();
 
-      // Verify header info
-      expect(find.text('Tran Van B'), findsWidgets);
-      expect(find.text('@otheruser'), findsOneWidget);
-      expect(find.text('Exploring Vietnam'), findsOneWidget);
+        expect(find.text('Post by someone else'), findsOneWidget);
 
-      // Verify both tabs exist
-      expect(find.text('Lịch trình'), findsOneWidget);
-      expect(find.text('Bài viết'), findsOneWidget);
+        // Tap options menu icon
+        await tester.tap(find.byIcon(Icons.more_horiz));
+        await tester.pumpAndSettle();
 
-      // Tab 0 shows Itinerary
-      expect(find.text('Itinerary 50'), findsOneWidget);
+        // "Chỉnh sửa bài viết" and "Xóa bài viết" MUST NOT be present
+        expect(find.text('Chỉnh sửa bài viết'), findsNothing);
+        expect(find.text('Xóa bài viết'), findsNothing);
 
-      // Switch to Tab 1: "Bài viết"
-      await tester.tap(find.text('Bài viết'));
-      await tester.pumpAndSettle();
+        // Only "Báo cáo bài viết" should be present
+        expect(find.text('Báo cáo bài viết'), findsOneWidget);
+      },
+    );
 
-      // Tab 1 shows other user's post
-      expect(find.text('Bài viết của Tran Van B'), findsOneWidget);
-    });
+    testWidgets(
+      'Three action buttons appear on a single row with correct styles and labels',
+      (tester) async {
+        final auth = MockAuthNotifier(
+          user: {'userId': 999, 'username': 'current_user'},
+        );
+        const publicProfile = PublicProfile(
+          userId: 200,
+          username: 'otheruser',
+          handle: 'otheruser',
+          fullName: 'Tran Van B',
+          avatar: null,
+          bio: null,
+          isFollowing: false,
+          isOwnProfile: false,
+          followerCount: 10,
+          followingCount: 5,
+          friendshipStatus: null,
+          canSendFriendRequest: true,
+        );
 
-    testWidgets('Viewer cannot edit or delete another user post on PublicProfileScreen', (tester) async {
-      final auth = MockAuthNotifier(user: {'userId': 999, 'username': 'current_user'});
-      const publicProfile = PublicProfile(
-        userId: 200,
-        username: 'otheruser',
-        handle: 'otheruser',
-        fullName: 'Tran Van B',
-        avatar: null,
-        bio: null,
-        isFollowing: false,
-        isOwnProfile: false,
-        followerCount: 0,
-        followingCount: 0,
-      );
+        final mockPublicRepo = MockPublicProfileRepo(publicProfile, []);
 
-      final mockPublicRepo = MockPublicProfileRepo(publicProfile, []);
-      final mockPostRepo = MockCommunityPostRepo(
-        userPostsList: [
-          makeTestPost(
-            id: 99,
-            authorId: 200,
-            content: 'Post by someone else',
-            isOwner: false,
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: PublicProfileScreen(
+              key: const ValueKey('public-profile-200'),
+              userId: 200,
+              authNotifier: auth,
+              repository: mockPublicRepo,
+            ),
           ),
-        ],
-      );
+        );
+        await tester.pumpAndSettle();
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: PublicProfileScreen(
-            userId: 200,
-            authNotifier: auth,
-            repository: mockPublicRepo,
-            postRepository: mockPostRepo,
+        // All 3 buttons must be visible
+        expect(find.text('Theo dõi'), findsOneWidget);
+        expect(find.text('Nhắn tin'), findsOneWidget);
+        expect(find.text('Kết bạn'), findsOneWidget);
+
+        // Verify they are children of a single Row
+        final rowFinder = find.byWidgetPredicate((w) {
+          if (w is Row && w.children.length == 5) {
+            // 3 Expanded buttons + 2 SizedBox(width: 8)
+            final expandedCount = w.children.whereType<Expanded>().length;
+            return expandedCount == 3;
+          }
+          return false;
+        });
+        expect(rowFinder, findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Action buttons reflect following and friendship states correctly',
+      (tester) async {
+        final auth = MockAuthNotifier(
+          user: {'userId': 999, 'username': 'current_user'},
+        );
+
+        // State: Following + Friend ACCEPTED
+        const friendProfile = PublicProfile(
+          userId: 200,
+          username: 'otheruser',
+          handle: 'otheruser',
+          fullName: 'Tran Van B',
+          avatar: null,
+          bio: null,
+          isFollowing: true,
+          isOwnProfile: false,
+          followerCount: 10,
+          followingCount: 5,
+          friendshipStatus: 'ACCEPTED',
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: PublicProfileScreen(
+              key: const ValueKey('public-profile-200'),
+              userId: 200,
+              authNotifier: auth,
+              repository: MockPublicProfileRepo(friendProfile, []),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Switch to posts tab
-      await tester.tap(find.text('Bài viết'));
-      await tester.pumpAndSettle();
+        expect(find.text('Đang theo dõi').last, findsOneWidget);
+        expect(find.text('Nhắn tin'), findsOneWidget);
+        expect(find.text('Bạn bè'), findsOneWidget);
 
-      expect(find.text('Post by someone else'), findsOneWidget);
+        // State: Pending sent
+        const pendingSentProfile = PublicProfile(
+          userId: 201,
+          username: 'pending_user',
+          handle: 'pending_user',
+          fullName: 'Pending User',
+          avatar: null,
+          bio: null,
+          isFollowing: false,
+          isOwnProfile: false,
+          followerCount: 0,
+          followingCount: 0,
+          friendshipStatus: 'PENDING',
+          friendRequestDirection: 'sent',
+        );
 
-      // Tap options menu icon
-      await tester.tap(find.byIcon(Icons.more_horiz));
-      await tester.pumpAndSettle();
-
-      // "Chỉnh sửa bài viết" and "Xóa bài viết" MUST NOT be present
-      expect(find.text('Chỉnh sửa bài viết'), findsNothing);
-      expect(find.text('Xóa bài viết'), findsNothing);
-
-      // Only "Báo cáo bài viết" should be present
-      expect(find.text('Báo cáo bài viết'), findsOneWidget);
-    });
-
-    testWidgets('Three action buttons appear on a single row with correct styles and labels', (tester) async {
-      final auth = MockAuthNotifier(user: {'userId': 999, 'username': 'current_user'});
-      const publicProfile = PublicProfile(
-        userId: 200,
-        username: 'otheruser',
-        handle: 'otheruser',
-        fullName: 'Tran Van B',
-        avatar: null,
-        bio: null,
-        isFollowing: false,
-        isOwnProfile: false,
-        followerCount: 10,
-        followingCount: 5,
-        friendshipStatus: null,
-        canSendFriendRequest: true,
-      );
-
-      final mockPublicRepo = MockPublicProfileRepo(publicProfile, []);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: PublicProfileScreen(
-            userId: 200,
-            authNotifier: auth,
-            repository: mockPublicRepo,
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: PublicProfileScreen(
+              key: const ValueKey('public-profile-201'),
+              userId: 201,
+              authNotifier: auth,
+              repository: MockPublicProfileRepo(pendingSentProfile, []),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // All 3 buttons must be visible
-      expect(find.text('Theo dõi'), findsOneWidget);
-      expect(find.text('Nhắn tin'), findsOneWidget);
-      expect(find.text('Kết bạn'), findsOneWidget);
+        expect(find.text('Theo dõi'), findsOneWidget);
+        expect(find.text('Nhắn tin'), findsOneWidget);
+        expect(find.text('Hủy lời mời'), findsOneWidget);
 
-      // Verify they are children of a single Row
-      final rowFinder = find.byWidgetPredicate((w) {
-        if (w is Row && w.children.length == 5) {
-          // 3 Expanded buttons + 2 SizedBox(width: 8)
-          final expandedCount = w.children.whereType<Expanded>().length;
-          return expandedCount == 3;
-        }
-        return false;
-      });
-      expect(rowFinder, findsOneWidget);
-    });
+        // State: Pending received
+        const pendingReceivedProfile = PublicProfile(
+          userId: 202,
+          username: 'received_user',
+          handle: 'received_user',
+          fullName: 'Received User',
+          avatar: null,
+          bio: null,
+          isFollowing: false,
+          isOwnProfile: false,
+          followerCount: 0,
+          followingCount: 0,
+          friendshipStatus: 'PENDING',
+          friendRequestDirection: 'received',
+        );
 
-    testWidgets('Action buttons reflect following and friendship states correctly', (tester) async {
-      final auth = MockAuthNotifier(user: {'userId': 999, 'username': 'current_user'});
-
-      // State: Following + Friend ACCEPTED
-      const friendProfile = PublicProfile(
-        userId: 200,
-        username: 'otheruser',
-        handle: 'otheruser',
-        fullName: 'Tran Van B',
-        avatar: null,
-        bio: null,
-        isFollowing: true,
-        isOwnProfile: false,
-        followerCount: 10,
-        followingCount: 5,
-        friendshipStatus: 'ACCEPTED',
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: PublicProfileScreen(
-            userId: 200,
-            authNotifier: auth,
-            repository: MockPublicProfileRepo(friendProfile, []),
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: PublicProfileScreen(
+              key: const ValueKey('public-profile-202'),
+              userId: 202,
+              authNotifier: auth,
+              repository: MockPublicProfileRepo(pendingReceivedProfile, []),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Đang theo dõi'), findsOneWidget);
-      expect(find.text('Nhắn tin'), findsOneWidget);
-      expect(find.text('Bạn bè'), findsOneWidget);
+        expect(find.text('Theo dõi'), findsOneWidget);
+        expect(find.text('Nhắn tin'), findsOneWidget);
+        expect(find.text('Phản hồi'), findsOneWidget);
+      },
+    );
 
-      // State: Pending sent
-      const pendingSentProfile = PublicProfile(
-        userId: 201,
-        username: 'pending_user',
-        handle: 'pending_user',
-        fullName: 'Pending User',
-        avatar: null,
-        bio: null,
-        isFollowing: false,
-        isOwnProfile: false,
-        followerCount: 0,
-        followingCount: 0,
-        friendshipStatus: 'PENDING',
-        friendRequestDirection: 'sent',
-      );
+    testWidgets(
+      'Three action buttons fit on narrow screen (320px) without overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: PublicProfileScreen(
-            userId: 201,
-            authNotifier: auth,
-            repository: MockPublicProfileRepo(pendingSentProfile, []),
+        final auth = MockAuthNotifier(
+          user: {'userId': 999, 'username': 'current_user'},
+        );
+        const publicProfile = PublicProfile(
+          userId: 200,
+          username: 'otheruser',
+          handle: 'otheruser',
+          fullName: 'Tran Van B',
+          avatar: null,
+          bio: null,
+          isFollowing: true,
+          isOwnProfile: false,
+          followerCount: 10,
+          followingCount: 5,
+          friendshipStatus: 'ACCEPTED',
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: PublicProfileScreen(
+              key: const ValueKey('public-profile-200'),
+              userId: 200,
+              authNotifier: auth,
+              repository: MockPublicProfileRepo(publicProfile, []),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Theo dõi'), findsOneWidget);
-      expect(find.text('Nhắn tin'), findsOneWidget);
-      expect(find.text('Hủy lời mời'), findsOneWidget);
-
-      // State: Pending received
-      const pendingReceivedProfile = PublicProfile(
-        userId: 202,
-        username: 'received_user',
-        handle: 'received_user',
-        fullName: 'Received User',
-        avatar: null,
-        bio: null,
-        isFollowing: false,
-        isOwnProfile: false,
-        followerCount: 0,
-        followingCount: 0,
-        friendshipStatus: 'PENDING',
-        friendRequestDirection: 'received',
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: PublicProfileScreen(
-            userId: 202,
-            authNotifier: auth,
-            repository: MockPublicProfileRepo(pendingReceivedProfile, []),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Theo dõi'), findsOneWidget);
-      expect(find.text('Nhắn tin'), findsOneWidget);
-      expect(find.text('Phản hồi'), findsOneWidget);
-    });
-
-    testWidgets('Three action buttons fit on narrow screen (320px) without overflow', (tester) async {
-      tester.view.physicalSize = const Size(320, 600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-
-      final auth = MockAuthNotifier(user: {'userId': 999, 'username': 'current_user'});
-      const publicProfile = PublicProfile(
-        userId: 200,
-        username: 'otheruser',
-        handle: 'otheruser',
-        fullName: 'Tran Van B',
-        avatar: null,
-        bio: null,
-        isFollowing: true,
-        isOwnProfile: false,
-        followerCount: 10,
-        followingCount: 5,
-        friendshipStatus: 'ACCEPTED',
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: PublicProfileScreen(
-            userId: 200,
-            authNotifier: auth,
-            repository: MockPublicProfileRepo(publicProfile, []),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Đang theo dõi'), findsOneWidget);
-      expect(find.text('Nhắn tin'), findsOneWidget);
-      expect(find.text('Bạn bè'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.text('Đang theo dõi').last, findsOneWidget);
+        expect(find.text('Nhắn tin'), findsOneWidget);
+        expect(find.text('Bạn bè'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('Requirement 4: MyItinerariesScreen Draft Filter Removed', () {
-    testWidgets('Draft filter is removed and remaining filters function properly', (tester) async {
-      final auth = MockAuthNotifier(user: {'userId': 100, 'username': 'testuser'});
+    testWidgets(
+      'Draft filter is removed and remaining filters function properly',
+      (tester) async {
+        final auth = MockAuthNotifier(
+          user: {'userId': 100, 'username': 'testuser'},
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: MyItinerariesScreen(
-            authNotifier: auth,
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: MyItinerariesScreen(authNotifier: auth),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // "Bản nháp" filter chip must NOT exist
-      expect(
-        find.descendant(
-          of: find.byType(FilterChip),
-          matching: find.text('Bản nháp'),
-        ),
-        findsNothing,
-      );
+        // "Bản nháp" filter chip must NOT exist
+        expect(
+          find.descendant(
+            of: find.byType(FilterChip),
+            matching: find.text('Bản nháp'),
+          ),
+          findsNothing,
+        );
 
-      // Remaining filters MUST exist
-      expect(find.text('Tất cả'), findsOneWidget);
-      expect(find.text('Công khai'), findsOneWidget);
-      expect(find.text('Riêng tư'), findsOneWidget);
+        // Remaining filters MUST exist
+        expect(find.text('Tất cả'), findsOneWidget);
+        expect(find.text('Công khai'), findsOneWidget);
+        expect(find.text('Riêng tư'), findsOneWidget);
 
-      // Can tap on 'Công khai'
-      await tester.tap(find.text('Công khai'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
+        // Can tap on 'Công khai'
+        await tester.tap(find.text('Công khai'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
 
-      // Can tap on 'Riêng tư'
-      await tester.tap(find.text('Riêng tư'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
+        // Can tap on 'Riêng tư'
+        await tester.tap(find.text('Riêng tư'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
 
-      // Can tap back to 'Tất cả'
-      await tester.tap(find.text('Tất cả'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    });
+        // Can tap back to 'Tất cả'
+        await tester.tap(find.text('Tất cả'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

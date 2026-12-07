@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/auth/presentation/auth_notifier.dart';
@@ -189,8 +188,8 @@ void main() {
     });
   });
 
-  group('2. ItineraryDetailScreen - Initial State & Amber Bookmark Color', () {
-    testWidgets('Renders amber/yellow bookmark icon when initialIsSaved is true', (tester) async {
+  group('2. ItineraryDetailScreen - Initial State & Active Action Tint', () {
+    testWidgets('Renders the active bookmark tint when initially saved', (tester) async {
       final mockCrud = MockCrudRepository();
       final mockSocial = MockSocialRepository();
       final summary = makeSummary(id: 42);
@@ -210,15 +209,19 @@ void main() {
         ),
       );
 
-      // On initial frame before async detail finishes, the saved icon should be active and amber
+      await tester.drag(
+        find.byType(NestedScrollView).first,
+        const Offset(0, -500),
+      );
+      await tester.pumpAndSettle();
       final bookmarkFinder = find.byIcon(Icons.bookmark);
       expect(bookmarkFinder, findsOneWidget);
       final iconWidget = tester.widget<Icon>(bookmarkFinder);
-      expect(iconWidget.color, AppColors.savedActive);
-      expect(iconWidget.color, const Color(0xFFF59E0B));
+      expect(iconWidget.color, const Color(0xFFFA3E62));
+      expect(find.byTooltip('Bỏ lưu'), findsOneWidget);
     });
 
-    testWidgets('Renders red heart icon when initialIsFavorited is true', (tester) async {
+    testWidgets('Renders the active heart tint when initially favorited', (tester) async {
       final mockCrud = MockCrudRepository();
       final mockSocial = MockSocialRepository();
       final summary = makeSummary(id: 42);
@@ -238,10 +241,16 @@ void main() {
         ),
       );
 
+      await tester.drag(
+        find.byType(NestedScrollView).first,
+        const Offset(0, -500),
+      );
+      await tester.pumpAndSettle();
       final heartFinder = find.byIcon(Icons.favorite);
       expect(heartFinder, findsOneWidget);
       final iconWidget = tester.widget<Icon>(heartFinder);
-      expect(iconWidget.color, Colors.redAccent);
+      expect(iconWidget.color, const Color(0xFFFA3E62));
+      expect(find.byTooltip('Bỏ yêu thích'), findsOneWidget);
     });
 
     test('ItineraryDetailNotifier preserves initialIsFavorited and initialIsSaved', () {

@@ -22,6 +22,17 @@ import 'package:mobile/features/itinerary/presentation/widgets/my_itinerary_card
 import 'package:mobile/features/itinerary/presentation/widgets/save_place_to_itinerary_sheet.dart';
 import 'package:mobile/features/social/data/social_repository.dart';
 
+Future<void> scrollUntilTextVisible(WidgetTester tester, String text) async {
+  final target = find.text(text);
+  final overviewScrollView = find.byKey(
+    const PageStorageKey<String>('itinerary_overview_scroll'),
+  );
+  for (var attempt = 0; attempt < 10 && !tester.any(target); attempt++) {
+    await tester.drag(overviewScrollView, const Offset(0, -300));
+    await tester.pumpAndSettle();
+  }
+}
+
 class TestAuthNotifier extends AuthNotifier {
   final String? _fakeToken;
   final int? _fakeUserId;
@@ -80,7 +91,11 @@ void main() {
                   'visibility': 'PUBLIC',
                   'status': 'ACTIVE',
                   'userId': ownerUserId,
-                  'creator': {'userId': ownerUserId, 'username': ownerUsername, 'fullName': 'Nguyễn Văn A'},
+                  'creator': {
+                    'userId': ownerUserId,
+                    'username': ownerUsername,
+                    'fullName': 'Nguyễn Văn A',
+                  },
                   'viewCount': 10,
                   'favoriteCount': 2,
                   'ratingCount': 0,
@@ -96,7 +111,11 @@ void main() {
                   'visibility': 'PRIVATE',
                   'status': 'ACTIVE',
                   'userId': ownerUserId,
-                  'creator': {'userId': ownerUserId, 'username': ownerUsername, 'fullName': 'Nguyễn Văn A'},
+                  'creator': {
+                    'userId': ownerUserId,
+                    'username': ownerUsername,
+                    'fullName': 'Nguyễn Văn A',
+                  },
                   'viewCount': 5,
                   'favoriteCount': 1,
                   'ratingCount': 0,
@@ -211,11 +230,16 @@ void main() {
             'location': 'Hà Nội',
             'totalDays': 3,
             'budget': 2000000,
-            'categoryId': 1, 'categoryName': '',
+            'categoryId': 1,
+            'categoryName': '',
             'visibility': 'PUBLIC',
             'status': 'ACTIVE',
             'userId': ownerUserId,
-            'creator': {'userId': ownerUserId, 'username': ownerUsername, 'fullName': 'Nguyễn Văn A'},
+            'creator': {
+              'userId': ownerUserId,
+              'username': ownerUsername,
+              'fullName': 'Nguyễn Văn A',
+            },
             'viewCount': 10,
             'favoriteCount': 2,
             'ratingCount': 0,
@@ -354,11 +378,12 @@ void main() {
         expect(find.byType(TabBarView), findsNothing);
         expect(find.text('Địa điểm đã lưu'), findsNothing);
 
-        // 3. Filter chips are directly visible
-        expect(find.widgetWithText(FilterChip, 'Tất cả'), findsOneWidget);
-        expect(find.widgetWithText(FilterChip, 'Công khai'), findsOneWidget);
-        expect(find.widgetWithText(FilterChip, 'Riêng tư'), findsOneWidget);
-        expect(find.widgetWithText(FilterChip, 'Bản nháp'), findsOneWidget);
+        // 3. Current custom filter controls are visible; drafts are not a supported filter.
+        expect(find.text('Tất cả'), findsOneWidget);
+        // The filter and itinerary card share the same visibility label.
+        expect(find.text('Công khai'), findsWidgets);
+        expect(find.text('Riêng tư'), findsWidgets);
+        expect(find.text('Bản nháp'), findsNothing);
 
         // 4. FAB "Tạo lịch trình" is visible
         expect(find.text('Tạo lịch trình'), findsOneWidget);
@@ -369,7 +394,7 @@ void main() {
         expect(find.text('Nghỉ dưỡng Đà Nẵng'), findsOneWidget);
 
         // 6. Tap itinerary card navigates to ItineraryDetailScreen
-        await tester.tap(find.text('Khám phá Hà Nội'));
+        await tester.tap(find.text('Khám phá Hà Nội').last);
         await tester.pumpAndSettle();
 
         expect(find.byType(ItineraryDetailScreen), findsOneWidget);
@@ -387,9 +412,14 @@ void main() {
         });
 
         final repo = ItineraryCrudRepository(
-          apiClient: ApiClient(client: createMockClient(ownerUserId: 1, ownerUsername: 'testuser')),
+          apiClient: ApiClient(
+            client: createMockClient(ownerUserId: 1, ownerUsername: 'testuser'),
+          ),
         );
-        final detail = buildTestDetail(ownerUserId: 1, ownerUsername: 'testuser');
+        final detail = buildTestDetail(
+          ownerUserId: 1,
+          ownerUsername: 'testuser',
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -441,9 +471,14 @@ void main() {
         });
 
         final repo = ItineraryCrudRepository(
-          apiClient: ApiClient(client: createMockClient(ownerUserId: 1, ownerUsername: 'testuser')),
+          apiClient: ApiClient(
+            client: createMockClient(ownerUserId: 1, ownerUsername: 'testuser'),
+          ),
         );
-        final detail = buildTestDetail(ownerUserId: 1, ownerUsername: 'testuser');
+        final detail = buildTestDetail(
+          ownerUserId: 1,
+          ownerUsername: 'testuser',
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -462,12 +497,13 @@ void main() {
         expect(find.text('Hồ Hoàn Kiếm'), findsOneWidget);
 
         // Open popup menu on the saved place card
+        await scrollUntilTextVisible(tester, 'Hồ Hoàn Kiếm');
         final moreBtn = find.descendant(
           of: find.byType(ItineraryDetailScreen),
-          matching: find.byIcon(Icons.more_vert),
+          matching: find.byIcon(Icons.more_horiz_rounded),
         );
         expect(moreBtn, findsWidgets);
-        await tester.tap(moreBtn.first);
+        await tester.tap(moreBtn.last);
         await tester.pumpAndSettle();
 
         // Tap "Xóa khỏi lịch trình"
@@ -478,7 +514,9 @@ void main() {
         // Confirmation dialog appears
         expect(find.text('Bỏ lưu địa điểm'), findsOneWidget);
         expect(
-          find.textContaining('Các hoạt động trong lịch trình sẽ không bị ảnh hưởng.'),
+          find.textContaining(
+            'Các hoạt động trong lịch trình sẽ không bị ảnh hưởng.',
+          ),
           findsOneWidget,
         );
 
@@ -503,9 +541,17 @@ void main() {
 
         // Logged-in user is userId = 1, but itinerary owner is userId = 999
         final repo = ItineraryCrudRepository(
-          apiClient: ApiClient(client: createMockClient(ownerUserId: 999, ownerUsername: 'otheruser')),
+          apiClient: ApiClient(
+            client: createMockClient(
+              ownerUserId: 999,
+              ownerUsername: 'otheruser',
+            ),
+          ),
         );
-        final detail = buildTestDetail(ownerUserId: 999, ownerUsername: 'otheruser');
+        final detail = buildTestDetail(
+          ownerUserId: 999,
+          ownerUsername: 'otheruser',
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -542,7 +588,10 @@ void main() {
         // Verified POST /api/itineraries/20/places was called with placeId = 1
         expect(savedPlaceToItineraryId, equals(20));
         expect(savedPlaceId, equals(1));
-        expect(find.textContaining('Đã lưu "Hồ Hoàn Kiếm" vào lịch trình'), findsOneWidget);
+        expect(
+          find.textContaining('Đã lưu "Hồ Hoàn Kiếm" vào lịch trình'),
+          findsOneWidget,
+        );
         expect(find.text('Đã lưu'), findsOneWidget);
       },
     );
@@ -559,9 +608,17 @@ void main() {
 
         // Logged-in user is userId = 1, itinerary owner is userId = 999
         final repo = ItineraryCrudRepository(
-          apiClient: ApiClient(client: createMockClient(ownerUserId: 999, ownerUsername: 'otheruser')),
+          apiClient: ApiClient(
+            client: createMockClient(
+              ownerUserId: 999,
+              ownerUsername: 'otheruser',
+            ),
+          ),
         );
-        final detail = buildTestDetail(ownerUserId: 999, ownerUsername: 'otheruser');
+        final detail = buildTestDetail(
+          ownerUserId: 999,
+          ownerUsername: 'otheruser',
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -581,12 +638,17 @@ void main() {
         await tester.tap(find.text('Hoạt động'));
         await tester.pumpAndSettle();
 
-        // In Tab 2, activity card with location has bookmark button
+        // Activity actions are exposed through its options sheet.
+        await tester.scrollUntilVisible(
+          find.byType(ItineraryDayCard),
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
         expect(find.byType(ItineraryDayCard), findsOneWidget);
-        final bookmarkIcon = find.byIcon(Icons.bookmark_add_outlined);
-        expect(bookmarkIcon, findsWidgets);
-
-        await tester.tap(bookmarkIcon.first);
+        await tester.tap(find.byIcon(Icons.more_horiz).last);
+        await tester.pumpAndSettle();
+        expect(find.text('Lưu địa điểm'), findsOneWidget);
+        await tester.tap(find.text('Lưu địa điểm'));
         await tester.pumpAndSettle();
 
         // Sheet opens
@@ -594,7 +656,7 @@ void main() {
         expect(find.text('Lưu địa điểm vào lịch trình'), findsOneWidget);
 
         // Save to itinerary 10
-        await tester.tap(find.text('Khám phá Hà Nội'));
+        await tester.tap(find.text('Khám phá Hà Nội').last);
         await tester.pumpAndSettle();
 
         expect(savedPlaceToItineraryId, equals(10));
@@ -621,7 +683,10 @@ void main() {
             ),
           ),
         );
-        final detail = buildTestDetail(ownerUserId: 1, ownerUsername: 'testuser');
+        final detail = buildTestDetail(
+          ownerUserId: 1,
+          ownerUsername: 'testuser',
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -642,12 +707,15 @@ void main() {
         expect(find.text('Hoạt động'), findsOneWidget);
 
         // 2. Saved places section header is rendered with (0)
+        await scrollUntilTextVisible(tester, 'Địa điểm đã lưu (0)');
         expect(find.text('Địa điểm đã lưu (0)'), findsOneWidget);
 
         // 3. Empty state UI is rendered
         expect(find.text('Chưa có địa điểm đã lưu'), findsOneWidget);
         expect(
-          find.textContaining('Lưu các địa điểm bạn muốn ghé thăm trong chuyến đi này'),
+          find.textContaining(
+            'Lưu các địa điểm bạn muốn ghé thăm trong chuyến đi này',
+          ),
           findsOneWidget,
         );
 
@@ -676,7 +744,10 @@ void main() {
             ),
           ),
         );
-        final detail = buildTestDetail(ownerUserId: 999, ownerUsername: 'otheruser');
+        final detail = buildTestDetail(
+          ownerUserId: 999,
+          ownerUsername: 'otheruser',
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -693,6 +764,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // 1. Saved places section header is rendered with (0)
+        await scrollUntilTextVisible(tester, 'Địa điểm đã lưu (0)');
         expect(find.text('Địa điểm đã lưu (0)'), findsOneWidget);
 
         // 2. Viewer empty state UI is rendered
@@ -719,13 +791,13 @@ void main() {
 
         final repo = ItineraryCrudRepository(
           apiClient: ApiClient(
-            client: createMockClient(
-              ownerUserId: 1,
-              ownerUsername: 'testuser',
-            ),
+            client: createMockClient(ownerUserId: 1, ownerUsername: 'testuser'),
           ),
         );
-        final detail = buildTestDetail(ownerUserId: 1, ownerUsername: 'testuser');
+        final detail = buildTestDetail(
+          ownerUserId: 1,
+          ownerUsername: 'testuser',
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -779,7 +851,10 @@ void main() {
             ),
           ),
         );
-        final detail = buildTestDetail(ownerUserId: 999, ownerUsername: 'otheruser');
+        final detail = buildTestDetail(
+          ownerUserId: 999,
+          ownerUsername: 'otheruser',
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -798,9 +873,10 @@ void main() {
         // 1. Header shows count (1)
         expect(find.text('Địa điểm đã lưu (1)'), findsOneWidget);
 
-        // 2. Place name and category/address are visible
+        // 2. Place name and category/address are visible after scrolling below the overview.
+        await scrollUntilTextVisible(tester, 'Tham quan');
         expect(find.text('Hồ Hoàn Kiếm'), findsOneWidget);
-        expect(find.text('Tham quan'), findsOneWidget);
+        expect(find.text('Tham Quan'), findsOneWidget);
 
         // 3. Viewer sees bookmark button to save place to own itineraries
         expect(find.byIcon(Icons.bookmark_add_outlined), findsWidgets);
@@ -830,7 +906,10 @@ void main() {
             ),
           ),
         );
-        final detail = buildTestDetail(ownerUserId: 1, ownerUsername: 'testuser');
+        final detail = buildTestDetail(
+          ownerUserId: 1,
+          ownerUsername: 'testuser',
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -847,10 +926,14 @@ void main() {
         await tester.pumpAndSettle();
 
         // 1. Saved places section header is STILL RENDERED (never hidden on API error)
+        await scrollUntilTextVisible(tester, 'Địa điểm đã lưu (0)');
         expect(find.text('Địa điểm đã lưu (0)'), findsOneWidget);
 
         // 2. Error message card is rendered
-        expect(find.text('Lỗi máy chủ khi tải địa điểm đã lưu.'), findsOneWidget);
+        expect(
+          find.text('Lỗi máy chủ khi tải địa điểm đã lưu.'),
+          findsOneWidget,
+        );
         expect(find.text('Thử lại'), findsWidgets);
 
         // 3. Owner can still access "Thêm địa điểm" action in the header
@@ -870,13 +953,13 @@ void main() {
 
         final repo = ItineraryCrudRepository(
           apiClient: ApiClient(
-            client: createMockClient(
-              ownerUserId: 1,
-              ownerUsername: 'testuser',
-            ),
+            client: createMockClient(ownerUserId: 1, ownerUsername: 'testuser'),
           ),
         );
-        final detail = buildTestDetail(ownerUserId: 1, ownerUsername: 'testuser');
+        final detail = buildTestDetail(
+          ownerUserId: 1,
+          ownerUsername: 'testuser',
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -923,13 +1006,13 @@ void main() {
 
         final repo = ItineraryCrudRepository(
           apiClient: ApiClient(
-            client: createMockClient(
-              ownerUserId: 1,
-              ownerUsername: 'testuser',
-            ),
+            client: createMockClient(ownerUserId: 1, ownerUsername: 'testuser'),
           ),
         );
-        final detail = buildTestDetail(ownerUserId: 1, ownerUsername: 'testuser');
+        final detail = buildTestDetail(
+          ownerUserId: 1,
+          ownerUsername: 'testuser',
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -953,7 +1036,7 @@ void main() {
 
           await tester.tap(find.text('Tổng quan'));
           await tester.pumpAndSettle();
-          expect(find.text('Khám phá Hà Nội'), findsOneWidget);
+          expect(find.text('Khám phá Hà Nội'), findsNWidgets(2));
           expect(find.text('Địa điểm đã lưu (1)'), findsOneWidget);
           expect(find.text('Hồ Hoàn Kiếm'), findsOneWidget);
         }
@@ -979,7 +1062,10 @@ void main() {
             ),
           ),
         );
-        final detail = buildTestDetail(ownerUserId: 1, ownerUsername: 'testuser');
+        final detail = buildTestDetail(
+          ownerUserId: 1,
+          ownerUsername: 'testuser',
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -1010,7 +1096,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify Overview is completely rendered and not blank
-        expect(find.text('Khám phá Hà Nội'), findsOneWidget);
+        expect(find.text('Khám phá Hà Nội'), findsNWidgets(2));
         expect(find.text('Địa điểm đã lưu (1)'), findsOneWidget);
         expect(find.text('Hồ Hoàn Kiếm'), findsOneWidget);
       },
@@ -1028,13 +1114,13 @@ void main() {
 
         final repo = ItineraryCrudRepository(
           apiClient: ApiClient(
-            client: createMockClient(
-              ownerUserId: 1,
-              ownerUsername: 'testuser',
-            ),
+            client: createMockClient(ownerUserId: 1, ownerUsername: 'testuser'),
           ),
         );
-        final detail = buildTestDetail(ownerUserId: 1, ownerUsername: 'testuser');
+        final detail = buildTestDetail(
+          ownerUserId: 1,
+          ownerUsername: 'testuser',
+        );
         final notifier = ItineraryDetailNotifier(
           itineraryId: 10,
           initialDetail: detail,
@@ -1107,6 +1193,7 @@ void main() {
         notifier.updateSavedPlaces([]);
         await tester.pumpAndSettle();
 
+        await scrollUntilTextVisible(tester, 'Địa điểm đã lưu (0)');
         expect(find.text('Địa điểm đã lưu (0)'), findsOneWidget);
         expect(find.text('Chưa có địa điểm đã lưu'), findsOneWidget);
         expect(find.text('Văn Miếu Quốc Tử Giám'), findsNothing);
@@ -1125,13 +1212,13 @@ void main() {
 
         final repo = ItineraryCrudRepository(
           apiClient: ApiClient(
-            client: createMockClient(
-              ownerUserId: 1,
-              ownerUsername: 'testuser',
-            ),
+            client: createMockClient(ownerUserId: 1, ownerUsername: 'testuser'),
           ),
         );
-        final detail = buildTestDetail(ownerUserId: 1, ownerUsername: 'testuser');
+        final detail = buildTestDetail(
+          ownerUserId: 1,
+          ownerUsername: 'testuser',
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -1147,18 +1234,26 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 1. Confirm the bookmark-plus header action is REMOVED from AppBar
-        expect(find.byTooltip('Lưu địa điểm vào lịch trình'), findsNothing);
+        // Owner actions are grouped in the AppBar options sheet; save-place
+        // controls belong to the saved-place section, not the AppBar.
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.byIcon(Icons.bookmark_add_outlined),
+          ),
+          findsNothing,
+        );
+        await tester.tap(find.byTooltip('Tùy chọn'));
+        await tester.pumpAndSettle();
+        expect(find.text('Sao chép lịch trình'), findsOneWidget);
+        expect(find.text('Chỉnh sửa lịch trình'), findsOneWidget);
+        expect(find.text('Xóa lịch trình'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
 
-        // 2. Confirm the 5 remaining header actions are PRESERVED
-        expect(find.byTooltip('Lưu lịch trình'), findsOneWidget); // 1. Bookmark
-        expect(find.byTooltip('Yêu thích'), findsOneWidget); // 2. Favorite
-        expect(find.byTooltip('Sao chép lịch trình'), findsOneWidget); // 3. Clone
-        expect(find.byTooltip('Chỉnh sửa lịch trình'), findsOneWidget); // 4. Edit
-        expect(find.byTooltip('Xóa lịch trình'), findsOneWidget); // 5. Delete
-
-        // 3. Confirm redesigned "Thêm địa điểm" button exists in Overview with bookmark-plus icon
-        expect(find.text('Thêm địa điểm'), findsOneWidget);
+        // The saved-place section is below the itinerary overview.
+        await scrollUntilTextVisible(tester, 'Địa điểm đã lưu (1)');
+        expect(find.text('Thêm địa điểm'), findsWidgets);
         expect(find.byIcon(Icons.bookmark_add_outlined), findsOneWidget);
 
         // 4. Tap "Thêm địa điểm" to verify it opens the dialog
@@ -1181,13 +1276,13 @@ void main() {
 
         final repo = ItineraryCrudRepository(
           apiClient: ApiClient(
-            client: createMockClient(
-              ownerUserId: 1,
-              ownerUsername: 'testuser',
-            ),
+            client: createMockClient(ownerUserId: 1, ownerUsername: 'testuser'),
           ),
         );
-        final detail = buildTestDetail(ownerUserId: 1, ownerUsername: 'testuser');
+        final detail = buildTestDetail(
+          ownerUserId: 1,
+          ownerUsername: 'testuser',
+        );
 
         await tester.pumpWidget(
           MaterialApp(

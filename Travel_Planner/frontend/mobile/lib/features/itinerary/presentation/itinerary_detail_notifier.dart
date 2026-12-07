@@ -19,6 +19,7 @@ class ItineraryDetailNotifier extends ChangeNotifier {
   int? errorStatusCode;
 
   List<ItineraryPlace> savedPlaces = [];
+  bool hasLoadedSavedPlaces = false;
   bool isLoadingSavedPlaces = false;
   String? savedPlacesError;
 
@@ -73,12 +74,14 @@ class ItineraryDetailNotifier extends ChangeNotifier {
 
   void updateSavedPlaces(List<ItineraryPlace> places) {
     savedPlaces = places;
+    hasLoadedSavedPlaces = true;
     savedPlacesError = null;
     isLoadingSavedPlaces = false;
     notifyListeners();
   }
 
   void setSavedPlacesError(String error) {
+    hasLoadedSavedPlaces = true;
     savedPlacesError = error;
     isLoadingSavedPlaces = false;
     notifyListeners();
@@ -109,8 +112,10 @@ class ItineraryDetailNotifier extends ChangeNotifier {
     try {
       final places = await repo.getSavedPlaces(itineraryId, token: token);
       savedPlaces = places;
+      hasLoadedSavedPlaces = true;
       savedPlacesError = null;
     } catch (e) {
+      hasLoadedSavedPlaces = true;
       savedPlacesError = e is ApiException
           ? e.message
           : 'Không thể tải danh sách địa điểm đã lưu.';

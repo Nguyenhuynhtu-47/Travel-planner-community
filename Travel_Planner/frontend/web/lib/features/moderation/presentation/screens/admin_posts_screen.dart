@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -45,8 +46,9 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
   String? _errorMessage;
 
   bool get isAdmin {
-    final role =
-        widget.authNotifier.currentUser?['role']?.toString().toUpperCase();
+    final role = widget.authNotifier.currentUser?['role']
+        ?.toString()
+        .toUpperCase();
     return role == 'ADMIN';
   }
 
@@ -122,10 +124,7 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
       if (mounted) {
         setState(() => _errorMessage = msg);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(msg),
-            backgroundColor: AppColors.error,
-          ),
+          SnackBar(content: Text(msg), backgroundColor: AppColors.error),
         );
       }
     } finally {
@@ -140,18 +139,29 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
     }
   }
 
-  Future<void> _moderatePost(int postId, String status) async {
+  Future<void> _moderatePost(
+    int postId,
+    String status, {
+    bool restoring = false,
+  }) async {
     if (_token == null) return;
     final reasonController = TextEditingController();
 
     final isHide = status == 'HIDDEN';
     final isReject = status == 'REJECTED';
-    final isApproval = status == 'ACTIVE';
+    final isRestore = restoring && status == 'ACTIVE';
+    final isApproval = status == 'ACTIVE' && !isRestore;
     final needsReason = isHide || isReject;
     final confirmed = await AdminDialog.show<bool>(
       context: context,
       width: 480,
-      title: isReject ? 'Từ chối bài viết' : isHide ? 'Ẩn bài viết vi phạm' : isApproval ? 'Duyệt bài viết' : 'Khôi phục bài viết',
+      title: isReject
+          ? 'Từ chối bài viết'
+          : isHide
+          ? 'Ẩn bài viết vi phạm'
+          : isApproval
+          ? 'Duyệt bài viết'
+          : 'Khôi phục bài viết',
       titleBadge: AdminStatusBadge(status: status),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -161,11 +171,15 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
             isReject
                 ? 'Bài viết sẽ không được công khai. Hãy ghi rõ lý do để người đăng biết.'
                 : isHide
-                    ? 'Nhập lý do kiểm duyệt để thông báo cho người dùng hoặc lưu audit log:'
-                    : isApproval
-                        ? 'Bài viết sẽ được công khai trong cộng đồng.'
-                        : 'Bạn có chắc muốn khôi phục hiển thị cho bài viết này?',
-            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
+                ? 'Nhập lý do kiểm duyệt để thông báo cho người dùng hoặc lưu audit log:'
+                : isApproval
+                ? 'Bài viết sẽ được công khai trong cộng đồng.'
+                : 'Bạn có chắc muốn khôi phục hiển thị cho bài viết này?',
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+              height: 1.4,
+            ),
           ),
           if (needsReason) ...[
             const SizedBox(height: AppSpacing.md),
@@ -175,14 +189,20 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
               decoration: InputDecoration(
                 labelText: 'Lý do kiểm duyệt (gửi cho chủ bài viết)',
                 hintText: 'VD: Vi phạm tiêu chuẩn cộng đồng, spam...',
-                hintStyle: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                hintStyle: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                   borderSide: const BorderSide(color: AppColors.border),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+                  borderSide: const BorderSide(
+                    color: AppColors.primary,
+                    width: 1.5,
+                  ),
                 ),
               ),
               maxLines: 3,
@@ -195,19 +215,33 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
           onPressed: () => Navigator.of(context).pop(false),
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: AppColors.borderStrong),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
           ),
           child: const Text('Hủy'),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: needsReason ? AppColors.accentDark : AppColors.success,
+            backgroundColor: needsReason
+                ? AppColors.accentDark
+                : AppColors.success,
             foregroundColor: Colors.white,
             elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
           ),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(isReject ? 'Xác nhận từ chối' : isHide ? 'Xác nhận ẩn' : isApproval ? 'Duyệt bài' : 'Xác nhận khôi phục'),
+          child: Text(
+            isReject
+                ? 'Xác nhận từ chối'
+                : isHide
+                ? 'Xác nhận ẩn'
+                : isApproval
+                ? 'Duyệt bài'
+                : 'Xác nhận khôi phục',
+          ),
         ),
       ],
     );
@@ -226,7 +260,15 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(isReject ? 'Đã từ chối bài viết.' : isHide ? 'Đã ẩn bài viết thành công.' : isApproval ? 'Đã duyệt bài viết.' : 'Đã khôi phục bài viết.'),
+            content: Text(
+              isReject
+                  ? 'Đã từ chối bài viết.'
+                  : isHide
+                  ? 'Đã ẩn bài viết thành công.'
+                  : isApproval
+                  ? 'Đã duyệt bài viết.'
+                  : 'Đã khôi phục bài viết.',
+            ),
           ),
         );
         _loadPosts();
@@ -235,7 +277,9 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(_parseErrorMessage(e, 'Không thể cập nhật trạng thái bài viết')),
+            content: Text(
+              _parseErrorMessage(e, 'Không thể cập nhật trạng thái bài viết'),
+            ),
             backgroundColor: AppColors.error,
           ),
         );
@@ -265,7 +309,9 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
           onPressed: () => Navigator.of(context).pop(false),
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: AppColors.borderStrong),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
           ),
           child: const Text('Hủy'),
         ),
@@ -274,7 +320,9 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
             backgroundColor: AppColors.error,
             foregroundColor: Colors.white,
             elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
           ),
           onPressed: () => Navigator.of(context).pop(true),
           child: const Text('Xóa vĩnh viễn'),
@@ -296,7 +344,9 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(_parseErrorMessage(e, 'Không thể xóa vĩnh viễn bài viết')),
+            content: Text(
+              _parseErrorMessage(e, 'Không thể xóa vĩnh viễn bài viết'),
+            ),
             backgroundColor: AppColors.error,
           ),
         );
@@ -320,7 +370,8 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
               CircleAvatar(
                 radius: 18,
                 backgroundColor: AppColors.primaryLight,
-                backgroundImage: post.author.avatar != null && post.author.avatar!.isNotEmpty
+                backgroundImage:
+                    post.author.avatar != null && post.author.avatar!.isNotEmpty
                     ? NetworkImage(_resolveImageUrl(post.author.avatar!))
                     : null,
                 child: post.author.avatar == null || post.author.avatar!.isEmpty
@@ -343,11 +394,17 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                   children: [
                     Text(
                       post.author.displayName,
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13.5,
+                      ),
                     ),
                     Text(
                       '@${post.author.handle} (ID: ${post.author.userId})',
-                      style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 11.5,
+                      ),
                     ),
                   ],
                 ),
@@ -359,7 +416,11 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
           // Content body
           const Text(
             'Nội dung:',
-            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: AppColors.textPrimary),
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 12.5,
+              color: AppColors.textPrimary,
+            ),
           ),
           const SizedBox(height: AppSpacing.xs),
           Container(
@@ -371,8 +432,14 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
               border: Border.all(color: AppColors.border, width: 1),
             ),
             child: SelectableText(
-              post.content.isNotEmpty ? post.content : '(Không có nội dung văn bản)',
-              style: const TextStyle(fontSize: 13, height: 1.45, color: AppColors.textPrimary),
+              post.content.isNotEmpty
+                  ? post.content
+                  : '(Không có nội dung văn bản)',
+              style: const TextStyle(
+                fontSize: 13,
+                height: 1.45,
+                color: AppColors.textPrimary,
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -381,7 +448,11 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
           if (post.mediaUrls.isNotEmpty) ...[
             Text(
               'Ảnh đính kèm (${post.mediaUrls.length}):',
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: AppColors.textPrimary),
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 12.5,
+                color: AppColors.textPrimary,
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             Wrap(
@@ -403,15 +474,27 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                               Image.network(
                                 fullUrl,
                                 fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) => Container(
-                                  padding: const EdgeInsets.all(32),
-                                  color: AppColors.surface,
-                                  child: const Icon(Icons.broken_image, size: 48, color: AppColors.textMuted),
-                                ),
+                                errorBuilder: (context, error, stackTrace) =>
+                                    Container(
+                                      padding: const EdgeInsets.all(32),
+                                      color: AppColors.surface,
+                                      child: const Icon(
+                                        Icons.broken_image,
+                                        size: 48,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.close, color: Colors.white, size: 24),
-                                onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+                                icon: const Icon(
+                                  Icons.close,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                                onPressed: () => Navigator.of(
+                                  context,
+                                  rootNavigator: true,
+                                ).pop(),
                               ),
                             ],
                           ),
@@ -430,11 +513,18 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                         fit: BoxFit.cover,
                         loadingBuilder: (_, child, progress) {
                           if (progress == null) return child;
-                          return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+                          return const Center(
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          );
                         },
-                        errorBuilder: (context, error, stackTrace) => const Center(
-                          child: Icon(Icons.broken_image, color: AppColors.textMuted, size: 24),
-                        ),
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Center(
+                              child: Icon(
+                                Icons.broken_image,
+                                color: AppColors.textMuted,
+                                size: 24,
+                              ),
+                            ),
                       ),
                     ),
                   ),
@@ -449,17 +539,33 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
             spacing: 16,
             runSpacing: 6,
             children: [
-              Text('Lượt thích: ${post.likeCount}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-              Text('Bình luận: ${post.commentCount}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-              Text('Ngày tạo: ${_formatDateTime(post.createdAt)}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+              Text(
+                'Lượt thích: ${post.likeCount}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              Text(
+                'Bình luận: ${post.commentCount}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              Text(
+                'Ngày tạo: ${_formatDateTime(post.createdAt)}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
+              ),
             ],
           ),
 
           // Moderation Reason (if any)
-          if (post.moderationReason != null && post.moderationReason!.isNotEmpty) ...[
+          if (post.moderationReason != null &&
+              post.moderationReason!.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
             Container(
               width: double.infinity,
@@ -484,18 +590,36 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
       actions: [
         if (post.status == 'PENDING') ...[
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.success, foregroundColor: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm))),
-            onPressed: () { Navigator.of(context).pop(); _moderatePost(post.postId, 'ACTIVE'); },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.success,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+            ),
+            onPressed: () {
+              Navigator.of(context).pop();
+              _moderatePost(post.postId, 'ACTIVE');
+            },
             child: const Text('Duyệt bài'),
           ),
-          OutlinedButton(onPressed: () { Navigator.of(context).pop(); _moderatePost(post.postId, 'REJECTED'); }, child: const Text('Từ chối')),
+          OutlinedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _moderatePost(post.postId, 'REJECTED');
+            },
+            child: const Text('Từ chối'),
+          ),
         ] else if (post.status == 'ACTIVE')
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.accentDark,
               foregroundColor: Colors.white,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
             ),
             onPressed: () {
               Navigator.of(context).pop();
@@ -509,7 +633,9 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
               backgroundColor: AppColors.success,
               foregroundColor: Colors.white,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
             ),
             onPressed: () {
               Navigator.of(context).pop();
@@ -522,7 +648,9 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
             backgroundColor: AppColors.error,
             foregroundColor: Colors.white,
             elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
           ),
           onPressed: () {
             Navigator.of(context).pop();
@@ -534,7 +662,9 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
           onPressed: () => Navigator.of(context).pop(),
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: AppColors.borderStrong),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
           ),
           child: const Text('Đóng'),
         ),
@@ -560,7 +690,8 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
       if (_searchQuery.isEmpty) return true;
       final q = _searchQuery.toLowerCase();
       final matchContent = post.content.toLowerCase().contains(q);
-      final matchAuthor = post.author.displayName.toLowerCase().contains(q) ||
+      final matchAuthor =
+          post.author.displayName.toLowerCase().contains(q) ||
           post.author.handle.toLowerCase().contains(q);
       final matchId = post.postId.toString().contains(q);
       return matchContent || matchAuthor || matchId;
@@ -570,9 +701,7 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
       backgroundColor: AppColors.background,
       appBar: widget.embedded
           ? null
-          : AppBar(
-              title: const Text('Kiểm duyệt bài viết'),
-            ),
+          : AppBar(title: const Text('Kiểm duyệt bài viết')),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -581,7 +710,10 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
             title: 'Kiểm duyệt bài viết',
             actions: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceSubtle,
                   borderRadius: BorderRadius.circular(AppRadius.input),
@@ -611,8 +743,15 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                   style: const TextStyle(fontSize: 12.5),
                   decoration: InputDecoration(
                     hintText: 'Tìm kiếm nội dung, tác giả, ID...',
-                    hintStyle: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-                    prefixIcon: const Icon(Icons.search, size: 16, color: AppColors.textMuted),
+                    hintStyle: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      size: 16,
+                      color: AppColors.textMuted,
+                    ),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
                             icon: const Icon(Icons.clear, size: 14),
@@ -624,7 +763,10 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                             },
                           )
                         : null,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 8),
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: 0,
+                      horizontal: 8,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.input),
                       borderSide: const BorderSide(color: AppColors.border),
@@ -635,7 +777,9 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.input),
-                      borderSide: const BorderSide(color: AppColors.primaryAccessible),
+                      borderSide: const BorderSide(
+                        color: AppColors.primaryAccessible,
+                      ),
                     ),
                   ),
                   onChanged: (val) {
@@ -648,11 +792,14 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Trạng thái: ',
-                      style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary)),
+                  const Text(
+                    'Trạng thái: ',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
                   Container(
                     height: 32,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -665,14 +812,34 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                       child: DropdownButton<String>(
                         value: _statusFilter,
                         style: const TextStyle(
-                            fontSize: 12.5, color: AppColors.textPrimary),
+                          fontSize: 12.5,
+                          color: AppColors.textPrimary,
+                        ),
                         items: const [
-                          DropdownMenuItem(value: 'ALL', child: Text('Tất cả trạng thái')),
-                          DropdownMenuItem(value: 'PENDING', child: Text('Chờ duyệt')),
-                          DropdownMenuItem(value: 'ACTIVE', child: Text('Đã duyệt')),
-                          DropdownMenuItem(value: 'REJECTED', child: Text('Bị từ chối')),
-                          DropdownMenuItem(value: 'HIDDEN', child: Text('Đã ẩn (HIDDEN)')),
-                          DropdownMenuItem(value: 'DELETED', child: Text('Đã xóa (DELETED)')),
+                          DropdownMenuItem(
+                            value: 'ALL',
+                            child: Text('Tất cả trạng thái'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'PENDING',
+                            child: Text('Chờ duyệt'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'ACTIVE',
+                            child: Text('Đã duyệt'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'REJECTED',
+                            child: Text('Bị từ chối'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'HIDDEN',
+                            child: Text('Đã ẩn (HIDDEN)'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'DELETED',
+                            child: Text('Đã xóa (DELETED)'),
+                          ),
                         ],
                         onChanged: (val) {
                           if (val != null && val != _statusFilter) {
@@ -696,8 +863,13 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.textPrimary,
                   side: const BorderSide(color: AppColors.borderStrong),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
                 ),
                 onPressed: _loadPosts,
               ),
@@ -707,9 +879,15 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
           // Error Banner if network/server failed
           if (_errorMessage != null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.sm),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.sm,
+              ),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.errorLight,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -717,12 +895,20 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, size: 16, color: AppColors.error),
+                    const Icon(
+                      Icons.error_outline,
+                      size: 16,
+                      color: AppColors.error,
+                    ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
                         _errorMessage!,
-                        style: const TextStyle(fontSize: 12.5, color: AppColors.error, fontWeight: FontWeight.w500),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.error,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                     TextButton(
@@ -731,7 +917,13 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                         visualDensity: VisualDensity.compact,
                         foregroundColor: AppColors.error,
                       ),
-                      child: const Text('Thử lại', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      child: const Text(
+                        'Thử lại',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -744,8 +936,8 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
               padding: const EdgeInsets.all(AppSpacing.xl),
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final dynamicContentWidth =
-                      (constraints.maxWidth - 720).clamp(280.0, 1000.0);
+                  final dynamicContentWidth = (constraints.maxWidth - 720)
+                      .clamp(280.0, 1000.0);
 
                   return AdminDataTable(
                     isLoading: _loading,
@@ -776,16 +968,22 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                           Text(
                             '#${post.postId}',
                             style: const TextStyle(
-                                fontWeight: FontWeight.w600, fontSize: 12.5),
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12.5,
+                            ),
                           ),
                           Text(
                             post.author.displayName,
                             style: const TextStyle(
-                                fontSize: 12.5, fontWeight: FontWeight.w500),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                           ConstrainedBox(
                             constraints: BoxConstraints(
-                                minWidth: 260, maxWidth: dynamicContentWidth),
+                              minWidth: 260,
+                              maxWidth: dynamicContentWidth,
+                            ),
                             child: Tooltip(
                               message: post.content.isNotEmpty
                                   ? post.content
@@ -805,18 +1003,22 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                               ? Text(
                                   '${post.mediaUrls.length} ảnh',
                                   style: const TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.primary,
-                                      fontWeight: FontWeight.w600),
+                                    fontSize: 12,
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 )
-                              : const Text('-',
-                                  style:
-                                      TextStyle(color: AppColors.textMuted)),
+                              : const Text(
+                                  '-',
+                                  style: TextStyle(color: AppColors.textMuted),
+                                ),
                           AdminStatusBadge(status: post.status),
                           Text(
                             '${post.createdAt.day.toString().padLeft(2, '0')}/${post.createdAt.month.toString().padLeft(2, '0')}',
                             style: const TextStyle(
-                                fontSize: 12, color: AppColors.textSecondary),
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                           Row(
                             mainAxisSize: MainAxisSize.min,
@@ -825,13 +1027,16 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                                 child: Tooltip(
                                   message: 'Xem chi tiết bài viết',
                                   child: TextButton(
-                                    onPressed: () => _showPostDetailDialog(post),
+                                    onPressed: () =>
+                                        _showPostDetailDialog(post),
                                     style: TextButton.styleFrom(
                                       visualDensity: VisualDensity.compact,
                                       foregroundColor: AppColors.textSecondary,
                                     ),
-                                    child: const Text('Chi tiết',
-                                        style: TextStyle(fontSize: 12)),
+                                    child: const Text(
+                                      'Chi tiết',
+                                      style: TextStyle(fontSize: 12),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -846,8 +1051,10 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                                         foregroundColor: AppColors.warning,
                                         visualDensity: VisualDensity.compact,
                                       ),
-                                      child: const Text('Ẩn',
-                                          style: TextStyle(fontSize: 12)),
+                                      child: const Text(
+                                        'Ẩn',
+                                        style: TextStyle(fontSize: 12),
+                                      ),
                                     ),
                                   ),
                                 )
@@ -856,28 +1063,36 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
                                   child: Tooltip(
                                     message: 'Khôi phục hiển thị bài viết',
                                     child: TextButton(
-                                      onPressed: () =>
-                                          _moderatePost(post.postId, 'ACTIVE'),
+                                      onPressed: () => _moderatePost(
+                                        post.postId,
+                                        'ACTIVE',
+                                        restoring: true,
+                                      ),
                                       style: TextButton.styleFrom(
                                         foregroundColor: AppColors.success,
                                         visualDensity: VisualDensity.compact,
                                       ),
-                                      child: const Text('Khôi phục',
-                                          style: TextStyle(fontSize: 12)),
+                                      child: const Text(
+                                        'Khôi phục',
+                                        style: TextStyle(fontSize: 12),
+                                      ),
                                     ),
                                   ),
                                 ),
                               HoverMovement.button(
                                 child: Tooltip(
-                                  message: 'Xóa vĩnh viễn bài viết khỏi hệ thống',
+                                  message:
+                                      'Xóa vĩnh viễn bài viết khỏi hệ thống',
                                   child: TextButton(
                                     onPressed: () => _purgePost(post.postId),
                                     style: TextButton.styleFrom(
                                       foregroundColor: AppColors.error,
                                       visualDensity: VisualDensity.compact,
                                     ),
-                                    child: const Text('Xóa vĩnh viễn',
-                                        style: TextStyle(fontSize: 12)),
+                                    child: const Text(
+                                      'Xóa vĩnh viễn',
+                                      style: TextStyle(fontSize: 12),
+                                    ),
                                   ),
                                 ),
                               ),

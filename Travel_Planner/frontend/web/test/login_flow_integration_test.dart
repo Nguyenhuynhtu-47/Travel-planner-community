@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -68,7 +69,7 @@ http.Client createMockHttpClient(String validAdminJwt) {
             'role': 'ADMIN',
             'email': 'admin@gmail.com',
             'status': 'ACTIVE',
-          }
+          },
         });
         return http.Response(
           resBody,
@@ -86,7 +87,7 @@ http.Client createMockHttpClient(String validAdminJwt) {
             'role': 'USER',
             'email': 'user@gmail.com',
             'status': 'ACTIVE',
-          }
+          },
         });
         return http.Response(
           resBody,
@@ -197,7 +198,9 @@ void main() {
       storage: storage,
     );
 
-    await tester.pumpWidget(MyApp(authNotifier: notifier, apiClient: apiClient));
+    await tester.pumpWidget(
+      MyApp(authNotifier: notifier, apiClient: apiClient),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -211,7 +214,9 @@ void main() {
     expect(find.text('Vui lòng nhập mật khẩu'), findsOneWidget);
   });
 
-  testWidgets('2. Invalid credentials show error SnackBar without crash', (tester) async {
+  testWidgets('2. Invalid credentials show error SnackBar without crash', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1920, 1080);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -224,7 +229,9 @@ void main() {
       storage: storage,
     );
 
-    await tester.pumpWidget(MyApp(authNotifier: notifier, apiClient: apiClient));
+    await tester.pumpWidget(
+      MyApp(authNotifier: notifier, apiClient: apiClient),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -238,12 +245,17 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Tên đăng nhập hoặc mật khẩu không chính xác'), findsOneWidget);
+    expect(
+      find.text('Tên đăng nhập hoặc mật khẩu không chính xác'),
+      findsOneWidget,
+    );
     expect(notifier.isAuthenticated, isFalse);
     expect(find.byType(LoginScreen), findsOneWidget);
   });
 
-  testWidgets('3. ADMIN login transitions to AdminShell with active sidebar', (tester) async {
+  testWidgets('3. ADMIN login transitions to AdminShell with active sidebar', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1920, 1080);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -256,7 +268,9 @@ void main() {
       storage: storage,
     );
 
-    await tester.pumpWidget(MyApp(authNotifier: notifier, apiClient: apiClient));
+    await tester.pumpWidget(
+      MyApp(authNotifier: notifier, apiClient: apiClient),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -275,70 +289,83 @@ void main() {
     expect(find.byType(AdminShell), findsOneWidget);
     expect(find.text('Cổng quản trị'), findsOneWidget);
     expect(find.text('Tổng quan'), findsWidgets);
-    expect(find.textContaining('Trung tâm Quản trị Travel Planner'), findsOneWidget);
+    expect(find.text('Travel Planner'), findsOneWidget);
   });
 
-  testWidgets('4. Non-ADMIN user is rejected with permission error and remains unauthenticated', (tester) async {
-    tester.view.physicalSize = const Size(1920, 1080);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() => tester.view.resetPhysicalSize());
+  testWidgets(
+    '4. Non-ADMIN user is rejected with permission error and remains unauthenticated',
+    (tester) async {
+      tester.view.physicalSize = const Size(1920, 1080);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
 
-    final storage = MockInMemoryStorage();
-    final mockClient = createMockHttpClient(validAdminJwt);
-    final apiClient = ApiClient(client: mockClient);
-    final notifier = AuthNotifier(
-      repository: AuthRepository(apiClient: apiClient),
-      storage: storage,
-    );
+      final storage = MockInMemoryStorage();
+      final mockClient = createMockHttpClient(validAdminJwt);
+      final apiClient = ApiClient(client: mockClient);
+      final notifier = AuthNotifier(
+        repository: AuthRepository(apiClient: apiClient),
+        storage: storage,
+      );
 
-    await tester.pumpWidget(MyApp(authNotifier: notifier, apiClient: apiClient));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpWidget(
+        MyApp(authNotifier: notifier, apiClient: apiClient),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
 
-    // Fill USER credentials
-    await tester.enterText(find.byType(TextFormField).first, 'user');
-    await tester.enterText(find.byType(TextFormField).last, '123456');
-    await tester.pump();
+      // Fill USER credentials
+      await tester.enterText(find.byType(TextFormField).first, 'user');
+      await tester.enterText(find.byType(TextFormField).last, '123456');
+      await tester.pump();
 
-    // Tap "Đăng nhập"
-    await tester.tap(find.text('Đăng nhập'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+      // Tap "Đăng nhập"
+      await tester.tap(find.text('Đăng nhập'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
 
-    // RBAC: login rejects non-ADMIN with error
-    expect(notifier.isAuthenticated, isFalse);
-    expect(find.byType(LoginScreen), findsOneWidget);
-    expect(find.text('Tài khoản không có quyền truy cập trang quản trị'), findsOneWidget);
-  });
+      // RBAC: login rejects non-ADMIN with error
+      expect(notifier.isAuthenticated, isFalse);
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(
+        find.text('Tài khoản không có quyền truy cập trang quản trị'),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('5. Session restore on app launch preserves authenticated ADMIN state', (tester) async {
-    tester.view.physicalSize = const Size(1920, 1080);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() => tester.view.resetPhysicalSize());
+  testWidgets(
+    '5. Session restore on app launch preserves authenticated ADMIN state',
+    (tester) async {
+      tester.view.physicalSize = const Size(1920, 1080);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
 
-    final storage = MockInMemoryStorage();
-    await storage.saveToken(validAdminJwt);
-    await storage.saveUser({
-      'userId': 578,
-      'username': 'admin',
-      'role': 'ADMIN',
-    });
+      final storage = MockInMemoryStorage();
+      await storage.saveToken(validAdminJwt);
+      await storage.saveUser({
+        'userId': 578,
+        'username': 'admin',
+        'role': 'ADMIN',
+      });
 
-    final mockClient = createMockHttpClient(validAdminJwt);
-    final apiClient = ApiClient(client: mockClient);
-    final notifier = AuthNotifier(
-      repository: AuthRepository(apiClient: apiClient),
-      storage: storage,
-    );
+      final mockClient = createMockHttpClient(validAdminJwt);
+      final apiClient = ApiClient(client: mockClient);
+      final notifier = AuthNotifier(
+        repository: AuthRepository(apiClient: apiClient),
+        storage: storage,
+      );
 
-    await tester.pumpWidget(MyApp(authNotifier: notifier, apiClient: apiClient));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpWidget(
+        MyApp(authNotifier: notifier, apiClient: apiClient),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
-    expect(notifier.isAuthenticated, isTrue);
-    expect(find.byType(AdminShell), findsOneWidget);
-    expect(find.text('Cổng quản trị'), findsOneWidget);
-    expect(find.text('Tổng quan'), findsWidgets);
-    expect(find.textContaining('Trung tâm Quản trị Travel Planner'), findsOneWidget);
-  });
+      expect(notifier.isAuthenticated, isTrue);
+      expect(find.byType(AdminShell), findsOneWidget);
+      expect(find.text('Cổng quản trị'), findsOneWidget);
+      expect(find.text('Tổng quan'), findsWidgets);
+      expect(find.text('Travel Planner'), findsOneWidget);
+    },
+  );
 }

@@ -58,7 +58,8 @@ void main() {
                 'location': 'Đà Nẵng',
                 'totalDays': 3,
                 'budget': 2500000.0,
-                'categoryId': 1, 'categoryName': '',
+                'categoryId': 1,
+                'categoryName': '',
                 'viewCount': 10,
                 'favoriteCount': 2,
                 'ratingCount': 1,
@@ -83,7 +84,8 @@ void main() {
             'location': 'Hà Giang',
             'totalDays': 3,
             'budget': 3000000.0,
-            'categoryId': 1, 'categoryName': '',
+            'categoryId': 1,
+            'categoryName': '',
             'visibility': 'PRIVATE',
             'status': 'ACTIVE',
             'createdAt': '2026-10-28T12:00:00Z',
@@ -188,9 +190,12 @@ void main() {
 
         // Verify correct icons
         expect(find.byIcon(Icons.explore), findsOneWidget); // selected
-        expect(find.byIcon(Icons.group_outlined), findsOneWidget);
+        expect(find.byIcon(Icons.dynamic_feed_outlined), findsOneWidget);
         expect(find.byIcon(Icons.add_circle_outline), findsOneWidget);
-        expect(find.byIcon(Icons.collections_bookmark_outlined), findsOneWidget);
+        expect(
+          find.byIcon(Icons.collections_bookmark_outlined),
+          findsOneWidget,
+        );
         expect(find.byIcon(Icons.luggage_outlined), findsOneWidget);
       },
     );
@@ -221,7 +226,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // 1. Tap Community (Index 1)
-        await tester.tap(find.byIcon(Icons.group_outlined));
+        await tester.tap(find.byIcon(Icons.dynamic_feed_outlined));
         await tester.pumpAndSettle();
         expect(emittedDomains, contains(SyncDomain.posts));
 
@@ -230,7 +235,8 @@ void main() {
         );
         expect(bottomNav.currentIndex, equals(1));
         expect(find.byType(CommunityScreen), findsOneWidget);
-        expect(find.text('Cộng đồng du lịch'), findsOneWidget);
+        // The same page title also appears in the retained community tab subtree.
+        expect(find.text('Cộng đồng'), findsWidgets);
 
         // 2. Tap Create Itinerary (Index 2)
         await tester.tap(find.byIcon(Icons.add_circle_outline));
@@ -312,9 +318,10 @@ void main() {
       await tester.pump();
 
       // Switch to Community tab
-      await tester.tap(find.byIcon(Icons.group_outlined));
+      await tester.tap(find.byIcon(Icons.dynamic_feed_outlined));
       await tester.pumpAndSettle();
-      expect(find.text('Cộng đồng du lịch'), findsOneWidget);
+      // The screen title and retained bottom-navigation label share this text.
+      expect(find.text('Cộng đồng'), findsWidgets);
 
       // Switch back to Create tab
       await tester.tap(find.byIcon(Icons.add_circle_outline));
@@ -370,11 +377,25 @@ void main() {
       },
     );
 
+    testWidgets('Tapping the Explore header avatar opens ProfileScreen', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildTestShell());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Hồ sơ cá nhân'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ProfileScreen), findsOneWidget);
+    });
+
     testWidgets(
-      'Tapping the Explore header avatar opens ProfileScreen',
+      'MyItinerariesScreen provides access to ProfileScreen via avatar',
       (tester) async {
-        await tester.pumpWidget(buildTestShell());
+        await tester.pumpWidget(buildTestShell(initialIndex: 4));
         await tester.pumpAndSettle();
+
+        expect(find.byType(MyItinerariesScreen), findsOneWidget);
 
         await tester.tap(find.byTooltip('Hồ sơ cá nhân'));
         await tester.pumpAndSettle();
@@ -382,20 +403,6 @@ void main() {
         expect(find.byType(ProfileScreen), findsOneWidget);
       },
     );
-
-    testWidgets('MyItinerariesScreen provides access to ProfileScreen via avatar', (
-      tester,
-    ) async {
-      await tester.pumpWidget(buildTestShell(initialIndex: 4));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(MyItinerariesScreen), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Hồ sơ cá nhân'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ProfileScreen), findsOneWidget);
-    });
 
     testWidgets('Notification center has one entry point in the main shell', (
       tester,
@@ -492,7 +499,7 @@ void main() {
 
       // Cycle through each tab to verify no constraint or overflow errors
       for (final icon in [
-        Icons.group_outlined,
+        Icons.dynamic_feed_outlined,
         Icons.add_circle_outline,
         Icons.collections_bookmark_outlined,
         Icons.luggage_outlined,

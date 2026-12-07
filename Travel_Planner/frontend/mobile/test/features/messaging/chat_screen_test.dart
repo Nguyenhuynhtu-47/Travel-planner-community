@@ -499,7 +499,7 @@ void main() {
     );
     for (final content in ['Tin thứ nhất', 'Tin thứ hai']) {
       await tester.enterText(find.byType(TextField), content);
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.send_rounded));
       await tester.pumpAndSettle();
     }
 
@@ -518,7 +518,7 @@ void main() {
         find.byType(TextField),
         'Tin riêng sau khi hủy kết bạn',
       );
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.send_rounded));
       await tester.pumpAndSettle();
 
       expect(

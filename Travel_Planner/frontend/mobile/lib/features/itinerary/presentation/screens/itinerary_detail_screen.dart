@@ -2658,7 +2658,12 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
   }
 
   List<ItineraryPlace> _getEffectiveSavedPlaces(ItineraryDetail itinerary) {
-    if (_notifier.savedPlaces.isNotEmpty) {
+    // Once the saved-place endpoint has responded (including an empty result or
+    // an error), its state is authoritative. Do not infer saved places from
+    // activity locations; those are a separate itinerary relationship.
+    if (_notifier.hasLoadedSavedPlaces ||
+        _notifier.savedPlacesError != null ||
+        _notifier.savedPlaces.isNotEmpty) {
       return _notifier.savedPlaces;
     }
     final seenPlaceIds = <int>{};

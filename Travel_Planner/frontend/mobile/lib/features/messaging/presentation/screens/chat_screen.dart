@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_toast.dart';
+
 import 'package:mobile/shared/widgets/app_header_button.dart';
 import 'package:mobile/shared/widgets/bounce_tap.dart';
+
 import '../../../auth/presentation/auth_notifier.dart';
 import '../../../profile/presentation/screens/public_profile_screen.dart';
 import '../../data/messaging_date_time.dart';
@@ -563,7 +565,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 message.recipientVisible &&
                 message.sequenceNumber <= _peerReadSequence)
               const Text('Đã đọc', style: TextStyle(fontSize: 10))
-            else if (own && message.recipientVisible && message.messageId != null)
+            else if (own &&
+                message.recipientVisible &&
+                message.messageId != null)
               const Text('Đã gửi', style: TextStyle(fontSize: 10)),
           ],
         ),
@@ -650,8 +654,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       context,
       type: AppDialogType.warning,
       title: 'Bỏ chặn người dùng?',
-      message:
-          'Sau khi bỏ chặn, hai bên có thể nhắn tin theo cài đặt quyền riêng tư hiện tại. Lịch sử trò chuyện vẫn được giữ.',
+      message: 'Sau khi bỏ chặn, hai bên có thể nhắn tin theo cài đặt quyền riêng tư hiện tại. Lịch sử trò chuyện vẫn được giữ.',
       confirmText: 'Bỏ chặn',
       cancelText: 'Giữ chặn',
     );
@@ -787,23 +790,29 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             ),
                           ),
                           const SizedBox(width: 5),
-                          const Text(
-                            'Đang hoạt động',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF6E6E73),
-                              fontWeight: FontWeight.w500,
+                          Flexible(
+                            child: const Text(
+                              'Đang hoạt động',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF6E6E73),
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
                         ] else
-                          Text(
-                            '@${peer.effectiveHandle}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF6E6E73),
-                              fontWeight: FontWeight.w500,
+                          Flexible(
+                            child: Text(
+                              '@${peer.effectiveHandle}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF6E6E73),
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
                       ],

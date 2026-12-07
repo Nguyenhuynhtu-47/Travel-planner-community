@@ -1,7 +1,10 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../layout/domain/admin_tab.dart';
 import '../../../../shared/widgets/admin_data_table.dart';
 import '../../../../shared/widgets/admin_page_header.dart';
 import '../../../../shared/widgets/admin_status_badge.dart';
@@ -49,8 +52,9 @@ class _AdminItinerariesScreenState extends State<AdminItinerariesScreen> {
   String? get _token => widget.authNotifier.token;
 
   bool get _isAdmin {
-    final role =
-        widget.authNotifier.currentUser?['role']?.toString().toUpperCase();
+    final role = widget.authNotifier.currentUser?['role']
+        ?.toString()
+        .toUpperCase();
     return role == 'ADMIN';
   }
 
@@ -149,17 +153,17 @@ class _AdminItinerariesScreenState extends State<AdminItinerariesScreen> {
 
     final detail = await showPrivateInspectDialog(
       context: context,
-      onInspect: ({
-        required int itineraryId,
-        required int reportId,
-        required String inspectionReason,
-      }) =>
-          _repository.getItineraryDetail(
-        itineraryId,
-        reportId: reportId,
-        inspectionReason: inspectionReason,
-        token: token,
-      ),
+      onInspect:
+          ({
+            required int itineraryId,
+            required int reportId,
+            required String inspectionReason,
+          }) => _repository.getItineraryDetail(
+            itineraryId,
+            reportId: reportId,
+            inspectionReason: inspectionReason,
+            token: token,
+          ),
     );
 
     if (detail != null && mounted) {
@@ -232,7 +236,7 @@ class _AdminItinerariesScreenState extends State<AdminItinerariesScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AdminPageHeader(
-          title: 'Quản lý Lịch trình',
+          title: AdminTab.itineraries.title,
           actions: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -292,13 +296,20 @@ class _AdminItinerariesScreenState extends State<AdminItinerariesScreen> {
             style: const TextStyle(fontSize: 13),
             decoration: InputDecoration(
               isDense: true,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 9,
+              ),
               hintText: 'Tìm theo tên lịch trình, địa điểm, người tạo...',
-              hintStyle:
-                  const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
-              prefixIcon:
-                  const Icon(Icons.search, size: 16, color: AppColors.textMuted),
+              hintStyle: const TextStyle(
+                fontSize: 12.5,
+                color: AppColors.textMuted,
+              ),
+              prefixIcon: const Icon(
+                Icons.search,
+                size: 16,
+                color: AppColors.textMuted,
+              ),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.close, size: 15),
@@ -324,7 +335,10 @@ class _AdminItinerariesScreenState extends State<AdminItinerariesScreen> {
             _buildDropdown(
               value: _statusFilter,
               items: const [
-                DropdownMenuItem(value: 'ALL', child: Text('Tất cả trạng thái')),
+                DropdownMenuItem(
+                  value: 'ALL',
+                  child: Text('Tất cả trạng thái'),
+                ),
                 DropdownMenuItem(value: 'ACTIVE', child: Text('Hoạt động')),
                 DropdownMenuItem(value: 'HIDDEN', child: Text('Đã ẩn')),
               ],
@@ -348,7 +362,11 @@ class _AdminItinerariesScreenState extends State<AdminItinerariesScreen> {
         if (_errorMessage != null)
           Container(
             margin: const EdgeInsets.fromLTRB(
-                AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.lg,
+              0,
+            ),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               color: AppColors.errorLight,
@@ -357,14 +375,19 @@ class _AdminItinerariesScreenState extends State<AdminItinerariesScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.error_outline,
-                    color: AppColors.error, size: 18),
+                const Icon(
+                  Icons.error_outline,
+                  color: AppColors.error,
+                  size: 18,
+                ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     _errorMessage!,
-                    style:
-                        const TextStyle(color: AppColors.error, fontSize: 13),
+                    style: const TextStyle(
+                      color: AppColors.error,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
                 TextButton(
@@ -379,15 +402,21 @@ class _AdminItinerariesScreenState extends State<AdminItinerariesScreen> {
             padding: const EdgeInsets.all(AppSpacing.xl),
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final availableWidth =
-                    constraints.maxWidth.isFinite ? constraints.maxWidth : 1080.0;
-                final tableMinWidth =
-                    availableWidth > 1000.0 ? availableWidth : 1000.0;
-                final contentBudget =
-                    (tableMinWidth - 610).clamp(380.0, 900.0);
-                final titleColWidth = (contentBudget * 0.56).clamp(210.0, 460.0);
-                final creatorColWidth =
-                    (contentBudget * 0.44).clamp(170.0, 320.0);
+                final availableWidth = constraints.maxWidth.isFinite
+                    ? constraints.maxWidth
+                    : 1080.0;
+                final tableMinWidth = availableWidth > 1000.0
+                    ? availableWidth
+                    : 1000.0;
+                final contentBudget = (tableMinWidth - 610).clamp(380.0, 900.0);
+                final titleColWidth = (contentBudget * 0.56).clamp(
+                  210.0,
+                  460.0,
+                );
+                final creatorColWidth = (contentBudget * 0.44).clamp(
+                  170.0,
+                  320.0,
+                );
 
                 return AdminDataTable(
                   isLoading: _loading,
@@ -489,8 +518,10 @@ class _AdminItinerariesScreenState extends State<AdminItinerariesScreen> {
                         SizedBox(
                           width: creatorColWidth,
                           child: creator == null
-                              ? const Text('-',
-                                  style: TextStyle(color: AppColors.textMuted))
+                              ? const Text(
+                                  '-',
+                                  style: TextStyle(color: AppColors.textMuted),
+                                )
                               : Row(
                                   children: [
                                     UserAvatar(
@@ -625,10 +656,7 @@ class _AdminItinerariesScreenState extends State<AdminItinerariesScreen> {
     if (widget.embedded) {
       return content;
     }
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: content,
-    );
+    return Scaffold(backgroundColor: AppColors.background, body: content);
   }
 
   Widget _buildDropdown({

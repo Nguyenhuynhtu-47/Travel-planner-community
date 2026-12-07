@@ -14,6 +14,8 @@ import '../../../auth/presentation/auth_notifier.dart';
 import '../../data/itinerary_crud_repository.dart';
 import '../../../explore/data/models/itinerary_summary.dart';
 import '../../../messaging/presentation/widgets/share_bottom_sheet.dart';
+import '../../../notifications/presentation/screens/notifications_screen.dart';
+import '../../../notifications/presentation/widgets/notification_bell_button.dart';
 import '../my_itineraries_notifier.dart';
 import '../widgets/delete_itinerary_dialog.dart';
 import '../widgets/my_itinerary_card.dart';
@@ -162,6 +164,16 @@ class _MyItinerariesScreenState extends State<MyItinerariesScreen>
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         actions: [
+          NotificationBellButton(
+            authNotifier: widget.authNotifier,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => NotificationsScreen(
+                  authNotifier: widget.authNotifier,
+                ),
+              ),
+            ),
+          ),
           CurrentUserAvatarButton(
             avatarUrl: widget.authNotifier.currentUser?['avatar']?.toString(),
             onPressed: () async {

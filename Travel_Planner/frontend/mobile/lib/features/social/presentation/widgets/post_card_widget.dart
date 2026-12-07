@@ -34,17 +34,20 @@ class PostCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FeedPostItem(
-      post: post,
-      onLike: onLike,
-      onComment: onComment,
-      onShare: onShare,
-      onEdit: onEdit,
-      onDelete: onDelete,
-      onReport: onReport,
-      onItineraryTap: onItineraryTap,
-      onUserTap: onUserTap,
-      heroScope: heroScope,
+    return Container(
+      margin: margin ?? const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: FeedPostItem(
+        post: post,
+        onLike: onLike,
+        onComment: onComment,
+        onShare: onShare,
+        onEdit: onEdit,
+        onDelete: onDelete,
+        onReport: onReport,
+        onItineraryTap: onItineraryTap,
+        onUserTap: onUserTap,
+        heroScope: heroScope,
+      ),
     );
   }
 }

@@ -758,10 +758,7 @@ void main() {
 
         expect(fakeCrudRepo.lastCreateRequest, isNotNull);
         expect(fakeCrudRepo.lastCreateRequest!.name, 'Ăn trưa Quán Ngon');
-        expect(
-          fakeCrudRepo.lastCreateRequest!.locationName,
-          'Vị trí đã ghim',
-        );
+        expect(fakeCrudRepo.lastCreateRequest!.locationName, 'Vị trí đã ghim');
         expect(
           fakeCrudRepo.lastCreateRequest!.locationAddress,
           '18 Phan Bội Châu, Hà Nội',
@@ -841,10 +838,7 @@ void main() {
 
         expect(fakeCrudRepo.lastUpdateRequest, isNotNull);
         expect(fakeCrudRepo.lastUpdateRequest!.name, 'Uống cà phê trứng Giảng');
-        expect(
-          fakeCrudRepo.lastUpdateRequest!.locationName,
-          'Cà phê Giảng',
-        );
+        expect(fakeCrudRepo.lastUpdateRequest!.locationName, 'Cà phê Giảng');
         expect(
           fakeCrudRepo.lastUpdateRequest!.locationAddress,
           '39 Nguyễn Hữu Huân, Hà Nội',
@@ -988,7 +982,7 @@ void main() {
 
   group('Phase 4 - ActivityTimelineItem Custom Location Display', () {
     testWidgets(
-      'ActivityTimelineItem renders custom location card when destination is null',
+      'ActivityTimelineItem renders custom location snapshot when destination is null',
       (tester) async {
         const activity = ActivityDetail(
           activityId: 1,
@@ -1007,14 +1001,16 @@ void main() {
         );
 
         expect(find.text('Check-in ngọn hải đăng'), findsOneWidget);
-        expect(find.text('Hải Đăng Vũng Tàu'), findsOneWidget);
-        expect(find.text('Đỉnh núi Nhỏ, Vũng Tàu'), findsOneWidget);
-        expect(find.byIcon(Icons.pin_drop), findsOneWidget);
+        expect(
+          find.text('Hải Đăng Vũng Tàu • Đỉnh núi Nhỏ, Vũng Tàu'),
+          findsOneWidget,
+        );
+        expect(find.byIcon(Icons.pin_drop_rounded), findsOneWidget);
       },
     );
 
     testWidgets(
-      'ActivityTimelineItem renders fallback label Vị trí đã ghim when locationName is null',
+      'ActivityTimelineItem renders coordinate-only snapshot when locationName is null',
       (tester) async {
         const activity = ActivityDetail(
           activityId: 2,
@@ -1031,7 +1027,6 @@ void main() {
         );
 
         expect(find.text('Ghé điểm dừng chân'), findsOneWidget);
-        expect(find.text('Vị trí đã ghim'), findsOneWidget);
         expect(find.text('11.9500, 108.4500'), findsOneWidget);
       },
     );

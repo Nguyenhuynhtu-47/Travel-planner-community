@@ -117,7 +117,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Chặn người dùng'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Chặn'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Chặn'));
     await tester.pumpAndSettle();
 
     expect(repository.blockCalls, 1);
@@ -156,7 +156,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Chặn người dùng'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Chặn'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Chặn'));
       await tester.pumpAndSettle();
       expect(repository.blockCalls, 1);
     },

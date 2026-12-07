@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:travel_planner_web/core/network/api_exception.dart';
@@ -9,6 +10,7 @@ import 'package:travel_planner_web/features/auth/presentation/auth_notifier.dart
 import 'package:travel_planner_web/features/locations/data/models/place_model.dart';
 import 'package:travel_planner_web/features/locations/data/place_repository.dart';
 import 'package:travel_planner_web/features/locations/presentation/widgets/hide_place_dialog.dart';
+import 'package:travel_planner_web/features/layout/domain/admin_tab.dart';
 import 'package:travel_planner_web/features/locations/presentation/widgets/place_form_dialog.dart';
 import 'package:travel_planner_web/shared/widgets/admin_data_table.dart';
 import 'package:travel_planner_web/shared/widgets/admin_dialog.dart';
@@ -56,8 +58,9 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
   String _statusFilter = 'ALL'; // ALL, ACTIVE, HIDDEN
 
   bool get isAdmin {
-    final role =
-        widget.authNotifier.currentUser?['role']?.toString().toUpperCase();
+    final role = widget.authNotifier.currentUser?['role']
+        ?.toString()
+        .toUpperCase();
     return role == 'ADMIN';
   }
 
@@ -170,27 +173,31 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
   Future<void> _handleCreatePlace() async {
     final created = await PlaceFormDialog.show(
       context,
-      onSubmit: ({
-        required String name,
-        required String address,
-        required String category,
-        String? description,
-        String? imageUrl,
-        required double latitude,
-        required double longitude,
-        String? status,
-      }) async {
-        final req = CreatePlaceRequest(
-          name: name,
-          address: address,
-          category: category,
-          description: description,
-          imageUrl: imageUrl,
-          latitude: latitude,
-          longitude: longitude,
-        );
-        await _repository.createPlace(req, token: widget.authNotifier.token);
-      },
+      onSubmit:
+          ({
+            required String name,
+            required String address,
+            required String category,
+            String? description,
+            String? imageUrl,
+            required double latitude,
+            required double longitude,
+            String? status,
+          }) async {
+            final req = CreatePlaceRequest(
+              name: name,
+              address: address,
+              category: category,
+              description: description,
+              imageUrl: imageUrl,
+              latitude: latitude,
+              longitude: longitude,
+            );
+            await _repository.createPlace(
+              req,
+              token: widget.authNotifier.token,
+            );
+          },
     );
 
     if (created == true) {
@@ -210,29 +217,33 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
     final updated = await PlaceFormDialog.show(
       context,
       place: place,
-      onSubmit: ({
-        required String name,
-        required String address,
-        required String category,
-        String? description,
-        String? imageUrl,
-        required double latitude,
-        required double longitude,
-        String? status,
-      }) async {
-        final req = UpdatePlaceRequest(
-          name: name,
-          address: address,
-          category: category,
-          description: description,
-          imageUrl: imageUrl,
-          latitude: latitude,
-          longitude: longitude,
-          status: status ?? place.status,
-        );
-        await _repository.updatePlace(place.id, req,
-            token: widget.authNotifier.token);
-      },
+      onSubmit:
+          ({
+            required String name,
+            required String address,
+            required String category,
+            String? description,
+            String? imageUrl,
+            required double latitude,
+            required double longitude,
+            String? status,
+          }) async {
+            final req = UpdatePlaceRequest(
+              name: name,
+              address: address,
+              category: category,
+              description: description,
+              imageUrl: imageUrl,
+              latitude: latitude,
+              longitude: longitude,
+              status: status ?? place.status,
+            );
+            await _repository.updatePlace(
+              place.id,
+              req,
+              token: widget.authNotifier.token,
+            );
+          },
     );
 
     if (updated == true) {
@@ -259,11 +270,14 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(place.isActive
-                ? 'Đã ẩn địa điểm "${place.name}".'
-                : 'Đã kích hoạt lại địa điểm "${place.name}".'),
-            backgroundColor:
-                place.isActive ? AppColors.warning : AppColors.success,
+            content: Text(
+              place.isActive
+                  ? 'Đã ẩn địa điểm "${place.name}".'
+                  : 'Đã kích hoạt lại địa điểm "${place.name}".',
+            ),
+            backgroundColor: place.isActive
+                ? AppColors.warning
+                : AppColors.success,
           ),
         );
       }
@@ -304,12 +318,19 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
                         child: const Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.broken_image,
-                                size: 40, color: AppColors.textMuted),
+                            Icon(
+                              Icons.broken_image,
+                              size: 40,
+                              color: AppColors.textMuted,
+                            ),
                             SizedBox(height: 6),
-                            Text('Không thể tải hình ảnh địa điểm',
-                                style: TextStyle(
-                                    color: AppColors.textMuted, fontSize: 12)),
+                            Text(
+                              'Không thể tải hình ảnh địa điểm',
+                              style: TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 12,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -328,8 +349,10 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
                 AdminStatusBadge(status: place.status),
                 const SizedBox(width: AppSpacing.sm),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2.5,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surfaceSubtle,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -360,24 +383,42 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
             const SizedBox(height: AppSpacing.md),
 
             // Metadata rows
-            _buildDetailRow('Địa chỉ:', place.address,
-                icon: Icons.map_outlined),
+            _buildDetailRow(
+              'Địa chỉ:',
+              place.address,
+              icon: Icons.map_outlined,
+            ),
             if (place.administrativeAreaName != null &&
                 place.administrativeAreaName!.isNotEmpty)
-              _buildDetailRow('Khu vực:', place.administrativeAreaName!,
-                  icon: Icons.location_city_outlined),
-            _buildDetailRow('Tọa độ chuẩn hóa:', place.formattedCoordinates,
-                icon: Icons.explore_outlined, isSelectable: true),
+              _buildDetailRow(
+                'Khu vực:',
+                place.administrativeAreaName!,
+                icon: Icons.location_city_outlined,
+              ),
+            _buildDetailRow(
+              'Tọa độ chuẩn hóa:',
+              place.formattedCoordinates,
+              icon: Icons.explore_outlined,
+              isSelectable: true,
+            ),
             if (place.description != null && place.description!.isNotEmpty)
-              _buildDetailRow('Mô tả:', place.description!,
-                  icon: Icons.notes_outlined),
+              _buildDetailRow(
+                'Mô tả:',
+                place.description!,
+                icon: Icons.notes_outlined,
+              ),
             if (place.createdAt != null)
-              _buildDetailRow('Ngày tạo:', _formatDateTime(place.createdAt!),
-                  icon: Icons.calendar_today_outlined),
+              _buildDetailRow(
+                'Ngày tạo:',
+                _formatDateTime(place.createdAt!),
+                icon: Icons.calendar_today_outlined,
+              ),
             if (place.updatedAt != null)
               _buildDetailRow(
-                  'Cập nhật gần nhất:', _formatDateTime(place.updatedAt!),
-                  icon: Icons.update_outlined),
+                'Cập nhật gần nhất:',
+                _formatDateTime(place.updatedAt!),
+                icon: Icons.update_outlined,
+              ),
 
             // Administrative area quick assignment
             Align(
@@ -401,9 +442,10 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
               const Text(
                 'Nhà cung cấp định danh (Provider Mappings):',
                 style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
               ),
               const SizedBox(height: 6),
               Wrap(
@@ -411,8 +453,10 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
                 runSpacing: 4,
                 children: place.providerMappings.map((m) {
                   return Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceSubtle,
                       borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -421,9 +465,10 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
                     child: Text(
                       '${m.provider}: ${m.providerPlaceId}',
                       style: const TextStyle(
-                          fontSize: 11.5,
-                          fontFamily: 'monospace',
-                          color: AppColors.textSecondary),
+                        fontSize: 11.5,
+                        fontFamily: 'monospace',
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   );
                 }).toList(),
@@ -436,9 +481,10 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
               const Text(
                 'Vị trí trên bản đồ:',
                 style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
               ),
               const SizedBox(height: 8),
               Container(
@@ -480,7 +526,8 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
             side: const BorderSide(color: AppColors.borderStrong),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.sm)),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
           ),
           onPressed: () {
             Navigator.of(context).pop();
@@ -499,13 +546,15 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor:
-                place.isActive ? AppColors.warning : AppColors.primary,
+            backgroundColor: place.isActive
+                ? AppColors.warning
+                : AppColors.primary,
             foregroundColor: Colors.white,
             elevation: 0,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.sm)),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
           ),
           onPressed: () {
             Navigator.of(context).pop();
@@ -517,18 +566,25 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
             side: const BorderSide(color: AppColors.border),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.sm)),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
           ),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Đóng',
-              style: TextStyle(fontSize: 12.5, color: AppColors.textPrimary)),
+          child: const Text(
+            'Đóng',
+            style: TextStyle(fontSize: 12.5, color: AppColors.textPrimary),
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildDetailRow(String label, String value,
-      {IconData? icon, bool isSelectable = false}) {
+  Widget _buildDetailRow(
+    String label,
+    String value, {
+    IconData? icon,
+    bool isSelectable = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -591,24 +647,29 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.gpp_bad_outlined,
-                      size: 56, color: AppColors.error),
+                  const Icon(
+                    Icons.gpp_bad_outlined,
+                    size: 56,
+                    color: AppColors.error,
+                  ),
                   const SizedBox(height: AppSpacing.md),
                   const Text(
                     'Truy cập bị từ chối',
                     style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary),
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   const Text(
                     'Bạn cần quyền Quản trị viên (ADMIN) để xem và quản lý danh mục địa điểm.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
-                        height: 1.5),
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                      height: 1.5,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   ElevatedButton.icon(
@@ -618,7 +679,8 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.sm)),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
                     ),
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
@@ -637,11 +699,13 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
         children: [
           // Standalone Enterprise Page Header
           AdminPageHeader(
-            title: 'Quản lý Địa điểm',
+            title: AdminTab.places.title,
             actions: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceSubtle,
                   borderRadius: BorderRadius.circular(AppRadius.input),
@@ -664,10 +728,13 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.textPrimary,
                     side: const BorderSide(color: AppColors.borderStrong),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.button)),
+                      borderRadius: BorderRadius.circular(AppRadius.button),
+                    ),
                   ),
                   onPressed: () => _loadPlaces(showLoading: true),
                 ),
@@ -676,16 +743,21 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
               HoverMovement.button(
                 child: ElevatedButton.icon(
                   icon: const Icon(Icons.add_location_alt_outlined, size: 15),
-                  label: const Text('Thêm địa điểm',
-                      style: TextStyle(fontSize: 12.5)),
+                  label: const Text(
+                    'Thêm địa điểm',
+                    style: TextStyle(fontSize: 12.5),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     elevation: 0,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.button)),
+                      borderRadius: BorderRadius.circular(AppRadius.button),
+                    ),
                   ),
                   onPressed: _handleCreatePlace,
                 ),
@@ -707,9 +779,14 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
                   decoration: InputDecoration(
                     hintText: 'Tìm kiếm theo tên hoặc địa chỉ...',
                     hintStyle: const TextStyle(
-                        fontSize: 12, color: AppColors.textMuted),
-                    prefixIcon: const Icon(Icons.search,
-                        size: 16, color: AppColors.textMuted),
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      size: 16,
+                      color: AppColors.textMuted,
+                    ),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
                             icon: const Icon(Icons.clear, size: 14),
@@ -723,7 +800,9 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
                           )
                         : null,
                     contentPadding: const EdgeInsets.symmetric(
-                        vertical: 0, horizontal: 8),
+                      vertical: 0,
+                      horizontal: 8,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.input),
                       borderSide: const BorderSide(color: AppColors.border),
@@ -734,7 +813,9 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.input),
-                      borderSide: const BorderSide(color: AppColors.primaryAccessible),
+                      borderSide: const BorderSide(
+                        color: AppColors.primaryAccessible,
+                      ),
                     ),
                   ),
                 ),
@@ -744,11 +825,14 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Danh mục: ',
-                      style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary)),
+                  const Text(
+                    'Danh mục: ',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
                   Container(
                     height: 32,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -761,10 +845,14 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
                       child: DropdownButton<String>(
                         value: _categoryFilter,
                         style: const TextStyle(
-                            fontSize: 12, color: AppColors.textPrimary),
+                          fontSize: 12,
+                          color: AppColors.textPrimary,
+                        ),
                         items: _categories.map((c) {
                           return DropdownMenuItem(
-                              value: c['value'], child: Text(c['label']!));
+                            value: c['value'],
+                            child: Text(c['label']!),
+                          );
                         }).toList(),
                         onChanged: (val) {
                           if (val != null && val != _categoryFilter) {
@@ -785,11 +873,14 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Trạng thái: ',
-                      style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary)),
+                  const Text(
+                    'Trạng thái: ',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
                   Container(
                     height: 32,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -802,15 +893,22 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
                       child: DropdownButton<String>(
                         value: _statusFilter,
                         style: const TextStyle(
-                            fontSize: 12, color: AppColors.textPrimary),
+                          fontSize: 12,
+                          color: AppColors.textPrimary,
+                        ),
                         items: const [
                           DropdownMenuItem(
-                              value: 'ALL', child: Text('Tất cả trạng thái')),
+                            value: 'ALL',
+                            child: Text('Tất cả trạng thái'),
+                          ),
                           DropdownMenuItem(
-                              value: 'ACTIVE',
-                              child: Text('Đang hoạt động')),
+                            value: 'ACTIVE',
+                            child: Text('Đang hoạt động'),
+                          ),
                           DropdownMenuItem(
-                              value: 'HIDDEN', child: Text('Đã ẩn')),
+                            value: 'HIDDEN',
+                            child: Text('Đã ẩn'),
+                          ),
                         ],
                         onChanged: (val) {
                           if (val != null && val != _statusFilter) {
@@ -833,10 +931,14 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
           if (_errorMessage != null)
             Padding(
               padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xl, vertical: AppSpacing.sm),
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.sm,
+              ),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.errorLight,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -844,16 +946,20 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline,
-                        size: 16, color: AppColors.error),
+                    const Icon(
+                      Icons.error_outline,
+                      size: 16,
+                      color: AppColors.error,
+                    ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
                         _errorMessage!,
                         style: const TextStyle(
-                            fontSize: 12.5,
-                            color: AppColors.error,
-                            fontWeight: FontWeight.w500),
+                          fontSize: 12.5,
+                          color: AppColors.error,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                     TextButton(
@@ -862,9 +968,13 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
                         visualDensity: VisualDensity.compact,
                         foregroundColor: AppColors.error,
                       ),
-                      child: const Text('Thử lại',
-                          style: TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.bold)),
+                      child: const Text(
+                        'Thử lại',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -877,19 +987,28 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
               padding: const EdgeInsets.all(AppSpacing.xl),
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final availableWidth =
-                      constraints.maxWidth.isFinite ? constraints.maxWidth : 1080.0;
-                  final tableMinWidth =
-                      availableWidth > 980.0 ? availableWidth : 980.0;
+                  final availableWidth = constraints.maxWidth.isFinite
+                      ? constraints.maxWidth
+                      : 1080.0;
+                  final tableMinWidth = availableWidth > 980.0
+                      ? availableWidth
+                      : 980.0;
                   final areaColWidth = tableMinWidth >= 1220.0 ? 114.0 : 88.0;
                   final fixedAndOverheadWidth =
-                      108.0 + 40.0 + 102.0 + areaColWidth + 106.0 + 86.0 + 214.0;
-                  final flexBudget =
-                      (tableMinWidth - fixedAndOverheadWidth).clamp(290.0, 760.0);
-                  final nameColWidth =
-                      (flexBudget * 0.46).clamp(148.0, 320.0);
-                  final addressColWidth =
-                      (flexBudget * 0.54).clamp(168.0, 440.0);
+                      108.0 +
+                      40.0 +
+                      102.0 +
+                      areaColWidth +
+                      106.0 +
+                      86.0 +
+                      214.0;
+                  final flexBudget = (tableMinWidth - fixedAndOverheadWidth)
+                      .clamp(290.0, 760.0);
+                  final nameColWidth = (flexBudget * 0.46).clamp(148.0, 320.0);
+                  final addressColWidth = (flexBudget * 0.54).clamp(
+                    168.0,
+                    440.0,
+                  );
 
                   return AdminDataTable(
                     isLoading: _isLoading,
@@ -959,34 +1078,42 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
                             child: Row(
                               children: [
                                 ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.sm),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.sm,
+                                  ),
                                   child: Container(
                                     width: 26,
                                     height: 26,
                                     color: AppColors.surfaceSubtle,
-                                    child: place.imageUrl != null &&
+                                    child:
+                                        place.imageUrl != null &&
                                             place.imageUrl!.isNotEmpty
                                         ? Image.network(
                                             place.imageUrl!,
                                             fit: BoxFit.cover,
-                                            errorBuilder: (context, error,
-                                                    stackTrace) =>
-                                                const Icon(Icons.broken_image,
-                                                    size: 15,
-                                                    color: AppColors.textMuted),
+                                            errorBuilder:
+                                                (context, error, stackTrace) =>
+                                                    const Icon(
+                                                      Icons.broken_image,
+                                                      size: 15,
+                                                      color:
+                                                          AppColors.textMuted,
+                                                    ),
                                           )
-                                        : const Icon(Icons.place_outlined,
+                                        : const Icon(
+                                            Icons.place_outlined,
                                             size: 15,
-                                            color: AppColors.textMuted),
+                                            color: AppColors.textMuted,
+                                          ),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Tooltip(
                                     message: place.name,
-                                    waitDuration:
-                                        const Duration(milliseconds: 400),
+                                    waitDuration: const Duration(
+                                      milliseconds: 400,
+                                    ),
                                     child: Text(
                                       place.name,
                                       maxLines: 1,
@@ -1077,8 +1204,7 @@ class _AdminPlacesScreenState extends State<AdminPlacesScreen> {
                                     onPressed: () =>
                                         _showPlaceDetailDialog(place),
                                     style: TextButton.styleFrom(
-                                      foregroundColor:
-                                          AppColors.textSecondary,
+                                      foregroundColor: AppColors.textSecondary,
                                       minimumSize: Size.zero,
                                       tapTargetSize:
                                           MaterialTapTargetSize.shrinkWrap,

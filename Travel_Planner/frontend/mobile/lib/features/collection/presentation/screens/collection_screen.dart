@@ -13,6 +13,8 @@ import '../../../auth/presentation/auth_notifier.dart';
 import '../../../explore/data/models/itinerary_summary.dart';
 import '../../../explore/presentation/widgets/itinerary_card.dart';
 import '../../../itinerary/presentation/screens/itinerary_detail_screen.dart';
+import '../../../notifications/presentation/screens/notifications_screen.dart';
+import '../../../notifications/presentation/widgets/notification_bell_button.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
 import '../../data/collection_repository.dart';
 import '../collection_notifier.dart';
@@ -218,6 +220,17 @@ class _CollectionScreenState extends State<CollectionScreen>
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         actions: [
+          if (widget.authNotifier != null)
+            NotificationBellButton(
+              authNotifier: widget.authNotifier,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => NotificationsScreen(
+                    authNotifier: widget.authNotifier!,
+                  ),
+                ),
+              ),
+            ),
           if (widget.authNotifier?.isAuthenticated == true)
             CurrentUserAvatarButton(
               avatarUrl: widget.authNotifier?.currentUser?['avatar']
