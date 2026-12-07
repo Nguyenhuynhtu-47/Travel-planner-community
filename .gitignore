@@ -1,4 +1,4 @@
-CODEBASE_GUIDE
+codebase_guide
 # Environment variables and secrets
 .env
 .env.*
