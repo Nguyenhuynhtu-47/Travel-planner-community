@@ -822,3 +822,9 @@ One row per FK column. Composite constraints appear in multiple ordered rows. Ac
 2. For protected comparison, obtain explicit read-only authorization and capture metadata only; keep Local, Shared Test and Production snapshots separate and label source/version/time without credentials.
 3. Compare valid exports with `SchemaMetadataComparator`; classify discrepancies using [schema reconciliation procedure](file:///D:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/docs/database/jpa/jpa-schema-reconciliation-procedure.md). It is read-only and does not generate/execute DDL.
 4. Refresh the reference only through a separately reviewed change after a fresh identity/emptiness-verified disposable create/validate rehearsal succeeds. Never point Hibernate `create` at an existing environment.
+
+
+
+## Notification B+ source override (2026-12-09)
+
+Current JPA source replaces notification_like_actors with notification_actors, whose PK is (notification_id BIGINT,actor_user_id INT) and whose only other column is created_at. notifications has 11 columns: action_type is folded into type; target_id is Long/BIGINT. system_announcements has 9 columns without type. announcement_reads (3), user_device_tokens (9) and audit_logs (14) are unchanged: total 49 across six tables. No migration/DDL/database reset was executed. Historical metadata tables above remain snapshots of their original observation and do not describe an applied B+ schema. Full fields, indexes, fallback decision and limits: [current notification design](../../plans/notification/10_DATABASE_AND_ARCHITECTURE_DESIGN.md#b-implemented-source-contract-2026-12-09).

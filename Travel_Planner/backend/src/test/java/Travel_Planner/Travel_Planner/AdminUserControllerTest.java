@@ -148,7 +148,7 @@ class AdminUserControllerTest {
         for (User u : List.of(adminUser, regularUser, bannedUser)) {
             if (u != null && u.getUserId() != null) {
                 Integer uid = u.getUserId();
-                jdbcTemplate.update("DELETE FROM notification_like_actors WHERE notification_id IN "
+                jdbcTemplate.update("DELETE FROM notification_actors WHERE notification_id IN "
                         + "(SELECT notification_id FROM notifications WHERE actor_user_id = ? OR recipient_user_id = ?)", uid, uid);
                 jdbcTemplate.update("DELETE FROM notifications WHERE actor_user_id = ? OR recipient_user_id = ?", uid, uid);
                 jdbcTemplate.update("DELETE FROM audit_logs WHERE actor_id = ?", uid);

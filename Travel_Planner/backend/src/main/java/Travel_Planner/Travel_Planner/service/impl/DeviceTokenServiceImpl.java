@@ -38,6 +38,7 @@ public class DeviceTokenServiceImpl implements DeviceTokenService {
         deviceToken.setFcmTokenHash(tokenHash);
         deviceToken.setPlatform(platform);
         deviceToken.setDisabledAt(null);
+        deviceToken.setLastSeenAt(java.time.LocalDateTime.now());
         tokens.save(deviceToken);
     }
 

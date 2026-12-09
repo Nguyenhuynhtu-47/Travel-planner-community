@@ -12,6 +12,9 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.Map;
+import java.util.List;
+import java.util.ArrayList;
+import com.google.firebase.messaging.MulticastMessage;
 
 @Component
 @ConditionalOnProperty(name = "app.firebase.messaging.enabled", havingValue = "true")
@@ -39,11 +42,75 @@ public class FirebaseFcmMessageSender implements FcmMessageSender {
         AndroidConfig.Builder android = AndroidConfig.builder().setTtl(Duration.ofHours(24).toMillis());
         if (collapseKey != null && !collapseKey.isBlank()) android.setCollapseKey(collapseKey);
         Message message = builder.setAndroidConfig(android.build()).build();
-        try {
-            firebaseMessaging.send(message);
-        } catch (FirebaseMessagingException exception) {
-            throw new FcmSendException(exception);
+        for (int attempt = 0; ; attempt++) {
+            try { firebaseMessaging.send(message); return; }
+            catch (FirebaseMessagingException exception) {
+                if (!retry(exception, attempt)) throw new FcmSendException(exception);
+            }
         }
+    }
+
+    @Override
+    public List<RuntimeException> sendBatch(List<String> tokens, String title, String body,
+            Map<String, String> data, String collapseKey) {
+        if (tokens.isEmpty()) return List.of();
+        if (tokens.size() > 500) throw new IllegalArgumentException("FCM batch exceeds 500 tokens");
+        var android = AndroidConfig.builder().setTtl(Duration.ofHours(24).toMillis());
+        if (collapseKey != null && !collapseKey.isBlank()) android.setCollapseKey(collapseKey);
+        var message = MulticastMessage.builder().addAllTokens(tokens).putAllData(data)
+                .setNotification(com.google.firebase.messaging.Notification.builder().setTitle(title).setBody(body).build())
+                .setAndroidConfig(android.build()).build();
+        for (int attempt = 0; ; attempt++) {
+            try {
+                var response = firebaseMessaging.sendEachForMulticast(message);
+                List<RuntimeException> results = new ArrayList<>();
+                for (int i = 0; i < response.getResponses().size(); i++) {
+                    var item = response.getResponses().get(i);
+                    RuntimeException failure = null;
+                    if (!item.isSuccessful()) {
+                        var exception = item.getException();
+                        if (retry(exception, 0)) {
+                            // Retry only failed tokens; successful recipients are never resent this batch.
+                            try { sendNotification(tokens.get(i), title, body, data, collapseKey); }
+                            catch (RuntimeException retried) { failure = retried; }
+                        } else failure = new FcmSendException(exception);
+                    }
+                    results.add(failure);
+                }
+                return results;
+            } catch (FirebaseMessagingException exception) {
+                if (!retry(exception, attempt)) {
+                    return new ArrayList<>(java.util.Collections.nCopies(tokens.size(), new FcmSendException(exception)));
+                }
+            }
+        }
+    }
+
+    private static boolean retry(FirebaseMessagingException exception, int attempt) {
+        var code = exception.getMessagingErrorCode();
+        if (attempt >= 2 || !(code == MessagingErrorCode.UNAVAILABLE || code == MessagingErrorCode.INTERNAL
+                || code == MessagingErrorCode.QUOTA_EXCEEDED)) return false;
+        long delay = (500L << attempt) + java.util.concurrent.ThreadLocalRandom.current().nextLong(250);
+        if (code == MessagingErrorCode.QUOTA_EXCEEDED) return false; // defer to a later event; no aggressive quota retry
+        var response = exception.getHttpResponse();
+        if (response != null) {
+            for (var header : response.getHeaders().entrySet()) {
+                if (!header.getKey().equalsIgnoreCase("Retry-After")) continue;
+                Object raw = header.getValue();
+                String value = String.valueOf(raw instanceof List<?> values ? values.getFirst() : raw);
+                try { delay = Math.max(delay, Long.parseLong(value) * 1000); }
+                catch (NumberFormatException ignored) {
+                    try {
+                        delay = Math.max(delay, java.time.Duration.between(java.time.Instant.now(),
+                                java.time.ZonedDateTime.parse(value, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant()).toMillis());
+                    } catch (java.time.DateTimeException invalid) { return false; }
+                }
+            }
+        }
+        // Do not retry earlier than Retry-After when the bounded worker wait budget is exceeded.
+        if (delay > 5000) return false;
+        try { Thread.sleep(delay); return true; }
+        catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); return false; }
     }
 
     @Override

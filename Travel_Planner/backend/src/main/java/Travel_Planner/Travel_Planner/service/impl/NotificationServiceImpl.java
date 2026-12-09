@@ -6,29 +6,29 @@ import Travel_Planner.Travel_Planner.dto.response.PageResponse;
 import Travel_Planner.Travel_Planner.exception.BadRequestException;
 import Travel_Planner.Travel_Planner.exception.ResourceNotFoundException;
 import Travel_Planner.Travel_Planner.model.Notification;
-import Travel_Planner.Travel_Planner.model.NotificationLikeActor;
+import Travel_Planner.Travel_Planner.model.NotificationActor;
 import Travel_Planner.Travel_Planner.model.Post;
 import Travel_Planner.Travel_Planner.model.User;
-import Travel_Planner.Travel_Planner.model.enums.UserStatus;
-import Travel_Planner.Travel_Planner.model.enums.NotificationTargetType;
 import Travel_Planner.Travel_Planner.model.enums.NotificationActionType;
+import Travel_Planner.Travel_Planner.model.enums.NotificationTargetType;
 import Travel_Planner.Travel_Planner.model.enums.NotificationType;
-import Travel_Planner.Travel_Planner.repository.NotificationRepository;
-import Travel_Planner.Travel_Planner.repository.NotificationLikeActorRepository;
-import Travel_Planner.Travel_Planner.repository.SystemAnnouncementRepository;
+import Travel_Planner.Travel_Planner.model.enums.UserStatus;
 import Travel_Planner.Travel_Planner.repository.AnnouncementReadRepository;
+import Travel_Planner.Travel_Planner.repository.NotificationActorRepository;
+import Travel_Planner.Travel_Planner.repository.NotificationRepository;
+import Travel_Planner.Travel_Planner.repository.SystemAnnouncementRepository;
+import Travel_Planner.Travel_Planner.repository.UserBlockRepository;
 import Travel_Planner.Travel_Planner.repository.UserRepository;
-import Travel_Planner.Travel_Planner.service.NotificationService;
 import Travel_Planner.Travel_Planner.service.NotificationPushListener.NotificationEvent;
+import Travel_Planner.Travel_Planner.service.NotificationService;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.Base64;
@@ -42,22 +42,24 @@ public class NotificationServiceImpl implements NotificationService {
     private static final int MAX_CURSOR_LENGTH = 128;
 
     private final NotificationRepository notificationRepository;
-    private final NotificationLikeActorRepository likeActors;
+    private final NotificationActorRepository actors;
     private final UserRepository userRepository;
     private final SystemAnnouncementRepository announcementRepository;
     private final AnnouncementReadRepository announcementReadRepository;
     private final ApplicationEventPublisher events;
+    private final UserBlockRepository blocks;
 
     public NotificationServiceImpl(NotificationRepository notificationRepository,
-            NotificationLikeActorRepository likeActors, UserRepository userRepository,
+            NotificationActorRepository actors, UserRepository userRepository,
             SystemAnnouncementRepository announcementRepository, AnnouncementReadRepository announcementReadRepository,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events, UserBlockRepository blocks) {
         this.notificationRepository = notificationRepository;
-        this.likeActors = likeActors;
+        this.actors = actors;
         this.userRepository = userRepository;
         this.announcementRepository = announcementRepository;
         this.announcementReadRepository = announcementReadRepository;
         this.events = events;
+        this.blocks = blocks;
     }
 
     @Override
@@ -86,6 +88,7 @@ public class NotificationServiceImpl implements NotificationService {
             NotificationTargetType targetType, String targetId, String sourceEventKey,
             boolean suppressSelfNotification) {
         validateCreateRequest(recipientUserId, type, title, body, targetId, sourceEventKey);
+        Long numericTargetId = parseTargetId(targetId);
 
         User recipient = userRepository.findByUserIdForUpdate(recipientUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người nhận thông báo"));
@@ -107,12 +110,11 @@ public class NotificationServiceImpl implements NotificationService {
         Notification notification = Notification.builder()
                 .recipient(recipient)
                 .actor(actor)
-                .type(type)
-                .actionType(actionType)
+                .type(actionType == null ? type : NotificationType.valueOf(actionType.name()))
                 .title(title.trim())
                 .body(normalizeOptional(body))
                 .targetType(targetType)
-                .targetId(normalizeOptional(targetId))
+                .targetId(numericTargetId)
                 .sourceEventKey(normalizedEventKey)
                 .build();
         Notification saved = notificationRepository.save(notification);
@@ -136,7 +138,7 @@ public class NotificationServiceImpl implements NotificationService {
                 .filter(user -> user.getStatus() == UserStatus.ACTIVE)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người tạo thông báo"));
 
-        String postId = post.getPostId().toString();
+        Long postId = post.getPostId().longValue();
         LocalDate utcDay = LocalDate.now(ZoneOffset.UTC);
         String eventPrefix = "post-like-group:" + postId + ":" + utcDay + ":";
         Notification notification = notificationRepository.findUnreadLikeGroups(recipient.getUserId(), postId,
@@ -153,16 +155,17 @@ public class NotificationServiceImpl implements NotificationService {
             notification = notificationRepository.saveAndFlush(notification);
         }
 
-        boolean alreadyMember = likeActors.existsByNotification_NotificationIdAndActor_UserId(
+        boolean alreadyMember = actors.existsByNotification_NotificationIdAndActor_UserId(
                 notification.getNotificationId(), actor.getUserId());
         if (!alreadyMember) {
-            NotificationLikeActor membership = new NotificationLikeActor();
+            NotificationActor membership = new NotificationActor();
             membership.setNotification(notification);
             membership.setActor(actor);
-            likeActors.save(membership);
+            membership.setId(new NotificationActor.Id(notification.getNotificationId(), actor.getUserId()));
+            actors.save(membership);
+            updateLikeGroupSummary(notification, actor, false);
+            publishPush(notification);
         }
-        updateLikeGroupSummary(notification, actor, false);
-        if (!alreadyMember) publishPush(notification);
         return Optional.of(notification);
     }
 
@@ -175,18 +178,18 @@ public class NotificationServiceImpl implements NotificationService {
         User recipient = userRepository.findByUserIdForUpdate(recipientInput.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người nhận thông báo"));
         if (recipient.getStatus() != UserStatus.ACTIVE) return;
-        List<NotificationLikeActor> memberships = likeActors.findUnreadMemberships(recipient.getUserId(),
-                post.getPostId().toString(), actorInput.getUserId(), NotificationType.POST_LIKE);
-        for (NotificationLikeActor membership : memberships) {
+        List<NotificationActor> memberships = actors.findUnreadMemberships(recipient.getUserId(),
+                post.getPostId().longValue(), actorInput.getUserId(), NotificationType.POST_LIKE);
+        for (NotificationActor membership : memberships) {
             Notification notification = membership.getNotification();
-            likeActors.delete(membership);
-            likeActors.flush();
-            long count = likeActors.countByNotification_NotificationId(notification.getNotificationId());
+            actors.delete(membership);
+            actors.flush();
+            long count = actors.countByNotification_NotificationId(notification.getNotificationId());
             if (count == 0) {
                 notificationRepository.delete(notification);
             } else {
-                NotificationLikeActor latest = likeActors
-                        .findFirstByNotification_NotificationIdOrderByCreatedAtDescNotificationLikeActorIdDesc(
+                NotificationActor latest = actors
+                        .findFirstByNotification_NotificationIdOrderByCreatedAtDescActor_UserIdDesc(
                                 notification.getNotificationId());
                 updateLikeGroupSummary(notification, latest.getActor(), true);
             }
@@ -194,7 +197,7 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     private void updateLikeGroupSummary(Notification notification, User latestActor, boolean flush) {
-        long count = likeActors.countByNotification_NotificationId(notification.getNotificationId());
+        long count = actors.countByNotification_NotificationId(notification.getNotificationId());
         String displayName = latestActor.getFullName();
         if (displayName == null || displayName.isBlank()) displayName = latestActor.getHandle();
         if (displayName == null || displayName.isBlank()) displayName = "Một người";
@@ -211,11 +214,11 @@ public class NotificationServiceImpl implements NotificationService {
         events.publishEvent(new NotificationEvent(
                 notification.getRecipient().getUserId(),
                 notification.getNotificationId(),
-                notification.getType().name(),
+                notification.getType().apiType(),
                 notification.getTitle(),
                 notification.getBody(),
                 notification.getTargetType() == null ? null : notification.getTargetType().name(),
-                notification.getTargetId()));
+                notification.getTargetId() == null ? null : notification.getTargetId().toString()));
     }
 
     @Override
@@ -231,7 +234,7 @@ public class NotificationServiceImpl implements NotificationService {
                 position == null ? null : position.createdAt(),
                 position == null ? null : position.id(), PageRequest.of(0, size + 1));
         LocalDateTime now = LocalDateTime.now();
-        List<Travel_Planner.Travel_Planner.model.SystemAnnouncement> announcements = type != null ? List.of()
+        List<Travel_Planner.Travel_Planner.model.SystemAnnouncement> announcements = type != null && type != NotificationType.SYSTEM ? List.of()
                 : (position == null
                     ? (unreadOnly ? announcementRepository.findUnreadActive(recipientId, now, PageRequest.of(0, size + 1))
                             : announcementRepository.findActive(now, PageRequest.of(0, size + 1)))
@@ -244,7 +247,17 @@ public class NotificationServiceImpl implements NotificationService {
                     .collect(java.util.stream.Collectors.toMap(r -> r.getAnnouncement().getAnnouncementId(), Travel_Planner.Travel_Planner.model.AnnouncementRead::getReadAt));
         record FeedEntry(LocalDateTime createdAt, Long id, String source, Travel_Planner.Travel_Planner.dto.response.NotificationResponse response) {}
         List<FeedEntry> combined = new java.util.ArrayList<>();
-        personal.forEach(n -> combined.add(new FeedEntry(n.getCreatedAt(), n.getNotificationId(), "N", Travel_Planner.Travel_Planner.dto.response.NotificationResponse.from(n))));
+        var actorIds = personal.stream().filter(n -> !n.getType().isAdminAction() && n.getActor() != null)
+                .map(n -> n.getActor().getUserId()).distinct().toList();
+        java.util.Set<Integer> blockedActors = new java.util.HashSet<>();
+        if (!actorIds.isEmpty()) {
+            for (var pair : blocks.findPairsForUser(recipientId, actorIds)) {
+                blockedActors.add(java.util.Objects.equals(pair[0], recipientId) ? (Integer) pair[1] : (Integer) pair[0]);
+            }
+        }
+        personal.forEach(n -> combined.add(new FeedEntry(n.getCreatedAt(), n.getNotificationId(), "N",
+                n.getActor() != null && !n.getType().isAdminAction() && blockedActors.contains(n.getActor().getUserId())
+                        ? NotificationResponse.unavailable(n) : NotificationResponse.from(n))));
         announcements.forEach(a -> combined.add(new FeedEntry(a.getPublishedAt(), a.getAnnouncementId(), "A", Travel_Planner.Travel_Planner.dto.response.NotificationResponse.fromAnnouncement(a, readById.get(a.getAnnouncementId())))));
         combined.sort(java.util.Comparator.comparing(FeedEntry::createdAt).reversed()
                 .thenComparing(FeedEntry::id, java.util.Comparator.reverseOrder())
@@ -334,6 +347,15 @@ public class NotificationServiceImpl implements NotificationService {
         }
     }
 
+    private static Long parseTargetId(String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            long id = Long.parseLong(value.trim());
+            if (id > 0) return id;
+        } catch (NumberFormatException ignored) { }
+        throw new BadRequestException("Mã đích thông báo không hợp lệ");
+    }
+
     private static String normalizeOptional(String value) {
         return value == null || value.isBlank() ? null : value.trim();
     }
@@ -359,7 +381,7 @@ public class NotificationServiceImpl implements NotificationService {
         if (normalizedTargetId != null && normalizedTargetId.length() > 100) {
             throw new BadRequestException("Mã đối tượng không hợp lệ");
         }
-        var actions = notificationRepository.findAdminActionHistory(targetType, normalizedTargetId,
+        var actions = notificationRepository.findAdminActionHistory(targetType, parseTargetId(normalizedTargetId),
                 PageRequest.of(page, size, Sort.unsorted()));
         return PageResponse.from(actions.map(NotificationResponse::from));
     }

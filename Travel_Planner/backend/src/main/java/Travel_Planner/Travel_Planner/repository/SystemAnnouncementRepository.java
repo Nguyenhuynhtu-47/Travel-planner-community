@@ -17,10 +17,10 @@ public interface SystemAnnouncementRepository extends JpaRepository<SystemAnnoun
     @Query("select a from SystemAnnouncement a where a.announcementId = :id")
     java.util.Optional<SystemAnnouncement> findByIdForUpdate(@Param("id") Long id);
     @Query("select a from SystemAnnouncement a where (:status is null or a.status = :status) "
-            + "and (:type is null or lower(a.type) = lower(:type)) "
+            + "and (:type is null or lower('SYSTEM') = lower(:type)) "
             + "and (:query is null or lower(a.title) like lower(concat('%', :query, '%')) "
             + "or lower(a.body) like lower(concat('%', :query, '%')) "
-            + "or lower(a.type) like lower(concat('%', :query, '%'))) "
+            + "or lower('SYSTEM') like lower(concat('%', :query, '%'))) "
             + "order by a.createdAt desc, a.announcementId desc")
     Page<SystemAnnouncement> findAdminPage(@Param("status") AnnouncementStatus status,
             @Param("type") String type, @Param("query") String query, Pageable pageable);
@@ -35,10 +35,10 @@ public interface SystemAnnouncementRepository extends JpaRepository<SystemAnnoun
 
     long countByStatus(AnnouncementStatus status);
 
-    @Query("select a from SystemAnnouncement a where a.status = Travel_Planner.Travel_Planner.model.enums.AnnouncementStatus.PUBLISHED and (a.expiresAt is null or a.expiresAt > :now) and (a.publishedAt < :at or (a.publishedAt = :at and (a.announcementId < :id or :cursorSource = 'N'))) order by a.publishedAt desc, a.announcementId desc")
+    @Query("select a from SystemAnnouncement a where a.status = Travel_Planner.Travel_Planner.model.enums.AnnouncementStatus.PUBLISHED and (a.expiresAt is null or a.expiresAt > :now) and (a.publishedAt < :at or (a.publishedAt = :at and (a.announcementId < :id or (a.announcementId = :id and :cursorSource = 'N')))) order by a.publishedAt desc, a.announcementId desc")
     List<SystemAnnouncement> findActiveBefore(@Param("now") LocalDateTime now, @Param("at") LocalDateTime at, @Param("id") Long id, @Param("cursorSource") String cursorSource, Pageable pageable);
 
-    @Query("select a from SystemAnnouncement a where a.status = Travel_Planner.Travel_Planner.model.enums.AnnouncementStatus.PUBLISHED and (a.expiresAt is null or a.expiresAt > :now) and not exists (select r from AnnouncementRead r where r.announcement = a and r.user.userId = :userId) and (a.publishedAt < :at or (a.publishedAt = :at and (a.announcementId < :id or :cursorSource = 'N'))) order by a.publishedAt desc, a.announcementId desc")
+    @Query("select a from SystemAnnouncement a where a.status = Travel_Planner.Travel_Planner.model.enums.AnnouncementStatus.PUBLISHED and (a.expiresAt is null or a.expiresAt > :now) and not exists (select r from AnnouncementRead r where r.announcement = a and r.user.userId = :userId) and (a.publishedAt < :at or (a.publishedAt = :at and (a.announcementId < :id or (a.announcementId = :id and :cursorSource = 'N')))) order by a.publishedAt desc, a.announcementId desc")
     List<SystemAnnouncement> findUnreadActiveBefore(@Param("userId") Integer userId, @Param("now") LocalDateTime now, @Param("at") LocalDateTime at, @Param("id") Long id, @Param("cursorSource") String cursorSource, Pageable pageable);
 
     @Query("select a from SystemAnnouncement a where a.status = Travel_Planner.Travel_Planner.model.enums.AnnouncementStatus.PUBLISHED and (a.expiresAt is null or a.expiresAt > :now) order by a.publishedAt desc, a.announcementId desc")

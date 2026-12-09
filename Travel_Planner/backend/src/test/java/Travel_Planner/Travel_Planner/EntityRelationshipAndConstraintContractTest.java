@@ -6,7 +6,7 @@ import Travel_Planner.Travel_Planner.model.AnnouncementRead;
 import Travel_Planner.Travel_Planner.model.ConversationReadState;
 import Travel_Planner.Travel_Planner.model.Favorite;
 import Travel_Planner.Travel_Planner.model.ItineraryPlace;
-import Travel_Planner.Travel_Planner.model.NotificationLikeActor;
+import Travel_Planner.Travel_Planner.model.NotificationActor;
 import Travel_Planner.Travel_Planner.model.Place;
 import Travel_Planner.Travel_Planner.model.Post;
 import Travel_Planner.Travel_Planner.model.User;
@@ -59,7 +59,7 @@ class EntityRelationshipAndConstraintContractTest {
         assertArrayEquals(new CascadeType[]{CascadeType.ALL}, providerMappings.cascade());
         assertTrue(providerMappings.orphanRemoval());
 
-        OnDelete databaseDelete = NotificationLikeActor.class.getDeclaredField("notification").getAnnotation(OnDelete.class);
+        OnDelete databaseDelete = NotificationActor.class.getDeclaredField("notification").getAnnotation(OnDelete.class);
         assertNotNull(databaseDelete);
         assertEquals(OnDeleteAction.CASCADE, databaseDelete.action());
     }

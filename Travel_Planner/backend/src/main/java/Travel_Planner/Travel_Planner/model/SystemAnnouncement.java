@@ -25,10 +25,6 @@ public class SystemAnnouncement {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String body;
 
-    /** Legacy non-null schema column; all announcements now belong to one SYSTEM group. */
-    @Column(nullable = false, length = 24)
-    private String type;
-
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 24)
     @Builder.Default private AnnouncementStatus status = AnnouncementStatus.DRAFT;
 
@@ -42,8 +38,7 @@ public class SystemAnnouncement {
     @PrePersist protected void onCreate() {
         LocalDateTime now = LocalDateTime.now();
         if (createdAt == null) createdAt = now;
-        type = "SYSTEM";
         updatedAt = now;
     }
-    @PreUpdate protected void onUpdate() { type = "SYSTEM"; updatedAt = LocalDateTime.now(); }
+    @PreUpdate protected void onUpdate() { updatedAt = LocalDateTime.now(); }
 }

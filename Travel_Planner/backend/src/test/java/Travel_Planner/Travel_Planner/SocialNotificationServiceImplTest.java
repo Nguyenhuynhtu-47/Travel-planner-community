@@ -41,10 +41,10 @@ class SocialNotificationServiceImplTest {
 
     @Test void acceptanceNotifiesOnlyOriginalRequester() {
         User accepter = user(1, "Accepter"); User requester = user(2, "Requester");
-        Friendship relation = new Friendship(); relation.setFriendshipId(13L);
+        Friendship relation = new Friendship(); relation.setFriendshipId(13L); relation.setUpdatedAt(LocalDateTime.of(2026,12,9,10,0));
         service.friendRequestAccepted(accepter, requester, relation);
         verify(notifications).create(eq(2), eq(1), eq(NotificationType.FRIEND_REQUEST_ACCEPTED), anyString(),
-                anyString(), eq(NotificationTargetType.USER), eq("1"), eq("friend-accepted:13"));
+                anyString(), eq(NotificationTargetType.USER), eq("1"), eq("friend-accepted:13:2026-12-09T10:00"));
     }
 
     @Test void rootPostCommentNotifiesPostOwnerWithoutCopyingCommentText() {

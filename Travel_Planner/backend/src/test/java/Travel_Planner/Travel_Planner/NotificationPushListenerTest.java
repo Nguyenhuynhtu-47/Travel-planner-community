@@ -29,9 +29,42 @@ class NotificationPushListenerTest {
 
     private NotificationPushListener listener;
 
+    @Test
+    void fullExecutorRejectsPushWithoutRunningDatabaseOrNetworkOnCaller() {
+        listener = new NotificationPushListener(sender, tokens, scheduler, task -> {
+            throw new java.util.concurrent.RejectedExecutionException();
+        });
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> listener.sendNotification(
+                new NotificationEvent(12, 1L, "SYSTEM", "Title", "Body", null, null)));
+        verifyNoInteractions(tokens, sender);
+    }
+
+    @Test
+    void coalescingMemoryAndScheduledTasksAreBounded() {
+        for (long id = 1; id <= 1025; id++) {
+            listener.sendNotification(new NotificationEvent(12, id, "POST_LIKE", "Title", null, "POST", "" + id));
+        }
+        verify(scheduler, times(1024)).schedule(any(Runnable.class), any(Instant.class));
+        verifyNoInteractions(tokens, sender);
+    }
+
+    @Test
+    void staleInvalidTokenResponseUsesRegistrationSnapshotInsteadOfUnconditionalDisable() {
+        var seen = java.time.LocalDateTime.of(2026, 12, 9, 10, 0);
+        var token = token(5L, "token");
+        token.setUser(Travel_Planner.Travel_Planner.model.User.builder().userId(12).build());
+        token.setLastSeenAt(seen);
+        when(tokens.findAllByUser_UserIdAndDisabledAtIsNull(12)).thenReturn(List.of(token));
+        var failure = new IllegalStateException("unregistered");
+        doThrow(failure).when(sender).sendNotification(anyString(), anyString(), any(), anyMap(), any());
+        when(sender.isInvalidRegistration(failure)).thenReturn(true);
+        listener.sendNotification(new NotificationEvent(12, 1L, "SYSTEM", "Title", null, null, null));
+        verify(tokens).disable(5L, 12, seen);
+    }
+
     @BeforeEach
     void setUp() {
-        listener = new NotificationPushListener(sender, tokens, scheduler);
+        listener = new NotificationPushListener(sender, tokens, scheduler, Runnable::run);
     }
 
     @Test
@@ -75,9 +108,11 @@ class NotificationPushListenerTest {
         when(tokens.findTop200ByDisabledAtIsNullAndUser_StatusAndDeviceTokenIdGreaterThanOrderByDeviceTokenIdAsc(
                 UserStatus.ACTIVE, 6L)).thenReturn(List.of());
 
+        when(sender.sendBatch(anyList(), anyString(), anyString(), anyMap(), isNull()))
+                .thenReturn(java.util.Collections.singletonList(null));
         listener.sendAnnouncement(new AnnouncementEvent(7L, "Thông báo hệ thống", "Nội dung"));
 
-        verify(sender).sendNotification(eq("announcement-token"), eq("Thông báo hệ thống"), eq("Nội dung"),
+        verify(sender).sendBatch(eq(List.of("announcement-token")), eq("Thông báo hệ thống"), eq("Nội dung"),
                 argThat(data -> "ANNOUNCEMENT_PUSH".equals(data.get("type"))
                         && "7".equals(data.get("targetId"))), isNull());
     }

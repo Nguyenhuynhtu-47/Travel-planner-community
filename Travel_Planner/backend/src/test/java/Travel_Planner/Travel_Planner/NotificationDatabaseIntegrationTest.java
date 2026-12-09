@@ -3,6 +3,7 @@ package Travel_Planner.Travel_Planner;
 import Travel_Planner.Travel_Planner.exception.ResourceNotFoundException;
 import Travel_Planner.Travel_Planner.model.User;
 import Travel_Planner.Travel_Planner.model.Notification;
+import Travel_Planner.Travel_Planner.dto.response.NotificationResponse;
 import Travel_Planner.Travel_Planner.model.Post;
 import Travel_Planner.Travel_Planner.model.SystemAnnouncement;
 import Travel_Planner.Travel_Planner.model.enums.AnnouncementStatus;
@@ -73,7 +74,7 @@ class NotificationDatabaseIntegrationTest {
         if (fixtureUserIds.isEmpty()) return;
         String placeholders = String.join(",", java.util.Collections.nCopies(fixtureUserIds.size(), "?"));
         Object[] ids = fixtureUserIds.toArray();
-        jdbcTemplate.update("delete from notification_like_actors where actor_user_id in (" + placeholders
+        jdbcTemplate.update("delete from notification_actors where actor_user_id in (" + placeholders
                 + ") or notification_id in (select notification_id from notifications where recipient_user_id in ("
                 + placeholders + ") or actor_user_id in (" + placeholders + "))", concat(ids, ids, ids));
         jdbcTemplate.update("delete from notifications where recipient_user_id in (" + placeholders
@@ -86,7 +87,7 @@ class NotificationDatabaseIntegrationTest {
         User publisher = createUser();
         SystemAnnouncement announcement = announcementRepository.saveAndFlush(SystemAnnouncement.builder()
                 .createdBy(publisher).title("Test announcement").body("Shared body")
-                .type("SYSTEM").status(AnnouncementStatus.PUBLISHED)
+                .status(AnnouncementStatus.PUBLISHED)
                 .publishedAt(java.time.LocalDateTime.now().minusMinutes(1))
                 .expiresAt(java.time.LocalDateTime.now().plusDays(1)).build());
         fixtureAnnouncementIds.add(announcement.getAnnouncementId());
@@ -111,9 +112,9 @@ class NotificationDatabaseIntegrationTest {
         User reader = createUser();
         var now = java.time.LocalDateTime.now();
         var cancelled = announcementRepository.saveAndFlush(SystemAnnouncement.builder().title("Cancelled").body("x")
-                .type("SYSTEM").status(AnnouncementStatus.CANCELLED).publishedAt(now.minusDays(1)).build());
+                .status(AnnouncementStatus.CANCELLED).publishedAt(now.minusDays(1)).build());
         var expired = announcementRepository.saveAndFlush(SystemAnnouncement.builder().title("Expired").body("x")
-                .type("SYSTEM").status(AnnouncementStatus.PUBLISHED).publishedAt(now.minusDays(2)).expiresAt(now.minusMinutes(1)).build());
+                .status(AnnouncementStatus.PUBLISHED).publishedAt(now.minusDays(2)).expiresAt(now.minusMinutes(1)).build());
         fixtureAnnouncementIds.add(cancelled.getAnnouncementId());
         fixtureAnnouncementIds.add(expired.getAnnouncementId());
 
@@ -134,8 +135,8 @@ class NotificationDatabaseIntegrationTest {
         var persisted = notificationRepository.findByRecipient_UserIdAndSourceEventKey(
                 recipient.getUserId(), eventKey).orElseThrow();
 
-        assertEquals(NotificationType.SYSTEM, persisted.getType());
-        assertEquals(NotificationActionType.POST_HIDDEN, persisted.getActionType());
+        assertEquals(NotificationType.POST_HIDDEN, persisted.getType());
+        assertEquals("POST_HIDDEN", NotificationResponse.from(persisted).getActionType());
         assertEquals(admin.getUserId(), persisted.getActor().getUserId());
         assertEquals(NotificationTargetType.POST, persisted.getTargetType());
         assertEquals("987", persisted.getTargetId());
@@ -227,7 +228,7 @@ class NotificationDatabaseIntegrationTest {
         SystemAnnouncement announcement = announcementRepository.saveAndFlush(SystemAnnouncement.builder()
                 .title("Thông báo tìm kiếm")
                 .body("Bảo trì hệ thống vào cuối tuần")
-                .type("SYSTEM")
+
                 .status(Travel_Planner.Travel_Planner.model.enums.AnnouncementStatus.DRAFT)
                 .build());
         fixtureAnnouncementIds.add(announcement.getAnnouncementId());
@@ -277,7 +278,7 @@ class NotificationDatabaseIntegrationTest {
         assertEquals(latestActor.getUserId(), grouped.getActor().getUserId());
         assertEquals("Tổng cộng 2 lượt thích mới.", grouped.getBody());
         assertEquals(2, jdbcTemplate.queryForObject(
-                "select count(*) from notification_like_actors where notification_id = ?", Integer.class,
+                "select count(*) from notification_actors where notification_id = ?", Integer.class,
                 grouped.getNotificationId()));
 
         notificationService.removePostLikeFromUnreadGroup(owner, firstActor, post);
@@ -292,14 +293,14 @@ class NotificationDatabaseIntegrationTest {
         assertNotNull(historical.getReadAt());
         assertEquals(readTitle, historical.getTitle());
         assertEquals(1, jdbcTemplate.queryForObject(
-                "select count(*) from notification_like_actors where notification_id = ?", Integer.class,
+                "select count(*) from notification_actors where notification_id = ?", Integer.class,
                 historical.getNotificationId()));
 
         Notification newUnreadGroup = notificationService.recordPostLike(owner, latestActor, post).orElseThrow();
         assertNotEquals(historical.getNotificationId(), newUnreadGroup.getNotificationId());
         assertNull(newUnreadGroup.getReadAt());
         assertEquals(1, jdbcTemplate.queryForObject(
-                "select count(*) from notification_like_actors where notification_id = ?", Integer.class,
+                "select count(*) from notification_actors where notification_id = ?", Integer.class,
                 newUnreadGroup.getNotificationId()));
     }
 
@@ -380,6 +381,58 @@ class NotificationDatabaseIntegrationTest {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    @Test
+    void concurrentFirstLikesCreateOneGroupAndOneMembershipPerActor() throws Exception {
+        User owner = createUser();
+        var actors = IntStream.range(0, 6).mapToObj(index -> createUser()).toList();
+        Post post = Post.builder().postId(987654323L).author(owner).build();
+        var pool = Executors.newFixedThreadPool(actors.size());
+        var start = new CountDownLatch(1);
+        try {
+            var futures = actors.stream().map(actor -> pool.submit(() -> {
+                assertTrue(start.await(5, TimeUnit.SECONDS));
+                return notificationService.recordPostLike(owner, actor, post).orElseThrow().getNotificationId();
+            })).toList();
+            start.countDown();
+            Set<Long> groups = new java.util.HashSet<>();
+            for (var future : futures) groups.add(future.get(15, TimeUnit.SECONDS));
+            assertEquals(1, groups.size());
+            assertEquals(6, jdbcTemplate.queryForObject(
+                    "select count(*) from notification_actors where notification_id = ?", Integer.class,
+                    groups.iterator().next()));
+        } finally { pool.shutdownNow(); }
+    }
+
+    @Test
+    void readAllRacingWithLikeKeepsBothActorsAndAValidReadBoundary() throws Exception {
+        User owner = createUser();
+        User first = createUser();
+        User second = createUser();
+        Post post = Post.builder().postId(987654324L).author(owner).build();
+        notificationService.recordPostLike(owner, first, post).orElseThrow();
+        var pool = Executors.newFixedThreadPool(2);
+        var start = new CountDownLatch(1);
+        try {
+            var read = pool.submit(() -> {
+                assertTrue(start.await(5, TimeUnit.SECONDS));
+                return notificationService.markAllRead(owner.getUsername());
+            });
+            var like = pool.submit(() -> {
+                assertTrue(start.await(5, TimeUnit.SECONDS));
+                return notificationService.recordPostLike(owner, second, post).orElseThrow().getNotificationId();
+            });
+            start.countDown();
+            assertEquals(1, read.get(15, TimeUnit.SECONDS));
+            assertNotNull(like.get(15, TimeUnit.SECONDS));
+            var feed = notificationService.getFeed(owner.getUsername(), null, 10, false, NotificationType.POST_LIKE);
+            assertTrue(feed.getContent().size() == 1 || feed.getContent().size() == 2);
+            assertEquals(1L, feed.getContent().stream().filter(item -> item.getReadAt() != null).count());
+            assertEquals(2, jdbcTemplate.queryForObject(
+                    "select count(*) from notification_actors a join notifications n on n.notification_id = a.notification_id "
+                            + "where n.recipient_user_id = ?", Integer.class, owner.getUserId()));
+        } finally { pool.shutdownNow(); }
     }
 
     @Test

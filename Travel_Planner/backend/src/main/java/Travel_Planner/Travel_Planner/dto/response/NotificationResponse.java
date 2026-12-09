@@ -35,18 +35,23 @@ public class NotificationResponse {
         }
         return NotificationResponse.builder()
                 .id(notification.getNotificationId())
-                .type(notification.getType() == NotificationType.MODERATION_UPDATE
-                        ? NotificationType.SYSTEM.name() : notification.getType().name())
-                .actionType(notification.getActionType() == null ? null : notification.getActionType().name())
+                .type(notification.getType().apiType())
+                .actionType(notification.getType().isAdminAction() ? notification.getType().name() : null)
                 .title(notification.getTitle())
                 .body(notification.getBody())
                 .targetType(notification.getTargetType() == null ? null : notification.getTargetType().name())
-                .targetId(notification.getTargetId())
+                .targetId(notification.getTargetId() == null ? null : notification.getTargetId().toString())
                 .actor(actorResponse)
                 .createdAt(notification.getCreatedAt())
                 .readAt(notification.getReadAt())
                 .announcement(false)
                 .build();
+    }
+
+    public static NotificationResponse unavailable(Notification notification) {
+        return NotificationResponse.builder().id(notification.getNotificationId())
+                .type(notification.getType().apiType()).title("Nội dung không còn khả dụng")
+                .createdAt(notification.getCreatedAt()).readAt(notification.getReadAt()).announcement(false).build();
     }
 
     public static NotificationResponse fromAnnouncement(Travel_Planner.Travel_Planner.model.SystemAnnouncement announcement,

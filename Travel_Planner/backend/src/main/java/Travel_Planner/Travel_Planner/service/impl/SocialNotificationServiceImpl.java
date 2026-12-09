@@ -31,14 +31,14 @@ public class SocialNotificationServiceImpl implements SocialNotificationService 
     public void friendRequest(User actor, User recipient, Friendship relation) {
         create(recipient, actor, NotificationType.FRIEND_REQUEST, "Lời mời kết bạn mới",
                 displayName(actor) + " đã gửi lời mời kết bạn cho bạn.", NotificationTargetType.USER,
-                actor.getUserId(), "friend-request:" + relation.getFriendshipId() + ":" + UUID.randomUUID());
+                actor.getUserId(), "friend-request:" + relation.getFriendshipId() + ":" + relation.getUpdatedAt());
     }
 
     @Override
     public void friendRequestAccepted(User actor, User recipient, Friendship relation) {
         create(recipient, actor, NotificationType.FRIEND_REQUEST_ACCEPTED, "Lời mời kết bạn được chấp nhận",
                 displayName(actor) + " đã chấp nhận lời mời kết bạn của bạn.", NotificationTargetType.USER,
-                actor.getUserId(), "friend-accepted:" + relation.getFriendshipId());
+                actor.getUserId(), "friend-accepted:" + relation.getFriendshipId() + ":" + relation.getUpdatedAt());
     }
 
     @Override

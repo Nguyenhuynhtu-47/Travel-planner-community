@@ -67,7 +67,7 @@ public class AdminAnnouncementServiceImpl implements AdminAnnouncementService {
         validate(request);
         var admin = users.findByUsername(username).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy quản trị viên"));
         var saved = repository.save(SystemAnnouncement.builder().createdBy(admin).title(request.getTitle().trim())
-                .body(request.getBody().trim()).type("SYSTEM").publishedAt(request.getPublishedAt())
+                .body(request.getBody().trim()).publishedAt(request.getPublishedAt())
                 .expiresAt(request.getExpiresAt()).status(AnnouncementStatus.DRAFT).build());
         log(AuditActionType.ANNOUNCEMENT_CREATE, saved, username);
         return AdminAnnouncementResponse.from(saved);
@@ -78,7 +78,7 @@ public class AdminAnnouncementServiceImpl implements AdminAnnouncementService {
         validate(request);
         var a = repository.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy announcement"));
         if (a.getStatus() != AnnouncementStatus.DRAFT) throw new BadRequestException("Chỉ có thể sửa announcement ở trạng thái nháp");
-        a.setTitle(request.getTitle().trim()); a.setBody(request.getBody().trim()); a.setType("SYSTEM");
+        a.setTitle(request.getTitle().trim()); a.setBody(request.getBody().trim());
         a.setPublishedAt(request.getPublishedAt()); a.setExpiresAt(request.getExpiresAt());
         log(AuditActionType.ANNOUNCEMENT_UPDATE, a, username);
         return AdminAnnouncementResponse.from(a);

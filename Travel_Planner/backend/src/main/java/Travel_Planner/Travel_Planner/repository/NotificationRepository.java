@@ -4,15 +4,15 @@ import Travel_Planner.Travel_Planner.model.Notification;
 import Travel_Planner.Travel_Planner.model.enums.NotificationTargetType;
 import Travel_Planner.Travel_Planner.model.enums.NotificationType;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Page;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -20,16 +20,19 @@ import java.util.Optional;
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
 
+    @EntityGraph(attributePaths = {"recipient", "actor"})
+    Optional<Notification> findByNotificationIdAndRecipient_UserId(Long notificationId, Integer recipientId);
+
     @Query(value = "select n from Notification n left join fetch n.actor "
-            + "where n.actionType is not null "
+            + "where n.type in (ACCOUNT_SUSPENDED, ACCOUNT_RESTORED, ACCOUNT_ROLE_CHANGED, ACCOUNT_SESSIONS_REVOKED, POST_HIDDEN, POST_REMOVED, POST_RESTORED, POST_PURGED, ITINERARY_HIDDEN, ITINERARY_RESTORED, REPORT_RESOLVED, REPORT_DISMISSED) "
             + "and (:targetType is null or n.targetType = :targetType) "
             + "and (:targetId is null or n.targetId = :targetId) "
             + "order by n.createdAt desc, n.notificationId desc",
-            countQuery = "select count(n) from Notification n where n.actionType is not null "
+            countQuery = "select count(n) from Notification n where n.type in (ACCOUNT_SUSPENDED, ACCOUNT_RESTORED, ACCOUNT_ROLE_CHANGED, ACCOUNT_SESSIONS_REVOKED, POST_HIDDEN, POST_REMOVED, POST_RESTORED, POST_PURGED, ITINERARY_HIDDEN, ITINERARY_RESTORED, REPORT_RESOLVED, REPORT_DISMISSED) "
                     + "and (:targetType is null or n.targetType = :targetType) "
                     + "and (:targetId is null or n.targetId = :targetId)")
     Page<Notification> findAdminActionHistory(@Param("targetType") NotificationTargetType targetType,
-            @Param("targetId") String targetId, Pageable pageable);
+            @Param("targetId") Long targetId, Pageable pageable);
 
     Optional<Notification> findByRecipient_UserIdAndSourceEventKey(Integer recipientId, String sourceEventKey);
 
@@ -38,14 +41,14 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             + "and n.targetId = :postId and n.readAt is null and n.sourceEventKey like concat(:eventPrefix, '%') "
             + "order by n.createdAt desc, n.notificationId desc")
     List<Notification> findUnreadLikeGroups(@Param("recipientId") Integer recipientId,
-            @Param("postId") String postId, @Param("eventPrefix") String eventPrefix,
+            @Param("postId") Long postId, @Param("eventPrefix") String eventPrefix,
             @Param("type") NotificationType type, Pageable pageable);
 
     @Query("select n from Notification n left join fetch n.actor "
             + "where n.recipient.userId = :recipientId "
             + "and (:unreadOnly = false or n.readAt is null) "
             + "and (:type is null or n.type = :type or (:type = Travel_Planner.Travel_Planner.model.enums.NotificationType.SYSTEM "
-            + "and n.type = Travel_Planner.Travel_Planner.model.enums.NotificationType.MODERATION_UPDATE)) "
+            + "and n.type in (MODERATION_UPDATE, ACCOUNT_SUSPENDED, ACCOUNT_RESTORED, ACCOUNT_ROLE_CHANGED, ACCOUNT_SESSIONS_REVOKED, POST_HIDDEN, POST_REMOVED, POST_RESTORED, POST_PURGED, ITINERARY_HIDDEN, ITINERARY_RESTORED, REPORT_RESOLVED, REPORT_DISMISSED))) "
             + "and (:cursorTime is null or n.createdAt < :cursorTime "
             + "or (n.createdAt = :cursorTime and n.notificationId < :cursorId)) "
             + "order by n.createdAt desc, n.notificationId desc")

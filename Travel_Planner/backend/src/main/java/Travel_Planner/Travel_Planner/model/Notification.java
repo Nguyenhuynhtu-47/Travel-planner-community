@@ -1,7 +1,6 @@
 package Travel_Planner.Travel_Planner.model;
 
 import Travel_Planner.Travel_Planner.model.enums.NotificationTargetType;
-import Travel_Planner.Travel_Planner.model.enums.NotificationActionType;
 import Travel_Planner.Travel_Planner.model.enums.NotificationType;
 import jakarta.persistence.*;
 import lombok.*;
@@ -12,7 +11,8 @@ import java.time.LocalDateTime;
 @Table(name = "notifications", indexes = {
         @Index(name = "idx_notifications_recipient_created", columnList = "recipient_user_id, created_at, notification_id"),
         @Index(name = "idx_notifications_recipient_read_created", columnList = "recipient_user_id, read_at, created_at"),
-        @Index(name = "idx_notifications_action_target_created", columnList = "action_type, target_type, target_id, created_at, notification_id")
+        @Index(name = "idx_notifications_unread_group", columnList = "recipient_user_id, type, target_type, target_id, read_at, created_at, notification_id"),
+        @Index(name = "idx_notifications_action_target_created", columnList = "type, target_type, target_id, created_at, notification_id")
 }, uniqueConstraints = {
         @UniqueConstraint(name = "uk_notifications_recipient_event", columnNames = {"recipient_user_id", "source_event_key"})
 })
@@ -41,16 +41,11 @@ public class Notification {
     private NotificationType type;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "action_type", length = 40)
-    private NotificationActionType actionType;
-
-    @Enumerated(EnumType.STRING)
     @Column(name = "target_type", length = 24)
     private NotificationTargetType targetType;
 
-    /** Target identifiers are strings because source domains use both Integer and Long IDs. */
-    @Column(name = "target_id", length = 100)
-    private String targetId;
+    @Column(name = "target_id")
+    private Long targetId;
 
     @Column(name = "source_event_key", length = 191)
     private String sourceEventKey;

@@ -81,6 +81,7 @@ public class FriendshipServiceImpl implements FriendshipService {
             relation.setStatus(FriendshipStatus.PENDING);
             relation.setUpdatedAt(LocalDateTime.now());
         }
+        friendships.flush();
         if (socialNotifications != null) socialNotifications.friendRequest(actor, target, relation);
         publishRelationshipEvent(actor, target, "FRIEND_REQUESTS_CHANGED");
         return requestResponse(relation, actor.getUserId(), "sent");
@@ -106,6 +107,8 @@ public class FriendshipServiceImpl implements FriendshipService {
         relation.setStatus(FriendshipStatus.ACCEPTED);
         acceptConversationForFriends(pair, actor);
         User requester = relation.otherUser(actor.getUserId());
+        relation.setUpdatedAt(LocalDateTime.now());
+        friendships.flush();
         if (socialNotifications != null) socialNotifications.friendRequestAccepted(actor, requester, relation);
         publishRelationshipEvent(actor, requester, "FRIEND_REQUESTS_CHANGED");
         return requestResponse(relation, actor.getUserId(), "friends");

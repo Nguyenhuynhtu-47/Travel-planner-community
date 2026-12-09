@@ -43,6 +43,7 @@ class DeviceTokenServiceImplTest {
         assertEquals("example-firebase-installation-id", previous.getFcmToken());
         assertEquals(hash.getValue(), previous.getFcmTokenHash());
         assertNull(previous.getDisabledAt());
+        assertNotNull(previous.getLastSeenAt());
     }
 
     @Test

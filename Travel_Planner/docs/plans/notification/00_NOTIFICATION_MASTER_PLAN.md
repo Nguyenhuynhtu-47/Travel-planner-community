@@ -1,5 +1,7 @@
 # Implementation Planner — Hệ thống Notification Travel Planner
 
+> Current source (2026-12-09): B+ storage uses six tables/49 columns; comments retain the explicitly allowed individual-event fallback. See [implemented contract, complete fields and limits](10_DATABASE_AND_ARCHITECTURE_DESIGN.md#b-implemented-source-contract-2026-12-09). Older phase entries below are historical, not a claim that this schema was applied to a live database.
+
 **Trạng thái:** Phase 1–6, các hành động Admin hiện có và Notification Center liên quan đã được triển khai. Phase 7 chưa đạt release gate: full Mobile/Web regression có failure; FCM staging/thiết bị thật và production schema chưa xác minh. Không có API cảnh cáo tài khoản/bài viết trong source nên không tạo giả.
 **Audit source:** 2026-11-26. Runtime DB, deployed Firebase và production Web deployment: **CHƯA XÁC MINH**.
 

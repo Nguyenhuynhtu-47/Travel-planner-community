@@ -14,5 +14,30 @@ public enum NotificationType {
     SYSTEM,
     /** @deprecated Stored rows from the original moderation implementation. */
     @Deprecated
-    MODERATION_UPDATE
+    MODERATION_UPDATE,
+    ACCOUNT_SUSPENDED,
+    ACCOUNT_RESTORED,
+    ACCOUNT_ROLE_CHANGED,
+    ACCOUNT_SESSIONS_REVOKED,
+    POST_HIDDEN,
+    POST_REMOVED,
+    POST_RESTORED,
+    POST_PURGED,
+    ITINERARY_HIDDEN,
+    ITINERARY_RESTORED,
+    REPORT_RESOLVED,
+    REPORT_DISMISSED;
+
+    public boolean isAdminAction() {
+        return switch (this) {
+            case ACCOUNT_SUSPENDED, ACCOUNT_RESTORED, ACCOUNT_ROLE_CHANGED, ACCOUNT_SESSIONS_REVOKED,
+                    POST_HIDDEN, POST_REMOVED, POST_RESTORED, POST_PURGED, ITINERARY_HIDDEN, ITINERARY_RESTORED,
+                    REPORT_RESOLVED, REPORT_DISMISSED -> true;
+            default -> false;
+        };
+    }
+
+    public String apiType() {
+        return isAdminAction() || this == MODERATION_UPDATE ? SYSTEM.name() : name();
+    }
 }

@@ -8,7 +8,7 @@ import Travel_Planner.Travel_Planner.model.enums.NotificationType;
 import Travel_Planner.Travel_Planner.model.enums.NotificationTargetType;
 import Travel_Planner.Travel_Planner.service.NotificationPushListener.NotificationEvent;
 import Travel_Planner.Travel_Planner.repository.NotificationRepository;
-import Travel_Planner.Travel_Planner.repository.NotificationLikeActorRepository;
+import Travel_Planner.Travel_Planner.repository.NotificationActorRepository;
 import Travel_Planner.Travel_Planner.repository.UserRepository;
 import Travel_Planner.Travel_Planner.repository.SystemAnnouncementRepository;
 import Travel_Planner.Travel_Planner.repository.AnnouncementReadRepository;
@@ -32,18 +32,87 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class NotificationServiceImplTest {
     @Mock private NotificationRepository notificationRepository;
-    @Mock private NotificationLikeActorRepository likeActorRepository;
+    @Mock private NotificationActorRepository likeActorRepository;
     @Mock private UserRepository userRepository;
     @Mock private SystemAnnouncementRepository announcementRepository;
     @Mock private AnnouncementReadRepository announcementReadRepository;
     @Mock private ApplicationEventPublisher events;
+    @Mock private Travel_Planner.Travel_Planner.repository.UserBlockRepository blocks;
 
     private NotificationServiceImpl service;
+
+    @Test
+    void blockedActorIsRedactedButAdminHistoricalReasonIsPreserved() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user(10, "alice")));
+        var social = notification(2L, LocalDateTime.now());
+        social.setActor(user(22, "private actor"));
+        var admin = notification(1L, LocalDateTime.now().minusMinutes(1));
+        admin.setType(NotificationType.POST_HIDDEN); admin.setActor(user(22, "admin"));
+        admin.setBody("Public moderation reason");
+        when(notificationRepository.findFeed(eq(10), eq(false), isNull(), isNull(), isNull(), any()))
+                .thenReturn(List.of(social, admin));
+        when(announcementRepository.findActive(any(), any())).thenReturn(List.of());
+        when(blocks.findPairsForUser(10, List.of(22))).thenReturn(java.util.Collections.singletonList(new Object[]{10,22}));
+
+        var page = service.getFeed("alice", null, 20, false, null);
+
+        assertNull(page.getContent().getFirst().getActor());
+        assertNull(page.getContent().getFirst().getTargetId());
+        assertEquals("Public moderation reason", page.getContent().get(1).getBody());
+        assertEquals("POST_HIDDEN", page.getContent().get(1).getActionType());
+    }
+
+    @Test
+    void rejectsNonnumericAndOverflowingTargetsBeforeAcquiringDatabaseLock() {
+        for (String target : List.of("abc", "-1", "0", "9223372036854775808")) {
+            assertThrows(BadRequestException.class, () -> service.create(10, 22,
+                    NotificationType.NEW_FOLLOWER, "Title", null, NotificationTargetType.USER, target, "event"));
+        }
+        verifyNoInteractions(userRepository, notificationRepository, events);
+    }
+
+    @Test
+    void likeRetryDoesNotAddActorOrEmitAnotherPushAndUsesUtcGroup() {
+        User owner = user(10, "owner"); owner.setStatus(Travel_Planner.Travel_Planner.model.enums.UserStatus.ACTIVE);
+        User actor = user(22, "actor"); actor.setStatus(Travel_Planner.Travel_Planner.model.enums.UserStatus.ACTIVE);
+        var group = notification(91L, LocalDateTime.now());
+        group.setRecipient(owner); group.setType(NotificationType.POST_LIKE);
+        when(userRepository.findByUserIdForUpdate(10)).thenReturn(Optional.of(owner));
+        when(userRepository.findById(22)).thenReturn(Optional.of(actor));
+        when(notificationRepository.findUnreadLikeGroups(eq(10), eq(5L),
+                eq("post-like-group:5:" + java.time.LocalDate.now(java.time.ZoneOffset.UTC) + ":"),
+                eq(NotificationType.POST_LIKE), any())).thenReturn(List.of(group));
+        when(likeActorRepository.existsByNotification_NotificationIdAndActor_UserId(91L, 22)).thenReturn(true);
+
+        assertSame(group, service.recordPostLike(owner, actor,
+                Travel_Planner.Travel_Planner.model.Post.builder().postId(5L).build()).orElseThrow());
+
+        verify(likeActorRepository, never()).save(any());
+        verifyNoInteractions(events);
+        assertNull(group.getBody());
+    }
+
+    @Test
+    void systemFilterIncludesSharedAnnouncementsWithoutGeneratingReadReceipts() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user(10, "alice")));
+        when(notificationRepository.findFeed(eq(10), eq(false), eq(NotificationType.SYSTEM), isNull(), isNull(), any()))
+                .thenReturn(List.of());
+        var announcement = Travel_Planner.Travel_Planner.model.SystemAnnouncement.builder()
+                .announcementId(1L).title("Title").body("Body").publishedAt(LocalDateTime.now()).build();
+        when(announcementRepository.findActive(any(), any())).thenReturn(List.of(announcement));
+        when(announcementReadRepository.findForUserAndAnnouncements(10, List.of(1L))).thenReturn(List.of());
+
+        var page = service.getFeed("alice", null, 20, false, NotificationType.SYSTEM);
+
+        assertEquals(1, page.getContent().size());
+        assertTrue(page.getContent().getFirst().isAnnouncement());
+        verify(announcementReadRepository, never()).insertIfAbsent(anyLong(), anyInt(), any());
+    }
 
     @BeforeEach
     void setUp() {
         service = new NotificationServiceImpl(notificationRepository, likeActorRepository, userRepository,
-                announcementRepository, announcementReadRepository, events);
+                announcementRepository, announcementReadRepository, events, blocks);
     }
 
     @Test

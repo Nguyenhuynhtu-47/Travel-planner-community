@@ -28,7 +28,7 @@ public final class TestDatabaseCleaner {
             "UPDATE post_comments SET parent_comment_id = NULL, root_comment_id = NULL");
 
     private static final List<String> DELETE_ORDER = List.of(
-            "notification_like_actors",
+            "notification_actors",
             "notifications",
             "announcement_reads",
             "system_announcements",

@@ -43,13 +43,13 @@ public class Friendship {
 
     @PrePersist
     protected void onCreate() {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         createdAt = now;
         updatedAt = now;
     }
 
     @PreUpdate
-    protected void onUpdate() { updatedAt = LocalDateTime.now(); }
+    protected void onUpdate() { updatedAt = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS); }
 
     public boolean includes(Integer id) {
         return id != null && (userLow.getUserId().equals(id) || userHigh.getUserId().equals(id));

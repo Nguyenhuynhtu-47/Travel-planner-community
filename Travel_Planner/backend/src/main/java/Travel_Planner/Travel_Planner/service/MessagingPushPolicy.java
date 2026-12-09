@@ -60,7 +60,7 @@ public class MessagingPushPolicy {
 
         List<CommittedMessagePush.DevicePushToken> activeTokens = deviceTokens
                 .findAllByUser_UserIdAndDisabledAtIsNull(recipient.getUserId()).stream()
-                .map(token -> new CommittedMessagePush.DevicePushToken(token.getDeviceTokenId(), token.getFcmToken()))
+                .map(token -> new CommittedMessagePush.DevicePushToken(token.getDeviceTokenId(), token.getFcmToken(), recipient.getUserId(), token.getLastSeenAt()))
                 .toList();
         if (activeTokens.isEmpty()) return null;
 
