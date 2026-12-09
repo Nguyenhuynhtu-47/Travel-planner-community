@@ -12,8 +12,24 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
+import java.util.List;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
+    @Query("select p from Post p join fetch p.author join fetch p.contentObject "
+            + "where p.contentObject.objectId in :objectIds and p.deletedAt is null "
+            + "and p.status = Travel_Planner.Travel_Planner.model.enums.PostStatus.ACTIVE "
+            + "and p.author.status = Travel_Planner.Travel_Planner.model.enums.UserStatus.ACTIVE "
+            + "and (p.author.userId = :viewerId or p.visibility = Travel_Planner.Travel_Planner.model.enums.PostVisibility.PUBLIC "
+            + "or (p.visibility = Travel_Planner.Travel_Planner.model.enums.PostVisibility.FRIENDS "
+            + "and exists (select f from Friendship f where f.status = Travel_Planner.Travel_Planner.model.enums.FriendshipStatus.ACCEPTED "
+            + "and ((f.userLow = p.author and f.userHigh.userId = :viewerId) "
+            + "or (f.userHigh = p.author and f.userLow.userId = :viewerId))))) "
+            + "and not exists (select b from UserBlock b where "
+            + "(b.blocker = p.author and b.blockedUser.userId = :viewerId) "
+            + "or (b.blockedUser = p.author and b.blocker.userId = :viewerId))")
+    List<Post> findSharedPostsVisibleTo(@Param("objectIds") java.util.Collection<Long> objectIds,
+                                      @Param("viewerId") Integer viewerId);
+
 
     java.util.Optional<Post> findByContentObject_ObjectId(Long objectId);
 

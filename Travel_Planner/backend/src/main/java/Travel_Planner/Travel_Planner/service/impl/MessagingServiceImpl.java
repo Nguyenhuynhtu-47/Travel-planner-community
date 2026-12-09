@@ -13,6 +13,7 @@ import Travel_Planner.Travel_Planner.model.enums.*;
 import Travel_Planner.Travel_Planner.repository.*;
 import Travel_Planner.Travel_Planner.service.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.*;
@@ -38,8 +39,8 @@ public class MessagingServiceImpl implements MessagingService {
     private final int maxMessageLength;
     private final ItineraryRepository itineraryRepository;
     private final PostRepository postRepository;
-    private final PostMediaRepository postMediaRepository;
     private final ItineraryAccessGrantService accessGrantService;
+    private final PostMediaRepository postMediaRepository;
     private final ObjectMapper objectMapper;
 
     public MessagingServiceImpl(UserRepository users, ConversationRepository conversations, MessageRepository messages,
@@ -66,9 +67,9 @@ public class MessagingServiceImpl implements MessagingService {
         this.maxMessageLength = Math.min(4000, Math.max(1, maxMessageLength));
         this.itineraryRepository = itineraryRepository;
         this.postRepository = postRepository;
-        this.postMediaRepository = postMediaRepository;
         this.accessGrantService = accessGrantService;
-        this.objectMapper = objectMapper;
+        this.postMediaRepository = postMediaRepository;
+        this.objectMapper = objectMapper == null ? new ObjectMapper() : objectMapper;
     }
 
     @Override
@@ -84,6 +85,7 @@ public class MessagingServiceImpl implements MessagingService {
             throw new ResourceNotFoundException("Không tìm thấy cuộc trò chuyện");
         }
         Conversation conversation = conversations.findByUserLow_UserIdAndUserHigh_UserId(low.getUserId(), high.getUserId()).orElse(null);
+        if (conversation != null) acceptExistingFriendConversation(conversation, actor, recipient);
         if (conversation == null) {
             if (!friendships.canContinueConversation(actor.getUserId(), recipient.getUserId())) throw new ForbiddenException("Không thể mở cuộc trò chuyện với người dùng này");
             conversation = new Conversation();
@@ -95,7 +97,6 @@ public class MessagingServiceImpl implements MessagingService {
             } else {
                 conversation.setStatus(ConversationStatus.PENDING);
                 conversation.setRequester(actor);
-                conversation.setRequestRecipient(recipient);
                 conversation.setRequestCreatedAt(LocalDateTime.now());
             }
             conversation = conversations.saveAndFlush(conversation);
@@ -109,11 +110,9 @@ public class MessagingServiceImpl implements MessagingService {
             if (friendships.areAcceptedFriends(actor.getUserId(), recipient.getUserId())) {
                 conversation.setStatus(ConversationStatus.ACCEPTED);
                 conversation.setRequester(null);
-                conversation.setRequestRecipient(null);
             } else {
                 conversation.setStatus(ConversationStatus.PENDING);
                 conversation.setRequester(actor);
-                conversation.setRequestRecipient(recipient);
                 conversation.setRequestCreatedAt(LocalDateTime.now());
             }
             conversation.setRequestDeclinedAt(null);
@@ -148,9 +147,10 @@ public class MessagingServiceImpl implements MessagingService {
         List<Integer> peerIds = items.stream().map(c -> c.otherUser(actor.getUserId()).getUserId()).toList();
         Map<Integer, Boolean> permissions = friendships.canContinueConversationForPeers(actor.getUserId(), peerIds);
 
+        Map<Long, SharedContent> sharedContent = resolveSharedContent(latestByConversation.values(), actor.getUserId());
         List<ConversationSummaryResponse> content = items.stream().map(c -> summary(c, actor.getUserId(),
                 unreadByConversation.getOrDefault(c.getConversationId(), 0L), latestByConversation.get(c.getConversationId()),
-                permissions.getOrDefault(c.otherUser(actor.getUserId()).getUserId(), false))).toList();
+                permissions.getOrDefault(c.otherUser(actor.getUserId()).getUserId(), false), sharedContent)).toList();
         return PageResponse.<ConversationSummaryResponse>builder().content(content).pageNumber(result.getNumber())
                 .pageSize(result.getSize()).totalElements(result.getTotalElements()).totalPages(result.getTotalPages()).last(result.isLast()).build();
     }
@@ -171,8 +171,9 @@ public class MessagingServiceImpl implements MessagingService {
         for (Message message : messages.findLatestVisibleForUser(ids, actor.getUserId())) {
             latestByConversation.put(message.getConversation().getConversationId(), message);
         }
+        Map<Long, SharedContent> sharedContent = resolveSharedContent(latestByConversation.values(), actor.getUserId());
         List<ConversationSummaryResponse> content = items.stream().map(c -> summary(c, actor.getUserId(), 0L,
-                latestByConversation.get(c.getConversationId()), false)).toList();
+                latestByConversation.get(c.getConversationId()), false, sharedContent)).toList();
         return PageResponse.<ConversationSummaryResponse>builder().content(content).pageNumber(result.getNumber())
                 .pageSize(result.getSize()).totalElements(result.getTotalElements()).totalPages(result.getTotalPages()).last(result.isLast()).build();
     }
@@ -306,7 +307,8 @@ public class MessagingServiceImpl implements MessagingService {
         }
         Long nextBefore = hasMore && !fetched.isEmpty() ? fetched.get(0).getSequenceNumber() : null;
         Long lastSequence = fetched.isEmpty() ? null : fetched.get(fetched.size() - 1).getSequenceNumber();
-        return MessagePageResponse.builder().content(fetched.stream().map(this::messageResponse).toList())
+        Map<Long, SharedContent> sharedContent = resolveSharedContent(fetched, actor.getUserId());
+        return MessagePageResponse.builder().content(fetched.stream().map(m -> messageResponse(m, sharedContent)).toList())
                 .hasMore(hasMore).nextBeforeSequence(nextBefore).lastSequence(lastSequence).peerReadSequence(peerReadSequence).build();
     }
 
@@ -338,6 +340,7 @@ public class MessagingServiceImpl implements MessagingService {
         Conversation conversation = conversations.findByIdForUpdate(conversationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy cuộc trò chuyện"));
         if (!conversation.includes(actor.getUserId())) throw new ResourceNotFoundException("Không tìm thấy cuộc trò chuyện");
+        acceptExistingFriendConversation(conversation, actor, recipient);
         if (recipient.getStatus() != UserStatus.ACTIVE || !canSend(conversation, actor, recipient)) {
             throw new ForbiddenException("Không thể gửi tin nhắn cho người dùng này");
         }
@@ -407,6 +410,9 @@ public class MessagingServiceImpl implements MessagingService {
         }
         ConversationReadState state = readStates.findForUpdate(conversationId, actor.getUserId()).orElse(null);
         if (state != null && lastReadSequence <= state.getLastReadSequence()) return;
+        if (lastReadSequence > 0 && !messages.existsVisibleSequence(conversationId, lastReadSequence, actor.getUserId())) {
+            throw new BadRequestException("Read cursor must reference a visible message");
+        }
         if (state == null) {
             state = new ConversationReadState(conversation, actor);
             state.setLastReadSequence(lastReadSequence);
@@ -451,6 +457,12 @@ public class MessagingServiceImpl implements MessagingService {
     }
 
     private ConversationSummaryResponse summary(Conversation conversation, Integer userId, long unread, Message latest, boolean canSend) {
+        return summary(conversation, userId, unread, latest, canSend,
+                resolveSharedContent(latest == null ? List.of() : List.of(latest), userId));
+    }
+
+    private ConversationSummaryResponse summary(Conversation conversation, Integer userId, long unread, Message latest,
+            boolean canSend, Map<Long, SharedContent> sharedContent) {
         boolean recipientPrivacyRestricted = conversation.getStatus() == ConversationStatus.PENDING
                 && conversation.getRequester() != null
                 && conversation.getRequester().getUserId().equals(userId)
@@ -461,9 +473,9 @@ public class MessagingServiceImpl implements MessagingService {
                 && latest != null
                 && friendships.canMessage(conversation.getRequester().getUserId(), userId);
         return ConversationSummaryResponse.builder().conversationId(conversation.getConversationId())
-                .peer(userSummary(conversation.otherUser(userId))).lastMessage(latest == null ? null : messageResponse(latest))
+                .peer(userSummary(conversation.otherUser(userId))).lastMessage(latest == null ? null : messageResponse(latest, sharedContent))
                 .lastMessageSequence(conversation.getLastMessageSequence()).unreadCount(unread)
-                .canSendMessage(canSend).status(conversation.getStatus() == null ? ConversationStatus.ACCEPTED : conversation.getStatus())
+                .canSendMessage(canSend).status(conversation.getStatus())
                 .canRespondToMessageRequest(canRespond)
                 .recipientPrivacyRestricted(recipientPrivacyRestricted)
                 .requestAvailableAt(conversation.getStatus() == ConversationStatus.DECLINED
@@ -474,7 +486,7 @@ public class MessagingServiceImpl implements MessagingService {
 
     private boolean canSend(Conversation conversation, User actor, User recipient) {
         ConversationStatus status = conversation.getStatus();
-        if (status == null || status == ConversationStatus.ACCEPTED) {
+        if (status == ConversationStatus.ACCEPTED) {
             return friendships.canContinueConversation(actor.getUserId(), recipient.getUserId());
         }
         if (status != ConversationStatus.PENDING || conversation.getRequester() == null
@@ -495,6 +507,15 @@ public class MessagingServiceImpl implements MessagingService {
 
     private Message latestVisibleMessage(Long conversationId, Integer viewerId) {
         return messages.findLatestVisibleForUser(List.of(conversationId), viewerId).stream().findFirst().orElse(null);
+    }
+
+    private boolean acceptExistingFriendConversation(Conversation conversation, User actor, User recipient) {
+        if (conversation.isAccepted() || !friendships.areAcceptedFriends(actor.getUserId(), recipient.getUserId())) {
+            return false;
+        }
+        conversation.acceptForFriendship();
+        publishConversationEvent(conversation, actor, recipient, "MESSAGE_REQUEST_ACCEPTED");
+        return true;
     }
 
     private boolean requestCanBeRetried(Conversation conversation) {
@@ -535,7 +556,6 @@ public class MessagingServiceImpl implements MessagingService {
         Itinerary targetItinerary = null;
         boolean isPrivateItinerary = false;
         Post targetPost = null;
-        ShareMetadataDto metadata;
 
         if (request.getTargetType() == ShareTargetType.ITINERARY) {
             int itinId = request.getTargetId().intValue();
@@ -545,27 +565,16 @@ public class MessagingServiceImpl implements MessagingService {
                     || targetItinerary.getStatus() != ItineraryStatus.ACTIVE) {
                 throw new ResourceNotFoundException("Không tìm thấy lịch trình cần chia sẻ");
             }
+            if (targetItinerary.getUser() == null || targetItinerary.getUser().getStatus() != UserStatus.ACTIVE
+                    || friendships.isBlockedBetween(actor.getUserId(), targetItinerary.getUser().getUserId())) {
+                throw new ResourceNotFoundException("Shared itinerary is unavailable");
+            }
             isPrivateItinerary = targetItinerary.getVisibility() == Visibility.PRIVATE;
             if (isPrivateItinerary) {
                 if (targetItinerary.getUser() == null || !targetItinerary.getUser().getUserId().equals(actor.getUserId())) {
                     throw new ForbiddenException("Bạn không có quyền chia sẻ lịch trình riêng tư này");
                 }
             }
-            String authorDisplay = targetItinerary.getUser() != null
-                    ? (targetItinerary.getUser().getFullName() != null && !targetItinerary.getUser().getFullName().isBlank()
-                            ? targetItinerary.getUser().getFullName()
-                            : targetItinerary.getUser().getHandle())
-                    : null;
-            metadata = ShareMetadataDto.builder()
-                    .title(targetItinerary.getTitle())
-                    .coverImage(targetItinerary.getCoverImage())
-                    .subtitle(targetItinerary.getLocation() != null ? targetItinerary.getLocation()
-                            : ("Lịch trình " + (targetItinerary.getTotalDays() != null ? targetItinerary.getTotalDays() + " ngày" : "")))
-                    .authorName(authorDisplay)
-                    .authorAvatar(targetItinerary.getUser() != null ? targetItinerary.getUser().getAvatar() : null)
-                    .visibility(targetItinerary.getVisibility() != null ? targetItinerary.getVisibility().name() : null)
-                    .status(targetItinerary.getStatus() != null ? targetItinerary.getStatus().name() : null)
-                    .build();
         } else if (request.getTargetType() == ShareTargetType.POST) {
             Long postId = request.getTargetId();
             Post post = postRepository.findById(postId)
@@ -589,38 +598,15 @@ public class MessagingServiceImpl implements MessagingService {
             }
             targetPost = post;
 
-            String postCover = null;
-            List<PostMedia> postMedias = postMediaRepository.findByPost_PostIdOrderByDisplayOrderAsc(postId);
-            if (postMedias != null && !postMedias.isEmpty() && postMedias.get(0).getMediaAsset() != null) {
-                postCover = postMedias.get(0).getMediaAsset().getSecureUrl();
-            }
-
-            String authorDisplay = post.getAuthor().getFullName() != null && !post.getAuthor().getFullName().isBlank()
-                    ? post.getAuthor().getFullName()
-                    : post.getAuthor().getHandle();
-            String subtitle = post.getContent() != null
-                    ? (post.getContent().length() > 100 ? post.getContent().substring(0, 100) + "..." : post.getContent())
-                    : "";
-
-            metadata = ShareMetadataDto.builder()
-                    .title("Bài viết của " + authorDisplay)
-                    .coverImage(postCover)
-                    .subtitle(subtitle)
-                    .authorName(authorDisplay)
-                    .authorAvatar(post.getAuthor().getAvatar())
-                    .visibility(post.getVisibility() != null ? post.getVisibility().name() : null)
-                    .status(post.getStatus() != null ? post.getStatus().name() : null)
-                    .build();
         } else {
             throw new BadRequestException("Loại nội dung chia sẻ không được hỗ trợ");
         }
 
-        ObjectMapper mapper = this.objectMapper != null ? this.objectMapper : new ObjectMapper();
-        String metadataJson;
-        try {
-            metadataJson = mapper.writeValueAsString(metadata);
-        } catch (Exception e) {
-            metadataJson = "{}";
+        ContentObject shareObject = targetPost != null ? targetPost.getContentObject() : targetItinerary.getContentObject();
+        ContentObjectType expectedType = request.getTargetType() == ShareTargetType.POST
+                ? ContentObjectType.POST : ContentObjectType.ITINERARY;
+        if (shareObject == null || shareObject.getObjectId() == null || shareObject.getObjectType() != expectedType) {
+            throw new BadRequestException("Shared content must have an existing content object of the correct type");
         }
 
         String effectiveBatchId = (request.getShareBatchId() != null && !request.getShareBatchId().isBlank())
@@ -629,10 +615,11 @@ public class MessagingServiceImpl implements MessagingService {
 
         boolean alreadyCounted = false;
         if (request.getTargetType() == ShareTargetType.POST && targetPost != null) {
-            alreadyCounted = messages.existsByShareBatchIdAndShareTargetTypeAndShareTargetId(
-                    effectiveBatchId, ShareTargetType.POST, targetPost.getPostId());
+            alreadyCounted = messages.existsByShareBatchIdAndShareObject_ObjectId(
+                    effectiveBatchId, shareObject.getObjectId());
         }
 
+        Map<Long, SharedContent> sharedContent = resolveSharedObjects(List.of(shareObject), actor.getUserId());
         List<ShareBatchItemResponse> items = new ArrayList<>();
         int successCount = 0;
         int failedCount = 0;
@@ -642,7 +629,7 @@ public class MessagingServiceImpl implements MessagingService {
                     .recipientUserId(recipientUserId)
                     .build();
             try {
-                processSingleShare(actor, recipientUserId, request, effectiveBatchId, metadataJson, targetItinerary, isPrivateItinerary, targetPost, item);
+                processSingleShare(actor, recipientUserId, request, effectiveBatchId, shareObject, sharedContent, targetItinerary, isPrivateItinerary, targetPost, item);
                 if (item.isSuccess()) {
                     successCount++;
                 } else {
@@ -672,7 +659,7 @@ public class MessagingServiceImpl implements MessagingService {
 
     private void processSingleShare(User actor, Integer recipientUserId, ShareBatchRequest request,
                                     String effectiveBatchId,
-                                    String metadataJson, Itinerary targetItinerary, boolean isPrivateItinerary,
+                                    ContentObject shareObject, Map<Long, SharedContent> sharedContent, Itinerary targetItinerary, boolean isPrivateItinerary,
                                     Post targetPost, ShareBatchItemResponse item) {
         if (recipientUserId == null || recipientUserId.equals(actor.getUserId())) {
             item.setSuccess(false);
@@ -724,6 +711,12 @@ public class MessagingServiceImpl implements MessagingService {
             }
         }
 
+        if (targetItinerary != null && friendships.isBlockedBetween(recipient.getUserId(), targetItinerary.getUser().getUserId())) {
+            item.setSuccess(false);
+            item.setErrorMessage("Shared itinerary is unavailable to the recipient");
+            return;
+        }
+
         User low = lockActiveUser(Math.min(actor.getUserId(), recipient.getUserId()));
         User high = lockActiveUser(Math.max(actor.getUserId(), recipient.getUserId()));
         User lockedActor = low.getUserId().equals(actor.getUserId()) ? low : high;
@@ -745,7 +738,6 @@ public class MessagingServiceImpl implements MessagingService {
             } else {
                 conversation.setStatus(ConversationStatus.PENDING);
                 conversation.setRequester(lockedActor);
-                conversation.setRequestRecipient(lockedRecipient);
                 conversation.setRequestCreatedAt(LocalDateTime.now());
             }
             conversation = conversations.saveAndFlush(conversation);
@@ -753,6 +745,7 @@ public class MessagingServiceImpl implements MessagingService {
             readStates.save(new ConversationReadState(conversation, high));
         } else {
             conversation = conversations.findByIdForUpdate(conversation.getConversationId()).orElse(conversation);
+            acceptExistingFriendConversation(conversation, lockedActor, lockedRecipient);
             if (conversation.getStatus() == ConversationStatus.DECLINED) {
                 if (requestCanBeRetried(conversation)) {
                     if (!friendships.canContinueConversation(lockedActor.getUserId(), lockedRecipient.getUserId())) {
@@ -763,11 +756,9 @@ public class MessagingServiceImpl implements MessagingService {
                     if (friendships.areAcceptedFriends(lockedActor.getUserId(), lockedRecipient.getUserId())) {
                         conversation.setStatus(ConversationStatus.ACCEPTED);
                         conversation.setRequester(null);
-                        conversation.setRequestRecipient(null);
                     } else {
                         conversation.setStatus(ConversationStatus.PENDING);
                         conversation.setRequester(lockedActor);
-                        conversation.setRequestRecipient(lockedRecipient);
                         conversation.setRequestCreatedAt(LocalDateTime.now());
                     }
                     conversation.setRequestDeclinedAt(null);
@@ -782,6 +773,18 @@ public class MessagingServiceImpl implements MessagingService {
         if (!canSend(conversation, lockedActor, lockedRecipient)) {
             item.setSuccess(false);
             item.setErrorMessage("Không thể gửi tin nhắn vào cuộc trò chuyện này");
+            return;
+        }
+
+        Optional<Message> previousShare = messages
+                .findFirstByConversation_ConversationIdAndSender_UserIdAndShareBatchIdAndShareObject_ObjectId(
+                        conversation.getConversationId(), lockedActor.getUserId(), effectiveBatchId, shareObject.getObjectId());
+        if (previousShare.isPresent()) {
+            Message previous = previousShare.get();
+            item.setSuccess(true);
+            item.setConversationId(conversation.getConversationId());
+            item.setMessageId(previous.getMessageId());
+            item.setSequenceNumber(previous.getSequenceNumber());
             return;
         }
 
@@ -802,10 +805,8 @@ public class MessagingServiceImpl implements MessagingService {
         String content = (request.getNote() != null && !request.getNote().isBlank()) ? request.getNote().trim() : "";
         message.setContent(content);
         message.setMessageType(MessageType.SHARE);
-        message.setShareTargetType(request.getTargetType());
-        message.setShareTargetId(request.getTargetId());
+        message.setShareObject(shareObject);
         message.setShareBatchId(effectiveBatchId);
-        message.setShareMetadata(metadataJson);
         message.setCreatedAt(LocalDateTime.now());
 
         boolean recipientVisible = conversation.getStatus() != ConversationStatus.PENDING
@@ -818,7 +819,7 @@ public class MessagingServiceImpl implements MessagingService {
         conversation.setLastMessageAt(message.getCreatedAt());
         conversations.saveAndFlush(conversation);
 
-        MessageResponse response = messageResponse(message);
+        MessageResponse response = messageResponse(message, sharedContent);
         ChatEventResponse event = ChatEventResponse.builder()
                 .eventId(UUID.randomUUID().toString())
                 .type("MESSAGE_CREATED")
@@ -836,7 +837,27 @@ public class MessagingServiceImpl implements MessagingService {
         item.setSequenceNumber(nextSequence);
     }
 
+    @Override
+    @Transactional(readOnly = true, propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public MessageResponse messageForViewer(Long messageId, String username) {
+        User viewer = activeUser(username);
+        Message message = messages.findById(messageId).orElseThrow(() -> new ResourceNotFoundException("Message not found"));
+        Conversation conversation = message.getConversation();
+        if (!conversation.includes(viewer.getUserId())
+                || (!message.getSender().getUserId().equals(viewer.getUserId()) && Boolean.FALSE.equals(message.getRecipientVisible()))
+                || !friendships.canContinueConversation(viewer.getUserId(), conversation.otherUser(viewer.getUserId()).getUserId())) {
+            throw new ResourceNotFoundException("Message not found");
+        }
+        return messageResponse(message, resolveSharedContent(List.of(message), viewer.getUserId()));
+    }
+
     private MessageResponse messageResponse(Message message) {
+        return messageResponse(message, resolveSharedContent(List.of(message), message.getSender().getUserId()));
+    }
+
+    private MessageResponse messageResponse(Message message, Map<Long, SharedContent> sharedContent) {
+        SharedContent share = message.getShareObject() == null ? null
+                : sharedContent.get(message.getShareObject().getObjectId());
         User sender = message.getSender();
         return MessageResponse.builder().messageId(message.getMessageId()).conversationId(message.getConversation().getConversationId())
                 .sequenceNumber(message.getSequenceNumber()).senderUserId(sender.getUserId()).senderHandle(sender.getHandle())
@@ -844,17 +865,83 @@ public class MessagingServiceImpl implements MessagingService {
                 .senderAvatar(sender.getAvatar()).clientMessageId(message.getClientMessageId()).content(message.getContent())
                 .createdAt(message.getCreatedAt())
                 .messageType(message.getMessageType() == null ? MessageType.TEXT.name() : message.getMessageType().name())
-                .shareTargetType(message.getShareTargetType() == null ? null : message.getShareTargetType().name())
-                .shareTargetId(message.getShareTargetId())
-                .shareMetadata(message.getShareMetadata())
-                .conversationStatus(message.getConversation().getStatus() == null
-                        ? ConversationStatus.ACCEPTED.name() : message.getConversation().getStatus().name())
+                .shareTargetType(share == null ? null : share.type())
+                .shareTargetId(share == null ? null : share.targetId())
+                .shareMetadata(share == null ? null : share.metadata())
+                .conversationStatus(message.getConversation().getStatus().name())
                 .recipientVisible(!Boolean.FALSE.equals(message.getRecipientVisible())).build();
     }
 
     private PublicUserSummaryResponse userSummary(User user) {
         return PublicUserSummaryResponse.builder().userId(user.getUserId()).handle(user.getHandle()).username(user.getUsername())
                 .fullName(user.getFullName()).avatar(user.getAvatar()).build();
+    }
+
+    private record SharedContent(String type, Long targetId, String metadata) { }
+
+    private Map<Long, SharedContent> resolveSharedContent(Collection<Message> messages, Integer viewerId) {
+        return resolveSharedObjects(messages.stream().filter(Message::isShare).map(Message::getShareObject)
+                .filter(Objects::nonNull).toList(), viewerId);
+    }
+
+    private Map<Long, SharedContent> resolveSharedObjects(Collection<ContentObject> objects, Integer viewerId) {
+        Map<Long, SharedContent> result = new HashMap<>();
+        Set<Long> postIds = new HashSet<>();
+        Set<Long> itineraryIds = new HashSet<>();
+        for (ContentObject object : objects) {
+            if (object.getObjectType() != ContentObjectType.POST
+                    && object.getObjectType() != ContentObjectType.ITINERARY) continue;
+            result.put(object.getObjectId(), new SharedContent(object.getObjectType().name(), null,
+                    encodeShareMetadata(ShareMetadataDto.builder().title("Nội dung không còn khả dụng")
+                            .status("UNAVAILABLE").build())));
+            if (object.getObjectType() == ContentObjectType.POST) postIds.add(object.getObjectId());
+            else itineraryIds.add(object.getObjectId());
+        }
+        if (!postIds.isEmpty()) {
+            List<Post> visible = postRepository.findSharedPostsVisibleTo(postIds, viewerId);
+            Map<Long, String> covers = new HashMap<>();
+            if (!visible.isEmpty()) {
+                for (PostMedia attachment : postMediaRepository.findByPostIdsWithAsset(visible.stream().map(Post::getPostId).toList())) {
+                    if (attachment.getMediaAsset() != null) {
+                        covers.putIfAbsent(attachment.getPost().getPostId(), attachment.getMediaAsset().getSecureUrl());
+                    }
+                }
+            }
+            for (Post post : visible) {
+                String author = shareAuthorName(post.getAuthor());
+                String text = post.getContent() == null ? "" : post.getContent();
+                ShareMetadataDto preview = ShareMetadataDto.builder().title("Bài viết của " + author)
+                        .subtitle(text.length() > 100 ? text.substring(0, 100) + "..." : text)
+                        .coverImage(covers.get(post.getPostId())).authorName(author)
+                        .authorAvatar(post.getAuthor().getAvatar()).visibility(post.getVisibility().name())
+                        .status(post.getStatus().name()).build();
+                result.put(post.getContentObject().getObjectId(), new SharedContent("POST", post.getPostId(), encodeShareMetadata(preview)));
+            }
+        }
+        if (!itineraryIds.isEmpty()) {
+            for (Itinerary itinerary : itineraryRepository.findSharedItinerariesVisibleTo(itineraryIds, viewerId)) {
+                ShareMetadataDto preview = ShareMetadataDto.builder().title(itinerary.getTitle())
+                        .coverImage(itinerary.getCoverImage()).subtitle(itinerary.getLocation() != null
+                                ? itinerary.getLocation() : "Lịch trình " + itinerary.getTotalDays() + " ngày")
+                        .authorName(shareAuthorName(itinerary.getUser())).authorAvatar(itinerary.getUser().getAvatar())
+                        .visibility(itinerary.getVisibility().name()).status(itinerary.getStatus().name()).build();
+                result.put(itinerary.getContentObject().getObjectId(), new SharedContent("ITINERARY",
+                        itinerary.getItineraryId().longValue(), encodeShareMetadata(preview)));
+            }
+        }
+        return result;
+    }
+
+    private String shareAuthorName(User author) {
+        return author.getFullName() == null || author.getFullName().isBlank() ? author.getHandle() : author.getFullName();
+    }
+
+    private String encodeShareMetadata(ShareMetadataDto preview) {
+        try {
+            return objectMapper.writeValueAsString(preview);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Cannot serialize shared content preview", exception);
+        }
     }
 }
 

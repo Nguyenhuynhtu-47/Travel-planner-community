@@ -19,6 +19,7 @@ public interface MessagingService {
     MessagePageResponse messages(Long conversationId, Long beforeSequence, Long afterSequence, int size, String actorUsername);
     MessageResponse send(Long conversationId, SendMessageRequest request, String actorUsername);
     ShareBatchResponse shareContent(ShareBatchRequest request, String actorUsername);
+    MessageResponse messageForViewer(Long messageId, String username);
     void markRead(Long conversationId, Long lastReadSequence, String actorUsername);
     long totalUnread(String actorUsername);
 }

@@ -27,7 +27,7 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
     Page<Conversation> findAllForUser(@Param("userId") Integer userId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"userLow", "userHigh", "lastMessage", "lastMessage.sender"})
-    @Query("select c from Conversation c where c.requestRecipient.userId = :recipientId "
+    @Query("select c from Conversation c where ((c.userLow.userId = :recipientId and c.requester.userId = c.userHigh.userId) or (c.userHigh.userId = :recipientId and c.requester.userId = c.userLow.userId)) "
             + "and c.status = :status and c.lastMessageSequence > :minimumSequence "
             + "and (exists (select f from Friendship f where f.status = Travel_Planner.Travel_Planner.model.enums.FriendshipStatus.ACCEPTED and ((f.userLow.userId = :recipientId and f.userHigh.userId = c.requester.userId) or (f.userHigh.userId = :recipientId and f.userLow.userId = c.requester.userId))) "
             + "or not exists (select s from UserMessagingSettings s where s.user.userId = :recipientId and s.inboundPolicy <> :everyone)) "
@@ -40,7 +40,7 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             @Param("everyone") Travel_Planner.Travel_Planner.model.enums.InboundMessagePolicy everyone,
             Pageable pageable);
 
-    @Query("select count(c) from Conversation c where c.requestRecipient.userId = :recipientId "
+    @Query("select count(c) from Conversation c where ((c.userLow.userId = :recipientId and c.requester.userId = c.userHigh.userId) or (c.userHigh.userId = :recipientId and c.requester.userId = c.userLow.userId)) "
             + "and c.status = :status and c.lastMessageSequence > :minimumSequence "
             + "and (exists (select f from Friendship f where f.status = Travel_Planner.Travel_Planner.model.enums.FriendshipStatus.ACCEPTED and ((f.userLow.userId = :recipientId and f.userHigh.userId = c.requester.userId) or (f.userHigh.userId = :recipientId and f.userLow.userId = c.requester.userId))) "
             + "or not exists (select s from UserMessagingSettings s where s.user.userId = :recipientId and s.inboundPolicy <> :everyone)) "
@@ -54,7 +54,7 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
 
     @EntityGraph(attributePaths = {"userLow", "userHigh", "lastMessage", "lastMessage.sender"})
     @Query("select distinct c from Conversation c where (c.userLow.userId = :userId or c.userHigh.userId = :userId) "
-            + "and ((c.status is null or c.status = :accepted) or (c.status = :pending and c.requester.userId = :userId)) "
+            + "and (c.status = :accepted or (c.status = :pending and c.requester.userId = :userId)) "
             + "and not exists (select b from UserBlock b where (b.blocker.userId = :userId and b.blockedUser.userId = case when c.userLow.userId = :userId then c.userHigh.userId else c.userLow.userId end) or (b.blockedUser.userId = :userId and b.blocker.userId = case when c.userLow.userId = :userId then c.userHigh.userId else c.userLow.userId end)) "
             + "and exists (select m from Message m where m.conversation = c "
             + "and (m.sender.userId = :userId or m.recipientVisible is null or m.recipientVisible = true))")
@@ -65,7 +65,7 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
     @Query("select case when c.userLow.userId = :userId then c.userHigh.userId else c.userLow.userId end "
             + "from Conversation c where ((c.userLow.userId = :userId and c.userHigh.userId in :peerIds) "
             + "or (c.userHigh.userId = :userId and c.userLow.userId in :peerIds)) "
-            + "and (c.status is null or c.status = :accepted)")
+            + "and c.status = :accepted")
     List<Integer> findAcceptedPeerIds(@Param("userId") Integer userId, @Param("peerIds") List<Integer> peerIds,
             @Param("accepted") ConversationStatus accepted);
 }

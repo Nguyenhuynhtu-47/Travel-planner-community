@@ -322,3 +322,22 @@ Current inventory of API endpoints:
 - Storage: Spring Boot signs and sends the image to Cloudinary. Existing users.avatar and itineraries.cover_image URL columns remain the persisted image fields; no local files or schema migration are used.
 - Errors: 400 for invalid, empty or oversized files; 401 for missing or invalid JWT; 502 for Cloudinary errors; 503 when Cloudinary settings are missing.
 - Asset lifecycle: Replaced or abandoned Cloudinary assets are not deleted automatically until a safe reference and ownership policy is defined.
+
+
+## Messaging storage compatibility (2026-12-09)
+
+Messaging REST paths, pagination, DTO field names and WebSocket event names remain unchanged.
+`shareTargetType`, `shareTargetId` and the JSON-string `shareMetadata` remain response fields, derived from the existing shared content object and current source content. `shareTargetId` is the original post/itinerary business ID, never the content object ID. Batch resolution checks active author, content status/deleted state, privacy, friendship/block relationships and itinerary grants before returning preview data. Inaccessible content returns a generic UNAVAILABLE preview, no author/image/details and a null target ID, reusing the existing Flutter unavailable-content handler. This is an access-dependent response, not removal of the DTO fields.
+
+The request recipient is inferred from requester and the ordered participant pair. No API requires a caller to send the derived recipient. Existing ACCEPTED/PENDING/DECLINED behavior, one-day declined-request retry delay, NOBODY compatibility and separate unread cursors/badges are retained. Read updates must reference visible messages and cannot move the cursor backwards.
+
+TEXT creates only a Message; SHARE refers to an existing POST/ITINERARY ContentObject. Neither creates a new content object/comment/post/itinerary. Message share data no longer stores a snapshot. Metadata edits are reflected when history is read. WebSocket SHARE payloads are rebuilt for each participant after commit; FCM keeps its generic conversation payload without content previews.
+
+Soft deletion retains the share FK and all chat history. Existing `DELETE /api/admin/community/posts/{id}/purge` still deletes post likes, comments, post media and the Post (whose ORM remove cascade deletes ContentObject); media assets are marked DELETING. If a Message refers to that ContentObject, the new FK prevents that purge. The transaction rolls back; Message history is not silently removed or nulled. Resolving this existing purge policy requires a separate retention decision.
+
+
+### Friendship acceptance and request retry correction (2026-12-09)
+
+Accepting a friendship immediately accepts any existing PENDING/DECLINED direct conversation, irrespective of request cooldown, and publishes MESSAGE_REQUEST_ACCEPTED for both participants. Old inconsistent accepted-friend conversations are repaired when opened/sent/shared. No endpoint, DTO field or database column is added. Block and account-status checks remain required. Previously hidden request messages stay hidden and read cursors are not advanced by becoming friends.
+
+For non-friends, a declined chat request still requires 24 elapsed hours before retry. A rejected friend invitation can be resent immediately, reusing the same friendship row; no rejection cooldown applies. Unanswered PENDING invitations remain pending; repeated sends within 24 hours are idempotent without new notifications. The same sender may resend through the existing send-request endpoint after 24 hours, reusing the friendship row and refreshing updated_at. A recipient with an incoming pending friend invitation must accept/decline it instead of creating a reverse invitation. Existing cancellation behavior is unchanged.

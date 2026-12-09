@@ -77,7 +77,6 @@ class MessagingPushPolicyTest {
     void newVisiblePendingRequestProducesRequestCopyWithoutMessageContent() {
         conversation.setStatus(ConversationStatus.PENDING);
         conversation.setRequester(sender);
-        conversation.setRequestRecipient(recipient);
         when(friendships.canMessage(10, 20)).thenReturn(true);
         when(tokens.findAllByUser_UserIdAndDisabledAtIsNull(20)).thenReturn(List.of(deviceToken));
 
@@ -93,7 +92,6 @@ class MessagingPushPolicyTest {
     void hiddenOrBlockedPendingMessageNeverProducesRecipientPush() {
         conversation.setStatus(ConversationStatus.PENDING);
         conversation.setRequester(sender);
-        conversation.setRequestRecipient(recipient);
         when(friendships.canMessage(10, 20)).thenReturn(false);
 
         assertNull(policy.resolve(event(true, true)));

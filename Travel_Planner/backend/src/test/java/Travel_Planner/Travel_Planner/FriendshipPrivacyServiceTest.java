@@ -30,13 +30,14 @@ class FriendshipPrivacyServiceTest {
     @Mock UserMessagingSettingsRepository settings;
     @Mock ApplicationEventPublisher events;
     @Mock SocialNotificationService socialNotifications;
+    @Mock Travel_Planner.Travel_Planner.repository.ConversationRepository conversations;
     FriendshipServiceImpl service;
     User sender;
     User recipient;
 
     @BeforeEach
     void setUp() {
-        service = new FriendshipServiceImpl(users, friendships, blocks, settings, events, socialNotifications);
+        service = new FriendshipServiceImpl(users, friendships, blocks, settings, events, socialNotifications, conversations);
         sender = User.builder().userId(1).username("sender").status(UserStatus.ACTIVE).build();
         recipient = User.builder().userId(2).username("recipient").status(UserStatus.ACTIVE).build();
     }
@@ -132,5 +133,115 @@ class FriendshipPrivacyServiceTest {
 
         assertEquals(FriendshipStatus.ACCEPTED, relation.getStatus());
         verify(socialNotifications).friendRequestAccepted(recipient, sender, relation);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(value = Travel_Planner.Travel_Planner.model.enums.ConversationStatus.class,
+            names = {"PENDING", "DECLINED"})
+    void acceptingFriendshipImmediatelyUnlocksExistingConversation(
+            Travel_Planner.Travel_Planner.model.enums.ConversationStatus status) {
+        Friendship relation = relation(FriendshipStatus.PENDING, 1);
+        var thread = new Travel_Planner.Travel_Planner.model.Conversation();
+        thread.setConversationId(20L);
+        thread.setUserLow(sender);
+        thread.setUserHigh(recipient);
+        thread.setStatus(status);
+        thread.setRequester(sender);
+        thread.setRequestDeclinedAt(java.time.LocalDateTime.now().minusMinutes(5));
+        when(users.findByUsername("recipient")).thenReturn(Optional.of(recipient));
+        when(users.findByUserIdForUpdate(1)).thenReturn(Optional.of(sender));
+        when(users.findByUserIdForUpdate(2)).thenReturn(Optional.of(recipient));
+        when(friendships.findById(56L)).thenReturn(Optional.of(relation));
+        when(friendships.findByIdForUpdate(56L)).thenReturn(Optional.of(relation));
+        when(conversations.findByUserLow_UserIdAndUserHigh_UserId(1, 2)).thenReturn(Optional.of(thread));
+        when(conversations.findByIdForUpdate(20L)).thenReturn(Optional.of(thread));
+
+        service.accept(56L, "recipient");
+
+        assertEquals(FriendshipStatus.ACCEPTED, relation.getStatus());
+        assertTrue(thread.isAccepted());
+        assertNull(thread.getRequester());
+        assertNull(thread.getRequestDeclinedAt());
+        verify(events).publishEvent(argThat((Object value) -> value instanceof Travel_Planner.Travel_Planner.service.CommittedChatEvent event
+                && "MESSAGE_REQUEST_ACCEPTED".equals(event.payload().getType())
+                && Long.valueOf(20L).equals(event.payload().getConversationId())));
+    }
+
+    @Test
+    void rejectedFriendRequestCanBeResentImmediately() {
+        Friendship relation = relation(FriendshipStatus.REJECTED, 0);
+        stubSending(relation);
+
+        service.sendRequest(2, "sender");
+
+        assertEquals(FriendshipStatus.PENDING, relation.getStatus());
+        assertEquals(56L, relation.getFriendshipId());
+        verify(socialNotifications).friendRequest(sender, recipient, relation);
+        verify(friendships, never()).save(any());
+    }
+
+    @Test
+    void rejectedFriendRequestCanBeResentAfter24Hours() {
+        Friendship relation = relation(FriendshipStatus.REJECTED, 25);
+        stubSending(relation);
+
+        service.sendRequest(2, "sender");
+
+        assertEquals(FriendshipStatus.PENDING, relation.getStatus());
+        assertEquals(sender, relation.getRequestedByUser());
+        verify(socialNotifications).friendRequest(sender, recipient, relation);
+    }
+
+    @Test
+    void retryingPendingFriendRequestWithin24HoursDoesNotNotifyAgain() {
+        Friendship relation = relation(FriendshipStatus.PENDING, 23);
+        stubSending(relation);
+
+        service.sendRequest(2, "sender");
+
+        verifyNoInteractions(socialNotifications, events);
+        verify(friendships, never()).save(any());
+    }
+
+    @Test
+    void pendingFriendRequestCanBeSentAgainAfter24HoursWithoutCreatingAnotherRow() {
+        Friendship relation = relation(FriendshipStatus.PENDING, 25);
+        stubSending(relation);
+
+        service.sendRequest(2, "sender");
+
+        assertEquals(56L, relation.getFriendshipId());
+        assertEquals(FriendshipStatus.PENDING, relation.getStatus());
+        verify(socialNotifications).friendRequest(sender, recipient, relation);
+        verify(friendships, never()).save(any());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {0, 23, 25})
+    void relationshipContextAllowsRejectedFriendRequestRetryImmediately(int hoursAgo) {
+        Friendship relation = relation(FriendshipStatus.REJECTED, hoursAgo);
+        when(users.findById(1)).thenReturn(Optional.of(sender));
+        when(users.findById(2)).thenReturn(Optional.of(recipient));
+        when(friendships.findByUserLow_UserIdAndUserHigh_UserId(1, 2)).thenReturn(Optional.of(relation));
+
+        assertTrue(service.relationshipContext(1, 2).isCanSendFriendRequest());
+    }
+
+    private Friendship relation(FriendshipStatus status, int hoursAgo) {
+        Friendship relation = new Friendship();
+        relation.setFriendshipId(56L);
+        relation.setUserLow(sender);
+        relation.setUserHigh(recipient);
+        relation.setRequestedByUser(sender);
+        relation.setStatus(status);
+        relation.setUpdatedAt(java.time.LocalDateTime.now().minusHours(hoursAgo));
+        return relation;
+    }
+
+    private void stubSending(Friendship relation) {
+        when(users.findByUsername("sender")).thenReturn(Optional.of(sender));
+        when(users.findByUserIdForUpdate(1)).thenReturn(Optional.of(sender));
+        when(users.findByUserIdForUpdate(2)).thenReturn(Optional.of(recipient));
+        when(friendships.findByUserLow_UserIdAndUserHigh_UserId(1, 2)).thenReturn(Optional.of(relation));
     }
 }

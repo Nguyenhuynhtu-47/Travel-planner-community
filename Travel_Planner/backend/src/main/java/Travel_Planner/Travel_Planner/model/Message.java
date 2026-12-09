@@ -1,7 +1,7 @@
 package Travel_Planner.Travel_Planner.model;
 
 import Travel_Planner.Travel_Planner.model.enums.MessageType;
-import Travel_Planner.Travel_Planner.model.enums.ShareTargetType;
+import Travel_Planner.Travel_Planner.model.enums.ContentObjectType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -13,10 +13,8 @@ import java.time.LocalDateTime;
     @UniqueConstraint(name = "uk_messages_conversation_sequence", columnNames = {"conversation_id", "sequence_number"}),
     @UniqueConstraint(name = "uk_messages_sender_client_id", columnNames = {"sender_user_id", "client_message_id"})
 }, indexes = {
-    @Index(name = "idx_messages_conversation_sequence", columnList = "conversation_id,sequence_number"),
     @Index(name = "idx_messages_sender_created", columnList = "sender_user_id,created_at"),
-    @Index(name = "idx_messages_share_target", columnList = "share_target_type,share_target_id"),
-    @Index(name = "idx_messages_share_batch", columnList = "share_batch_id,share_target_type,share_target_id")
+    @Index(name = "idx_messages_share_object_batch", columnList = "share_object_id,share_batch_id")
 })
 @Getter @Setter @NoArgsConstructor
 public class Message {
@@ -48,15 +46,9 @@ public class Message {
     @Column(name = "message_type", nullable = false, length = 16)
     private MessageType messageType = MessageType.TEXT;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "share_target_type", length = 16)
-    private ShareTargetType shareTargetType;
-
-    @Column(name = "share_target_id")
-    private Long shareTargetId;
-
-    @Column(name = "share_metadata", columnDefinition = "TEXT")
-    private String shareMetadata;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "share_object_id", foreignKey = @ForeignKey(name = "fk_messages_share_object"))
+    private ContentObject shareObject;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -67,8 +59,22 @@ public class Message {
 
     @PrePersist
     protected void onCreate() {
+        validateShare();
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (messageType == null) messageType = MessageType.TEXT;
+    }
+
+    @PreUpdate
+    protected void validateShare() {
+        if (messageType == MessageType.SHARE) {
+            if (shareObject == null || shareObject.getObjectId() == null
+                    || (shareObject.getObjectType() != ContentObjectType.POST
+                        && shareObject.getObjectType() != ContentObjectType.ITINERARY)) {
+                throw new IllegalStateException("Share requires an existing POST or ITINERARY content object");
+            }
+        } else if (shareObject != null || shareBatchId != null) {
+            throw new IllegalStateException("Text messages cannot reference shared content or a share batch");
+        }
     }
 
     public boolean isShare() {

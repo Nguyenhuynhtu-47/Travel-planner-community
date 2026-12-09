@@ -17,6 +17,7 @@ import static org.mockito.Mockito.*;
 class ChatEventListenerTest {
     @Mock SimpMessagingTemplate messaging;
     @Mock UserBlockRepository blocks;
+    @Mock Travel_Planner.Travel_Planner.service.MessagingService service;
     @InjectMocks ChatEventListener listener;
 
     @Test
@@ -45,5 +46,26 @@ class ChatEventListenerTest {
 
         verify(messaging).convertAndSendToUser("sender", "/queue/chat-events", payload);
         verify(messaging).convertAndSendToUser("recipient", "/queue/chat-events", payload);
+    }
+
+    @Test
+    void sharePreviewIsRebuiltForEachParticipantAfterCommit() {
+        var original = Travel_Planner.Travel_Planner.dto.response.MessageResponse.builder()
+                .messageId(10L).messageType("SHARE").shareMetadata("private sender preview").build();
+        var senderPreview = Travel_Planner.Travel_Planner.dto.response.MessageResponse.builder()
+                .messageId(10L).messageType("SHARE").shareTargetId(25L).build();
+        var recipientPreview = Travel_Planner.Travel_Planner.dto.response.MessageResponse.builder()
+                .messageId(10L).messageType("SHARE").shareMetadata("UNAVAILABLE").build();
+        ChatEventResponse payload = ChatEventResponse.builder().eventId("shared")
+                .type("MESSAGE_CREATED").message(original).build();
+        when(service.messageForViewer(10L, "sender")).thenReturn(senderPreview);
+        when(service.messageForViewer(10L, "recipient")).thenReturn(recipientPreview);
+
+        listener.publish(new CommittedChatEvent("sender", 1, "recipient", 2, payload));
+
+        var sent = org.mockito.ArgumentCaptor.forClass(ChatEventResponse.class);
+        verify(messaging).convertAndSendToUser(eq("recipient"), eq("/queue/chat-events"), sent.capture());
+        org.junit.jupiter.api.Assertions.assertSame(recipientPreview, sent.getValue().getMessage());
+        org.junit.jupiter.api.Assertions.assertSame(original, payload.getMessage());
     }
 }

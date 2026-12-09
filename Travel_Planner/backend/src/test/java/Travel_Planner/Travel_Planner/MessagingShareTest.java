@@ -186,6 +186,11 @@ public class MessagingShareTest {
                 .status(PostStatus.ACTIVE)
                 .build();
 
+        publicItinerary.getContentObject().setObjectId(1100L);
+        privateItinerary.getContentObject().setObjectId(1200L);
+        publicPost.getContentObject().setObjectId(1300L);
+        privatePost.getContentObject().setObjectId(1400L);
+
         conversation = new Conversation();
         conversation.setConversationId(10L);
         conversation.setUserLow(owner);
@@ -194,9 +199,9 @@ public class MessagingShareTest {
         conversation.setLastMessageSequence(5L);
     }
 
-    // 1. Chia sẻ PUBLIC itinerary -> thành công, tin nhắn hiển thị đúng snapshot
+    // Public sharing references the source object; preview data is response-only.
     @Test
-    @DisplayName("Case 1: Share PUBLIC itinerary -> success, metadata snapshot generated")
+    @DisplayName("Case 1: Share PUBLIC itinerary -> success, existing content object reused")
     void test1_sharePublicItinerary_success() {
         when(userRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
         when(chatRateLimiter.allow(owner.getUserId())).thenReturn(true);
@@ -235,9 +240,9 @@ public class MessagingShareTest {
         verify(messageRepository).saveAndFlush(messageCaptor.capture());
         Message saved = messageCaptor.getValue();
         assertEquals(MessageType.SHARE, saved.getMessageType());
-        assertEquals(ShareTargetType.ITINERARY, saved.getShareTargetType());
-        assertEquals(100L, saved.getShareTargetId());
-        assertTrue(saved.getShareMetadata().contains("Public Da Lat Trip"));
+        assertEquals(ContentObjectType.ITINERARY, saved.getShareObject().getObjectType());
+        assertSame(publicItinerary.getContentObject(), saved.getShareObject());
+        assertEquals(1100L, saved.getShareObject().getObjectId());
         verify(itineraryAccessGrantService, never()).grantAccess(any(), any(), any());
     }
 
@@ -282,7 +287,6 @@ public class MessagingShareTest {
         when(userRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
         when(chatRateLimiter.allow(owner.getUserId())).thenReturn(true);
         when(postRepository.findById(300L)).thenReturn(Optional.of(publicPost));
-        when(postMediaRepository.findByPost_PostIdOrderByDisplayOrderAsc(300L)).thenReturn(Collections.emptyList());
 
         when(userRepository.findById(2)).thenReturn(Optional.of(recipient1));
         when(friendshipService.canContinueConversation(1, 2)).thenReturn(true);
@@ -309,9 +313,9 @@ public class MessagingShareTest {
         ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
         verify(messageRepository).saveAndFlush(captor.capture());
         Message saved = captor.getValue();
-        assertEquals(ShareTargetType.POST, saved.getShareTargetType());
-        assertEquals(300L, saved.getShareTargetId());
-        assertTrue(saved.getShareMetadata().contains("Exploring Da Lat"));
+        assertEquals(ContentObjectType.POST, saved.getShareObject().getObjectType());
+        assertSame(publicPost.getContentObject(), saved.getShareObject());
+        assertEquals(1300L, saved.getShareObject().getObjectId());
     }
 
     // 4. Chia sẻ nội dung không tồn tại -> báo lỗi 404
@@ -681,7 +685,6 @@ public class MessagingShareTest {
         when(userRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
         when(chatRateLimiter.allow(owner.getUserId())).thenReturn(true);
         when(postRepository.findById(300L)).thenReturn(Optional.of(publicPost));
-        when(postMediaRepository.findByPost_PostIdOrderByDisplayOrderAsc(300L)).thenReturn(Collections.emptyList());
 
         when(userRepository.findById(2)).thenReturn(Optional.of(recipient1));
         when(friendshipService.canContinueConversation(1, 2)).thenReturn(true);
@@ -712,7 +715,6 @@ public class MessagingShareTest {
         when(userRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
         when(chatRateLimiter.allow(owner.getUserId())).thenReturn(true);
         when(postRepository.findById(300L)).thenReturn(Optional.of(publicPost));
-        when(postMediaRepository.findByPost_PostIdOrderByDisplayOrderAsc(300L)).thenReturn(Collections.emptyList());
 
         when(userRepository.findById(2)).thenReturn(Optional.of(recipient1));
         when(userRepository.findById(3)).thenReturn(Optional.of(recipient2));
@@ -760,7 +762,6 @@ public class MessagingShareTest {
         when(userRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
         when(chatRateLimiter.allow(owner.getUserId())).thenReturn(true);
         when(postRepository.findById(300L)).thenReturn(Optional.of(publicPost));
-        when(postMediaRepository.findByPost_PostIdOrderByDisplayOrderAsc(300L)).thenReturn(Collections.emptyList());
 
         when(userRepository.findById(2)).thenReturn(Optional.of(recipient1));
         when(friendshipService.canContinueConversation(1, 2)).thenReturn(true);
@@ -793,7 +794,6 @@ public class MessagingShareTest {
         when(userRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
         when(chatRateLimiter.allow(owner.getUserId())).thenReturn(true);
         when(postRepository.findById(300L)).thenReturn(Optional.of(publicPost));
-        when(postMediaRepository.findByPost_PostIdOrderByDisplayOrderAsc(300L)).thenReturn(Collections.emptyList());
 
         // Self recipient fails
         ShareBatchRequest request = ShareBatchRequest.builder()
@@ -817,7 +817,6 @@ public class MessagingShareTest {
         when(userRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
         when(chatRateLimiter.allow(owner.getUserId())).thenReturn(true);
         when(postRepository.findById(300L)).thenReturn(Optional.of(publicPost));
-        when(postMediaRepository.findByPost_PostIdOrderByDisplayOrderAsc(300L)).thenReturn(Collections.emptyList());
 
         when(userRepository.findById(2)).thenReturn(Optional.of(recipient1));
         when(friendshipService.canContinueConversation(1, 2)).thenReturn(true);
@@ -829,8 +828,8 @@ public class MessagingShareTest {
         when(messageRepository.saveAndFlush(any(Message.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Mock that batch-retry was already delivered and counted in a previous attempt
-        when(messageRepository.existsByShareBatchIdAndShareTargetTypeAndShareTargetId(
-                "batch-retry", ShareTargetType.POST, 300L)).thenReturn(true);
+        when(messageRepository.existsByShareBatchIdAndShareObject_ObjectId(
+                "batch-retry", 1300L)).thenReturn(true);
 
         ShareBatchRequest request = ShareBatchRequest.builder()
                 .targetType(ShareTargetType.POST)
@@ -874,4 +873,32 @@ public class MessagingShareTest {
         assertEquals(1, response.getSuccessCount());
         verify(postRepository, never()).incrementShareCount(anyLong(), anyInt());
     }
+    @Test
+    void retryingSameShareBatchForSameRecipientReusesMessageWithoutSendingAgain() {
+        when(userRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
+        when(chatRateLimiter.allow(1)).thenReturn(true);
+        when(itineraryRepository.findById(100)).thenReturn(Optional.of(publicItinerary));
+        when(userRepository.findById(2)).thenReturn(Optional.of(recipient1));
+        when(userRepository.findByUserIdForUpdate(1)).thenReturn(Optional.of(owner));
+        when(userRepository.findByUserIdForUpdate(2)).thenReturn(Optional.of(recipient1));
+        when(friendshipService.canContinueConversation(1, 2)).thenReturn(true);
+        when(conversationRepository.findByUserLow_UserIdAndUserHigh_UserId(1, 2)).thenReturn(Optional.of(conversation));
+        when(conversationRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(conversation));
+        Message existing = new Message();
+        existing.setMessageId(88L);
+        existing.setSequenceNumber(5L);
+        when(messageRepository.findFirstByConversation_ConversationIdAndSender_UserIdAndShareBatchIdAndShareObject_ObjectId(
+                10L, 1, "same-batch", 1100L)).thenReturn(Optional.of(existing));
+        ShareBatchRequest request = ShareBatchRequest.builder().targetType(ShareTargetType.ITINERARY)
+                .targetId(100L).recipientUserIds(List.of(2)).shareBatchId("same-batch").build();
+
+        ShareBatchResponse response = messagingService.shareContent(request, "owner");
+
+        assertEquals(1, response.getSuccessCount());
+        assertEquals(88L, response.getResults().getFirst().getMessageId());
+        assertEquals(5L, conversation.getLastMessageSequence());
+        verify(messageRepository, never()).saveAndFlush(any());
+        verifyNoInteractions(eventPublisher, itineraryAccessGrantService);
+    }
+
 }

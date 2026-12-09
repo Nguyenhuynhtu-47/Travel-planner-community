@@ -1,3 +1,5 @@
+> Mapping revision 2026-12-09: conversations now has 12 columns (derived request recipient); messages has 11 columns (share_object_id FK, no persisted share target or metadata). The observed schema tables below are historical evidence from before that refactor, not proof of the current runtime schema. See CODEBASE_GUIDE/db_info/04_COLUMN_DICTIONARY.md and the current entities. No database was altered by this refactor.
+
 # JPA Schema Contract
 
 > **Evidence boundary:** This contract was decoded from existing audit/reference material for human review. The historical TSV snapshots contain literal `\\t` text instead of actual tab delimiters, so they are not valid comparator inputs and are not environment baselines. Canonical TSVs remain untouched. See [reference metadata README](reference-metadata.md) and the [readiness matrix](jpa-environment-readiness-matrix.md).
@@ -820,4 +822,3 @@ One row per FK column. Composite constraints appear in multiple ordered rows. Ac
 2. For protected comparison, obtain explicit read-only authorization and capture metadata only; keep Local, Shared Test and Production snapshots separate and label source/version/time without credentials.
 3. Compare valid exports with `SchemaMetadataComparator`; classify discrepancies using [schema reconciliation procedure](file:///D:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/docs/database/jpa/jpa-schema-reconciliation-procedure.md). It is read-only and does not generate/execute DDL.
 4. Refresh the reference only through a separately reviewed change after a fresh identity/emptiness-verified disposable create/validate rehearsal succeeds. Never point Hibernate `create` at an existing environment.
-

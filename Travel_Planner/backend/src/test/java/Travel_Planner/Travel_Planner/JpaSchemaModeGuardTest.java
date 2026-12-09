@@ -9,18 +9,26 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class JpaSchemaModeGuardTest {
     @Test
-    void ordinaryApplicationAllowsOnlyValidate() {
+    void ordinaryApplicationDefaultsToValidateAndBootstrapRequiresExplicitOptIn() {
         assertDoesNotThrow(() -> check(new MockEnvironment()
                 .withProperty("spring.jpa.hibernate.ddl-auto", "validate")
                 .withProperty("spring.datasource.url", "jdbc:mysql://localhost:3306/travel_planner")));
-        for (String unsafe : new String[]{"update", "create", "create-drop", "drop", "none"}) {
+        assertDoesNotThrow(() -> check(new MockEnvironment()
+                .withProperty("spring.jpa.hibernate.ddl-auto", "update")
+                .withProperty("app.database.bootstrap-enabled", "true")
+                .withProperty("spring.datasource.url", "jdbc:mysql://localhost:3306/travel_planner?createDatabaseIfNotExist=true")));
+        for (String unsafe : new String[]{"create", "create-drop", "drop", "none"}) {
             assertThrows(IllegalStateException.class, () -> check(new MockEnvironment()
-                    .withProperty("spring.jpa.hibernate.ddl-auto", unsafe)));
+                    .withProperty("spring.jpa.hibernate.ddl-auto", unsafe)
+                    .withProperty("spring.datasource.url", "jdbc:mysql://localhost:3306/travel_planner")));
         }
+        assertThrows(IllegalStateException.class, () -> check(new MockEnvironment()
+                .withProperty("spring.jpa.hibernate.ddl-auto", "update")
+                .withProperty("spring.datasource.url", "jdbc:mysql://localhost:3306/travel_planner")));
     }
 
     @Test
-    void datasourceMustBeExplicitAndMustNotCreateDatabaseImplicitly() {
+    void datasourceMustBeExplicitAndImplicitCreationRequiresBootstrapMode() {
         assertThrows(IllegalStateException.class, () -> check(new MockEnvironment()
                 .withProperty("spring.jpa.hibernate.ddl-auto", "validate")));
         assertThrows(IllegalStateException.class, () -> check(new MockEnvironment()
@@ -29,6 +37,10 @@ class JpaSchemaModeGuardTest {
         assertThrows(IllegalStateException.class, () -> check(new MockEnvironment()
                 .withProperty("spring.jpa.hibernate.ddl-auto", "validate")
                 .withProperty("spring.datasource.hikari.jdbc-url", "jdbc:mysql://127.0.0.1:3306/example?createDatabaseIfNotExist=true")));
+        assertThrows(IllegalStateException.class, () -> check(new MockEnvironment()
+                .withProperty("spring.jpa.hibernate.ddl-auto", "update")
+                .withProperty("app.database.bootstrap-enabled", "true")
+                .withProperty("spring.datasource.url", "jdbc:mysql://127.0.0.1:3306/example")));
     }
 
     @Test

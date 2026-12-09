@@ -27,28 +27,27 @@ import java.util.UUID;
 
 @Service
 public class FriendshipServiceImpl implements FriendshipService {
+    private static final java.time.Duration FRIEND_REQUEST_RETRY_DELAY = java.time.Duration.ofDays(1);
     private final UserRepository users;
     private final FriendshipRepository friendships;
     private final UserBlockRepository blocks;
     private final UserMessagingSettingsRepository settings;
     private final ApplicationEventPublisher events;
     private final SocialNotificationService socialNotifications;
+    private final ConversationRepository conversations;
 
     @org.springframework.beans.factory.annotation.Autowired
     public FriendshipServiceImpl(UserRepository users, FriendshipRepository friendships,
             UserBlockRepository blocks, UserMessagingSettingsRepository settings,
-            ApplicationEventPublisher events, SocialNotificationService socialNotifications) {
+            ApplicationEventPublisher events, SocialNotificationService socialNotifications,
+            ConversationRepository conversations) {
         this.users = users;
         this.friendships = friendships;
         this.blocks = blocks;
         this.settings = settings;
         this.events = events;
         this.socialNotifications = socialNotifications;
-    }
-
-    public FriendshipServiceImpl(UserRepository users, FriendshipRepository friendships,
-            UserBlockRepository blocks, UserMessagingSettingsRepository settings, ApplicationEventPublisher events) {
-        this(users, friendships, blocks, settings, events, null);
+        this.conversations = conversations;
     }
 
     @Override
@@ -72,11 +71,15 @@ public class FriendshipServiceImpl implements FriendshipService {
         } else if (relation.getStatus() == FriendshipStatus.ACCEPTED) {
             throw new ConflictException("Hai người dùng đã là bạn bè");
         } else if (relation.getStatus() == FriendshipStatus.PENDING) {
-            if (relation.getRequestedByUser().getUserId().equals(actor.getUserId())) return requestResponse(relation, actor.getUserId(), "sent");
-            throw new ConflictException("Bạn đang có lời mời kết bạn từ người dùng này. Hãy chấp nhận hoặc từ chối lời mời.");
+            if (!relation.getRequestedByUser().getUserId().equals(actor.getUserId())) {
+                throw new ConflictException("Bạn đang có lời mời kết bạn từ người dùng này. Hãy chấp nhận hoặc từ chối lời mời.");
+            }
+            if (!friendRequestCanBeRetried(relation)) return requestResponse(relation, actor.getUserId(), "sent");
+            relation.setUpdatedAt(LocalDateTime.now());
         } else {
             relation.setRequestedByUser(actor);
             relation.setStatus(FriendshipStatus.PENDING);
+            relation.setUpdatedAt(LocalDateTime.now());
         }
         if (socialNotifications != null) socialNotifications.friendRequest(actor, target, relation);
         publishRelationshipEvent(actor, target, "FRIEND_REQUESTS_CHANGED");
@@ -93,11 +96,15 @@ public class FriendshipServiceImpl implements FriendshipService {
         Friendship relation = friendships.findByIdForUpdate(friendshipId).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lời mời kết bạn"));
         ensureNotBlocked(pair.low.getUserId(), pair.high.getUserId());
         if (!relation.includes(actor.getUserId())) throw new ResourceNotFoundException("Không tìm thấy lời mời kết bạn");
-        if (relation.getStatus() == FriendshipStatus.ACCEPTED) return requestResponse(relation, actor.getUserId(), "friends");
+        if (relation.getStatus() == FriendshipStatus.ACCEPTED) {
+            acceptConversationForFriends(pair, actor);
+            return requestResponse(relation, actor.getUserId(), "friends");
+        }
         if (relation.getStatus() != FriendshipStatus.PENDING || relation.getRequestedByUser().getUserId().equals(actor.getUserId())) {
             throw new ForbiddenException("Bạn không thể chấp nhận lời mời này");
         }
         relation.setStatus(FriendshipStatus.ACCEPTED);
+        acceptConversationForFriends(pair, actor);
         User requester = relation.otherUser(actor.getUserId());
         if (socialNotifications != null) socialNotifications.friendRequestAccepted(actor, requester, relation);
         publishRelationshipEvent(actor, requester, "FRIEND_REQUESTS_CHANGED");
@@ -118,6 +125,7 @@ public class FriendshipServiceImpl implements FriendshipService {
             throw new ForbiddenException("Bạn không thể từ chối lời mời này");
         }
         relation.setStatus(FriendshipStatus.REJECTED);
+        relation.setUpdatedAt(LocalDateTime.now());
         publishRelationshipEvent(actor, relation.otherUser(actor.getUserId()), "FRIEND_REQUESTS_CHANGED");
         return requestResponse(relation, actor.getUserId(), "received");
     }
@@ -424,6 +432,26 @@ public class FriendshipServiceImpl implements FriendshipService {
     private PageRequest pageRequest(int page, int size) {
         if (page < 0 || size < 1) throw new BadRequestException("Thông tin phân trang không hợp lệ");
         return PageRequest.of(page, Math.min(size, 50));
+    }
+
+    private boolean friendRequestCanBeRetried(Friendship relation) {
+        LocalDateTime lastAttempt = relation.getUpdatedAt() != null ? relation.getUpdatedAt() : relation.getCreatedAt();
+        return lastAttempt != null && !LocalDateTime.now().isBefore(lastAttempt.plus(FRIEND_REQUEST_RETRY_DELAY));
+    }
+
+    private void acceptConversationForFriends(Pair pair, User actor) {
+        conversations.findByUserLow_UserIdAndUserHigh_UserId(pair.low.getUserId(), pair.high.getUserId())
+                .flatMap(thread -> conversations.findByIdForUpdate(thread.getConversationId()))
+                .filter(thread -> !thread.isAccepted())
+                .ifPresent(thread -> {
+                    thread.acceptForFriendship();
+                    ChatEventResponse event = ChatEventResponse.builder().eventId(UUID.randomUUID().toString())
+                            .type("MESSAGE_REQUEST_ACCEPTED").occurredAt(LocalDateTime.now())
+                            .conversationId(thread.getConversationId()).build();
+                    User peer = pair.low.getUserId().equals(actor.getUserId()) ? pair.high : pair.low;
+                    events.publishEvent(new CommittedChatEvent(actor.getUsername(), actor.getUserId(),
+                            peer.getUsername(), peer.getUserId(), event));
+                });
     }
 
     private FriendRequestResponse requestResponse(Friendship item, Integer viewerId, String direction) {

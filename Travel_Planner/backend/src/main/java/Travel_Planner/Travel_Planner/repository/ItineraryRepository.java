@@ -22,6 +22,19 @@ import jakarta.persistence.LockModeType;
 
 @Repository
 public interface ItineraryRepository extends JpaRepository<Itinerary, Integer>, JpaSpecificationExecutor<Itinerary> {
+    @Query("select i from Itinerary i join fetch i.user join fetch i.contentObject "
+            + "where i.contentObject.objectId in :objectIds and i.deletedAt is null "
+            + "and i.status = Travel_Planner.Travel_Planner.model.enums.ItineraryStatus.ACTIVE "
+            + "and i.user.status = Travel_Planner.Travel_Planner.model.enums.UserStatus.ACTIVE "
+            + "and (i.user.userId = :viewerId or i.visibility = Travel_Planner.Travel_Planner.model.enums.Visibility.PUBLIC "
+            + "or exists (select g from ItineraryAccessGrant g where g.itinerary = i and g.grantee.userId = :viewerId "
+            + "and g.status = Travel_Planner.Travel_Planner.model.enums.GrantStatus.ACTIVE)) "
+            + "and not exists (select b from UserBlock b where "
+            + "(b.blocker = i.user and b.blockedUser.userId = :viewerId) "
+            + "or (b.blockedUser = i.user and b.blocker.userId = :viewerId))")
+    List<Itinerary> findSharedItinerariesVisibleTo(@Param("objectIds") java.util.Collection<Long> objectIds,
+                                                @Param("viewerId") Integer viewerId);
+
 
     @Override
     @NonNull
