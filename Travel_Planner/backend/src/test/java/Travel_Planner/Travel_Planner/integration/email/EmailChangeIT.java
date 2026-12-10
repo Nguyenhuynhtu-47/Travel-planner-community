@@ -276,6 +276,57 @@ public class EmailChangeIT {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void expiredOtpPersistsExpiredStateWithoutChangingEmail() throws Exception {
+        EmailChangeRequest request = pendingOtp(LocalDateTime.now().minusMinutes(1), 0);
+        verifyRejectedOtp("123456");
+        EmailChangeRequest saved = emailChangeRequestRepository.findById(request.getId()).orElseThrow();
+        assertThat(saved.getStatus()).isEqualTo(EmailChangeStatus.EXPIRED);
+        assertThat(saved.getAttempts()).isZero();
+        assertThat(userRepository.findById(testUser.getUserId()).orElseThrow().getEmail())
+                .isEqualTo("original@example.com");
+    }
+
+    @Test
+    void fifthIncorrectOtpPersistsLimitAndRejectsSubsequentCorrectOtp() throws Exception {
+        EmailChangeRequest request = pendingOtp(LocalDateTime.now().plusMinutes(10), 4);
+        verifyRejectedOtp("000000");
+        EmailChangeRequest saved = emailChangeRequestRepository.findById(request.getId()).orElseThrow();
+        assertThat(saved.getAttempts()).isEqualTo(5);
+        assertThat(saved.getStatus()).isEqualTo(EmailChangeStatus.EXPIRED);
+        verifyRejectedOtp("123456");
+        assertThat(emailChangeRequestRepository.findById(request.getId()).orElseThrow().getAttempts())
+                .isEqualTo(5);
+        assertThat(userRepository.findById(testUser.getUserId()).orElseThrow().getEmail())
+                .isEqualTo("original@example.com");
+    }
+
+    @Test
+    void alreadyExhaustedOtpPersistsExpiredState() throws Exception {
+        EmailChangeRequest request = pendingOtp(LocalDateTime.now().plusMinutes(10), 5);
+        verifyRejectedOtp("123456");
+        EmailChangeRequest saved = emailChangeRequestRepository.findById(request.getId()).orElseThrow();
+        assertThat(saved.getStatus()).isEqualTo(EmailChangeStatus.EXPIRED);
+        assertThat(saved.getAttempts()).isEqualTo(5);
+        assertThat(userRepository.findById(testUser.getUserId()).orElseThrow().getEmail())
+                .isEqualTo("original@example.com");
+    }
+
+    private EmailChangeRequest pendingOtp(LocalDateTime expiresAt, int attempts) {
+        return emailChangeRequestRepository.saveAndFlush(EmailChangeRequest.builder()
+                .user(testUser).oldEmail(testUser.getEmail()).newEmail("newvalid@example.com")
+                .otpHash(hashOtp("123456", pepper)).status(EmailChangeStatus.PENDING)
+                .attempts(attempts).expiresAt(expiresAt).createdAt(LocalDateTime.now()).build());
+    }
+
+    private void verifyRejectedOtp(String otp) throws Exception {
+        mockMvc.perform(post("/api/auth/email-change/verify")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new EmailChangeVerifyDto("newvalid@example.com", otp))))
+                .andExpect(status().isBadRequest());
+    }
+
     private String hashOtp(String otp, String pepper) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");

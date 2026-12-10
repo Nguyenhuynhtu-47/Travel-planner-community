@@ -122,7 +122,8 @@ public class EmailChangeServiceImpl implements EmailChangeService {
     }
 
     @Override
-    @Transactional
+    // Persist rejected OTP attempts and terminal request states even when validation fails.
+    @Transactional(noRollbackFor = {BadRequestException.class, ConflictException.class})
     public EmailChangeResponse verifyEmailChange(String currentUsername, EmailChangeVerifyDto request) {
         User user = userRepository.findByUsername(currentUsername)
                 .orElseThrow(() -> new UnauthorizedException("Không tìm thấy thông tin tài khoản"));

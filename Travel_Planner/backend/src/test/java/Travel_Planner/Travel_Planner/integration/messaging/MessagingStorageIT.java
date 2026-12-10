@@ -119,13 +119,21 @@ class MessagingStorageIT {
     @Test
     void existingPurgeCascadeIsBlockedByNewShareForeignKeyInsteadOfDeletingHistory() {
         var result = messaging.shareContent(request("purge-conflict"), sender.getUsername());
-        assertTrue(messages.existsById(result.getResults().getFirst().getMessageId()));
-        // Deliberately exposes the unresolved old purge policy. The test transaction rolls back.
+        Long messageId = result.getResults().getFirst().getMessageId();
+        Long objectId = post.getContentObject().getObjectId();
+        assertTrue(messages.existsById(messageId));
+        // Persist the share, then detach it so Hibernate's managed-reference validation
+        // does not prevent this test from reaching the actual database foreign key.
+        entityManager.flush();
+        entityManager.clear();
+        Post purgeTarget = entityManager.find(Post.class, post.getPostId());
         var failure = assertThrows(jakarta.persistence.PersistenceException.class, () -> {
-            entityManager.remove(post);
+            entityManager.remove(purgeTarget);
             entityManager.flush();
         });
         assertTrue(failure.toString().toLowerCase().contains("fk_messages_share_object"));
+        assertEquals(1, jdbc.queryForObject("select count(*) from messages where message_id=?", Integer.class, messageId));
+        assertEquals(1, jdbc.queryForObject("select count(*) from content_objects where object_id=?", Integer.class, objectId));
     }
 
     private int columnCount(String table) {

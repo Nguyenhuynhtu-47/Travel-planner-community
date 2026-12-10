@@ -26,6 +26,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -52,13 +53,17 @@ class ItineraryLifecycleE2ETest {
                     .email(username + "@example.invalid").fullName(username)
                     .emailVerified(true).role(Role.USER).status(UserStatus.ACTIVE).build());
         }
-        categoryId = categories.save(ItineraryCategory.builder().name("E2E nature").active(true).build())
+        categoryId = categories.save(ItineraryCategory.builder().name("E2E nature " + UUID.randomUUID()).active(true).build())
                 .getCategoryId();
     }
 
     @AfterEach
     void cleanIsolatedDatabase() {
         TestDatabaseCleaner.clean(jdbc);
+        if (categoryId != null) {
+            categories.deleteById(categoryId);
+            categoryId = null;
+        }
     }
 
     @Test

@@ -154,7 +154,10 @@ jobs:
           pub-cache-key: pub-${{ runner.os }}-${{ matrix.module }}-${{ hashFiles(format('Travel_Planner/frontend/{0}/pubspec.lock', matrix.module)) }}
       - name: Install Android components used by the current Flutter/Gradle project
         if: matrix.module == 'mobile'
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+        run: |
+          sdkmanager_path="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager_path"
+          "$sdkmanager_path" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Static analysis
@@ -185,6 +188,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Set up Java and cache Maven dependencies for scanning
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '22'
+          cache: maven
+          cache-dependency-path: Travel_Planner/backend/pom.xml
       - name: Cache Trivy advisory database
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -205,10 +215,17 @@ jobs:
       - name: Block detected secrets across fetched Git history (fully redacted)
         id: secrets
         run: gitleaks git . --log-opts=--all --redact=100 --exit-code 1 --report-format json --report-path "$RUNNER_TEMP/security/gitleaks.json"
-      - name: Block HIGH/CRITICAL findings including those without a fix
+      - name: Resolve Maven dependencies before offline POM analysis
+        id: dependencies
         if: ${{ !cancelled() && steps.secrets.outcome != 'skipped' }}
+        working-directory: Travel_Planner/backend
         run: |
-          trivy fs . --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed=false --exit-code 1 --timeout 20m --format json --output "$RUNNER_TEMP/security/trivy.json"
+          chmod +x mvnw
+          ./mvnw -B -ntp dependency:go-offline
+      - name: Block HIGH/CRITICAL findings including those without a fix
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          trivy fs . --offline-scan --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed=false --exit-code 1 --timeout 20m --format json --output "$RUNNER_TEMP/security/trivy.json"
       - name: Record security policy and ecosystem limits
         if: always()
         run: |

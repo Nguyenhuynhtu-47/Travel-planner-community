@@ -1,5 +1,11 @@
 package Travel_Planner.Travel_Planner.unit.auth;
 
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.interceptor.TransactionInterceptor;
+import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
+import org.springframework.aop.framework.ProxyFactory;
+import Travel_Planner.Travel_Planner.service.EmailChangeService;
 import Travel_Planner.Travel_Planner.dto.request.EmailChangeRequestDto;
 import Travel_Planner.Travel_Planner.dto.request.EmailChangeVerifyDto;
 import Travel_Planner.Travel_Planner.exception.*;
@@ -139,6 +145,39 @@ class EmailChangeServiceTest {
         assertEquals(EmailChangeStatus.CANCELLED, pending.getStatus());
         assertEquals("old@example.test", account.getEmail());
         verify(users, never()).save(any()); verifyNoInteractions(mail);
+    }
+
+    @Test void expectedOtpRejectionsCommitButUnexpectedStorageFailuresRollBack() {
+        var transactions = mock(PlatformTransactionManager.class);
+        when(transactions.getTransaction(any())).thenAnswer(invocation ->
+                new SimpleTransactionStatus());
+        var advice = new TransactionInterceptor();
+        advice.setTransactionManager(transactions);
+        advice.setTransactionAttributeSource(new AnnotationTransactionAttributeSource());
+        var factory = new ProxyFactory(service);
+        factory.addAdvice(advice);
+        var transactionalService = (EmailChangeService) factory.getProxy();
+        var verification = new EmailChangeVerifyDto("new@example.test", "000000");
+
+        pending();
+        assertThrows(BadRequestException.class, () -> transactionalService.verifyEmailChange("alice", verification));
+        pending().setExpiresAt(LocalDateTime.MIN);
+        assertThrows(BadRequestException.class, () -> transactionalService.verifyEmailChange("alice", verification));
+        pending().setAttempts(5);
+        assertThrows(BadRequestException.class, () -> transactionalService.verifyEmailChange("alice", verification));
+        pending();
+        when(users.existsByEmail("new@example.test")).thenReturn(true);
+        assertThrows(ConflictException.class, () -> transactionalService.verifyEmailChange("alice",
+                new EmailChangeVerifyDto("new@example.test", "123456")));
+        verify(transactions, times(4)).commit(any());
+        verify(transactions, never()).rollback(any());
+
+        pending();
+        when(requests.save(any())).thenThrow(new IllegalStateException("Storage unavailable"));
+        assertThrows(IllegalStateException.class, () -> transactionalService.verifyEmailChange("alice", verification));
+        verify(transactions, times(4)).commit(any());
+        verify(transactions).rollback(any());
+        verify(users, never()).save(any());
     }
 
     @Test void verifiedOtpUpdatesIdentityCompletesRequestAndNotifiesBothAddresses() {
