@@ -141,7 +141,8 @@ class NotificationDatabaseIT {
         assertEquals("POST_HIDDEN", NotificationResponse.from(persisted).getActionType());
         assertEquals(admin.getUserId(), persisted.getActor().getUserId());
         assertEquals(NotificationTargetType.POST, persisted.getTargetType());
-        assertEquals("987", persisted.getTargetId());
+        assertEquals(987L, persisted.getTargetId());
+        assertEquals("987", NotificationResponse.from(persisted).getTargetId());
         assertTrue(persisted.getBody().contains("Nội dung vi phạm quy định"));
         assertNull(persisted.getReadAt());
         assertEquals(created.getNotificationId(), persisted.getNotificationId());

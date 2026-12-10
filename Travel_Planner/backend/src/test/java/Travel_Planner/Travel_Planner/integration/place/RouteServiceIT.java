@@ -1,6 +1,7 @@
 package Travel_Planner.Travel_Planner.integration.place;
 
 import Travel_Planner.Travel_Planner.support.database.TestDatabaseCleaner;
+import Travel_Planner.Travel_Planner.support.fixtures.ItineraryCategoryFixtures;
 
 import Travel_Planner.Travel_Planner.config.MapProperties;
 import Travel_Planner.Travel_Planner.dto.response.RouteResponse;
@@ -87,6 +88,10 @@ public class RouteServiceIT {
     private String ownerToken;
     private String otherToken;
 
+    @Autowired
+    private ItineraryCategoryRepository itineraryCategoryRepository;
+
+    private ItineraryCategory itineraryCategory;
     private Itinerary publicItinerary;
     private ItineraryDay day1;
     private ItineraryDay day2;
@@ -103,6 +108,8 @@ public class RouteServiceIT {
                 .build();
 
         TestDatabaseCleaner.clean(jdbcTemplate);
+        ItineraryCategoryFixtures.ensureDefaultCategories(itineraryCategoryRepository);
+        itineraryCategory = itineraryCategoryRepository.findByNameIgnoreCase("Nghỉ dưỡng").orElseThrow();
 
         ownerUser = userRepository.save(User.builder()
                 .username("route_owner")
@@ -137,7 +144,7 @@ public class RouteServiceIT {
                 .build());
 
         publicItinerary = itineraryRepository.save(Itinerary.builder()
-                .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
+                .category(itineraryCategory)
                 .user(ownerUser)
                 .title("Khám Phá Đà Lạt")
                 .location("Đà Lạt")
@@ -424,7 +431,7 @@ public class RouteServiceIT {
 
             // 2. Private itinerary created by ownerUser with same coordinates
             Itinerary privateItinerary = itineraryRepository.save(Itinerary.builder()
-                    .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
+                    .category(itineraryCategory)
                     .user(ownerUser)
                     .title("Lịch trình riêng tư")
                     .location("Đà Lạt")
@@ -544,7 +551,7 @@ public class RouteServiceIT {
 
             // Create another itinerary with its own day
             Itinerary otherItinerary = itineraryRepository.save(Itinerary.builder()
-                    .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
+                    .category(itineraryCategory)
                     .user(ownerUser)
                     .title("Hà Nội 1 Ngày")
                     .location("Hà Nội")
@@ -590,7 +597,7 @@ public class RouteServiceIT {
         @DisplayName("Non-owner accessing private itinerary receives ResourceNotFoundException (preventing ID enumeration)")
         void testNonOwnerCannotAccessPrivateItinerary() {
             Itinerary privateItinerary = itineraryRepository.save(Itinerary.builder()
-                    .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
+                    .category(itineraryCategory)
                     .user(ownerUser)
                     .title("Lịch Trình Riêng Tư")
                     .location("Huế")
@@ -649,7 +656,7 @@ public class RouteServiceIT {
         @DisplayName("GET /api/itineraries/{id}/days/{dayId}/route with mismatched dayId returns HTTP 400 Bad Request")
         void testGetRouteEndpointCrossDayMismatch() throws Exception {
             Itinerary anotherItinerary = itineraryRepository.save(Itinerary.builder()
-                    .category(Travel_Planner.Travel_Planner.model.ItineraryCategory.builder().categoryId(1L).name("Nghỉ dưỡng").active(true).build())
+                    .category(itineraryCategory)
                     .user(ownerUser)
                     .title("Lịch trình khác")
                     .location("Hà Nội")

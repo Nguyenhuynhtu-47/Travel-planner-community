@@ -29,6 +29,11 @@
 	</scm>
 	<properties>
 		<java.version>22</java.version>
+        <!-- Security patches within the existing Tomcat/Jackson release lines. -->
+        <tomcat.version>11.0.25</tomcat.version>
+        <jackson-2-bom.version>2.21.7</jackson-2-bom.version>
+        <jackson-bom.version>3.1.7</jackson-bom.version>
+        <guava.version>33.7.2-jre</guava.version>
 		<surefire.reportsDirectory>${project.build.directory}/surefire-reports</surefire.reportsDirectory>
 		<failsafe.reportsDirectory>${project.build.directory}/failsafe-reports</failsafe.reportsDirectory>
 		<test.offline.excludedGroups>mysql-integration | manual-smtp | e2e</test.offline.excludedGroups>
@@ -43,6 +48,16 @@
         <coverage.integration.file>${project.build.directory}/jacoco-integration.exec</coverage.integration.file>
         <coverage.integration.report>${project.reporting.outputDirectory}/jacoco-integration</coverage.integration.report>
 	</properties>
+    <dependencyManagement>
+        <dependencies>
+            <!-- Keep the server JRE flavor; resolve the vulnerable Google SDK transitive dependency. -->
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>${guava.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 	<dependencies>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
