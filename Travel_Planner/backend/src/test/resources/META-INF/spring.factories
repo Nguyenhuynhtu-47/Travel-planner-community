@@ -1,1 +1,1 @@
-org.springframework.test.context.ContextCustomizerFactory=Travel_Planner.Travel_Planner.TestDatabaseContextCustomizerFactory
+org.springframework.test.context.ContextCustomizerFactory=Travel_Planner.Travel_Planner.support.database.TestDatabaseContextCustomizerFactory

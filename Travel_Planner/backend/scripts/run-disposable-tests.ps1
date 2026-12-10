@@ -1,9 +1,10 @@
 [CmdletBinding()]
 param(
     [ValidateRange(1, 2)] [int] $Runs = 2,
-    [string] $Maven = (Join-Path $PSScriptRoot '..\mvnw.cmd'),
+    [string] $Maven = (Join-Path $PSScriptRoot $(if ([IO.Path]::DirectorySeparatorChar -eq '\') { '../mvnw.cmd' } else { '../mvnw' })),
     [string] $IntegrationTestFilter = '',
-    [string] $UnitTestFilter = ''
+    [string] $UnitTestFilter = '',
+    [ValidateSet('', 'mysql-tests', 'backend-e2e')] [string] $TestProfile = ''
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -173,13 +174,14 @@ try {
             $env:JPA_DISPOSABLE_PASSWORD = $appPassword
             $env:JPA_DISPOSABLE_CONTAINER_ID = $inspect.Id
             Write-Host "Provisioning the empty JPA-owned main schema on verified disposable run $runId."
-            & $Maven -B '-Dexec.mainClass=Travel_Planner.Travel_Planner.DisposableSchemaProvisioner' '-Dexec.classpathScope=test' org.codehaus.mojo:exec-maven-plugin:3.5.0:java
+            & $Maven -B '-Dexec.mainClass=Travel_Planner.Travel_Planner.support.database.DisposableSchemaProvisioner' '-Dexec.classpathScope=test' org.codehaus.mojo:exec-maven-plugin:3.5.0:java
             $bootstrapExitCode = $LASTEXITCODE
             if ($bootstrapExitCode -ne 0) { throw "Disposable JPA schema provisioning failed (exit $bootstrapExitCode)." }
             Write-Host "Running Maven verify $attempt/$Runs against a new tmpfs-only MySQL disposable ($database)."
             $surefireReports = Join-Path $testReportDirectory 'surefire-reports'
             $failsafeReports = Join-Path $testReportDirectory 'failsafe-reports'
             $mavenVerifyArguments = @('-B', "-Dsurefire.reportsDirectory=$surefireReports", "-Dfailsafe.reportsDirectory=$failsafeReports")
+            if ($TestProfile) { $mavenVerifyArguments += "-P$TestProfile" }
             if ($UnitTestFilter) { $mavenVerifyArguments += "-Dtest=$UnitTestFilter" }
             if ($IntegrationTestFilter) { $mavenVerifyArguments += "-Dit.test=$IntegrationTestFilter" }
             $mavenVerifyArguments += 'verify'

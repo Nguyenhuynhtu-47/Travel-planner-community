@@ -31,6 +31,17 @@
 		<java.version>22</java.version>
 		<surefire.reportsDirectory>${project.build.directory}/surefire-reports</surefire.reportsDirectory>
 		<failsafe.reportsDirectory>${project.build.directory}/failsafe-reports</failsafe.reportsDirectory>
+		<test.offline.excludedGroups>mysql-integration | manual-smtp | e2e</test.offline.excludedGroups>
+		<argLine></argLine>
+		<jacoco.offline.argLine></jacoco.offline.argLine>
+		<jacoco.integration.argLine></jacoco.integration.argLine>
+		<jacoco.version>0.8.16</jacoco.version>
+        <test.offline.skip>false</test.offline.skip>
+        <test.integration.skip>false</test.integration.skip>
+        <coverage.offline.file>${project.build.directory}/jacoco-offline.exec</coverage.offline.file>
+        <coverage.offline.report>${project.reporting.outputDirectory}/jacoco-offline</coverage.offline.report>
+        <coverage.integration.file>${project.build.directory}/jacoco-integration.exec</coverage.integration.file>
+        <coverage.integration.report>${project.reporting.outputDirectory}/jacoco-integration</coverage.integration.report>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -210,7 +221,18 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
 					<reportsDirectory>${surefire.reportsDirectory}</reportsDirectory>
-					<excludedGroups>mysql-integration</excludedGroups>
+                    <skipTests>${test.offline.skip}</skipTests>
+					<argLine>@{jacoco.offline.argLine} @{argLine}</argLine>
+					<!-- Test type and database requirement are independent: offline ITs stay in test. -->
+					<includes>
+						<include>**/*Test.java</include>
+						<include>**/*Tests.java</include>
+						<include>**/*IT.java</include>
+					</includes>
+					<excludes>
+						<exclude>**/*E2ETest.java</exclude>
+					</excludes>
+					<excludedGroups>${test.offline.excludedGroups}</excludedGroups>
 					<systemPropertyVariables>
 						<!-- Prevent a developer .env from enabling external delivery during tests. -->
 						<app.mail.enabled>false</app.mail.enabled>
@@ -224,10 +246,15 @@
 				<version>3.5.6</version>
 				<configuration>
 					<reportsDirectory>${failsafe.reportsDirectory}</reportsDirectory>
+                    <skipITs>${test.integration.skip}</skipITs>
+					<argLine>@{jacoco.integration.argLine} @{argLine}</argLine>
 					<groups>mysql-integration</groups>
 					<includes>
 						<include>**/*Test.java</include>
+						<include>**/*Tests.java</include>
+						<include>**/*IT.java</include>
 					</includes>
+					<excludedGroups>manual-smtp</excludedGroups>
 				</configuration>
 				<executions>
 					<execution>
@@ -238,8 +265,140 @@
 					</execution>
 				</executions>
 			</plugin>
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>${jacoco.version}</version>
+				<executions>
+					<execution>
+						<id>offline-agent</id>
+						<goals><goal>prepare-agent</goal></goals>
+						<configuration>
+							<propertyName>jacoco.offline.argLine</propertyName>
+							<destFile>${coverage.offline.file}</destFile>
+							<append>false</append>
+						</configuration>
+					</execution>
+					<execution>
+						<id>integration-agent</id>
+						<goals><goal>prepare-agent-integration</goal></goals>
+						<configuration>
+							<propertyName>jacoco.integration.argLine</propertyName>
+							<destFile>${coverage.integration.file}</destFile>
+							<append>false</append>
+						</configuration>
+					</execution>
+					<execution>
+						<id>report-offline</id><phase>test</phase>
+						<goals><goal>report</goal></goals>
+						<configuration>
+							<dataFile>${coverage.offline.file}</dataFile>
+							<outputDirectory>${coverage.offline.report}</outputDirectory>
+						</configuration>
+					</execution>
+					<execution>
+						<id>report-integration</id><phase>post-integration-test</phase>
+						<goals><goal>report</goal></goals>
+						<configuration>
+							<dataFile>${coverage.integration.file}</dataFile>
+							<outputDirectory>${coverage.integration.report}</outputDirectory>
+						</configuration>
+					</execution>
+					<!-- Explicit goals only: invoke after both groups actually ran on this source. -->
+					<execution>
+						<id>merge-executed</id><phase>none</phase>
+						<goals><goal>merge</goal></goals>
+						<configuration>
+							<fileSets><fileSet><directory>${project.build.directory}</directory>
+								<includes><include>jacoco-offline.exec</include><include>jacoco-integration.exec</include></includes>
+							</fileSet></fileSets>
+							<destFile>${project.build.directory}/jacoco-combined.exec</destFile>
+						</configuration>
+					</execution>
+					<execution>
+						<id>report-combined</id><phase>none</phase>
+						<goals><goal>report</goal></goals>
+						<configuration>
+							<dataFile>${project.build.directory}/jacoco-combined.exec</dataFile>
+							<outputDirectory>${project.reporting.outputDirectory}/jacoco-combined</outputDirectory>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
 		</plugins>
 	</build>
+	<profiles>
+        <!-- Test scope selections; default test/verify behavior stays unchanged. -->
+        <profile>
+            <id>unit-tests</id>
+            <properties>
+                <test.integration.skip>true</test.integration.skip>
+                <coverage.offline.file>${project.build.directory}/jacoco-unit.exec</coverage.offline.file>
+                <coverage.offline.report>${project.reporting.outputDirectory}/jacoco-unit</coverage.offline.report>
+            </properties>
+            <build><plugins><plugin>
+                <groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId>
+                <configuration><includes combine.self="override">
+                    <include>**/unit/**/*Test.java</include><include>**/unit/**/*Tests.java</include>
+                </includes></configuration>
+            </plugin></plugins></build>
+        </profile>
+        <profile>
+            <id>offline-integration-tests</id>
+            <properties>
+                <test.integration.skip>true</test.integration.skip>
+                <coverage.offline.file>${project.build.directory}/jacoco-offline-integration.exec</coverage.offline.file>
+                <coverage.offline.report>${project.reporting.outputDirectory}/jacoco-offline-integration</coverage.offline.report>
+            </properties>
+            <build><plugins><plugin>
+                <groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId>
+                <configuration><includes combine.self="override"><include>**/integration/**/*IT.java</include></includes></configuration>
+            </plugin></plugins></build>
+        </profile>
+        <profile>
+            <id>mysql-tests</id>
+            <properties>
+                <test.offline.skip>true</test.offline.skip>
+                <coverage.integration.file>${project.build.directory}/jacoco-mysql.exec</coverage.integration.file>
+                <coverage.integration.report>${project.reporting.outputDirectory}/jacoco-mysql</coverage.integration.report>
+            </properties>
+            <build><plugins><plugin>
+                <groupId>org.apache.maven.plugins</groupId><artifactId>maven-failsafe-plugin</artifactId>
+                <configuration><groups>mysql-integration</groups><excludedGroups>manual-smtp | e2e</excludedGroups></configuration>
+            </plugin></plugins></build>
+        </profile>
+        <profile>
+            <id>backend-e2e</id>
+            <properties>
+                <test.offline.skip>true</test.offline.skip>
+                <coverage.integration.file>${project.build.directory}/jacoco-e2e.exec</coverage.integration.file>
+                <coverage.integration.report>${project.reporting.outputDirectory}/jacoco-e2e</coverage.integration.report>
+            </properties>
+            <build><plugins><plugin>
+                <groupId>org.apache.maven.plugins</groupId><artifactId>maven-failsafe-plugin</artifactId>
+                <configuration><groups>e2e</groups><excludedGroups>manual-smtp</excludedGroups></configuration>
+            </plugin></plugins></build>
+        </profile>
+
+		<!-- Explicit live-delivery opt-in; the SMTP test body is unchanged. -->
+		<profile>
+			<id>manual-smtp</id>
+			<properties>
+				<test.offline.excludedGroups>mysql-integration | e2e</test.offline.excludedGroups>
+			</properties>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<groups>manual-smtp</groups>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 
 </project>
