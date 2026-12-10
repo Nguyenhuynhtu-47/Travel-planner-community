@@ -4,7 +4,7 @@ Ngày: 10/12/2026. Nhánh `refactor/test-structure`, HEAD `996e6cc1debf753f20533
 
 **Trạng thái: triển khai một phần, chưa đạt nghiệm thu toàn bộ.** Web đạt mục tiêu line coverage. Backend/Mobile chưa đạt; Mobile có lỗi production do test mới phát hiện. MySQL Integration và Backend E2E chưa chạy vì Docker daemon không hoạt động. Không coi compile hoặc coverage là bằng chứng các test bị chặn đã đạt.
 
-> Latest targeted backend service verification: see section 12; section 11 preserves the preceding refactor results. Earlier sections preserve the historical Stage 2.3/2.3.1 scope, including out-of-scope Flutter findings.
+> Latest Mobile verification: section 13 records 705 passing tests, clean analyze and successful release APK after fixing all eight reported widget failures. Latest targeted Backend service verification is in section 12. Earlier sections preserve historical Stage 2.3/2.3.1 results and limits; MySQL/E2E remain unverified.
 
 ## 1. Baseline và phạm vi
 
@@ -1568,3 +1568,50 @@ Final raw evidence stays in normal Backend target output: `clean-offline-package
 MySQL Integration/E2E were not run in this offline-only final step. Docker preflight again failed at the missing dockerDesktopLinuxEngine named pipe. The existing email-change failed-OTP rollback risk and unsuppressed MySQL regression assertion from section 11.6 remain unresolved; offline pass does not prove persistence of that update. Full MySQL/E2E acceptance and 85-90% full Combined Coverage are not claimed. These are follow-up gates for a database CI job; they do not prevent running the verified independent offline CI job.
 
 All 477 task-start protected-file hashes (Backend production/resources, environment files, .gitignore and Flutter pubspec files) match. Existing unrelated/uncommitted changes were preserved. No production/configuration/Entity/API/database/env modification, test removal/reclassification, stage, commit or push. Git diff --check passed. The existing English development log was appended as required by AGENTS.md.
+
+
+## 13. Mobile pre-CI failure fixes (2026-12-10)
+
+### 13.1 Reproduction and causes
+
+Used the existing Mobile suites and production screens on `refactor/test-structure` (HEAD `996e6cc1debf753f2053324dad41ae09903286fd`). Did not repeat the earlier repository audit or change Backend/Web. Independently ran each failing suite before editing: PersonalInfoScreen 0 passed / 7 failed; PostDetailScreen 8 passed / 1 failed. These reproduce all eight reported failures. The user's full baseline was 693 passed / 8 failed (701 tests); this task did not rerun the full failing baseline.
+
+All eight are production presentation defects; the existing business expectations and HTTP fixtures were valid:
+
+| Existing failing test | Actual cause |
+| --- | --- |
+| profile is read only until explicit edit; account values are formatted | Security ListTiles below a colored Container/DecoratedBox trigger Flutter's ink/background visibility assertion; account Row also exceeds available width. |
+| saving trims and normalizes handle, updates session and returns to read only | Same production render defects, encountered while loading/editing/saving the valid profile. |
+| invalid full name never updates database | Same production render defects; empty-name validation expectation remains valid. |
+| invalid handle ab never updates database | Same production render defects; minimum-length validation expectation remains valid. |
+| invalid handle invalid handle never updates database | Same production render defects; handle-character validation expectation remains valid. |
+| server failure retains editing state and never changes session | Same production render defects; the 409 save-error expectation remains valid. |
+| load error retries the profile endpoint without saving | Retry successfully loads the profile, then encounters the same production render defects. |
+| transient load failure can retry the same post | `_post == null` enters the unavailable-content branch before the temporary-error branch, hiding Retry for an initial 503 failure. |
+
+The account Row had two unconstrained Text children and overflowed by 57 pixels with the original normal email fixture, not just an extreme fixture.
+
+### 13.2 Focused changes
+
+- `frontend/mobile/lib/features/profile/presentation/screens/personal_info_screen.dart`: replace only the security section's decorated Container with Material using the same surface color, rounded shape and border; clip ink to that shape. Constrain the read-only label/value using Flexible/Expanded, a small gap and right-aligned wrapping values. Preserve full email text, field editing, validation, save/retry logic and navigation. No new animation or redesign.
+- `frontend/mobile/lib/features/social/presentation/screens/post_detail_screen.dart`: make null-post fallback conditional on no error message. Explicit 403/404 still use unavailable-content UI; 503 and network errors reach the existing Retry UI. Likes/comments/access rules unchanged.
+- `frontend/mobile/test/widget/user/personal_info_screen_test.dart`: reuse existing HTTP fixture/open helper with optional normal phone size and account overrides. Add three regressions at widths 320/360/440 and height 800 for long email/role values, wrapping and security-section rendering. Keep the original seven cases, assertions and viewport unchanged.
+- `frontend/mobile/test/widget/community/post_detail_screen_test.dart`: retain all original cases; assert no Retry on 403/404 and no comment fetch/input during 503. Add one HTTP ClientException recovery regression, verifying same-post retry and subsequent root-comment load. No assertion suppression, test deletion, skip or global error override.
+
+### 13.3 Verification
+
+Flutter 3.47.7 / Dart 3.13.5. Executed from `frontend/mobile`:
+
+| Command | Result |
+| --- | --- |
+| `flutter test test/widget/user/personal_info_screen_test.dart test/widget/community/post_detail_screen_test.dart` | 20 passed, 0 failed (10 per suite; four new regressions). |
+| `flutter analyze` | Exit 0; No issues found. |
+| `flutter test --coverage` | Exit 0; 705 passed, 0 failed. Full output contains no RenderFlex overflow, ListTile visibility diagnostic or caught Flutter exception. |
+
+LCOV line coverage before: 14,594 / 20,473 = 71.2841%. After: 14,606 / 20,474 = 71.3393% (71.34%), up 0.0552 percentage points. No coverage filter/exclusion change; denominator changes only with the production layout edits. PersonalInfoScreen: 183/234 lines; PostDetailScreen: 283/432 lines. No broader coverage campaign.
+
+`flutter build apk --release` succeeded and produced `frontend/mobile/build/app/outputs/flutter-apk/app-release.apk` (63,368,239 bytes, displayed as 60.4 MB). Explicitly captured Flutter's native exit code: 0. Existing plugin Built-in Kotlin migration warnings remain non-fatal; no dependency/signing/Android configuration changes were needed. A physical-device interaction test was not performed in this task.
+
+Raw logs are kept only in the normal ignored Mobile output directory `frontend/mobile/build/verification/mobile-test-fixes/`: `personal-info-before.log`, `post-detail-before.log`, `focused-mobile.log`, `mobile-analyze.log`, `mobile-coverage.log`, `mobile-apk-release.log`. Coverage remains in the normal `frontend/mobile/coverage/lcov.info`; no baseline report copies or per-case artifacts were created.
+
+From `frontend/mobile`, repeat the focused command above, then `flutter analyze`, `flutter test --coverage`, and `flutter build apk --release`. The original 701 tests remain and four regression cases bring the total to 705. Backend/Web/database/Entity/API/environment/dependencies were not edited. No CI workflow, stage, commit or push. The mandatory existing English development log was appended.

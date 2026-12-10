@@ -13399,3 +13399,24 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Final Unit lines: 10863/14713 (73.83%); Unit branches: 4509/8464 (53.27%). Offline union lines: 11086/14713 (75.35%). ItineraryServiceImpl Unit lines: 867/947 (91.55%). Production denominator/exclusions unchanged. Updated existing FINAL_TEST_REPORT.md section 12 with all concrete service results, method-level Activity/Day coverage and exact Terminal/HTML viewing/disposable-test commands.
 - Docker preflight still fails at the missing dockerDesktopLinuxEngine pipe. MySQL/E2E/full Combined remain unexecuted; the previously documented email-change rollback risk requires a real disposable database run. No live database or provider call was used.
 - Verified 477 protected files unchanged against task-start SHA-256 snapshot. No production, database, Entity, API, environment, Maven/discovery or Flutter changes. Preserved all earlier working-tree changes; no stage, commit, push or branch switch. Git diff --check passed.
+
+
+## 2026-12-10 - Fix eight Mobile widget failures before CI
+
+- Worked on refactor/test-structure at HEAD 996e6cc1debf753f2053324dad41ae09903286fd. Preserved existing uncommitted test reorganization and Backend/Web work; no stage, commit, push or branch change.
+- Independently reproduced all reported failures: PersonalInfoScreen 0 passed / 7 failed; PostDetailScreen 8 passed / 1 failed. Existing expectations/fixtures were valid; these were production presentation defects.
+- PersonalInfoScreen now paints security ListTiles on a Material with the existing surface/border/rounded shape, preserving ink visibility. Flexible/Expanded account rows wrap full long values within normal phone constraints instead of overflowing. Editing, validation, save/retry, navigation and visual tokens remain unchanged. No new animation was needed for these layout/state corrections.
+- PostDetailScreen now allows initial temporary failures with a null post to reach the existing Retry UI; explicit 403/404 remain unavailable-content states. API, comments, likes and authorization behavior are unchanged.
+- Extended only the two existing widget suites: long account values at 320/360/440-pixel phone widths and network failure/recovery; strengthened existing 403/404/503 UI/request isolation assertions. Kept all original tests and added four regressions without suppression, skip, fixture viewport enlargement or new test files.
+- Focused suites: 20 passed. Full Mobile coverage run: 705 passed, 0 failed; no caught Flutter render exception, RenderFlex overflow or ListTile visibility diagnostic. Flutter analyze: No issues found. Coverage increased from 14594/20473 (71.28%) to 14606/20474 (71.34%); no exclusion/filter changes.
+- Release APK build succeeded, explicitly verified native exit code 0; output build/app/outputs/flutter-apk/app-release.apk (60.4 MB). Existing plugin Built-in Kotlin migration warnings are non-fatal. Physical-device UI testing was not performed.
+- Appended section 13 to the existing FINAL_TEST_REPORT.md; kept six necessary logs under normal ignored Mobile build output and LCOV in the normal coverage directory. No new artifact/report set. No Backend, Web, database, Entity, API, environment, dependency or CI workflow changes. Next step: CI/CD setup using these verified Mobile commands.
+
+
+## 2026-12-10 - Group test and Mobile UI changes for publication
+
+- The user explicitly authorized staging, exactly two Conventional Commits and publication of the current refactor/test-structure branch. This supersedes the earlier no-commit/no-push restriction for the completed implementation tasks.
+- Created test commit e00b3cb (test: organize suites and improve coverage): Backend/Flutter test organization and additions, Maven discovery/coverage profiles, disposable-test references, existing test reports and related development-log history. Kept generated logs/build outputs and Python caches out of Git.
+- Prepared the second commit for the two Mobile production screen fixes and their final verification documentation. Tests remain in the test commit as requested; the final two-commit state includes all four Mobile regressions.
+- Reused the verified results from the preceding tasks: Backend offline 918 passed, Web 191 passed, Mobile 705 passed; Mobile analyze and release APK passed. This publication task changes no test/business implementation and does not repeat these suites.
+- Git diff --check and staged-path scope checks passed. Publication target is origin/refactor/test-structure; the branch was absent on the remote at preflight. Use a normal push with upstream creation, without force or branch switching.
