@@ -1,0 +1,224 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop, refactor/test-structure]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    name: Java static analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: Travel_Planner/backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '22'
+          cache: maven
+          cache-dependency-path: Travel_Planner/backend/pom.xml
+      - name: Analyze production bytecode with SpotBugs (high priority)
+        run: |
+          chmod +x mvnw
+          ./mvnw -B -ntp compile com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:check -Dspotbugs.threshold=High -Dspotbugs.effort=Max
+      - name: Upload static analysis report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: java-static-analysis
+          path: Travel_Planner/backend/target/spotbugsXml.xml
+          retention-days: 14
+
+  test-backend:
+    name: Backend tests, coverage and JAR
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: Travel_Planner/backend
+    env:
+      APP_MAIL_ENABLED: 'false'
+      FCM_ENABLED: 'false'
+      JWT_SECRET: ci-only-not-for-production-0123456789abcdef0123456789abcdef
+      TP_CI_OWNER: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '22'
+          cache: maven
+          cache-dependency-path: Travel_Planner/backend/pom.xml
+      - name: Offline unit/integration tests and executable JAR (once)
+        id: offline
+        run: |
+          chmod +x mvnw
+          ./mvnw -B -ntp clean package
+      - name: Verify Docker and PowerShell availability
+        run: |
+          docker info --format '{{.ServerVersion}}'
+          pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
+      - name: MySQL integration tests on an attested disposable database
+        id: mysql
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        shell: pwsh
+        run: ./scripts/run-disposable-tests.ps1 -Runs 1 -TestProfile mysql-tests
+      - name: HTTP E2E on a separate disposable database
+        id: e2e
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        shell: pwsh
+        run: ./scripts/run-disposable-tests.ps1 -Runs 1 -TestProfile backend-e2e
+      - name: Merge only this checkout's successfully executed coverage groups
+        if: ${{ success() && steps.mysql.outcome == 'success' && steps.e2e.outcome == 'success' }}
+        run: |
+          test -s target/jacoco-offline.exec
+          test -s target/jacoco-mysql.exec
+          test -s target/jacoco-e2e.exec
+          ./mvnw -B -ntp org.jacoco:jacoco-maven-plugin:0.8.16:merge@merge-executed org.jacoco:jacoco-maven-plugin:0.8.16:report@report-combined
+      - name: Remove any remaining containers owned by this CI run
+        if: always()
+        run: |
+          docker ps --all --quiet --filter label=travel-planner.test-disposable=true --filter "label=travel-planner.ci-owner=$TP_CI_OWNER" | xargs --no-run-if-empty docker rm --force --volumes
+      - name: Upload test reports, coverage and JAR even on failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-tests-coverage-jar
+          path: |
+            Travel_Planner/backend/target/surefire-reports/TEST-*.xml
+            Travel_Planner/backend/target/failsafe-reports/TEST-*.xml
+            Travel_Planner/backend/target/disposable-test-runs/**/public-reports/**/TEST-*.xml
+            Travel_Planner/backend/target/disposable-test-runs/**/run-summary.json
+            Travel_Planner/backend/target/site/jacoco-*/
+            Travel_Planner/backend/target/Travel_Planner-*.jar
+          retention-days: 14
+
+  # Keep analyze beside tests: each Flutter module resolves dependencies only once.
+  test-frontend:
+    name: Flutter ${{ matrix.module }} analyze, test and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - module: web
+            build: web
+            output: build/web/
+          - module: mobile
+            build: apk
+            output: build/app/outputs/flutter-apk/app-release.apk
+    defaults:
+      run:
+        working-directory: Travel_Planner/frontend/${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Android JDK (independent of Backend Java 22)
+        if: matrix.module == 'mobile'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            Travel_Planner/frontend/mobile/android/**/*.gradle.kts
+            Travel_Planner/frontend/mobile/android/gradle/wrapper/gradle-wrapper.properties
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ matrix.module }}-${{ hashFiles(format('Travel_Planner/frontend/{0}/pubspec.lock', matrix.module)) }}
+      - name: Install Android components used by the current Flutter/Gradle project
+        if: matrix.module == 'mobile'
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Static analysis
+        run: flutter analyze --no-pub
+      - name: Unit/widget tests with LCOV and machine-readable results
+        run: |
+          mkdir -p build/test-results
+          flutter test --no-pub --coverage --machine | tee build/test-results/tests.jsonl
+      - name: Release build (existing debug signing for the CI APK)
+        run: flutter build '${{ matrix.build }}' --release --no-pub --dart-define=API_BASE_URL=http://localhost:8080
+      - name: Upload test results, LCOV and release build even on failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flutter-${{ matrix.module }}-tests-coverage-build
+          path: |
+            Travel_Planner/frontend/${{ matrix.module }}/build/test-results/
+            Travel_Planner/frontend/${{ matrix.module }}/coverage/lcov.info
+            Travel_Planner/frontend/${{ matrix.module }}/${{ matrix.output }}
+          retention-days: 14
+
+  security:
+    name: Secrets and HIGH/CRITICAL vulnerabilities
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Cache Trivy advisory database
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/trivy
+          key: trivy-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: trivy-${{ runner.os }}-
+      - name: Install pinned scanners with verified release archive hashes
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci-tools" "$RUNNER_TEMP/security"
+          cd "$RUNNER_TEMP/ci-tools"
+          curl --fail --silent --show-error --location --retry 3 -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum --check
+          tar -xzf gitleaks.tar.gz gitleaks
+          curl --fail --silent --show-error --location --retry 3 -o trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz' | sha256sum --check
+          tar -xzf trivy.tar.gz trivy
+          echo "$RUNNER_TEMP/ci-tools" >> "$GITHUB_PATH"
+      - name: Block detected secrets across fetched Git history (fully redacted)
+        id: secrets
+        run: gitleaks git . --log-opts=--all --redact=100 --exit-code 1 --report-format json --report-path "$RUNNER_TEMP/security/gitleaks.json"
+      - name: Block HIGH/CRITICAL findings including those without a fix
+        if: ${{ !cancelled() && steps.secrets.outcome != 'skipped' }}
+        run: |
+          trivy fs . --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed=false --exit-code 1 --timeout 20m --format json --output "$RUNNER_TEMP/security/trivy.json"
+      - name: Record security policy and ecosystem limits
+        if: always()
+        run: |
+          echo '## Security gates' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Gitleaks: all fetched history, blocking, redacted. Trivy: HIGH/CRITICAL blocking, including unfixed findings; no custom exclusions.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Trivy checks Maven POM and both pubspec.lock files plus supported repository configurations. It does not prove complete Android Gradle/plugin, Flutter SDK or Maven test/plugin dependency coverage.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload redacted security reports even on failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-reports
+          path: ${{ runner.temp }}/security/
+          retention-days: 14

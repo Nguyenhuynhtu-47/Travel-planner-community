@@ -310,7 +310,10 @@
 						<goals><goal>merge</goal></goals>
 						<configuration>
 							<fileSets><fileSet><directory>${project.build.directory}</directory>
-								<includes><include>jacoco-offline.exec</include><include>jacoco-integration.exec</include></includes>
+								<includes>
+                                    <include>jacoco-offline.exec</include><include>jacoco-integration.exec</include>
+                                    <include>jacoco-mysql.exec</include><include>jacoco-e2e.exec</include>
+                                </includes>
 							</fileSet></fileSets>
 							<destFile>${project.build.directory}/jacoco-combined.exec</destFile>
 						</configuration>
