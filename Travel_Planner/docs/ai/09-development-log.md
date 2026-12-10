@@ -13529,3 +13529,9 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Made the Security job depend on `test-backend`. Both jobs use the same setup-java Maven cache and POM cache-dependency path so Security restores the cache saved after the successful Backend job.
 - Replaced Maven dependency-plugin prefix resolution with explicit `org.apache.maven.plugins:maven-dependency-plugin:3.10.0:resolve` coordinates. Configured Maven Resolver for at most three HTTP retries, a 5-second initial wait, a 30-second cap, and server-provided `Retry-After` handling. Trivy offline scan and its blocking gate are unchanged; dependency versions are unchanged.
 - Validation performed: actionlint and a fully redacted full-history Gitleaks scan. No tests, builds, or full audit rerun. Commit and push were requested for this task.
+
+## 2026-12-10 - Run Security checks concurrently with the test jobs
+
+- Branch: refactor/test-structure. In response to the owner's follow-up, removed the `needs: test-backend` ordering so Security runs concurrently again.
+- Security and Backend retain the same setup-java Maven cache configuration and POM cache key. They can restore the cache from prior successful runs without waiting for the current Backend job. The explicit Maven plugin coordinates and bounded Resolver retries remain in place for uncached plugin artifacts.
+- Validation performed: actionlint and a fully redacted full-history Gitleaks scan. No tests or builds rerun.
