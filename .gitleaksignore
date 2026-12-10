@@ -1,0 +1,44 @@
+# Exact historical false positives reviewed against CI run 48525192129.
+# No provider credentials or unverified client-key restrictions are exempted.
+
+# Ordinary entity-mapping/index test prose, not a credential assignment.
+a03052a38cd0a1bdf912556c7b4d7ee4ab9781ea:Travel_Planner/docs/ai/09-development-log.md:generic-api-key:13159
+
+# Deterministic synthetic input in the data-masking unit test.
+1543cee192c7fc159560162fe2bd60652473c938:Travel_Planner/backend/src/test/java/Travel_Planner/Travel_Planner/DataMaskingUtilTest.java:generic-api-key:109
+
+# Truncated example token in the documented API contract, not a complete credential.
+74e9fc883ab17d0627677ea2bc0e0aa8bad7d708:Travel_Planner/docs/plan/authentication-enhances/04-authentication-api-contract.md:generic-api-key:130
+
+# Truncated example token in the documented API contract, not a complete credential.
+74e9fc883ab17d0627677ea2bc0e0aa8bad7d708:Travel_Planner/docs/plan/authentication-enhances/04-authentication-api-contract.md:generic-api-key:279
+
+# Truncated example token in the documented API contract, not a complete credential.
+74e9fc883ab17d0627677ea2bc0e0aa8bad7d708:Travel_Planner/docs/plan/authentication-enhances/04-authentication-api-contract.md:generic-api-key:338
+
+# Truncated example token in the documented API contract, not a complete credential.
+74e9fc883ab17d0627677ea2bc0e0aa8bad7d708:Travel_Planner/docs/plan/authentication-enhances/04-authentication-api-contract.md:generic-api-key:363
+
+# Truncated example token in the documented API contract, not a complete credential.
+74e9fc883ab17d0627677ea2bc0e0aa8bad7d708:Travel_Planner/docs/plan/authentication-enhances/04-authentication-api-contract.md:generic-api-key:403
+
+# Synthetic map configuration fixture or its expected assertion.
+45bc3feacb56282c3754ef2a9d2c31b46008d7d1:Travel_Planner/frontend/mobile/test/map_api_key_test.dart:generic-api-key:115
+
+# Synthetic map configuration fixture or its expected assertion.
+45bc3feacb56282c3754ef2a9d2c31b46008d7d1:Travel_Planner/frontend/mobile/test/map_api_key_test.dart:generic-api-key:120
+
+# Inventory copy of the synthetic map-key test assertion.
+e00b3cbd9128c5275386706be7fc0f60c2db554d:Travel_Planner/artifacts/test-verification/01-baseline-and-audit/TEST_INVENTORY.json:generic-api-key:117383
+
+# Temporary exceptions for the eight reviewed historical Gitleaks findings.
+# The owner reports that API credentials were rotated; this has not been independently verified. Firebase is public client configuration.
+# These exact findings remain in Git history; the exceptions do not remove old values. Remove them only after retained-history cleanup.
+246655340d0e78cca9bad1553f91fec7c1b61d98:Travel_Planner/frontend/mobile/android/app/google-services.json:gcp-api-key:18
+a27860973c446b1952ea7ec7820f60fdc8dac572:Travel_Planner/README.md:generic-api-key:18
+1808c142c8a7bd52a69c7a0425863840cb607d64:Travel_Planner/docs/ai/09-development-log.md:generic-api-key:4981
+2109d8f4ff5a8eab8551c53ecf6a0f0859f299bb:Travel_Planner/README.md:generic-api-key:16
+45bc3feacb56282c3754ef2a9d2c31b46008d7d1:Travel_Planner/README.md:generic-api-key:116
+fd26c191d998119951a5eeac549524c3005449ba:Travel_Planner/README.md:generic-api-key:14
+45bc3feacb56282c3754ef2a9d2c31b46008d7d1:Travel_Planner/README.md:generic-api-key:121
+b32eec89d5c6f25b55d931847632a4b255696f59:Travel_Planner/README.md:generic-api-key:13

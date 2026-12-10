@@ -1,9 +1,10 @@
 [CmdletBinding()]
 param(
     [ValidateRange(1, 2)] [int] $Runs = 2,
-    [string] $Maven = (Join-Path $PSScriptRoot '..\mvnw.cmd'),
+    [string] $Maven = (Join-Path $PSScriptRoot $(if ([IO.Path]::DirectorySeparatorChar -eq '\') { '../mvnw.cmd' } else { '../mvnw' })),
     [string] $IntegrationTestFilter = '',
-    [string] $UnitTestFilter = ''
+    [string] $UnitTestFilter = '',
+    [ValidateSet('', 'mysql-tests', 'backend-e2e')] [string] $TestProfile = ''
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -56,11 +57,20 @@ foreach ($name in @('MAVEN_OPTS', 'JAVA_TOOL_OPTIONS')) {
 $dockerServerVersion = (& docker info --format '{{.ServerVersion}}').Trim()
 if ($LASTEXITCODE -ne 0 -or -not $dockerServerVersion) { throw 'Docker daemon is not available.' }
 $backend = Split-Path -Parent $PSScriptRoot
+$disposableOwner = if ($env:GITHUB_ACTIONS -eq 'true') {
+    if ($env:TP_CI_OWNER -notmatch '^[0-9]+-[0-9]+$') { throw 'CI disposable ownership marker is missing or invalid.' }
+    $env:TP_CI_OWNER
+} else { 'local' }
 Push-Location $backend
 try {
     if (-not (Test-Path $Maven) -and -not (Get-Command $Maven -ErrorAction SilentlyContinue)) { throw 'Configured Maven executable was not found.' }
     Write-Host 'Compiling main and test sources before any database container is started.'
-    Remove-Item (Join-Path $backend 'target\classes'), (Join-Path $backend 'target\test-classes') -Recurse -Force -ErrorAction SilentlyContinue
+    $expectedTarget = [IO.Path]::GetFullPath((Join-Path $backend 'target'))
+    foreach ($outputName in @('classes', 'test-classes')) {
+        $outputPath = [IO.Path]::GetFullPath((Join-Path $expectedTarget $outputName))
+        if ([IO.Path]::GetDirectoryName($outputPath) -ne $expectedTarget) { throw 'Build cleanup escaped backend/target.' }
+        Remove-Item -LiteralPath $outputPath -Recurse -Force -ErrorAction SilentlyContinue
+    }
     & $Maven -B -DskipTests test-compile
     if ($LASTEXITCODE -ne 0) { throw "Maven test-compile failed (exit $LASTEXITCODE)." }
 
@@ -73,6 +83,10 @@ try {
         $username = "tp_$runId"
         $rootPassword = New-Secret
         $appPassword = New-Secret
+        if ($env:GITHUB_ACTIONS -eq 'true') {
+            Write-Output "::add-mask::$rootPassword"
+            Write-Output "::add-mask::$appPassword"
+        }
         $created = $false
         $containerId = $null
         $imageId = $null
@@ -85,11 +99,11 @@ try {
         $mavenExitCode = $null
         $bootstrapExitCode = $null
         $cleanupComplete = $false
-        $reportDirectory = Join-Path $backend "target\disposable-test-runs\$runId"
+        $reportDirectory = Join-Path $backend "target/disposable-test-runs/$runId"
         $testReportDirectory = Join-Path $reportDirectory 'reports'
         New-Item -ItemType Directory -Path $testReportDirectory -Force | Out-Null
         try {
-            Invoke-Docker run --detach --name $containerName --label 'travel-planner.test-disposable=true' --label "travel-planner.test-run=$runId" --publish '127.0.0.1::3306' --tmpfs '/var/lib/mysql:rw,noexec,nosuid,size=1g' --env "MYSQL_ROOT_PASSWORD=$rootPassword" mysql:8.0.36 --default-authentication-plugin=mysql_native_password | Out-Null
+            Invoke-Docker run --detach --name $containerName --label 'travel-planner.test-disposable=true' --label "travel-planner.test-run=$runId" --label "travel-planner.ci-owner=$disposableOwner" --publish '127.0.0.1::3306' --tmpfs '/var/lib/mysql:rw,noexec,nosuid,size=1g' --env "MYSQL_ROOT_PASSWORD=$rootPassword" mysql:8.0.36 --default-authentication-plugin=mysql_native_password | Out-Null
             $created = $true
             $portEndpoint = (& docker port $containerName 3306/tcp | Out-String).Trim()
             if ($LASTEXITCODE -ne 0 -or $portEndpoint -notmatch '^127\.0\.0\.1:(\d+)$') { throw 'Could not verify dynamically published loopback MySQL port.' }
@@ -173,13 +187,14 @@ try {
             $env:JPA_DISPOSABLE_PASSWORD = $appPassword
             $env:JPA_DISPOSABLE_CONTAINER_ID = $inspect.Id
             Write-Host "Provisioning the empty JPA-owned main schema on verified disposable run $runId."
-            & $Maven -B '-Dexec.mainClass=Travel_Planner.Travel_Planner.DisposableSchemaProvisioner' '-Dexec.classpathScope=test' org.codehaus.mojo:exec-maven-plugin:3.5.0:java
+            & $Maven -B '-Dexec.mainClass=Travel_Planner.Travel_Planner.support.database.DisposableSchemaProvisioner' '-Dexec.classpathScope=test' org.codehaus.mojo:exec-maven-plugin:3.5.0:java
             $bootstrapExitCode = $LASTEXITCODE
             if ($bootstrapExitCode -ne 0) { throw "Disposable JPA schema provisioning failed (exit $bootstrapExitCode)." }
             Write-Host "Running Maven verify $attempt/$Runs against a new tmpfs-only MySQL disposable ($database)."
             $surefireReports = Join-Path $testReportDirectory 'surefire-reports'
             $failsafeReports = Join-Path $testReportDirectory 'failsafe-reports'
             $mavenVerifyArguments = @('-B', "-Dsurefire.reportsDirectory=$surefireReports", "-Dfailsafe.reportsDirectory=$failsafeReports")
+            if ($TestProfile) { $mavenVerifyArguments += "-P$TestProfile" }
             if ($UnitTestFilter) { $mavenVerifyArguments += "-Dtest=$UnitTestFilter" }
             if ($IntegrationTestFilter) { $mavenVerifyArguments += "-Dit.test=$IntegrationTestFilter" }
             $mavenVerifyArguments += 'verify'
@@ -190,8 +205,22 @@ try {
         finally {
             Remove-Item Env:TP_TEST_RUN_ID, Env:TP_TEST_MYSQL_HOSTNAME, Env:DB_TEST_DATABASE, Env:DB_TEST_URL, Env:DB_TEST_USERNAME, Env:DB_TEST_PASSWORD, Env:DESTINATION_BACKFILL_TEST_DATABASE, Env:DESTINATION_BACKFILL_TEST_URL, Env:DESTINATION_BACKFILL_TEST_USERNAME, Env:DESTINATION_BACKFILL_TEST_PASSWORD, Env:JPA_DISPOSABLE_REHEARSAL, Env:JPA_DISPOSABLE_JDBC_URL, Env:JPA_DISPOSABLE_USERNAME, Env:JPA_DISPOSABLE_PASSWORD, Env:JPA_DISPOSABLE_CONTAINER_ID -ErrorAction SilentlyContinue
             $totals = [PSCustomObject]@{ tests = 0; failures = 0; errors = 0; skipped = 0; reportFiles = 0 }
-            try { $totals = Get-TestReportTotals -ReportRoot $testReportDirectory }
-            catch { Write-Warning 'Could not archive test reports; cleanup will still proceed.' }
+            $reportArchiveFailed = $false
+            try {
+                # GitHub log masking does not redact artifact files. Scrub per-run credentials too.
+                foreach ($report in (Get-ChildItem $testReportDirectory -Recurse -File | Where-Object { $_.Extension -in @('.xml', '.txt') })) {
+                    $content = [IO.File]::ReadAllText($report.FullName).Replace($rootPassword, '[REDACTED]').Replace($appPassword, '[REDACTED]')
+                    $relativeReport = $report.FullName.Substring($testReportDirectory.Length + 1)
+                    $publicReport = Join-Path $reportDirectory "public-reports/$relativeReport"
+                    New-Item -ItemType Directory -Path (Split-Path -Parent $publicReport) -Force | Out-Null
+                    [IO.File]::WriteAllText($publicReport, $content, [Text.UTF8Encoding]::new($false))
+                }
+                $totals = Get-TestReportTotals -ReportRoot $testReportDirectory
+            }
+            catch {
+                $reportArchiveFailed = $true
+                Write-Warning 'Could not publish sanitized test reports; cleanup will still proceed.'
+            }
             if ($created) {
                 $labelsJson = (& docker inspect --format '{{json .Config.Labels}}' $containerName 2>$null).Trim()
                 if ($LASTEXITCODE -ne 0 -or -not $labelsJson) { throw 'Refusing cleanup: could not verify container ownership labels.' }
@@ -214,6 +243,7 @@ try {
                 testTotals = $totals
             }
             $record | ConvertTo-Json -Depth 6 | Set-Content -Path (Join-Path $reportDirectory 'run-summary.json') -Encoding UTF8
+            if ($reportArchiveFailed) { throw 'Sanitized test-report publication failed.' }
         }
     }
 }

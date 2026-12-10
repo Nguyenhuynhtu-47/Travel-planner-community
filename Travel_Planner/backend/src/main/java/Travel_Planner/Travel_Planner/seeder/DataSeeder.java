@@ -156,7 +156,9 @@ public class DataSeeder implements CommandLineRunner {
             } finally {
                 try {
                     lockConnection.close();
-                } catch (Exception ignored) {}
+                } catch (Exception closeFailure) {
+                    log.warn("[DataSeeder] Failed to close the seed lock connection", closeFailure);
+                }
                 lockConnection = null;
             }
         }

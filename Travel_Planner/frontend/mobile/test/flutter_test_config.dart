@@ -1,0 +1,340 @@
+// Coverage harness only: make unvisited production libraries visible to the VM.
+// No test cases, fake coverage hits, or production initialization are introduced.
+// ignore_for_file: unused_import
+import 'dart:async';
+
+import 'package:mobile/core/constants/api_constants.dart' as coverage_library_0;
+import 'package:mobile/core/constants/map_constants.dart' as coverage_library_1;
+import 'package:mobile/core/constants/map_tile_provider_config.dart'
+    as coverage_library_2;
+import 'package:mobile/core/network/api_client.dart' as coverage_library_3;
+import 'package:mobile/core/network/api_exception.dart' as coverage_library_4;
+import 'package:mobile/core/sync/app_sync_bus.dart' as coverage_library_5;
+import 'package:mobile/core/sync/auto_refresh_lifecycle_mixin.dart'
+    as coverage_library_6;
+import 'package:mobile/core/theme/app_colors.dart' as coverage_library_7;
+import 'package:mobile/core/theme/app_spacing.dart' as coverage_library_8;
+import 'package:mobile/core/theme/app_text_styles.dart' as coverage_library_9;
+import 'package:mobile/core/theme/app_theme.dart' as coverage_library_10;
+import 'package:mobile/core/utils/place_category_helper.dart'
+    as coverage_library_11;
+import 'package:mobile/features/auth/data/auth_repository.dart'
+    as coverage_library_12;
+import 'package:mobile/features/auth/data/auth_storage.dart'
+    as coverage_library_13;
+import 'package:mobile/features/auth/data/google_sign_in_service.dart'
+    as coverage_library_14;
+import 'package:mobile/features/auth/presentation/auth_notifier.dart'
+    as coverage_library_15;
+import 'package:mobile/features/auth/presentation/screens/change_email_screen.dart'
+    as coverage_library_16;
+import 'package:mobile/features/auth/presentation/screens/change_password_screen.dart'
+    as coverage_library_17;
+import 'package:mobile/features/auth/presentation/screens/device_sessions_screen.dart'
+    as coverage_library_18;
+import 'package:mobile/features/auth/presentation/screens/email_verification_screen.dart'
+    as coverage_library_19;
+import 'package:mobile/features/auth/presentation/screens/forgot_password_otp_screen.dart'
+    as coverage_library_20;
+import 'package:mobile/features/auth/presentation/screens/forgot_password_screen.dart'
+    as coverage_library_21;
+import 'package:mobile/features/auth/presentation/screens/login_screen.dart'
+    as coverage_library_22;
+import 'package:mobile/features/auth/presentation/screens/register_screen.dart'
+    as coverage_library_23;
+import 'package:mobile/features/auth/presentation/screens/reset_password_screen.dart'
+    as coverage_library_24;
+import 'package:mobile/features/auth/presentation/widgets/auth_screen_scaffold.dart'
+    as coverage_library_25;
+import 'package:mobile/features/auth/presentation/widgets/auth_wave_header.dart'
+    as coverage_library_26;
+import 'package:mobile/features/auth/presentation/widgets/google_sign_in_button.dart'
+    as coverage_library_27;
+import 'package:mobile/features/collection/data/collection_repository.dart'
+    as coverage_library_28;
+import 'package:mobile/features/collection/presentation/collection_notifier.dart'
+    as coverage_library_29;
+import 'package:mobile/features/collection/presentation/screens/collection_screen.dart'
+    as coverage_library_30;
+import 'package:mobile/features/comments/data/comments_repository.dart'
+    as coverage_library_31;
+import 'package:mobile/features/comments/data/models/itinerary_comment.dart'
+    as coverage_library_32;
+import 'package:mobile/features/comments/presentation/comments_notifier.dart'
+    as coverage_library_33;
+import 'package:mobile/features/comments/presentation/widgets/itinerary_comments_section.dart'
+    as coverage_library_34;
+import 'package:mobile/features/explore/data/explore_repository.dart'
+    as coverage_library_35;
+import 'package:mobile/features/explore/data/models/creator_summary.dart'
+    as coverage_library_36;
+import 'package:mobile/features/explore/data/models/itinerary_summary.dart'
+    as coverage_library_37;
+import 'package:mobile/features/explore/data/models/page_result.dart'
+    as coverage_library_38;
+import 'package:mobile/features/explore/presentation/explore_notifier.dart'
+    as coverage_library_39;
+import 'package:mobile/features/explore/presentation/screens/explore_screen.dart'
+    as coverage_library_40;
+import 'package:mobile/features/explore/presentation/widgets/compact_itinerary_card.dart'
+    as coverage_library_41;
+import 'package:mobile/features/explore/presentation/widgets/featured_itinerary_card.dart'
+    as coverage_library_42;
+import 'package:mobile/features/explore/presentation/widgets/filter_bottom_sheet.dart'
+    as coverage_library_43;
+import 'package:mobile/features/explore/presentation/widgets/itinerary_card.dart'
+    as coverage_library_44;
+import 'package:mobile/features/explore/presentation/widgets/itinerary_category_card.dart'
+    as coverage_library_45;
+import 'package:mobile/features/explore/presentation/widgets/search_bar_pill.dart'
+    as coverage_library_46;
+import 'package:mobile/features/explore/presentation/widgets/section_error_view.dart'
+    as coverage_library_47;
+import 'package:mobile/features/explore/presentation/widgets/section_header.dart'
+    as coverage_library_48;
+import 'package:mobile/features/explore/presentation/widgets/section_skeleton_loader.dart'
+    as coverage_library_49;
+import 'package:mobile/features/itinerary/data/helpers/location_activity_mapper.dart'
+    as coverage_library_50;
+import 'package:mobile/features/itinerary/data/itinerary_category_icon_registry.dart'
+    as coverage_library_51;
+import 'package:mobile/features/itinerary/data/itinerary_crud_repository.dart'
+    as coverage_library_52;
+import 'package:mobile/features/itinerary/data/itinerary_repository.dart'
+    as coverage_library_53;
+import 'package:mobile/features/itinerary/data/models/activity_detail.dart'
+    as coverage_library_54;
+import 'package:mobile/features/itinerary/data/models/create_activity_request.dart'
+    as coverage_library_55;
+import 'package:mobile/features/itinerary/data/models/create_day_request.dart'
+    as coverage_library_56;
+import 'package:mobile/features/itinerary/data/models/create_itinerary_request.dart'
+    as coverage_library_57;
+import 'package:mobile/features/itinerary/data/models/destination_summary.dart'
+    as coverage_library_58;
+import 'package:mobile/features/itinerary/data/models/itinerary_category.dart'
+    as coverage_library_59;
+import 'package:mobile/features/itinerary/data/models/itinerary_day_detail.dart'
+    as coverage_library_60;
+import 'package:mobile/features/itinerary/data/models/itinerary_detail.dart'
+    as coverage_library_61;
+import 'package:mobile/features/itinerary/data/models/itinerary_place.dart'
+    as coverage_library_62;
+import 'package:mobile/features/itinerary/data/models/place_summary.dart'
+    as coverage_library_63;
+import 'package:mobile/features/itinerary/data/models/reorder_activity_item.dart'
+    as coverage_library_64;
+import 'package:mobile/features/itinerary/data/models/route_models.dart'
+    as coverage_library_65;
+import 'package:mobile/features/itinerary/data/models/update_activity_request.dart'
+    as coverage_library_66;
+import 'package:mobile/features/itinerary/data/models/update_day_request.dart'
+    as coverage_library_67;
+import 'package:mobile/features/itinerary/data/models/update_itinerary_request.dart'
+    as coverage_library_68;
+import 'package:mobile/features/itinerary/data/route_repository.dart'
+    as coverage_library_69;
+import 'package:mobile/features/itinerary/presentation/itinerary_detail_notifier.dart'
+    as coverage_library_70;
+import 'package:mobile/features/itinerary/presentation/my_itineraries_notifier.dart'
+    as coverage_library_71;
+import 'package:mobile/features/itinerary/presentation/screens/activity_detail_screen.dart'
+    as coverage_library_72;
+import 'package:mobile/features/itinerary/presentation/screens/create_itinerary_screen.dart'
+    as coverage_library_73;
+import 'package:mobile/features/itinerary/presentation/screens/edit_itinerary_screen.dart'
+    as coverage_library_74;
+import 'package:mobile/features/itinerary/presentation/screens/itinerary_detail_screen.dart'
+    as coverage_library_75;
+import 'package:mobile/features/itinerary/presentation/screens/itinerary_map_screen.dart'
+    as coverage_library_76;
+import 'package:mobile/features/itinerary/presentation/screens/my_itineraries_screen.dart'
+    as coverage_library_77;
+import 'package:mobile/features/itinerary/presentation/widgets/activity_form_dialog.dart'
+    as coverage_library_78;
+import 'package:mobile/features/itinerary/presentation/widgets/activity_timeline_item.dart'
+    as coverage_library_79;
+import 'package:mobile/features/itinerary/presentation/widgets/activity_visit_swipe_action.dart'
+    as coverage_library_80;
+import 'package:mobile/features/itinerary/presentation/widgets/add_place_to_itinerary_sheet.dart'
+    as coverage_library_81;
+import 'package:mobile/features/itinerary/presentation/widgets/day_form_dialog.dart'
+    as coverage_library_82;
+import 'package:mobile/features/itinerary/presentation/widgets/day_picker_bottom_sheet.dart'
+    as coverage_library_83;
+import 'package:mobile/features/itinerary/presentation/widgets/delete_activity_dialog.dart'
+    as coverage_library_84;
+import 'package:mobile/features/itinerary/presentation/widgets/delete_day_dialog.dart'
+    as coverage_library_85;
+import 'package:mobile/features/itinerary/presentation/widgets/delete_itinerary_dialog.dart'
+    as coverage_library_86;
+import 'package:mobile/features/itinerary/presentation/widgets/itinerary_day_card.dart'
+    as coverage_library_87;
+import 'package:mobile/features/itinerary/presentation/widgets/itinerary_location_search_field.dart'
+    as coverage_library_88;
+import 'package:mobile/features/itinerary/presentation/widgets/itinerary_map_helper.dart'
+    as coverage_library_89;
+import 'package:mobile/features/itinerary/presentation/widgets/itinerary_map_preview_card.dart'
+    as coverage_library_90;
+import 'package:mobile/features/itinerary/presentation/widgets/itinerary_picker_bottom_sheet.dart'
+    as coverage_library_91;
+import 'package:mobile/features/itinerary/presentation/widgets/my_itinerary_card.dart'
+    as coverage_library_92;
+import 'package:mobile/features/itinerary/presentation/widgets/navigation_launcher_helper.dart'
+    as coverage_library_93;
+import 'package:mobile/features/itinerary/presentation/widgets/reorder_activities_dialog.dart'
+    as coverage_library_94;
+import 'package:mobile/features/itinerary/presentation/widgets/save_place_to_itinerary_sheet.dart'
+    as coverage_library_95;
+import 'package:mobile/features/location/data/location_repository.dart'
+    as coverage_library_96;
+import 'package:mobile/features/location/data/models/location_search_result.dart'
+    as coverage_library_97;
+import 'package:mobile/features/location/presentation/widgets/location_picker_sheet.dart'
+    as coverage_library_98;
+import 'package:mobile/features/messaging/data/messaging_date_time.dart'
+    as coverage_library_99;
+import 'package:mobile/features/messaging/data/messaging_push_registration.dart'
+    as coverage_library_100;
+import 'package:mobile/features/messaging/data/messaging_realtime_client.dart'
+    as coverage_library_101;
+import 'package:mobile/features/messaging/data/messaging_repository.dart'
+    as coverage_library_102;
+import 'package:mobile/features/messaging/data/models/chat_event.dart'
+    as coverage_library_103;
+import 'package:mobile/features/messaging/data/models/chat_message.dart'
+    as coverage_library_104;
+import 'package:mobile/features/messaging/data/models/conversation_summary.dart'
+    as coverage_library_105;
+import 'package:mobile/features/messaging/data/models/friend_request.dart'
+    as coverage_library_106;
+import 'package:mobile/features/messaging/data/models/messaging_settings.dart'
+    as coverage_library_107;
+import 'package:mobile/features/messaging/data/models/share_batch_models.dart'
+    as coverage_library_108;
+import 'package:mobile/features/messaging/data/models/share_metadata.dart'
+    as coverage_library_109;
+import 'package:mobile/features/messaging/data/models/user_search_result.dart'
+    as coverage_library_110;
+import 'package:mobile/features/messaging/presentation/screens/chat_screen.dart'
+    as coverage_library_111;
+import 'package:mobile/features/messaging/presentation/screens/community_screen.dart'
+    as coverage_library_112;
+import 'package:mobile/features/messaging/presentation/screens/friends_screen.dart'
+    as coverage_library_113;
+import 'package:mobile/features/messaging/presentation/screens/messaging_inbox_screen.dart'
+    as coverage_library_114;
+import 'package:mobile/features/messaging/presentation/screens/messaging_settings_screen.dart'
+    as coverage_library_115;
+import 'package:mobile/features/messaging/presentation/screens/stranger_inbox_screen.dart'
+    as coverage_library_116;
+import 'package:mobile/features/messaging/presentation/screens/user_search_screen.dart'
+    as coverage_library_117;
+import 'package:mobile/features/messaging/presentation/widgets/share_bottom_sheet.dart'
+    as coverage_library_118;
+import 'package:mobile/features/messaging/presentation/widgets/share_message_card.dart'
+    as coverage_library_119;
+import 'package:mobile/features/notifications/data/models/notification_item.dart'
+    as coverage_library_120;
+import 'package:mobile/features/notifications/data/notification_repository.dart'
+    as coverage_library_121;
+import 'package:mobile/features/notifications/presentation/notification_unread_count_notifier.dart'
+    as coverage_library_122;
+import 'package:mobile/features/notifications/presentation/screens/notifications_screen.dart'
+    as coverage_library_123;
+import 'package:mobile/features/notifications/presentation/widgets/notification_bell_button.dart'
+    as coverage_library_124;
+import 'package:mobile/features/profile/data/models/public_profile.dart'
+    as coverage_library_125;
+import 'package:mobile/features/profile/data/models/public_user_summary.dart'
+    as coverage_library_126;
+import 'package:mobile/features/profile/data/profile_repository.dart'
+    as coverage_library_127;
+import 'package:mobile/features/profile/data/public_profile_repository.dart'
+    as coverage_library_128;
+import 'package:mobile/features/profile/presentation/screens/personal_info_screen.dart'
+    as coverage_library_129;
+import 'package:mobile/features/profile/presentation/screens/profile_screen.dart'
+    as coverage_library_130;
+import 'package:mobile/features/profile/presentation/screens/public_profile_screen.dart'
+    as coverage_library_131;
+import 'package:mobile/features/profile/presentation/screens/public_user_list_screen.dart'
+    as coverage_library_132;
+import 'package:mobile/features/saved_itineraries/presentation/screens/saved_itineraries_screen.dart'
+    as coverage_library_133;
+import 'package:mobile/features/social/data/community_post_repository.dart'
+    as coverage_library_134;
+import 'package:mobile/features/social/data/models/post_comment_model.dart'
+    as coverage_library_135;
+import 'package:mobile/features/social/data/models/post_model.dart'
+    as coverage_library_136;
+import 'package:mobile/features/social/data/models/social_state_update.dart'
+    as coverage_library_137;
+import 'package:mobile/features/social/data/social_repository.dart'
+    as coverage_library_138;
+import 'package:mobile/features/social/presentation/community_feed_notifier.dart'
+    as coverage_library_139;
+import 'package:mobile/features/social/presentation/screens/community_feed_screen.dart'
+    as coverage_library_140;
+import 'package:mobile/features/social/presentation/screens/community_screen.dart'
+    as coverage_library_141;
+import 'package:mobile/features/social/presentation/screens/create_post_screen.dart'
+    as coverage_library_142;
+import 'package:mobile/features/social/presentation/screens/post_detail_screen.dart'
+    as coverage_library_143;
+import 'package:mobile/features/social/presentation/widgets/feed_post_item.dart'
+    as coverage_library_144;
+import 'package:mobile/features/social/presentation/widgets/fullscreen_image_viewer.dart'
+    as coverage_library_145;
+import 'package:mobile/features/social/presentation/widgets/post_card_widget.dart'
+    as coverage_library_146;
+import 'package:mobile/features/social/presentation/widgets/post_comments_sheet.dart'
+    as coverage_library_147;
+import 'package:mobile/features/social/presentation/widgets/report_post_dialog.dart'
+    as coverage_library_148;
+import 'package:mobile/features/splash/presentation/screens/splash_screen.dart'
+    as coverage_library_149;
+import 'package:mobile/features/splash/presentation/widgets/landmark_painters.dart'
+    as coverage_library_150;
+import 'package:mobile/main.dart' as coverage_library_151;
+import 'package:mobile/shared/navigation/main_navigation_shell.dart'
+    as coverage_library_152;
+import 'package:mobile/shared/services/device_location_service.dart'
+    as coverage_library_153;
+import 'package:mobile/shared/services/image_picker_service.dart'
+    as coverage_library_154;
+import 'package:mobile/shared/widgets/app_base_map.dart'
+    as coverage_library_155;
+import 'package:mobile/shared/widgets/app_bottom_sheet.dart'
+    as coverage_library_156;
+import 'package:mobile/shared/widgets/app_dialog.dart' as coverage_library_157;
+import 'package:mobile/shared/widgets/app_empty_state.dart'
+    as coverage_library_158;
+import 'package:mobile/shared/widgets/app_error_state.dart'
+    as coverage_library_159;
+import 'package:mobile/shared/widgets/app_header_button.dart'
+    as coverage_library_160;
+import 'package:mobile/shared/widgets/app_map_view.dart'
+    as coverage_library_161;
+import 'package:mobile/shared/widgets/app_otp_input.dart'
+    as coverage_library_162;
+import 'package:mobile/shared/widgets/app_page_title.dart'
+    as coverage_library_163;
+import 'package:mobile/shared/widgets/app_primary_button.dart'
+    as coverage_library_164;
+import 'package:mobile/shared/widgets/app_text_field.dart'
+    as coverage_library_165;
+import 'package:mobile/shared/widgets/app_toast.dart' as coverage_library_166;
+import 'package:mobile/shared/widgets/bounce_tap.dart' as coverage_library_167;
+import 'package:mobile/shared/widgets/current_user_avatar_button.dart'
+    as coverage_library_168;
+import 'package:mobile/shared/widgets/image_upload_preview.dart'
+    as coverage_library_169;
+import 'package:mobile/shared/widgets/map_api_key_missing_banner.dart'
+    as coverage_library_170;
+import 'package:mobile/shared/widgets/map_marker_builder.dart'
+    as coverage_library_171;
+
+Future<void> testExecutable(FutureOr<void> Function() testMain) async {
+  await testMain();
+}

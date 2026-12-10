@@ -361,7 +361,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       );
     }
 
-    if (_isNotFound || _post == null) {
+    if (_isNotFound || (_post == null && _errorMessage == null)) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
