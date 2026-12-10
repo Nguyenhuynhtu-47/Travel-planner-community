@@ -206,12 +206,13 @@ jobs:
     name: Secrets and HIGH/CRITICAL vulnerabilities
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    needs: test-backend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Set up Java and cache Maven dependencies for scanning
+      - name: Set up Java and restore the Maven cache populated by Backend tests
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -244,7 +245,11 @@ jobs:
         working-directory: Travel_Planner/backend
         run: |
           chmod +x mvnw
-          ./mvnw -B -ntp dependency:go-offline
+          ./mvnw -B -ntp \
+            -Daether.transport.http.retryHandler.count=3 \
+            -Daether.transport.http.retryHandler.interval=5000 \
+            -Daether.transport.http.retryHandler.intervalMax=30000 \
+            org.apache.maven.plugins:maven-dependency-plugin:3.10.0:resolve
       - name: Block HIGH/CRITICAL findings including those without a fix
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: |
