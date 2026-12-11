@@ -58,7 +58,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
   late final MessagingRealtimeClient _realtime;
   StreamSubscription? _messagingEvents;
   String? _activeAccountKey;
-  bool _initialFeedLoaded = false;
 
   String? get _token => widget.authNotifier?.token;
   bool get _isAuthenticated => widget.authNotifier?.isAuthenticated == true;
@@ -163,14 +162,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
     if (auth?.isAuthenticated != true || auth?.token == null) {
       _activeAccountKey = null;
       _notifier.resetForAccount();
-      _initialFeedLoaded = true;
       return;
     }
     final accountKey = '${auth!.currentUser?['userId'] ?? ''}';
     if (_activeAccountKey != accountKey) {
       _activeAccountKey = accountKey;
       _notifier.resetForAccount();
-      _initialFeedLoaded = true;
       _notifier.loadInitial(auth.token);
     } else {
       _notifier.fetchBadges(auth.token!);
