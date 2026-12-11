@@ -15,6 +15,7 @@ import 'package:mobile/shared/widgets/bounce_tap.dart';
 
 import '../../../../shared/widgets/current_user_avatar_button.dart';
 import '../../../auth/presentation/auth_notifier.dart';
+import '../../../auth/presentation/screens/login_screen.dart';
 import '../../../itinerary/presentation/screens/itinerary_detail_screen.dart';
 import '../../../messaging/presentation/screens/messaging_inbox_screen.dart';
 import '../../../messaging/presentation/screens/friends_screen.dart';
@@ -160,13 +161,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
   void _authChanged() {
     final auth = widget.authNotifier;
     if (auth?.isAuthenticated != true || auth?.token == null) {
-      final hadAccount = _activeAccountKey != null;
       _activeAccountKey = null;
-      if (hadAccount) _notifier.resetForAccount();
-      if (!_initialFeedLoaded || hadAccount) {
-        _initialFeedLoaded = true;
-        _notifier.loadInitial(null);
-      }
+      _notifier.resetForAccount();
+      _initialFeedLoaded = true;
       return;
     }
     final accountKey = '${auth!.currentUser?['userId'] ?? ''}';
@@ -213,12 +210,18 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
   }
 
   void _showLoginRequiredPrompt(String action) {
+    final authNotifier = widget.authNotifier;
+    if (authNotifier == null) return;
     AppToast.showWarning(
       context,
       'Vui lòng đăng nhập để $action',
       actionLabel: 'Đăng nhập',
       onAction: () {
-        // Optional trigger
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => LoginScreen(authNotifier: authNotifier),
+          ),
+        );
       },
     );
   }
@@ -448,7 +451,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                     ),
                     BounceTap(
                       useSelectionHaptic: true,
-                      child: Tab(text: 'Đang theo dõi'),
+                    child: Tab(text: 'Theo dõi'),
                     ),
                   ],
                 ),
@@ -497,6 +500,16 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
     List<PostModel> posts, {
     required bool isFollowingTab,
   }) {
+    if (!_isAuthenticated) {
+      return AppEmptyState(
+        icon: Icons.lock_outline_rounded,
+        title: 'Đăng nhập để xem bài viết',
+        message: 'Bảng tin cộng đồng dành cho thành viên đã đăng nhập.',
+        actionText: 'Đăng nhập',
+        onActionPressed: () => _showLoginRequiredPrompt('xem bài viết'),
+      );
+    }
+
     if (_notifier.isLoading && posts.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.primary),
@@ -521,15 +534,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
             ),
           ],
         ),
-      );
-    }
-
-    if (isFollowingTab && !_isAuthenticated) {
-      return const AppEmptyState(
-        icon: Icons.people_outline,
-        title: 'Theo dõi bạn bè và người sáng tạo',
-        message:
-            'Đăng nhập để xem bài viết từ những người bạn theo dõi và bạn bè.',
       );
     }
 

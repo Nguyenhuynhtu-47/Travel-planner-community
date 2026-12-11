@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/sync/app_sync_bus.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/navigation/main_navigation_shell.dart';
 import '../../../../shared/widgets/app_page_title.dart';
 import '../../../../shared/widgets/app_primary_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
@@ -219,7 +220,15 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
     if (confirmed == true) {
       await widget.authNotifier.logout();
       if (mounted) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute<void>(
+            builder: (_) => MainNavigationShell(
+              authNotifier: widget.authNotifier,
+              initialIndex: 0,
+            ),
+          ),
+          (route) => false,
+        );
       }
     }
   }

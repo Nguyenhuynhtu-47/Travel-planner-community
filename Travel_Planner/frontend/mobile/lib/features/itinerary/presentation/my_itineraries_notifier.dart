@@ -48,6 +48,19 @@ class MyItinerariesNotifier extends ChangeNotifier {
   bool get isEmptyResults =>
       _status == MyItinerariesStatus.success && _itineraries.isEmpty;
 
+  void clearForAccount() {
+    _requestId++;
+    _itineraries = [];
+    _currentPage = 0;
+    _totalPages = 1;
+    _totalElements = 0;
+    _isLastPage = false;
+    _isLoadingMore = false;
+    _status = MyItinerariesStatus.initial;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
   Future<void> loadInitialItineraries({String? token}) async {
     await fetchItineraries(resetPage: true, token: token);
   }

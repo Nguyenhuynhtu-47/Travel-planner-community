@@ -455,6 +455,8 @@ class _NotificationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final actorName = item.actor.displayName?.trim();
     final imageUrl = item.actor.avatar;
+    final isSystemNotification =
+        item.isAnnouncement || item.type == 'SYSTEM' || item.actionType != null;
     return Material(
       color: item.isRead ? AppColors.background : AppColors.primaryLight,
       child: InkWell(
@@ -467,7 +469,20 @@ class _NotificationTile extends StatelessWidget {
               CircleAvatar(
                 radius: 22,
                 backgroundColor: AppColors.surfaceStrong,
-                child: imageUrl == null || imageUrl.isEmpty
+                child: isSystemNotification
+                    ? ClipOval(
+                        child: Image.asset(
+                          'assets/images/app_icon.png',
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Icon(
+                            Icons.notifications_none,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                      )
+                    : imageUrl == null || imageUrl.isEmpty
                     ? const Icon(Icons.person_outline, color: AppColors.muted)
                     : ClipOval(
                         child: Image.network(

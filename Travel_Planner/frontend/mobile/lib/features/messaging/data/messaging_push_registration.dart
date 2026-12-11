@@ -86,15 +86,20 @@ class MessagingPushRegistration {
 
   Future<void> unregisterBeforeLogout(String sessionToken) async {
     final fcmToken = _registeredToken;
-    if (fcmToken == null || fcmToken.isEmpty) return;
     try {
-      await _api.delete(
-        _endpoint,
-        token: sessionToken,
-        body: {'token': fcmToken, 'platform': 'ANDROID'},
-      );
-      // ignore: deprecated_member_use
-      await _messaging.deleteToken();
+      try {
+        if (fcmToken != null && fcmToken.isNotEmpty) {
+          await _api.delete(
+            _endpoint,
+            token: sessionToken,
+            body: {'token': fcmToken, 'platform': 'ANDROID'},
+          );
+        }
+      } finally {
+        // Remove the local token even if the API is temporarily unavailable.
+        // ignore: deprecated_member_use
+        await _messaging.deleteToken();
+      }
     } finally {
       await _tokenSubscription?.cancel();
       await _openedSubscription?.cancel();

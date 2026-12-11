@@ -353,11 +353,11 @@ public class DataSeeder implements CommandLineRunner {
                         .email("inactive@travelplanner.local")
                         .role(Role.USER)
                         .status(UserStatus.INACTIVE)
-                        .fullName("Trần Thị Thanh (Chưa kích hoạt)")
+                        .fullName("Trần Thị Thanh (Tạm ngưng)")
                         .phone("0989012345")
                         .address("Ba Đình, Hà Nội")
                         .avatar("https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&q=80")
-                        .bio("Tài khoản đang tạm dừng hoặc chưa xác thực email.")
+                        .bio("Tài khoản mẫu đang tạm dừng hoạt động.")
                         .build(),
                 User.builder()
                         .username("banned_spammer")
@@ -373,6 +373,9 @@ public class DataSeeder implements CommandLineRunner {
                         .bio("Tài khoản đã bị cấm do vi phạm chính sách cộng đồng.")
                         .build()
         );
+
+        // Seed accounts are trusted demo identities, so they can exercise verified-user flows.
+        userDefinitions.forEach(user -> user.setEmailVerified(true));
 
         for (User def : userDefinitions) {
             User resolved = resolveOrCreateSeedUser(def);

@@ -8,7 +8,6 @@ import 'core/sync/app_sync_bus.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/auth_notifier.dart';
-import 'features/auth/presentation/screens/login_screen.dart';
 import 'features/itinerary/presentation/screens/my_itineraries_screen.dart';
 import 'features/messaging/data/messaging_push_registration.dart';
 import 'features/messaging/data/messaging_realtime_client.dart';
@@ -16,6 +15,7 @@ import 'features/messaging/presentation/screens/messaging_inbox_screen.dart';
 import 'features/notifications/presentation/screens/notifications_screen.dart';
 import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/splash/presentation/screens/splash_screen.dart';
+import 'shared/navigation/main_navigation_shell.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -50,6 +50,7 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   late final GlobalKey<NavigatorState> _navigatorKey;
   late final AuthNotifier _authNotifier;
+  String? _lastAuthenticatedToken;
 
   @override
   void initState() {
@@ -61,14 +62,16 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
 
     ApiClient.globalOnUnauthorized = () {
-      _authNotifier.handleSessionExpired();
-      _navigatorKey.currentState?.pushAndRemoveUntil(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(name: '/login'),
-          builder: (_) => LoginScreen(authNotifier: _authNotifier),
-        ),
-        (route) => false,
-      );
+      _authNotifier.handleSessionExpired().then((_) {
+        if (!mounted) return;
+        _navigatorKey.currentState?.pushAndRemoveUntil(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: '/guest'),
+            builder: (_) => MainNavigationShell(authNotifier: _authNotifier),
+          ),
+          (route) => false,
+        );
+      });
     };
 
     _authNotifier.checkAuthStatus();
@@ -80,12 +83,16 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   }
 
   void _syncPushSession() {
+    final token = _authNotifier.isAuthenticated ? _authNotifier.token : null;
+    if (_lastAuthenticatedToken != token) {
+      if (_lastAuthenticatedToken != null) AppSyncBus.instance.reset();
+      _lastAuthenticatedToken = token;
+    }
     if (kIsWeb ||
         defaultTargetPlatform != TargetPlatform.android ||
         Firebase.apps.isEmpty) {
       return;
     }
-    final token = _authNotifier.isAuthenticated ? _authNotifier.token : null;
     MessagingPushRegistration.shared
         .syncSession(
           token,
@@ -122,9 +129,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               if (navigator == null) return;
               navigator.push(
                 MaterialPageRoute<void>(
-                  builder: (_) => MessagingInboxScreen(
-                    authNotifier: _authNotifier,
-                  ),
+                  builder: (_) =>
+                      MessagingInboxScreen(authNotifier: _authNotifier),
                 ),
               );
             } else {

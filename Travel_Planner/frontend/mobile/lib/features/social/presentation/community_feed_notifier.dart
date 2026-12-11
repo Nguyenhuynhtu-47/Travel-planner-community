@@ -36,6 +36,7 @@ class CommunityFeedNotifier extends ChangeNotifier {
   int _friendRequestsCount = 0;
   int _messageRequestsCount = 0;
   int _unreadStrangerMessagesCount = 0;
+  int _accountGeneration = 0;
 
   List<PostModel> get publicPosts => List.unmodifiable(_publicPosts);
   List<PostModel> get followingPosts => List.unmodifiable(_followingPosts);
@@ -62,34 +63,48 @@ class CommunityFeedNotifier extends ChangeNotifier {
     if (_currentTab == tab) return;
     _currentTab = tab;
     notifyListeners();
-    if (_currentTab == 1 && _followingPosts.isEmpty && token != null) {
+    if (_currentTab == 1 &&
+        _followingPosts.isEmpty &&
+        token != null &&
+        token.isNotEmpty) {
       loadFollowing(token, refresh: true);
     }
   }
 
   Future<void> loadInitial(String? token) async {
+    if (token == null || token.isEmpty) {
+      resetForAccount();
+      return;
+    }
     _error = null;
     await Future.wait([
       loadPublic(token, refresh: true),
-      if (token != null) loadFollowing(token, refresh: true),
-      if (token != null) fetchBadges(token),
+      loadFollowing(token, refresh: true),
+      fetchBadges(token),
     ]);
   }
 
   Future<void> refresh(String? token) async {
+    if (token == null || token.isEmpty) {
+      resetForAccount();
+      return;
+    }
     _error = null;
     if (_currentTab == 0) {
       await loadPublic(token, refresh: true);
-    } else if (token != null) {
+    } else {
       await loadFollowing(token, refresh: true);
     }
-    if (token != null) {
-      fetchBadges(token);
-    }
+    fetchBadges(token);
   }
 
   Future<void> loadPublic(String? token, {bool refresh = false}) async {
+    if (token == null || token.isEmpty) {
+      resetForAccount();
+      return;
+    }
     if (_loadingPublic) return;
+    final generation = _accountGeneration;
     if (refresh) {
       _publicPage = 0;
       _hasMorePublic = true;
@@ -103,6 +118,7 @@ class CommunityFeedNotifier extends ChangeNotifier {
         size: 10,
         token: token,
       );
+      if (generation != _accountGeneration) return;
       final uniquePosts = <PostModel>[];
       final seen = <int>{};
       for (final p in posts) {
@@ -121,15 +137,23 @@ class CommunityFeedNotifier extends ChangeNotifier {
       _publicPage++;
       _error = null;
     } catch (e) {
+      if (generation != _accountGeneration) return;
       _error = 'Không thể tải bảng tin công đồng';
     } finally {
-      _loadingPublic = false;
-      notifyListeners();
+      if (generation == _accountGeneration) {
+        _loadingPublic = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> loadFollowing(String token, {bool refresh = false}) async {
+    if (token.isEmpty) {
+      resetForAccount();
+      return;
+    }
     if (_loadingFollowing) return;
+    final generation = _accountGeneration;
     if (refresh) {
       _followingPage = 0;
       _hasMoreFollowing = true;
@@ -143,6 +167,7 @@ class CommunityFeedNotifier extends ChangeNotifier {
         size: 10,
         token: token,
       );
+      if (generation != _accountGeneration) return;
       final uniquePosts = <PostModel>[];
       final seen = <int>{};
       for (final p in posts) {
@@ -160,15 +185,23 @@ class CommunityFeedNotifier extends ChangeNotifier {
       _followingPage++;
       _error = null;
     } catch (e) {
+      if (generation != _accountGeneration) return;
       _error = 'Không thể tải bảng tin đang theo dõi';
     } finally {
-      _loadingFollowing = false;
-      notifyListeners();
+      if (generation == _accountGeneration) {
+        _loadingFollowing = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> loadMore(String? token) async {
+    if (token == null || token.isEmpty) {
+      resetForAccount();
+      return;
+    }
     if (_loadingMore || !hasMore) return;
+    final generation = _accountGeneration;
     _loadingMore = true;
     notifyListeners();
 
@@ -179,6 +212,7 @@ class CommunityFeedNotifier extends ChangeNotifier {
           size: 10,
           token: token,
         );
+        if (generation != _accountGeneration) return;
         final existingIds = _publicPosts.map((p) => p.postId).toSet();
         final newItems = posts
             .where((p) => !existingIds.contains(p.postId))
@@ -186,12 +220,13 @@ class CommunityFeedNotifier extends ChangeNotifier {
         _publicPosts.addAll(newItems);
         _hasMorePublic = posts.length >= 10;
         _publicPage++;
-      } else if (token != null) {
+      } else {
         final posts = await _repository.getFollowingFeed(
           page: _followingPage,
           size: 10,
           token: token,
         );
+        if (generation != _accountGeneration) return;
         final existingIds = _followingPosts.map((p) => p.postId).toSet();
         final newItems = posts
             .where((p) => !existingIds.contains(p.postId))
@@ -203,8 +238,10 @@ class CommunityFeedNotifier extends ChangeNotifier {
     } catch (_) {
       // Keep existing items on pagination error
     } finally {
-      _loadingMore = false;
-      notifyListeners();
+      if (generation == _accountGeneration) {
+        _loadingMore = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -274,10 +311,8 @@ class CommunityFeedNotifier extends ChangeNotifier {
       );
     }
     if (followingIndex != -1) {
-      _followingPosts[followingIndex] = _followingPosts[followingIndex].copyWith(
-        isLikedByMe: isLiked,
-        likeCount: likeCount,
-      );
+      _followingPosts[followingIndex] = _followingPosts[followingIndex]
+          .copyWith(isLikedByMe: isLiked, likeCount: likeCount);
     }
     if (publicIndex != -1 || followingIndex != -1) {
       notifyListeners();
@@ -313,6 +348,11 @@ class CommunityFeedNotifier extends ChangeNotifier {
   }
 
   Future<void> fetchBadges(String token) async {
+    if (token.isEmpty) {
+      resetForAccount();
+      return;
+    }
+    final generation = _accountGeneration;
     final results = await Future.wait<Object?>([
       _repository
           .getTotalUnread(token: token)
@@ -330,6 +370,7 @@ class CommunityFeedNotifier extends ChangeNotifier {
           .unreadMessageRequestCount(token)
           .then<Object?>((value) => value, onError: (_, _) => null),
     ]);
+    if (generation != _accountGeneration) return;
     if (results[0] is int) _unreadMessagesCount = results[0] as int;
     if (results[1] is int) _friendRequestsCount = results[1] as int;
     if (results[2] is int) _messageRequestsCount = results[2] as int;
@@ -346,13 +387,21 @@ class CommunityFeedNotifier extends ChangeNotifier {
   }
 
   void resetForAccount() {
+    _accountGeneration++;
     _publicPosts = [];
     _followingPosts = [];
     _publicPage = 0;
     _followingPage = 0;
     _hasMorePublic = true;
     _hasMoreFollowing = true;
+    _loadingPublic = false;
+    _loadingFollowing = false;
+    _loadingMore = false;
     _error = null;
-    clearBadges();
+    _unreadMessagesCount = 0;
+    _friendRequestsCount = 0;
+    _messageRequestsCount = 0;
+    _unreadStrangerMessagesCount = 0;
+    notifyListeners();
   }
 }

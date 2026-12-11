@@ -10,6 +10,15 @@ import 'package:mobile/features/auth/data/auth_storage.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:mobile/features/auth/data/auth_repository.dart';
+import 'package:mobile/features/auth/data/google_sign_in_service.dart';
+
+class _CancelledGoogleSignIn implements GoogleSignInService {
+  @override
+  Future<String?> signInAndGetIdToken() async => null;
+
+  @override
+  Future<void> signOut() async {}
+}
 
 String _createMockJwt({required int expSeconds}) {
   final header = base64Url
@@ -177,30 +186,218 @@ void main() {
 
   group('AuthNotifier Session Expiry and Verification Tests', () {
     test(
-      'handleSessionExpired clears credentials and marks unauthenticated',
+      'Guest can log in again and receives a persisted authenticated session',
       () async {
-        FlutterSecureStorage.setMockInitialValues({
-          'auth_token': 'sample_token',
-          'auth_user': jsonEncode({'username': 'testuser', 'role': 'USER'}),
-        });
-
+        FlutterSecureStorage.setMockInitialValues({});
+        final token = _createMockJwt(
+          expSeconds:
+              DateTime.now()
+                  .add(const Duration(hours: 2))
+                  .millisecondsSinceEpoch ~/
+              1000,
+        );
+        final repository = AuthRepository(
+          apiClient: ApiClient(
+            client: MockClient((request) async {
+              expect(request.url.path, '/api/auth/login');
+              return http.Response(
+                jsonEncode({
+                  'token': token,
+                  'user': {'userId': 7, 'username': 'returning-user'},
+                }),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }),
+          ),
+        );
         final storage = AuthStorage();
-        final notifier = AuthNotifier(storage: storage);
+        final notifier = AuthNotifier(repository: repository, storage: storage);
+        await notifier.checkAuthStatus();
 
-        // Verify initial storage has token
-        expect(await storage.getToken(), equals('sample_token'));
-
-        // Call handleSessionExpired
-        await notifier.handleSessionExpired();
-
-        // Verify token and user are cleared
-        expect(notifier.token, isNull);
-        expect(notifier.currentUser, isNull);
-        expect(notifier.status, equals(AuthStatus.unauthenticated));
-        expect(notifier.isAuthenticated, isFalse);
-        expect(await storage.getToken(), isNull);
+        expect(notifier.isGuest, isTrue);
+        expect(await notifier.login('returning-user', 'password'), isTrue);
+        expect(notifier.status, AuthStatus.authenticated);
+        expect(notifier.token, token);
+        expect(notifier.currentUser?['username'], 'returning-user');
+        expect(await storage.getToken(), token);
+        notifier.dispose();
       },
     );
+
+    test(
+      'failed login does not persist credentials or authenticate Guest',
+      () async {
+        FlutterSecureStorage.setMockInitialValues({});
+        ApiClient.globalOnUnauthorized = null;
+        ApiClient.resetThrottle();
+        final repository = AuthRepository(
+          apiClient: ApiClient(
+            client: MockClient(
+              (_) async => http.Response(
+                '{"message":"Invalid credentials"}',
+                401,
+                headers: {'content-type': 'application/json'},
+              ),
+            ),
+          ),
+        );
+        final storage = AuthStorage();
+        final notifier = AuthNotifier(repository: repository, storage: storage);
+        await notifier.checkAuthStatus();
+
+        expect(await notifier.login('bad-user', 'bad-password'), isFalse);
+        expect(notifier.status, AuthStatus.error);
+        expect(notifier.isAuthenticated, isFalse);
+        expect(notifier.token, isNull);
+        expect(await storage.getToken(), isNull);
+        notifier.dispose();
+      },
+    );
+
+    test(
+      'checkAuthStatus treats a forbidden session as Guest and clears it',
+      () async {
+        final validToken = _createMockJwt(
+          expSeconds:
+              DateTime.now()
+                  .add(const Duration(hours: 1))
+                  .millisecondsSinceEpoch ~/
+              1000,
+        );
+        FlutterSecureStorage.setMockInitialValues({
+          'auth_token': validToken,
+          'auth_user': jsonEncode({'username': 'testuser'}),
+        });
+        ApiClient.globalOnUnauthorized = null;
+        ApiClient.resetThrottle();
+        final repository = AuthRepository(
+          apiClient: ApiClient(
+            client: MockClient(
+              (_) async => http.Response('{"message":"Forbidden"}', 403),
+            ),
+          ),
+        );
+        final storage = AuthStorage();
+        final notifier = AuthNotifier(repository: repository, storage: storage);
+
+        await notifier.checkAuthStatus();
+
+        expect(notifier.status, AuthStatus.guest);
+        expect(notifier.token, isNull);
+        expect(await storage.getToken(), isNull);
+        notifier.dispose();
+      },
+    );
+
+    test('session expiry is a no-op while already Guest', () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final notifier = AuthNotifier(storage: AuthStorage());
+      var cleanupCalls = 0;
+      notifier.beforeLogout = (_) async => cleanupCalls++;
+      await notifier.checkAuthStatus();
+
+      await notifier.handleSessionExpired();
+
+      expect(notifier.status, AuthStatus.guest);
+      expect(cleanupCalls, 0);
+      notifier.dispose();
+    });
+
+    test(
+      'logout reaches Guest even when token cleanup and server logout fail',
+      () async {
+        final token = _createMockJwt(
+          expSeconds:
+              DateTime.now()
+                  .add(const Duration(hours: 1))
+                  .millisecondsSinceEpoch ~/
+              1000,
+        );
+        FlutterSecureStorage.setMockInitialValues({
+          'auth_token': token,
+          'auth_user': jsonEncode({'username': 'testuser'}),
+        });
+        final repository = AuthRepository(
+          apiClient: ApiClient(
+            client: MockClient((_) async => http.Response('{}', 503)),
+          ),
+        );
+        final storage = AuthStorage();
+        final notifier = AuthNotifier(repository: repository, storage: storage);
+        await notifier.checkAuthStatus();
+        var cleanupCalls = 0;
+        notifier.beforeLogout = (_) async {
+          cleanupCalls++;
+          throw StateError('FCM cleanup unavailable');
+        };
+
+        await notifier.logout();
+
+        expect(cleanupCalls, 1);
+        expect(notifier.status, AuthStatus.guest);
+        expect(notifier.token, isNull);
+        expect(notifier.currentUser, isNull);
+        expect(await storage.getToken(), isNull);
+        expect(await storage.getUser(), isNull);
+        notifier.dispose();
+      },
+    );
+
+    test('checkAuthStatus without a saved session enters Guest', () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final storage = AuthStorage();
+      final notifier = AuthNotifier(storage: storage);
+
+      await notifier.checkAuthStatus();
+
+      expect(notifier.status, AuthStatus.guest);
+      expect(notifier.isGuest, isTrue);
+      expect(notifier.isAuthenticated, isFalse);
+      expect(notifier.token, isNull);
+      expect(notifier.currentUser, isNull);
+      expect(await storage.getToken(), isNull);
+      notifier.dispose();
+    });
+
+    test('cancelling Google sign-in leaves the user in Guest state', () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final notifier = AuthNotifier(storage: AuthStorage());
+
+      final succeeded = await notifier.loginWithGoogle(
+        googleSignInService: _CancelledGoogleSignIn(),
+      );
+
+      expect(succeeded, isFalse);
+      expect(notifier.status, AuthStatus.guest);
+      expect(notifier.isGuest, isTrue);
+      expect(notifier.token, isNull);
+      notifier.dispose();
+    });
+
+    test('handleSessionExpired clears credentials and enters Guest', () async {
+      FlutterSecureStorage.setMockInitialValues({
+        'auth_token': 'sample_token',
+        'auth_user': jsonEncode({'username': 'testuser', 'role': 'USER'}),
+      });
+
+      final storage = AuthStorage();
+      final notifier = AuthNotifier(storage: storage);
+
+      // Verify initial storage has token
+      expect(await storage.getToken(), equals('sample_token'));
+
+      // Call handleSessionExpired
+      await notifier.handleSessionExpired();
+
+      // Verify token and user are cleared
+      expect(notifier.token, isNull);
+      expect(notifier.currentUser, isNull);
+      expect(notifier.status, equals(AuthStatus.guest));
+      expect(notifier.isGuest, isTrue);
+      expect(notifier.isAuthenticated, isFalse);
+      expect(await storage.getToken(), isNull);
+    });
 
     test('checkAuthStatus with valid token and /api/auth/me 200 updates profile and stays authenticated', () async {
       final validToken = _createMockJwt(
@@ -281,7 +478,8 @@ void main() {
 
       await notifier.checkAuthStatus();
 
-      expect(notifier.status, equals(AuthStatus.unauthenticated));
+      expect(notifier.status, equals(AuthStatus.guest));
+      expect(notifier.isGuest, isTrue);
       expect(notifier.isAuthenticated, isFalse);
       expect(notifier.token, isNull);
       expect(notifier.currentUser, isNull);
@@ -351,10 +549,50 @@ void main() {
       await notifier.checkAuthStatus();
 
       expect(backendCalled, isFalse);
-      expect(notifier.status, equals(AuthStatus.unauthenticated));
+      expect(notifier.status, equals(AuthStatus.guest));
+      expect(notifier.isGuest, isTrue);
       expect(notifier.isAuthenticated, isFalse);
       expect(notifier.token, isNull);
       expect(await storage.getToken(), isNull);
     });
+
+    test(
+      'logout unregisters push before clearing local account state',
+      () async {
+        final token = _createMockJwt(
+          expSeconds:
+              DateTime.now()
+                  .add(const Duration(hours: 1))
+                  .millisecondsSinceEpoch ~/
+              1000,
+        );
+        FlutterSecureStorage.setMockInitialValues({
+          'auth_token': token,
+          'auth_user': jsonEncode({'username': 'testuser'}),
+        });
+        final storage = AuthStorage();
+        final repository = AuthRepository(
+          apiClient: ApiClient(
+            client: MockClient((request) async {
+              expect(request.url.path, '/api/auth/logout');
+              return http.Response('', 204);
+            }),
+          ),
+        );
+        final notifier = AuthNotifier(repository: repository, storage: storage);
+        await notifier.checkAuthStatus();
+        final cleanupTokens = <String>[];
+        notifier.beforeLogout = (activeToken) async =>
+            cleanupTokens.add(activeToken);
+
+        await notifier.logout();
+
+        expect(cleanupTokens, [token]);
+        expect(notifier.status, AuthStatus.guest);
+        expect(notifier.token, isNull);
+        expect(notifier.currentUser, isNull);
+        expect(await storage.getToken(), isNull);
+      },
+    );
   });
 }

@@ -9,6 +9,8 @@ import com.google.firebase.messaging.Message;
 import com.google.firebase.messaging.MessagingErrorCode;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
 import java.util.Map;
@@ -19,10 +21,12 @@ import com.google.firebase.messaging.MulticastMessage;
 @Component
 @ConditionalOnProperty(name = "app.firebase.messaging.enabled", havingValue = "true")
 public class FirebaseFcmMessageSender implements FcmMessageSender {
+    private static final Logger logger = LoggerFactory.getLogger(FirebaseFcmMessageSender.class);
     private final FirebaseMessaging firebaseMessaging;
 
     public FirebaseFcmMessageSender(FirebaseApp app) {
         firebaseMessaging = FirebaseMessaging.getInstance(app);
+        logger.info("FCM sender initialized for Firebase app {}", app.getName());
     }
 
     @Override
@@ -39,13 +43,19 @@ public class FirebaseFcmMessageSender implements FcmMessageSender {
                 .setToken(token)
                 .setNotification(com.google.firebase.messaging.Notification.builder().setTitle(title).setBody(body).build())
                 .putAllData(data);
-        AndroidConfig.Builder android = AndroidConfig.builder().setTtl(Duration.ofHours(24).toMillis());
+        // User-visible notifications and chat alerts must not wait for a Doze maintenance window.
+        AndroidConfig.Builder android = AndroidConfig.builder().setPriority(AndroidConfig.Priority.HIGH)
+                .setTtl(Duration.ofHours(24).toMillis());
         if (collapseKey != null && !collapseKey.isBlank()) android.setCollapseKey(collapseKey);
         Message message = builder.setAndroidConfig(android.build()).build();
         for (int attempt = 0; ; attempt++) {
-            try { firebaseMessaging.send(message); return; }
+            try {
+                String messageId = firebaseMessaging.send(message);
+                logger.info("FCM accepted push: type={}, messageId={}", data.get("type"), messageId);
+                return;
+            }
             catch (FirebaseMessagingException exception) {
-                if (!retry(exception, attempt)) throw new FcmSendException(exception);
+                if (!retry(exception, attempt)) throw sendFailure(exception);
             }
         }
     }
@@ -55,7 +65,8 @@ public class FirebaseFcmMessageSender implements FcmMessageSender {
             Map<String, String> data, String collapseKey) {
         if (tokens.isEmpty()) return List.of();
         if (tokens.size() > 500) throw new IllegalArgumentException("FCM batch exceeds 500 tokens");
-        var android = AndroidConfig.builder().setTtl(Duration.ofHours(24).toMillis());
+        var android = AndroidConfig.builder().setPriority(AndroidConfig.Priority.HIGH)
+                .setTtl(Duration.ofHours(24).toMillis());
         if (collapseKey != null && !collapseKey.isBlank()) android.setCollapseKey(collapseKey);
         var message = MulticastMessage.builder().addAllTokens(tokens).putAllData(data)
                 .setNotification(com.google.firebase.messaging.Notification.builder().setTitle(title).setBody(body).build())
@@ -73,17 +84,28 @@ public class FirebaseFcmMessageSender implements FcmMessageSender {
                             // Retry only failed tokens; successful recipients are never resent this batch.
                             try { sendNotification(tokens.get(i), title, body, data, collapseKey); }
                             catch (RuntimeException retried) { failure = retried; }
-                        } else failure = new FcmSendException(exception);
+                        } else failure = sendFailure(exception);
                     }
                     results.add(failure);
                 }
+                logger.info("FCM batch completed: type={}, devices={}, failed={}", data.get("type"),
+                        tokens.size(), results.stream().filter(java.util.Objects::nonNull).count());
                 return results;
             } catch (FirebaseMessagingException exception) {
                 if (!retry(exception, attempt)) {
-                    return new ArrayList<>(java.util.Collections.nCopies(tokens.size(), new FcmSendException(exception)));
+                    return new ArrayList<>(java.util.Collections.nCopies(tokens.size(), sendFailure(exception)));
                 }
             }
         }
+    }
+
+    private static FcmSendException sendFailure(FirebaseMessagingException exception) {
+        var response = exception.getHttpResponse();
+        // Do not log exception messages: provider responses can contain registration tokens.
+        logger.warn("FCM rejected push: providerCode={}, errorCode={}, httpStatus={}",
+                exception.getMessagingErrorCode(), exception.getErrorCode(),
+                response == null ? null : response.getStatusCode());
+        return new FcmSendException(exception);
     }
 
     private static boolean retry(FirebaseMessagingException exception, int attempt) {

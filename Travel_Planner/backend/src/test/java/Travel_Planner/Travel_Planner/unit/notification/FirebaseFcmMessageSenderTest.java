@@ -29,6 +29,10 @@ class FirebaseFcmMessageSenderTest {
             assertEquals(Map.of("type", "MESSAGE_PUSH", "conversationId", "42"),
                     org.springframework.test.util.ReflectionTestUtils.getField(message.getValue(), "data"));
             assertEquals("token", org.springframework.test.util.ReflectionTestUtils.getField(message.getValue(), "token"));
+            var android = org.springframework.test.util.ReflectionTestUtils.getField(message.getValue(), "androidConfig");
+            assertEquals("high", org.springframework.test.util.ReflectionTestUtils.getField(android, "priority"));
+            assertEquals("86400s", org.springframework.test.util.ReflectionTestUtils.getField(android, "ttl"));
+            assertEquals("conversation-42", org.springframework.test.util.ReflectionTestUtils.getField(android, "collapseKey"));
             assertFalse(sender.isInvalidRegistration(new IllegalStateException("transport failure")));
         }
     }
@@ -77,6 +81,11 @@ class FirebaseFcmMessageSenderTest {
             assertNull(results.get(0));
             assertTrue(sender.isInvalidRegistration(results.get(1)));
             assertFalse(sender.isInvalidRegistration(results.get(2)));
+            var multicast = org.mockito.ArgumentCaptor.forClass(MulticastMessage.class);
+            verify(sdk).sendEachForMulticast(multicast.capture());
+            var android = org.springframework.test.util.ReflectionTestUtils.getField(multicast.getValue(), "androidConfig");
+            assertEquals("high", org.springframework.test.util.ReflectionTestUtils.getField(android, "priority"));
+            assertEquals("86400s", org.springframework.test.util.ReflectionTestUtils.getField(android, "ttl"));
             verify(sdk, never()).send(any(Message.class));
             assertThrows(IllegalArgumentException.class, () -> sender.sendBatch(
                     java.util.Collections.nCopies(501, "test"), "Title", "Body", Map.of(), null));
