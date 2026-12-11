@@ -19,6 +19,8 @@ public enum NotificationType {
     ACCOUNT_RESTORED,
     ACCOUNT_ROLE_CHANGED,
     ACCOUNT_SESSIONS_REVOKED,
+    POST_APPROVED,
+    POST_REJECTED,
     POST_HIDDEN,
     POST_REMOVED,
     POST_RESTORED,
@@ -31,7 +33,8 @@ public enum NotificationType {
     public boolean isAdminAction() {
         return switch (this) {
             case ACCOUNT_SUSPENDED, ACCOUNT_RESTORED, ACCOUNT_ROLE_CHANGED, ACCOUNT_SESSIONS_REVOKED,
-                    POST_HIDDEN, POST_REMOVED, POST_RESTORED, POST_PURGED, ITINERARY_HIDDEN, ITINERARY_RESTORED,
+                    POST_APPROVED, POST_REJECTED, POST_HIDDEN, POST_REMOVED, POST_RESTORED, POST_PURGED,
+                    ITINERARY_HIDDEN, ITINERARY_RESTORED,
                     REPORT_RESOLVED, REPORT_DISMISSED -> true;
             default -> false;
         };

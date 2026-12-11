@@ -5,7 +5,7 @@ import '../data/auth_repository.dart';
 import '../data/auth_storage.dart';
 import '../data/google_sign_in_service.dart';
 
-enum AuthStatus { initial, loading, authenticated, unauthenticated, error }
+enum AuthStatus { initial, loading, authenticated, guest, unauthenticated, error }
 
 class AuthNotifier extends ChangeNotifier {
   final AuthRepository _repository;
@@ -25,6 +25,8 @@ class AuthNotifier extends ChangeNotifier {
   AuthStatus get status => _status;
   bool get isLoading => _status == AuthStatus.loading;
   bool get isAuthenticated => _status == AuthStatus.authenticated;
+  bool get isGuest =>
+      _status == AuthStatus.guest || _status == AuthStatus.unauthenticated;
   String? get errorMessage => _errorMessage;
   Map<String, String>? get validationErrors => _validationErrors;
   Map<String, dynamic>? get currentUser => _currentUser;
@@ -50,7 +52,7 @@ class AuthNotifier extends ChangeNotifier {
             await _storage.clear();
             _token = null;
             _currentUser = null;
-            _status = AuthStatus.unauthenticated;
+            _status = AuthStatus.guest;
             notifyListeners();
             return;
           }
@@ -76,7 +78,7 @@ class AuthNotifier extends ChangeNotifier {
     await _storage.clear();
     _token = null;
     _currentUser = null;
-    _status = AuthStatus.unauthenticated;
+    _status = AuthStatus.guest;
     notifyListeners();
   }
 
@@ -132,7 +134,7 @@ class AuthNotifier extends ChangeNotifier {
       final idToken = await googleService.signInAndGetIdToken();
 
       if (idToken == null) {
-        _status = AuthStatus.unauthenticated;
+        _status = AuthStatus.guest;
         notifyListeners();
         return false;
       }
@@ -438,7 +440,7 @@ class AuthNotifier extends ChangeNotifier {
   bool _isHandlingSessionExpired = false;
 
   Future<void> handleSessionExpired() async {
-    if (_status == AuthStatus.unauthenticated || _isHandlingSessionExpired) {
+    if (isGuest || _isHandlingSessionExpired) {
       return;
     }
     _isHandlingSessionExpired = true;
@@ -466,7 +468,7 @@ class AuthNotifier extends ChangeNotifier {
     await _storage.clear();
     _token = null;
     _currentUser = null;
-    _status = AuthStatus.unauthenticated;
+    _status = AuthStatus.guest;
     notifyListeners();
   }
 

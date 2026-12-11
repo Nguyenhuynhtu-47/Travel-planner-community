@@ -4,6 +4,7 @@ import '../../core/sync/app_sync_bus.dart';
 import '../../core/theme/app_colors.dart';
 import '../widgets/bounce_tap.dart';
 import '../../features/auth/presentation/auth_notifier.dart';
+import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/explore/presentation/explore_notifier.dart';
 import '../../features/explore/presentation/screens/explore_screen.dart';
 import '../../features/itinerary/data/itinerary_crud_repository.dart';
@@ -18,6 +19,7 @@ import '../../features/social/presentation/screens/community_screen.dart';
 import '../../features/social/presentation/community_feed_notifier.dart';
 import '../../features/social/data/community_post_repository.dart';
 import '../../features/messaging/data/messaging_realtime_client.dart';
+import '../widgets/app_toast.dart';
 
 /// Main navigation shell containing the 5 bottom navigation destinations:
 /// 1. Khám phá (Explore / Home) - Default
@@ -87,6 +89,14 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   }
 
   void _onDestinationTapped(int index) {
+    if (!widget.authNotifier.isAuthenticated && index >= 2) {
+      _promptLogin(index == 2
+          ? 'tạo lịch trình'
+          : index == 3
+          ? 'xem lịch trình đã lưu'
+          : 'xem lịch trình của bạn');
+      return;
+    }
     if (index == _currentIndex) {
       if (index == 0) {
         AppSyncBus.requestRefresh(SyncDomain.notifications);
@@ -111,6 +121,19 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         AppSyncBus.requestRefresh(SyncDomain.itineraries);
         break;
     }
+  }
+
+  void _promptLogin(String action) {
+    AppToast.showWarning(
+      context,
+      'Vui lòng đăng nhập để $action.',
+      actionLabel: 'Đăng nhập',
+      onAction: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => LoginScreen(authNotifier: widget.authNotifier),
+        ),
+      ),
+    );
   }
 
   @override

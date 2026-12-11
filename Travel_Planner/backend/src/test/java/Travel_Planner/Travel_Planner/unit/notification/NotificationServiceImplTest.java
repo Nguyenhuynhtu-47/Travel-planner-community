@@ -4,6 +4,7 @@ import Travel_Planner.Travel_Planner.exception.BadRequestException;
 import Travel_Planner.Travel_Planner.exception.ResourceNotFoundException;
 import Travel_Planner.Travel_Planner.model.Notification;
 import Travel_Planner.Travel_Planner.model.User;
+import Travel_Planner.Travel_Planner.dto.response.NotificationResponse;
 import Travel_Planner.Travel_Planner.model.enums.NotificationType;
 import Travel_Planner.Travel_Planner.model.enums.NotificationTargetType;
 import Travel_Planner.Travel_Planner.service.NotificationPushListener.NotificationEvent;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Pageable;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDateTime;
@@ -294,6 +296,65 @@ class NotificationServiceImplTest {
         assertTrue(page.isHasMore());
         assertNotNull(page.getNextCursor());
         verify(notificationRepository).findFeed(eq(10), eq(true), isNull(), isNull(), isNull(), any());
+    }
+
+    @Test
+    void feedHandlesEmptyShortExactAndOverflowPagesAtFifteenItems() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user(10, "alice")));
+        when(announcementRepository.findActive(any(), any())).thenReturn(List.of());
+        @SuppressWarnings("unchecked")
+        List<Notification>[] fetched = new List[] { List.of() };
+        when(notificationRepository.findFeed(eq(10), eq(false), isNull(), isNull(), isNull(), any()))
+                .thenAnswer(invocation -> fetched[0]);
+
+        for (int available : List.of(0, 14, 15, 16)) {
+            LocalDateTime now = LocalDateTime.of(2026, 12, 11, 10, 0);
+            fetched[0] = java.util.stream.IntStream.range(0, available)
+                    .mapToObj(index -> notification(100L + index, now.minusMinutes(index)))
+                    .toList();
+
+            var page = service.getFeed("alice", null, 15, false, null);
+
+            int expectedSize = Math.min(available, 15);
+            assertEquals(expectedSize, page.getContent().size(), "available=" + available);
+            assertEquals(available > 15, page.isHasMore(), "available=" + available);
+            assertEquals(available > 15, page.getNextCursor() != null, "available=" + available);
+            assertEquals(fetched[0].stream().limit(expectedSize).map(Notification::getNotificationId).toList(),
+                    page.getContent().stream().map(response -> response.getId()).toList());
+        }
+
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(notificationRepository, times(4))
+                .findFeed(eq(10), eq(false), isNull(), isNull(), isNull(), pageable.capture());
+        assertTrue(pageable.getAllValues().stream().allMatch(request -> request.getPageSize() == 16));
+    }
+
+    @Test
+    void feedRejectsPageSizesOutsideSupportedBounds() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user(10, "alice")));
+
+        assertThrows(BadRequestException.class, () -> service.getFeed("alice", null, 0, false, null));
+        assertThrows(BadRequestException.class, () -> service.getFeed("alice", null, 51, false, null));
+
+        verifyNoInteractions(notificationRepository, announcementRepository, announcementReadRepository);
+    }
+
+    @Test
+    void everyPostModerationActionRemainsDistinctInTheApi() {
+        for (NotificationType type : List.of(
+                NotificationType.POST_APPROVED,
+                NotificationType.POST_REJECTED,
+                NotificationType.POST_HIDDEN,
+                NotificationType.POST_RESTORED)) {
+            Notification notification = notification(1L, LocalDateTime.now());
+            notification.setType(type);
+
+            NotificationResponse response = NotificationResponse.from(notification);
+
+            assertTrue(type.isAdminAction());
+            assertEquals("SYSTEM", response.getType());
+            assertEquals(type.name(), response.getActionType());
+        }
     }
 
     @Test

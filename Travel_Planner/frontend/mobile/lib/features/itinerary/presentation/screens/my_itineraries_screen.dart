@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_page_title.dart';
 import '../../../../shared/widgets/app_toast.dart';
 import '../../../../shared/widgets/current_user_avatar_button.dart';
 import '../../../auth/presentation/auth_notifier.dart';
+import '../../../auth/presentation/screens/login_screen.dart';
 import '../../data/itinerary_crud_repository.dart';
 import '../../../explore/data/models/itinerary_summary.dart';
 import '../../../messaging/presentation/widgets/share_bottom_sheet.dart';
@@ -45,6 +46,7 @@ class _MyItinerariesScreenState extends State<MyItinerariesScreen>
   late final MyItinerariesNotifier _notifier;
   late final ItineraryCrudRepository _repository;
   final ScrollController _scrollController = ScrollController();
+  String? _lastAccountToken;
 
   @override
   Set<SyncDomain> get syncDomains => {SyncDomain.itineraries};
@@ -54,6 +56,11 @@ class _MyItinerariesScreenState extends State<MyItinerariesScreen>
 
   @override
   Future<void> onRefreshData({bool isBackground = false}) async {
+    if (!widget.authNotifier.isAuthenticated ||
+        widget.authNotifier.token == null) {
+      _notifier.clearForAccount();
+      return;
+    }
     await _notifier.refresh(token: widget.authNotifier.token);
   }
 
@@ -66,17 +73,27 @@ class _MyItinerariesScreenState extends State<MyItinerariesScreen>
         ItineraryCrudRepository();
     _notifier =
         widget.notifier ?? MyItinerariesNotifier(repository: _repository);
+    _lastAccountToken = widget.authNotifier.isAuthenticated
+        ? widget.authNotifier.token
+        : null;
+    widget.authNotifier.addListener(_onAuthChanged);
     _scrollController.addListener(_onScroll);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _notifier.loadInitialItineraries(token: widget.authNotifier.token);
+        if (widget.authNotifier.isAuthenticated &&
+            widget.authNotifier.token != null) {
+          _notifier.loadInitialItineraries(token: widget.authNotifier.token);
+        } else {
+          _notifier.clearForAccount();
+        }
       }
     });
   }
 
   @override
   void dispose() {
+    widget.authNotifier.removeListener(_onAuthChanged);
     _scrollController.dispose();
     if (widget.notifier == null) {
       _notifier.dispose();
@@ -84,7 +101,35 @@ class _MyItinerariesScreenState extends State<MyItinerariesScreen>
     super.dispose();
   }
 
+  void _onAuthChanged() {
+    if (!mounted) return;
+    final token = widget.authNotifier.isAuthenticated
+        ? widget.authNotifier.token
+        : null;
+    if (token != _lastAccountToken) {
+      _lastAccountToken = token;
+      if (token == null) {
+        _notifier.clearForAccount();
+      } else {
+        _notifier.loadInitialItineraries(token: token);
+      }
+    }
+    setState(() {});
+  }
+
+  void _promptLogin() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LoginScreen(authNotifier: widget.authNotifier),
+      ),
+    );
+  }
+
   void _onScroll() {
+    if (!widget.authNotifier.isAuthenticated ||
+        widget.authNotifier.token == null) {
+      return;
+    }
     if (!_scrollController.hasClients) return;
     final maxScroll = _scrollController.position.maxScrollExtent;
     final currentScroll = _scrollController.position.pixels;
@@ -94,6 +139,10 @@ class _MyItinerariesScreenState extends State<MyItinerariesScreen>
   }
 
   Future<void> _navigateToCreateScreen() async {
+    if (!widget.authNotifier.isAuthenticated) {
+      _promptLogin();
+      return;
+    }
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) =>
@@ -168,9 +217,8 @@ class _MyItinerariesScreenState extends State<MyItinerariesScreen>
             authNotifier: widget.authNotifier,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => NotificationsScreen(
-                  authNotifier: widget.authNotifier,
-                ),
+                builder: (_) =>
+                    NotificationsScreen(authNotifier: widget.authNotifier),
               ),
             ),
           ),
@@ -193,171 +241,189 @@ class _MyItinerariesScreenState extends State<MyItinerariesScreen>
           child: Container(height: 0.5, color: AppColors.hairlineSoft),
         ),
       ),
-      floatingActionButton: BounceTap(
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFFA3E62).withValues(alpha: 0.30),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
+      floatingActionButton: widget.authNotifier.isAuthenticated
+          ? BounceTap(
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFFA3E62).withValues(alpha: 0.30),
+                      blurRadius: 14,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: FloatingActionButton.extended(
+                  heroTag: 'my_itineraries_fab',
+                  key: const Key('fab_create_itinerary'),
+                  onPressed: _navigateToCreateScreen,
+                  backgroundColor: const Color(0xFFFA3E62),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text(
+                    'Tạo lịch trình',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
               ),
-            ],
-          ),
-          child: FloatingActionButton.extended(
-            heroTag: 'my_itineraries_fab',
-            key: const Key('fab_create_itinerary'),
-            onPressed: _navigateToCreateScreen,
-            backgroundColor: const Color(0xFFFA3E62),
-            foregroundColor: Colors.white,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
-            ),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text(
-              'Tạo lịch trình',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-      ),
-      body: Column(
-        children: [
-          // Filter Chips Row
-          _buildFilterBar(),
+            )
+          : null,
+      body: !widget.authNotifier.isAuthenticated
+          ? AppEmptyState(
+              icon: Icons.lock_outline_rounded,
+              title: 'Đăng nhập để quản lý lịch trình',
+              message: 'Đăng nhập để tạo và xem lịch trình của bạn.',
+              actionText: 'Đăng nhập',
+              onActionPressed: _promptLogin,
+            )
+          : Column(
+              children: [
+                // Filter Chips Row
+                _buildFilterBar(),
 
-          // Main Content
-          Expanded(
-            child: ListenableBuilder(
-              listenable: _notifier,
-              builder: (context, _) {
-                if ((_notifier.status == MyItinerariesStatus.initial ||
-                        _notifier.isLoading) &&
-                    _notifier.itineraries.isEmpty) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
-                  );
-                }
+                // Main Content
+                Expanded(
+                  child: ListenableBuilder(
+                    listenable: _notifier,
+                    builder: (context, _) {
+                      if ((_notifier.status == MyItinerariesStatus.initial ||
+                              _notifier.isLoading) &&
+                          _notifier.itineraries.isEmpty) {
+                        return const Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.primary,
+                          ),
+                        );
+                      }
 
-                if (_notifier.isError && _notifier.itineraries.isEmpty) {
-                  return AppErrorState(
-                    message:
-                        _notifier.errorMessage ??
-                        'Không thể tải danh sách lịch trình của bạn.',
-                    onRetry: () => _notifier.fetchItineraries(
-                      resetPage: true,
-                      token: widget.authNotifier.token,
-                    ),
-                  );
-                }
+                      if (_notifier.isError && _notifier.itineraries.isEmpty) {
+                        return AppErrorState(
+                          message:
+                              _notifier.errorMessage ??
+                              'Không thể tải danh sách lịch trình của bạn.',
+                          onRetry: () => _notifier.fetchItineraries(
+                            resetPage: true,
+                            token: widget.authNotifier.token,
+                          ),
+                        );
+                      }
 
-                if (_notifier.isEmptyResults) {
-                  return RefreshIndicator(
-                    onRefresh: () async {
-                      await _notifier.refresh(token: widget.authNotifier.token);
-                      recordRefreshedNow();
-                    },
-                    color: AppColors.primary,
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      child: Container(
-                        padding: const EdgeInsets.only(top: 80),
-                        child: AppEmptyState(
-                          title: 'Chưa có lịch trình nào',
-                          message: 'Bạn chưa tạo lịch trình nào hoặc không có lịch trình nào phù hợp với bộ lọc.',
-                          icon: Icons.map_outlined,
-                          actionText: 'Tạo lịch trình ngay',
-                          onActionPressed: _navigateToCreateScreen,
-                        ),
-                      ),
-                    ),
-                  );
-                }
-
-                return RefreshIndicator(
-                  onRefresh: () async {
-                    await _notifier.refresh(token: widget.authNotifier.token);
-                    recordRefreshedNow();
-                  },
-                  color: AppColors.primary,
-                  child: ListView.separated(
-                    controller: _scrollController,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.only(top: 4, bottom: 88),
-                    separatorBuilder: (_, _) => const Divider(
-                      height: 1,
-                      thickness: 1,
-                      indent: 110,
-                      endIndent: 16,
-                      color: Color(0xFFF0F0F5),
-                    ),
-                    itemCount:
-                        _notifier.itineraries.length +
-                        (_notifier.isLoadingMore ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index >= _notifier.itineraries.length) {
-                        return const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Center(
-                            child: SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppColors.primary,
+                      if (_notifier.isEmptyResults) {
+                        return RefreshIndicator(
+                          onRefresh: () async {
+                            await _notifier.refresh(
+                              token: widget.authNotifier.token,
+                            );
+                            recordRefreshedNow();
+                          },
+                          color: AppColors.primary,
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: Container(
+                              padding: const EdgeInsets.only(top: 80),
+                              child: AppEmptyState(
+                                title: 'Chưa có lịch trình nào',
+                                message: 'Bạn chưa tạo lịch trình nào hoặc không có lịch trình nào phù hợp với bộ lọc.',
+                                icon: Icons.map_outlined,
+                                actionText: 'Tạo lịch trình ngay',
+                                onActionPressed: _navigateToCreateScreen,
                               ),
                             ),
                           ),
                         );
                       }
 
-                      final item = _notifier.itineraries[index];
-                      return MyItineraryCard(
-                        itinerary: item,
-                        onTap: () async {
-                          final result = await Navigator.of(context)
-                              .push<dynamic>(
-                                MaterialPageRoute<dynamic>(
-                                  builder: (_) => ItineraryDetailScreen(
-                                    itineraryId: item.itineraryId,
-                                    initialSummary: item,
-                                    isOwner: true,
-                                    token: widget.authNotifier.token,
-                                    authNotifier: widget.authNotifier,
-                                    crudRepository: _repository,
+                      return RefreshIndicator(
+                        onRefresh: () async {
+                          await _notifier.refresh(
+                            token: widget.authNotifier.token,
+                          );
+                          recordRefreshedNow();
+                        },
+                        color: AppColors.primary,
+                        child: ListView.separated(
+                          controller: _scrollController,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.only(top: 4, bottom: 88),
+                          separatorBuilder: (_, _) => const Divider(
+                            height: 1,
+                            thickness: 1,
+                            indent: 110,
+                            endIndent: 16,
+                            color: Color(0xFFF0F0F5),
+                          ),
+                          itemCount:
+                              _notifier.itineraries.length +
+                              (_notifier.isLoadingMore ? 1 : 0),
+                          itemBuilder: (context, index) {
+                            if (index >= _notifier.itineraries.length) {
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 16),
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.primary,
+                                    ),
                                   ),
                                 ),
                               );
-                          if (result == true && mounted) {
-                            _notifier.refresh(token: widget.authNotifier.token);
-                          }
-                        },
-                        onShare: () {
-                          ShareBottomSheet.show(
-                            context,
-                            targetType: 'ITINERARY',
-                            targetId: item.itineraryId,
-                            title: item.title,
-                            coverImage: item.coverImage,
-                            subtitle: item.location.isNotEmpty
-                                ? item.location
-                                : '${item.totalDays} ngày',
-                            authNotifier: widget.authNotifier,
-                          );
-                        },
-                        onEdit: () => _handleEdit(item),
-                        onDelete: () => _handleDelete(item),
+                            }
+
+                            final item = _notifier.itineraries[index];
+                            return MyItineraryCard(
+                              itinerary: item,
+                              onTap: () async {
+                                final result = await Navigator.of(context)
+                                    .push<dynamic>(
+                                      MaterialPageRoute<dynamic>(
+                                        builder: (_) => ItineraryDetailScreen(
+                                          itineraryId: item.itineraryId,
+                                          initialSummary: item,
+                                          isOwner: true,
+                                          token: widget.authNotifier.token,
+                                          authNotifier: widget.authNotifier,
+                                          crudRepository: _repository,
+                                        ),
+                                      ),
+                                    );
+                                if (result == true && mounted) {
+                                  _notifier.refresh(
+                                    token: widget.authNotifier.token,
+                                  );
+                                }
+                              },
+                              onShare: () {
+                                ShareBottomSheet.show(
+                                  context,
+                                  targetType: 'ITINERARY',
+                                  targetId: item.itineraryId,
+                                  title: item.title,
+                                  coverImage: item.coverImage,
+                                  subtitle: item.location.isNotEmpty
+                                      ? item.location
+                                      : '${item.totalDays} ngày',
+                                  authNotifier: widget.authNotifier,
+                                );
+                              },
+                              onEdit: () => _handleEdit(item),
+                              onDelete: () => _handleDelete(item),
+                            );
+                          },
+                        ),
                       );
                     },
                   ),
-                );
-              },
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 

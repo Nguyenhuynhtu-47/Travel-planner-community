@@ -37,6 +37,25 @@ class ItineraryCategoryServiceTest {
         assertTrue(service.listAdmin(null, "ALL", 20, 1).isEmpty());
     }
 
+    @Test
+    void adminListKeepsOtherCategoryAfterAllPages() {
+        ItineraryCategory other = category(3L, true);
+        other.setName("Khác");
+        ItineraryCategory culture = category(2L, true);
+        culture.setName("Văn hóa");
+        ItineraryCategory food = category(1L, true);
+        food.setName("Ẩm thực");
+        when(categories.findAllByOrderByNameAsc()).thenReturn(List.of(other, culture, food));
+        when(itineraries.countItinerariesByCategory()).thenReturn(List.of());
+
+        var firstPage = service.listAdmin(null, "ALL", 0, 2);
+        var lastPage = service.listAdmin(null, "ALL", 1, 2);
+
+        assertEquals(2, firstPage.getContent().size());
+        assertFalse(firstPage.getContent().stream().anyMatch(item -> "Khác".equals(item.getName())));
+        assertEquals("Khác", lastPage.getContent().getFirst().getName());
+    }
+
     @Mock private ItineraryCategoryRepository categories;
     @Mock private ItineraryRepository itineraries;
 
@@ -232,6 +251,22 @@ class ItineraryCategoryServiceTest {
         var response = service.listActive().get(0);
 
         assertEquals("category", response.getIconCode());
+    }
+
+    @Test
+    void activeCategoryListPlacesOtherLastForMobileCreationAndFilters() {
+        ItineraryCategory other = category(3L, true);
+        other.setName("Khác");
+        ItineraryCategory food = category(1L, true);
+        food.setName("Ẩm thực");
+        ItineraryCategory culture = category(2L, true);
+        culture.setName("Văn hóa");
+        when(categories.findByActiveTrueOrderByNameAsc()).thenReturn(List.of(other, food, culture));
+
+        var response = service.listActive();
+
+        assertEquals(List.of("Ẩm thực", "Văn hóa", "Khác"),
+                response.stream().map(item -> item.getName()).toList());
     }
 
     @Test

@@ -1628,8 +1628,7 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
                                   _handleActivityVisited(act, day, visited)
                             : null,
                         onActivityComments:
-                            !isOwner &&
-                                itinerary.visibility == 'PUBLIC' &&
+                            itinerary.visibility == 'PUBLIC' &&
                                 (itinerary.status == 'ACTIVE' ||
                                     itinerary.status == 'PUBLISHED')
                             ? (act) => _openActivityComments(

@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_toast.dart';
 import '../../../../shared/widgets/bounce_tap.dart';
 import '../../../../shared/widgets/current_user_avatar_button.dart';
 import '../../../auth/presentation/auth_notifier.dart';
+import '../../../auth/presentation/screens/login_screen.dart';
 import '../../../explore/data/models/itinerary_summary.dart';
 import '../../../explore/presentation/widgets/itinerary_card.dart';
 import '../../../itinerary/presentation/screens/itinerary_detail_screen.dart';
@@ -44,8 +45,10 @@ class _CollectionScreenState extends State<CollectionScreen>
   late final TabController _tabController;
   final ScrollController _savedScrollController = ScrollController();
   final ScrollController _favoriteScrollController = ScrollController();
+  String? _lastAccountToken;
 
   String? get _effectiveToken => widget.authNotifier?.token;
+  bool get _canLoadPrivateData => widget.authNotifier?.isAuthenticated == true;
 
   @override
   Set<SyncDomain> get syncDomains => {
@@ -58,6 +61,10 @@ class _CollectionScreenState extends State<CollectionScreen>
 
   @override
   Future<void> onRefreshData({bool isBackground = false}) async {
+    if (!_canLoadPrivateData || _effectiveToken == null) {
+      _notifier.clearForAccount();
+      return;
+    }
     await Future.wait([
       _notifier.loadInitialSaved(token: _effectiveToken),
       _notifier.loadInitialFavorite(token: _effectiveToken),
@@ -74,6 +81,7 @@ class _CollectionScreenState extends State<CollectionScreen>
         );
 
     _tabController = TabController(length: 2, vsync: this);
+    _lastAccountToken = _canLoadPrivateData ? _effectiveToken : null;
 
     _savedScrollController.addListener(_onSavedScroll);
     _favoriteScrollController.addListener(_onFavoriteScroll);
@@ -81,14 +89,44 @@ class _CollectionScreenState extends State<CollectionScreen>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _notifier.loadInitialSaved(token: _effectiveToken);
-        _notifier.loadInitialFavorite(token: _effectiveToken);
+        if (_canLoadPrivateData && _effectiveToken != null) {
+          _loadAccountData();
+        } else {
+          _notifier.clearForAccount();
+        }
       }
     });
   }
 
   void _onAuthChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final token = _canLoadPrivateData ? _effectiveToken : null;
+    if (token != _lastAccountToken) {
+      _lastAccountToken = token;
+      if (token == null) {
+        _notifier.clearForAccount();
+      } else {
+        _loadAccountData();
+      }
+    }
+    setState(() {});
+  }
+
+  void _loadAccountData() {
+    final token = _effectiveToken;
+    if (token == null || !_canLoadPrivateData) return;
+    _notifier.loadInitialSaved(token: token);
+    _notifier.loadInitialFavorite(token: token);
+  }
+
+  void _promptLogin() {
+    final authNotifier = widget.authNotifier;
+    if (authNotifier == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LoginScreen(authNotifier: authNotifier),
+      ),
+    );
   }
 
   bool _isItineraryOwner(ItinerarySummary itinerary) {
@@ -130,6 +168,7 @@ class _CollectionScreenState extends State<CollectionScreen>
   }
 
   void _onSavedScroll() {
+    if (!_canLoadPrivateData) return;
     if (!_savedScrollController.hasClients) return;
     final maxScroll = _savedScrollController.position.maxScrollExtent;
     final currentScroll = _savedScrollController.position.pixels;
@@ -139,6 +178,7 @@ class _CollectionScreenState extends State<CollectionScreen>
   }
 
   void _onFavoriteScroll() {
+    if (!_canLoadPrivateData) return;
     if (!_favoriteScrollController.hasClients) return;
     final maxScroll = _favoriteScrollController.position.maxScrollExtent;
     final currentScroll = _favoriteScrollController.position.pixels;
@@ -225,9 +265,8 @@ class _CollectionScreenState extends State<CollectionScreen>
               authNotifier: widget.authNotifier,
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => NotificationsScreen(
-                    authNotifier: widget.authNotifier!,
-                  ),
+                  builder: (_) =>
+                      NotificationsScreen(authNotifier: widget.authNotifier!),
                 ),
               ),
             ),
@@ -278,6 +317,15 @@ class _CollectionScreenState extends State<CollectionScreen>
       body: ListenableBuilder(
         listenable: _notifier,
         builder: (context, _) {
+          if (!_canLoadPrivateData) {
+            return AppEmptyState(
+              icon: Icons.lock_outline_rounded,
+              title: 'Đăng nhập để xem bộ sưu tập',
+              message: 'Đăng nhập để xem lịch trình đã lưu và yêu thích.',
+              actionText: 'Đăng nhập',
+              onActionPressed: _promptLogin,
+            );
+          }
           return TabBarView(
             controller: _tabController,
             children: [

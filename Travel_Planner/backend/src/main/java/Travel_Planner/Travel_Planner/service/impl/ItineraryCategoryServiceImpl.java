@@ -39,6 +39,7 @@ public class ItineraryCategoryServiceImpl implements ItineraryCategoryService {
                 .filter(c -> term.isEmpty() || c.getName().toLowerCase(Locale.ROOT).contains(term))
                 .filter(c -> status == null || status.isBlank() || "ALL".equalsIgnoreCase(status)
                         || ("ACTIVE".equalsIgnoreCase(status) == Boolean.TRUE.equals(c.getActive())))
+                .sorted(Comparator.comparingInt((ItineraryCategory category) -> otherCategoryOrder(category)))
                 .toList();
         int from = Math.min((int) pageable.getOffset(), found.size());
         int to = Math.min(from + pageable.getPageSize(), found.size());
@@ -48,7 +49,10 @@ public class ItineraryCategoryServiceImpl implements ItineraryCategoryService {
 
     @Override @Transactional(readOnly = true)
     public List<ItineraryCategoryResponse> listActive() {
-        return categories.findByActiveTrueOrderByNameAsc().stream().map(c -> response(c, null)).toList();
+        return categories.findByActiveTrueOrderByNameAsc().stream()
+                .sorted(Comparator.comparingInt((ItineraryCategory category) -> otherCategoryOrder(category)))
+                .map(c -> response(c, null))
+                .toList();
     }
 
     @Override @Transactional
@@ -138,5 +142,11 @@ public class ItineraryCategoryServiceImpl implements ItineraryCategoryService {
                 .description(c.getDescription()).iconCode(safeIconCode(c.getIconCode()))
                 .active(c.getActive()).itineraryCount(count)
                 .createdAt(c.getCreatedAt()).updatedAt(c.getUpdatedAt()).build();
+    }
+
+    private static int otherCategoryOrder(ItineraryCategory category) {
+        String name = category.getName();
+        return name != null && ("Khác".equalsIgnoreCase(name.trim())
+                || "Other".equalsIgnoreCase(name.trim())) ? 1 : 0;
     }
 }

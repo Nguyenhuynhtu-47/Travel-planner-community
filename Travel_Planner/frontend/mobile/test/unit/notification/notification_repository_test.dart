@@ -111,6 +111,24 @@ void main() {
       expect(page.hasMore, isTrue);
     });
 
+    test('requests fifteen notifications by default', () async {
+      late http.Request request;
+      final client = MockClient((incoming) async {
+        request = incoming;
+        return http.Response(
+          '{"content":[],"nextCursor":null,"hasMore":false}',
+          200,
+        );
+      });
+      final repository = NotificationRepository(
+        apiClient: ApiClient(client: client),
+      );
+
+      await repository.getPage('jwt-token');
+
+      expect(request.url.queryParameters['size'], '15');
+    });
+
     test(
       'reads authoritative unread count and sends owned read actions',
       () async {

@@ -55,7 +55,15 @@ class CollectionNotifier extends ChangeNotifier {
   SubListState get favoriteState => _favoriteState;
 
   CollectionNotifier({CollectionRepository? repository})
-      : _repository = repository ?? CollectionRepository();
+    : _repository = repository ?? CollectionRepository();
+
+  void clearForAccount() {
+    _savedGeneration++;
+    _favoriteGeneration++;
+    _savedState = const SubListState();
+    _favoriteState = const SubListState();
+    notifyListeners();
+  }
 
   // Deduplication helper
   List<ItinerarySummary> _deduplicate(
@@ -93,10 +101,7 @@ class CollectionNotifier extends ChangeNotifier {
 
   Future<void> loadInitialSaved({String? token}) async {
     final gen = ++_savedGeneration;
-    _savedState = _savedState.copyWith(
-      isLoading: true,
-      clearError: true,
-    );
+    _savedState = _savedState.copyWith(isLoading: true, clearError: true);
     notifyListeners();
 
     try {
@@ -119,10 +124,7 @@ class CollectionNotifier extends ChangeNotifier {
       );
     } on ApiException catch (e) {
       if (gen != _savedGeneration) return;
-      _savedState = _savedState.copyWith(
-        isLoading: false,
-        error: e.message,
-      );
+      _savedState = _savedState.copyWith(isLoading: false, error: e.message);
     } catch (_) {
       if (gen != _savedGeneration) return;
       _savedState = _savedState.copyWith(
@@ -137,17 +139,16 @@ class CollectionNotifier extends ChangeNotifier {
   }
 
   Future<void> loadMoreSaved({String? token}) async {
-    if (_savedState.isLoading || _savedState.isLoadingMore || !_savedState.hasMore) {
+    if (_savedState.isLoading ||
+        _savedState.isLoadingMore ||
+        !_savedState.hasMore) {
       return;
     }
 
     final gen = _savedGeneration;
     final nextPage = _savedState.page + 1;
 
-    _savedState = _savedState.copyWith(
-      isLoadingMore: true,
-      clearError: true,
-    );
+    _savedState = _savedState.copyWith(isLoadingMore: true, clearError: true);
     notifyListeners();
 
     try {
@@ -194,7 +195,9 @@ class CollectionNotifier extends ChangeNotifier {
   Future<void> removeSaved(int itineraryId, {String? token}) async {
     await _repository.removeSavedItinerary(itineraryId, token: token);
     _savedState = _savedState.copyWith(
-      items: _savedState.items.where((i) => i.itineraryId != itineraryId).toList(),
+      items: _savedState.items
+          .where((i) => i.itineraryId != itineraryId)
+          .toList(),
     );
     notifyListeners();
   }
@@ -203,10 +206,7 @@ class CollectionNotifier extends ChangeNotifier {
 
   Future<void> loadInitialFavorite({String? token}) async {
     final gen = ++_favoriteGeneration;
-    _favoriteState = _favoriteState.copyWith(
-      isLoading: true,
-      clearError: true,
-    );
+    _favoriteState = _favoriteState.copyWith(isLoading: true, clearError: true);
     notifyListeners();
 
     try {
@@ -237,7 +237,8 @@ class CollectionNotifier extends ChangeNotifier {
       if (gen != _favoriteGeneration) return;
       _favoriteState = _favoriteState.copyWith(
         isLoading: false,
-        error: 'Không thể tải danh sách lịch trình yêu thích. Vui lòng thử lại.',
+        error:
+            'Không thể tải danh sách lịch trình yêu thích. Vui lòng thử lại.',
       );
     } finally {
       if (gen == _favoriteGeneration) {
@@ -247,7 +248,9 @@ class CollectionNotifier extends ChangeNotifier {
   }
 
   Future<void> loadMoreFavorite({String? token}) async {
-    if (_favoriteState.isLoading || _favoriteState.isLoadingMore || !_favoriteState.hasMore) {
+    if (_favoriteState.isLoading ||
+        _favoriteState.isLoadingMore ||
+        !_favoriteState.hasMore) {
       return;
     }
 
@@ -269,7 +272,10 @@ class CollectionNotifier extends ChangeNotifier {
 
       if (gen != _favoriteGeneration) return;
 
-      final mergedItems = _deduplicate(_favoriteState.items, pageResult.content);
+      final mergedItems = _deduplicate(
+        _favoriteState.items,
+        pageResult.content,
+      );
       _favoriteState = _favoriteState.copyWith(
         items: mergedItems,
         page: pageResult.pageNumber,
@@ -303,7 +309,9 @@ class CollectionNotifier extends ChangeNotifier {
   Future<void> removeFavorite(int itineraryId, {String? token}) async {
     await _repository.removeFavorite(itineraryId, token: token);
     _favoriteState = _favoriteState.copyWith(
-      items: _favoriteState.items.where((i) => i.itineraryId != itineraryId).toList(),
+      items: _favoriteState.items
+          .where((i) => i.itineraryId != itineraryId)
+          .toList(),
     );
     notifyListeners();
   }
@@ -315,7 +323,9 @@ class CollectionNotifier extends ChangeNotifier {
 
     if (update.isSaved == false) {
       final initialCount = _savedState.items.length;
-      final newSaved = _savedState.items.where((i) => i.itineraryId != update.itineraryId).toList();
+      final newSaved = _savedState.items
+          .where((i) => i.itineraryId != update.itineraryId)
+          .toList();
       if (newSaved.length != initialCount) {
         _savedState = _savedState.copyWith(items: newSaved);
         changed = true;
@@ -324,7 +334,9 @@ class CollectionNotifier extends ChangeNotifier {
 
     if (update.isFavorited == false) {
       final initialCount = _favoriteState.items.length;
-      final newFav = _favoriteState.items.where((i) => i.itineraryId != update.itineraryId).toList();
+      final newFav = _favoriteState.items
+          .where((i) => i.itineraryId != update.itineraryId)
+          .toList();
       if (newFav.length != initialCount) {
         _favoriteState = _favoriteState.copyWith(items: newFav);
         changed = true;
@@ -332,7 +344,9 @@ class CollectionNotifier extends ChangeNotifier {
     }
 
     // Update metadata (favoriteCount, averageRating, ratingCount) if items exist
-    if (update.favoriteCount != null || update.averageRating != null || update.ratingCount != null) {
+    if (update.favoriteCount != null ||
+        update.averageRating != null ||
+        update.ratingCount != null) {
       final updatedSaved = _savedState.items.map((item) {
         if (item.itineraryId == update.itineraryId) {
           return item.copyWith(
@@ -365,4 +379,3 @@ class CollectionNotifier extends ChangeNotifier {
     }
   }
 }
-

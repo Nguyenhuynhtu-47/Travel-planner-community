@@ -24,11 +24,11 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     Optional<Notification> findByNotificationIdAndRecipient_UserId(Long notificationId, Integer recipientId);
 
     @Query(value = "select n from Notification n left join fetch n.actor "
-            + "where n.type in (ACCOUNT_SUSPENDED, ACCOUNT_RESTORED, ACCOUNT_ROLE_CHANGED, ACCOUNT_SESSIONS_REVOKED, POST_HIDDEN, POST_REMOVED, POST_RESTORED, POST_PURGED, ITINERARY_HIDDEN, ITINERARY_RESTORED, REPORT_RESOLVED, REPORT_DISMISSED) "
+            + "where n.type in (ACCOUNT_SUSPENDED, ACCOUNT_RESTORED, ACCOUNT_ROLE_CHANGED, ACCOUNT_SESSIONS_REVOKED, POST_APPROVED, POST_REJECTED, POST_HIDDEN, POST_REMOVED, POST_RESTORED, POST_PURGED, ITINERARY_HIDDEN, ITINERARY_RESTORED, REPORT_RESOLVED, REPORT_DISMISSED) "
             + "and (:targetType is null or n.targetType = :targetType) "
             + "and (:targetId is null or n.targetId = :targetId) "
             + "order by n.createdAt desc, n.notificationId desc",
-            countQuery = "select count(n) from Notification n where n.type in (ACCOUNT_SUSPENDED, ACCOUNT_RESTORED, ACCOUNT_ROLE_CHANGED, ACCOUNT_SESSIONS_REVOKED, POST_HIDDEN, POST_REMOVED, POST_RESTORED, POST_PURGED, ITINERARY_HIDDEN, ITINERARY_RESTORED, REPORT_RESOLVED, REPORT_DISMISSED) "
+            countQuery = "select count(n) from Notification n where n.type in (ACCOUNT_SUSPENDED, ACCOUNT_RESTORED, ACCOUNT_ROLE_CHANGED, ACCOUNT_SESSIONS_REVOKED, POST_APPROVED, POST_REJECTED, POST_HIDDEN, POST_REMOVED, POST_RESTORED, POST_PURGED, ITINERARY_HIDDEN, ITINERARY_RESTORED, REPORT_RESOLVED, REPORT_DISMISSED) "
                     + "and (:targetType is null or n.targetType = :targetType) "
                     + "and (:targetId is null or n.targetId = :targetId)")
     Page<Notification> findAdminActionHistory(@Param("targetType") NotificationTargetType targetType,
@@ -48,7 +48,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             + "where n.recipient.userId = :recipientId "
             + "and (:unreadOnly = false or n.readAt is null) "
             + "and (:type is null or n.type = :type or (:type = Travel_Planner.Travel_Planner.model.enums.NotificationType.SYSTEM "
-            + "and n.type in (MODERATION_UPDATE, ACCOUNT_SUSPENDED, ACCOUNT_RESTORED, ACCOUNT_ROLE_CHANGED, ACCOUNT_SESSIONS_REVOKED, POST_HIDDEN, POST_REMOVED, POST_RESTORED, POST_PURGED, ITINERARY_HIDDEN, ITINERARY_RESTORED, REPORT_RESOLVED, REPORT_DISMISSED))) "
+            + "and n.type in (MODERATION_UPDATE, ACCOUNT_SUSPENDED, ACCOUNT_RESTORED, ACCOUNT_ROLE_CHANGED, ACCOUNT_SESSIONS_REVOKED, POST_APPROVED, POST_REJECTED, POST_HIDDEN, POST_REMOVED, POST_RESTORED, POST_PURGED, ITINERARY_HIDDEN, ITINERARY_RESTORED, REPORT_RESOLVED, REPORT_DISMISSED))) "
             + "and (:cursorTime is null or n.createdAt < :cursorTime "
             + "or (n.createdAt = :cursorTime and n.notificationId < :cursorId)) "
             + "order by n.createdAt desc, n.notificationId desc")

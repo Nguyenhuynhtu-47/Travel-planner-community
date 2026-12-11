@@ -10,7 +10,7 @@ class NotificationRepository {
   Future<NotificationPage> getPage(
     String token, {
     String? cursor,
-    int size = 20,
+    int size = 15,
   }) async {
     final response = await _api.get(
       '/api/notifications',

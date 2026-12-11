@@ -120,7 +120,9 @@ public class NotificationPushListener {
         putIfPresent(data, "notificationType", event.notificationType());
         putIfPresent(data, "targetType", event.targetType());
         putIfPresent(data, "targetId", event.targetId());
-        for (UserDeviceToken token : tokens.findAllByUser_UserIdAndDisabledAtIsNull(event.recipientUserId())) {
+        List<UserDeviceToken> devices = tokens.findAllByUser_UserIdAndDisabledAtIsNull(event.recipientUserId());
+        logger.info("FCM notification dispatch: notificationId={}, devices={}", event.notificationId(), devices.size());
+        for (UserDeviceToken token : devices) {
             send(token, event.title(), event.body(), data, collapseKey);
         }
     }
@@ -137,6 +139,8 @@ public class NotificationPushListener {
                 "targetType", "ANNOUNCEMENT",
                 "targetId", event.announcementId().toString());
         long lastTokenId = 0L;
+        int processed = 0;
+        int failed = 0;
         List<UserDeviceToken> batch;
         do {
             if (announcements != null) {
@@ -148,15 +152,21 @@ public class NotificationPushListener {
                     .findTop200ByDisabledAtIsNullAndUser_StatusAndDeviceTokenIdGreaterThanOrderByDeviceTokenIdAsc(
                             UserStatus.ACTIVE, lastTokenId);
             if (!batch.isEmpty()) {
+                processed += batch.size();
                 lastTokenId = batch.getLast().getDeviceTokenId();
                 var failures = sender.sendBatch(batch.stream().map(UserDeviceToken::getFcmToken).toList(),
                         event.title(), event.body(), data, null);
                 if (failures.size() != batch.size()) throw new IllegalStateException("FCM batch response size mismatch");
                 for (int i = 0; i < batch.size(); i++) {
-                    if (failures.get(i) != null) handleFailure(batch.get(i), failures.get(i));
+                    if (failures.get(i) != null) {
+                        failed++;
+                        handleFailure(batch.get(i), failures.get(i));
+                    }
                 }
             }
         } while (!batch.isEmpty());
+        logger.info("FCM announcement dispatch finished: announcementId={}, devices={}, failed={}",
+                event.announcementId(), processed, failed);
     }
 
     private void send(UserDeviceToken token, String title, String body, Map<String, String> data,

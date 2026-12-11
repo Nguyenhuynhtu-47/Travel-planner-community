@@ -137,7 +137,7 @@ class SocialNotificationServiceImplTest {
         verifyNoInteractions(notifications);
     }
 
-    @Test void postModerationNotifiesAuthorForEachRealTransitionAndCarriesAdminAndReason() {
+    @Test void postModerationUsesDistinctActionsAndMessagesForEachTransition() {
         User author = user(21, "Post author");
         User admin = user(22, "Admin");
         Post post = new Post();
@@ -147,15 +147,27 @@ class SocialNotificationServiceImplTest {
         service.postModerationTransition(post, admin, PostStatus.ACTIVE, PostStatus.HIDDEN, "Vi phạm cộng đồng");
 
         verify(notifications).createAdminAction(eq(21), eq(22), eq(NotificationActionType.POST_HIDDEN), anyString(),
-                contains("Vi phạm cộng đồng"), eq(NotificationTargetType.POST), eq("221"), anyString());
+                argThat(body -> body.startsWith("Bài viết của bạn đã bị ẩn.") && body.contains("Vi phạm cộng đồng")),
+                eq(NotificationTargetType.POST), eq("221"), anyString());
+        reset(notifications);
+        service.postModerationTransition(post, admin, PostStatus.PENDING, PostStatus.ACTIVE, null);
+        verify(notifications).createAdminAction(eq(21), eq(22), eq(NotificationActionType.POST_APPROVED), anyString(),
+                eq("Bài viết của bạn đã được phê duyệt."), eq(NotificationTargetType.POST), eq("221"), anyString());
+        reset(notifications);
+        service.postModerationTransition(post, admin, PostStatus.PENDING, PostStatus.REJECTED, null);
+        verify(notifications).createAdminAction(eq(21), eq(22), eq(NotificationActionType.POST_REJECTED), anyString(),
+                eq("Bài viết của bạn đã bị từ chối."), eq(NotificationTargetType.POST), eq("221"), anyString());
+        reset(notifications);
+        service.postModerationTransition(post, admin, PostStatus.HIDDEN, PostStatus.ACTIVE, null);
+        verify(notifications).createAdminAction(eq(21), eq(22), eq(NotificationActionType.POST_RESTORED), anyString(),
+                eq("Bài viết của bạn đã được khôi phục."), eq(NotificationTargetType.POST), eq("221"), anyString());
         reset(notifications);
         service.postModerationTransition(post, admin, PostStatus.HIDDEN, PostStatus.DELETED, null);
         verify(notifications).createAdminAction(eq(21), eq(22), eq(NotificationActionType.POST_REMOVED), anyString(),
                 anyString(), eq(NotificationTargetType.POST), eq("221"), anyString());
         reset(notifications);
         service.postModerationTransition(post, admin, PostStatus.DELETED, PostStatus.ACTIVE, null);
-        verify(notifications).createAdminAction(eq(21), eq(22), eq(NotificationActionType.POST_RESTORED), anyString(),
-                anyString(), eq(NotificationTargetType.POST), eq("221"), anyString());
+        verifyNoInteractions(notifications);
     }
 
     @Test void accountModerationNotifiesBanAndRestoreWithAdminIdentityAndPublicReason() {
