@@ -85,7 +85,7 @@ public class AdminCommunityController {
     public ResponseEntity<PostReportResponse> resolveReport(
             @PathVariable("id") Long id,
             @RequestParam(required = false) ReportStatus resolution,
-            @RequestBody(required = false) ResolveReportRequest request,
+            @Valid @RequestBody(required = false) ResolveReportRequest request,
             @AuthenticationPrincipal UserDetails admin) {
         String username = admin != null ? admin.getUsername() : null;
         ReportStatus targetResolution = resolution;
@@ -95,7 +95,8 @@ public class AdminCommunityController {
         if (targetResolution == null) {
             throw new BadRequestException("Trạng thái xử lý báo cáo không được để trống (resolution/status)");
         }
-        return ResponseEntity.ok(postService.resolveReport(id, targetResolution, username));
+        String moderationReason = request != null ? request.getModerationReason() : null;
+        return ResponseEntity.ok(postService.resolveReport(id, targetResolution, moderationReason, username));
     }
 
     @GetMapping({"/media-assets", "/community/media-assets"})

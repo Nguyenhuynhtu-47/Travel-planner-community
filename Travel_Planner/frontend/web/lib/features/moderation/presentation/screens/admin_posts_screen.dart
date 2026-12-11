@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/api_constants.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/admin_data_table.dart';
@@ -12,6 +11,7 @@ import '../../../../shared/widgets/hover_movement.dart';
 import '../../../auth/presentation/auth_notifier.dart';
 import '../../data/models/admin_post_model.dart';
 import '../../data/moderation_repository.dart';
+import '../widgets/admin_post_details_content.dart';
 
 /// Professional Enterprise Post Moderation screen for Travel Planner Web Admin.
 /// Aligned with docs/plan/admin-design-system.md (Minimalism & Swiss Style).
@@ -66,27 +66,6 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  String _resolveImageUrl(String rawUrl) {
-    final trimmed = rawUrl.trim();
-    if (trimmed.isEmpty) return '';
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      return trimmed;
-    }
-    if (trimmed.startsWith('/')) {
-      return '${ApiConstants.baseUrl}$trimmed';
-    }
-    return '${ApiConstants.baseUrl}/$trimmed';
-  }
-
-  String _formatDateTime(DateTime dt) {
-    final day = dt.day.toString().padLeft(2, '0');
-    final month = dt.month.toString().padLeft(2, '0');
-    final year = dt.year.toString();
-    final hour = dt.hour.toString().padLeft(2, '0');
-    final min = dt.minute.toString().padLeft(2, '0');
-    return '$day/$month/$year $hour:$min';
   }
 
   String _parseErrorMessage(dynamic error, String fallback) {
@@ -360,233 +339,7 @@ class _AdminPostsScreenState extends State<AdminPostsScreen> {
       width: 640,
       title: 'Chi tiết bài viết #${post.postId}',
       titleBadge: AdminStatusBadge(status: post.status),
-      content: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Author Header Bar
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 18,
-                backgroundColor: AppColors.primaryLight,
-                backgroundImage:
-                    post.author.avatar != null && post.author.avatar!.isNotEmpty
-                    ? NetworkImage(_resolveImageUrl(post.author.avatar!))
-                    : null,
-                child: post.author.avatar == null || post.author.avatar!.isEmpty
-                    ? Text(
-                        post.author.displayName.isNotEmpty
-                            ? post.author.displayName[0].toUpperCase()
-                            : 'U',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
-                        ),
-                      )
-                    : null,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      post.author.displayName,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13.5,
-                      ),
-                    ),
-                    Text(
-                      '@${post.author.handle} (ID: ${post.author.userId})',
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-
-          // Content body
-          const Text(
-            'Nội dung:',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 12.5,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceSubtle,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(color: AppColors.border, width: 1),
-            ),
-            child: SelectableText(
-              post.content.isNotEmpty
-                  ? post.content
-                  : '(Không có nội dung văn bản)',
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.45,
-                color: AppColors.textPrimary,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-
-          // Attached Media Gallery
-          if (post.mediaUrls.isNotEmpty) ...[
-            Text(
-              'Ảnh đính kèm (${post.mediaUrls.length}):',
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 12.5,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: post.mediaUrls.map((url) {
-                final fullUrl = _resolveImageUrl(url);
-                return ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  child: InkWell(
-                    onTap: () {
-                      showDialog<void>(
-                        context: context,
-                        builder: (_) => Dialog(
-                          backgroundColor: Colors.transparent,
-                          child: Stack(
-                            alignment: Alignment.topRight,
-                            children: [
-                              Image.network(
-                                fullUrl,
-                                fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    Container(
-                                      padding: const EdgeInsets.all(32),
-                                      color: AppColors.surface,
-                                      child: const Icon(
-                                        Icons.broken_image,
-                                        size: 48,
-                                        color: AppColors.textMuted,
-                                      ),
-                                    ),
-                              ),
-                              IconButton(
-                                icon: const Icon(
-                                  Icons.close,
-                                  color: Colors.white,
-                                  size: 24,
-                                ),
-                                onPressed: () => Navigator.of(
-                                  context,
-                                  rootNavigator: true,
-                                ).pop(),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                    child: Container(
-                      width: 90,
-                      height: 90,
-                      decoration: BoxDecoration(
-                        border: Border.all(color: AppColors.border, width: 1),
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                      child: Image.network(
-                        fullUrl,
-                        fit: BoxFit.cover,
-                        loadingBuilder: (_, child, progress) {
-                          if (progress == null) return child;
-                          return const Center(
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          );
-                        },
-                        errorBuilder: (context, error, stackTrace) =>
-                            const Center(
-                              child: Icon(
-                                Icons.broken_image,
-                                color: AppColors.textMuted,
-                                size: 24,
-                              ),
-                            ),
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-          ],
-
-          // Metadata & Stats
-          Wrap(
-            spacing: 16,
-            runSpacing: 6,
-            children: [
-              Text(
-                'Lượt thích: ${post.likeCount}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              Text(
-                'Bình luận: ${post.commentCount}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              Text(
-                'Ngày tạo: ${_formatDateTime(post.createdAt)}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                ),
-              ),
-            ],
-          ),
-
-          // Moderation Reason (if any)
-          if (post.moderationReason != null &&
-              post.moderationReason!.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.md),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.warningLight,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                border: Border.all(color: AppColors.warningBorder, width: 1),
-              ),
-              child: Text(
-                'Lý do kiểm duyệt: ${post.moderationReason}',
-                style: const TextStyle(
-                  color: AppColors.warning,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
+      content: AdminPostDetailsContent(post: post),
       actions: [
         if (post.status == 'PENDING') ...[
           ElevatedButton(

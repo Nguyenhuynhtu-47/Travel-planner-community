@@ -10,6 +10,7 @@ import Travel_Planner.Travel_Planner.model.*;
 import Travel_Planner.Travel_Planner.model.enums.*;
 import Travel_Planner.Travel_Planner.repository.*;
 import Travel_Planner.Travel_Planner.service.impl.MediaCleanupService;
+import Travel_Planner.Travel_Planner.service.AuditLogService;
 import Travel_Planner.Travel_Planner.service.SocialNotificationService;
 import Travel_Planner.Travel_Planner.service.impl.PostServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,6 +60,8 @@ class CommunityPostServiceTest {
     private FriendshipRepository friendshipRepository;
     @Mock
     private SocialNotificationService socialNotifications;
+    @Mock
+    private AuditLogService auditLogService;
 
     private PostServiceImpl postService;
 
@@ -82,7 +85,8 @@ class CommunityPostServiceTest {
                 itineraryRepository,
                 friendshipRepository,
                 null,
-                socialNotifications
+                socialNotifications,
+                auditLogService
         );
 
         activeUser = User.builder()
@@ -903,11 +907,112 @@ class CommunityPostServiceTest {
 
         when(postReportRepository.findByIdForUpdate(11L)).thenReturn(Optional.of(savedReport));
         when(postReportRepository.save(any(PostReport.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(postRepository.findByIdForUpdate(900L)).thenReturn(Optional.of(post));
+        when(postRepository.save(any(Post.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        PostReportResponse resolved = postService.resolveReport(11L, ReportStatus.RESOLVED, "admin_user");
+        PostReportResponse resolved = postService.resolveReport(
+                11L, ReportStatus.RESOLVED, "Vi phạm tiêu chuẩn cộng đồng", "admin_user");
         assertEquals(ReportStatus.RESOLVED, resolved.getStatus());
         assertNotNull(resolved.getResolvedBy());
         assertEquals(99, resolved.getResolvedBy().getUserId());
+        assertEquals(PostStatus.HIDDEN, post.getStatus());
+        assertEquals("Vi phạm tiêu chuẩn cộng đồng", post.getModerationReason());
+        verify(postRepository).save(post);
+        verify(socialNotifications).postModerationTransition(
+                post, adminUser, PostStatus.ACTIVE, PostStatus.HIDDEN, "Vi phạm tiêu chuẩn cộng đồng");
+        verify(socialNotifications).reportResolved(savedReport, adminUser);
+        verify(auditLogService, times(2)).logStrictAction(any());
+    }
+
+    @Test
+    @DisplayName("Resolving a report for an already hidden post does not duplicate moderation notification")
+    void resolveReport_alreadyHidden_doesNotRepeatHideOrNotification() {
+        Post hiddenPost = Post.builder()
+                .postId(901L).author(otherUser).status(PostStatus.HIDDEN)
+                .visibility(PostVisibility.PUBLIC).build();
+        PostReport report = PostReport.builder()
+                .reportId(12L).post(hiddenPost).reporter(activeUser)
+                .reason("Spam").status(ReportStatus.PENDING).build();
+        when(userRepository.findByUsername("admin_user")).thenReturn(Optional.of(adminUser));
+        when(postReportRepository.findByIdForUpdate(12L)).thenReturn(Optional.of(report));
+        when(postRepository.findByIdForUpdate(901L)).thenReturn(Optional.of(hiddenPost));
+        when(postReportRepository.save(any(PostReport.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PostReportResponse resolved = postService.resolveReport(
+                12L, ReportStatus.RESOLVED, "Đã ẩn từ trước", "admin_user");
+
+        assertEquals(ReportStatus.RESOLVED, resolved.getStatus());
+        assertEquals(PostStatus.HIDDEN, hiddenPost.getStatus());
+        verify(postRepository, never()).save(any(Post.class));
+        verify(socialNotifications, never()).postModerationTransition(
+                any(), any(), any(), any(), any());
+        verify(socialNotifications).reportResolved(report, adminUser);
+        verify(auditLogService).logStrictAction(any());
+    }
+
+    @Test
+    @DisplayName("Dismissing a report only updates the report and leaves the post unchanged")
+    void resolveReport_dismissed_doesNotModeratePost() {
+        Post post = Post.builder()
+                .postId(902L).author(otherUser).status(PostStatus.ACTIVE)
+                .visibility(PostVisibility.PUBLIC).build();
+        PostReport report = PostReport.builder()
+                .reportId(13L).post(post).reporter(activeUser)
+                .reason("Không vi phạm").status(ReportStatus.PENDING).build();
+        when(userRepository.findByUsername("admin_user")).thenReturn(Optional.of(adminUser));
+        when(postReportRepository.findByIdForUpdate(13L)).thenReturn(Optional.of(report));
+        when(postReportRepository.save(any(PostReport.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PostReportResponse dismissed = postService.resolveReport(
+                13L, ReportStatus.DISMISSED, null, "admin_user");
+
+        assertEquals(ReportStatus.DISMISSED, dismissed.getStatus());
+        assertEquals(PostStatus.ACTIVE, post.getStatus());
+        verify(postRepository, never()).findByIdForUpdate(anyLong());
+        verify(postRepository, never()).save(any(Post.class));
+        verify(socialNotifications, never()).postModerationTransition(
+                any(), any(), any(), any(), any());
+        verify(socialNotifications).reportResolved(report, adminUser);
+        verify(auditLogService).logStrictAction(any());
+    }
+
+    @Test
+    @DisplayName("Report resolution fails atomically when the reported post cannot be loaded")
+    void resolveReport_missingPost_doesNotResolveReport() {
+        Post post = Post.builder().postId(903L).author(otherUser).status(PostStatus.ACTIVE).build();
+        PostReport report = PostReport.builder()
+                .reportId(14L).post(post).reporter(activeUser)
+                .reason("Spam").status(ReportStatus.PENDING).build();
+        when(userRepository.findByUsername("admin_user")).thenReturn(Optional.of(adminUser));
+        when(postReportRepository.findByIdForUpdate(14L)).thenReturn(Optional.of(report));
+        when(postRepository.findByIdForUpdate(903L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> postService.resolveReport(
+                14L, ReportStatus.RESOLVED, "Spam", "admin_user"));
+
+        assertEquals(ReportStatus.PENDING, report.getStatus());
+        verify(postReportRepository, never()).save(any(PostReport.class));
+        verifyNoInteractions(socialNotifications);
+        verifyNoInteractions(auditLogService);
+    }
+
+    @Test
+    @DisplayName("A report that is no longer pending cannot be resolved twice")
+    void resolveReport_alreadyProcessed_rejectsSecondResolution() {
+        Post post = Post.builder().postId(904L).author(otherUser).status(PostStatus.HIDDEN).build();
+        PostReport report = PostReport.builder()
+                .reportId(15L).post(post).reporter(activeUser)
+                .reason("Spam").status(ReportStatus.RESOLVED).build();
+        when(userRepository.findByUsername("admin_user")).thenReturn(Optional.of(adminUser));
+        when(postReportRepository.findByIdForUpdate(15L)).thenReturn(Optional.of(report));
+
+        assertThrows(BadRequestException.class, () -> postService.resolveReport(
+                15L, ReportStatus.RESOLVED, "Spam", "admin_user"));
+
+        verify(postRepository, never()).findByIdForUpdate(anyLong());
+        verify(postReportRepository, never()).save(any(PostReport.class));
+        verifyNoInteractions(socialNotifications);
+        verifyNoInteractions(auditLogService);
     }
 
     @Test

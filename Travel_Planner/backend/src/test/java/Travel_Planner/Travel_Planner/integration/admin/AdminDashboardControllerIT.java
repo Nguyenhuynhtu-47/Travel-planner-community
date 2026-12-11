@@ -2,7 +2,7 @@ package Travel_Planner.Travel_Planner.integration.admin;
 
 import Travel_Planner.Travel_Planner.support.database.TestDatabaseCleaner;
 
-import Travel_Planner.Travel_Planner.config.AdministrativeAreaMigrationRunner;
+import Travel_Planner.Travel_Planner.seeder.AdministrativeAreaSeeder;
 import Travel_Planner.Travel_Planner.model.*;
 import Travel_Planner.Travel_Planner.model.enums.*;
 import Travel_Planner.Travel_Planner.repository.*;
@@ -44,7 +44,7 @@ public class AdminDashboardControllerIT {
     private AdministrativeAreaRepository areaRepository;
 
     @Autowired
-    private AdministrativeAreaMigrationRunner areaMigrationRunner;
+    private AdministrativeAreaSeeder areaMigrationRunner;
 
     @Autowired
     private ItineraryRepository itineraryRepository;

@@ -1,7 +1,7 @@
 package Travel_Planner.Travel_Planner.unit.admin;
 
-import Travel_Planner.Travel_Planner.config.AdministrativeAreaMigrationRunner.CommuneSourceDto;
-import Travel_Planner.Travel_Planner.config.AdministrativeAreaMigrationRunner.ProvinceSourceDto;
+import Travel_Planner.Travel_Planner.seeder.AdministrativeAreaSeeder.CommuneSourceDto;
+import Travel_Planner.Travel_Planner.seeder.AdministrativeAreaSeeder.ProvinceSourceDto;
 import Travel_Planner.Travel_Planner.config.AdministrativeAreaValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,12 +16,12 @@ import static org.junit.jupiter.api.Assertions.*;
 public class AdministrativeAreaValidatorTest {
 
     private AdministrativeAreaValidator validator;
-    private Travel_Planner.Travel_Planner.config.AdministrativeAreaMigrationRunner migrationRunner;
+    private Travel_Planner.Travel_Planner.seeder.AdministrativeAreaSeeder migrationRunner;
 
     @BeforeEach
     void setUp() {
         validator = new AdministrativeAreaValidator();
-        migrationRunner = new Travel_Planner.Travel_Planner.config.AdministrativeAreaMigrationRunner(
+        migrationRunner = new Travel_Planner.Travel_Planner.seeder.AdministrativeAreaSeeder(
                 org.mockito.Mockito.mock(javax.sql.DataSource.class), new com.fasterxml.jackson.databind.ObjectMapper(), validator);
     }
 

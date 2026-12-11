@@ -125,7 +125,6 @@ public class JpaDisposableSchemaRehearsalIT {
                         "--app.email-verification.token-version-backfill.enabled=false",
                         "--app.destination-canonical-place.backfill.enabled=false",
                         "--app.sample-itinerary-place.backfill.enabled=false",
-                        "--app.administrative-areas.import.enabled=false",
                         "--app.place-administrative-areas.linking.enabled=false",
                         "--spring.main.banner-mode=off")) {
             assertNotNull(context.getBean(jakarta.persistence.EntityManagerFactory.class));

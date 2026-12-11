@@ -6,7 +6,6 @@ import Travel_Planner.Travel_Planner.repository.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -15,6 +14,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
@@ -28,10 +28,23 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Component
+@Order(13)
 public class DataSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
     private static final String DEFAULT_DEV_PASSWORD = "123456";
+
+    // Resolve earlier demo titles before creating improved definitions; never rename existing user data.
+    private static final Map<String, String> LEGACY_SEED_TITLES = Map.ofEntries(
+            Map.entry("Sa Pa Hùng Vĩ: Bản Cát Cát và Cáp Treo Fansipan 3N2Đ", "Trekking Sa Pa - Chinh Phục Đỉnh Fansipan 3N2Đ"),
+            Map.entry("Cố Đô Huế: Đại Nội, Thiên Mụ và Ẩm Thực 2N1Đ", "Hành Trình Di Sản Cố Đô Huế: Lăng Tẩm & Ẩm Thực Cung Đình 2N2Đ"),
+            Map.entry("Miền Tây Sông Nước: Ninh Kiều và Chợ Nổi Cái Răng 2N1Đ", "Miền Tây Sông Nước: Chợ Nổi Cái Răng & Vườn Trái Cây Cần Thơ 2N1Đ"),
+            Map.entry("Phú Quốc Nam Đảo: Bãi Sao và Cáp Treo Hòn Thơm 3N2Đ", "Phú Quốc Lặn San Hô Quần Đảo An Thới & Sunset Sanato 3N2Đ"),
+            Map.entry("Đà Lạt Xanh: Langbiang và Bình Minh Cầu Đất 2N1Đ", "Đà Lạt Mùa Dã Quỳ: Cắm Trại Đỉnh Langbiang & Suối Vàng 2N1Đ"),
+            Map.entry("Sa Pa Năm Ngày: Bản Làng, Fansipan và Những Khoảng Nghỉ", "Lịch trình dự thảo khám phá Tây Bắc (Chưa công bố)"),
+            Map.entry("Đà Nẵng Hai Ngày: Sơn Trà, Mỹ Khê và Ngũ Hành Sơn", "Lịch trình vi phạm quảng cáo bị quản trị viên ẩn"),
+            Map.entry("Hà Nội Một Ngày: Văn Miếu và Nhịp Sống Phố Cổ", "Lịch trình cũ đã bị người dùng xóa"),
+            Map.entry("Nha Trang Ba Ngày: Biển Trần Phú và Tháp Bà Ponagar", "Spam quảng cáo tour lừa đảo (Tài khoản bị khóa)"));
 
     @Value("${app.seed.enabled:false}")
     private boolean seedEnabled;
@@ -56,6 +69,7 @@ public class DataSeeder implements CommandLineRunner {
     private final JdbcTemplate jdbcTemplate;
     private final TransactionTemplate transactionTemplate;
     private Connection lockConnection = null;
+    private final Set<Integer> newlySeededItineraryIds = new HashSet<>();
 
     public DataSeeder(PasswordEncoder passwordEncoder,
                       UserRepository userRepository,
@@ -210,13 +224,13 @@ public class DataSeeder implements CommandLineRunner {
 
     @Transactional
     public SeedResult seedData() {
+        newlySeededItineraryIds.clear();
         seedDefaultCategories();
         Map<String, User> userMap = seedUsers();
         Map<String, Place> placeMap = seedPlaces();
         Map<String, Itinerary> itineraryMap = seedItineraries(userMap);
         seedDaysAndActivities(itineraryMap, placeMap);
         seedItineraryPlaces(itineraryMap);
-        seedSocialInteractions(userMap, itineraryMap);
         synchronizeItineraryCounters(itineraryMap);
 
         return SeedResult.builder()
@@ -233,7 +247,7 @@ public class DataSeeder implements CommandLineRunner {
                 .followsCount(followRepository.count())
                 .sharesCount(itineraryShareRepository.count())
                 .downloadsCount(offlineDownloadRepository.count())
-                .newlySeeded(true)
+                .newlySeeded(!newlySeededItineraryIds.isEmpty())
                 .build();
     }
 
@@ -444,12 +458,16 @@ public class DataSeeder implements CommandLineRunner {
     private Map<String, Place> seedPlaces() {
         Map<String, Place> map = new LinkedHashMap<>();
 
+        // Images were checked while preparing this catalog, never downloaded during startup.
+        // Pexels photo IDs link to https://www.pexels.com/photo/<id>/ (Pexels License).
+        // Unsplash CDN photo IDs were checked against the matching location/photo pages (Unsplash License).
+        // Wikimedia image credits and license links are included in the visible place descriptions.
         List<Place> list = List.of(
                 Place.builder()
                         .name("Hồ Hoàn Kiếm & Phố Cổ Hà Nội")
                         .address("Hoàn Kiếm, Hà Nội")
                         .description("Trái tim của thủ đô nghìn năm văn hiến, nổi tiếng với Tháp Rùa, Cầu Thê Húc, Đền Ngọc Sơn và 36 phố phường nhộn nhịp.")
-                        .imageUrl("https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=800&q=80")
+                        .imageUrl("https://images.unsplash.com/photo-1639484072046-6ac4984061e1?auto=format&fit=crop&w=1200&q=80")
                         .latitude(new BigDecimal("21.0285110"))
                         .longitude(new BigDecimal("105.8544441"))
                         .status(PlaceStatus.ACTIVE)
@@ -458,16 +476,16 @@ public class DataSeeder implements CommandLineRunner {
                         .name("Văn Miếu - Quốc Tử Giám")
                         .address("58 Quốc Tử Giám, Đống Đa, Hà Nội")
                         .description("Trường đại học đầu tiên của Việt Nam, biểu tượng của tinh hoa Nho học và truyền thống hiếu học ngàn đời.")
-                        .imageUrl("https://images.unsplash.com/photo-1596422846543-75c6fc197f07?w=800&q=80")
-                        .latitude(new BigDecimal("21.0293500"))
-                        .longitude(new BigDecimal("105.8360500"))
+                        .imageUrl("https://images.unsplash.com/photo-1759430752835-5cfd9e31ac77?auto=format&fit=crop&w=1200&q=80")
+                        .latitude(new BigDecimal("21.0277780"))
+                        .longitude(new BigDecimal("105.8355560"))
                         .status(PlaceStatus.ACTIVE)
                         .build(),
                 Place.builder()
                         .name("Vịnh Hạ Long")
                         .address("TP. Hạ Long, Quảng Ninh")
                         .description("Di sản thiên nhiên thế giới UNESCO với hàng nghìn hòn đảo đá vôi kỳ vĩ nhô lên giữa làn nước xanh ngọc bích.")
-                        .imageUrl("https://images.unsplash.com/photo-1528127269322-539801943592?w=800&q=80")
+                        .imageUrl("https://images.unsplash.com/photo-1675111066042-9baa4c343157?auto=format&fit=crop&w=1200&q=80")
                         .latitude(new BigDecimal("20.9100500"))
                         .longitude(new BigDecimal("107.1839000"))
                         .status(PlaceStatus.ACTIVE)
@@ -476,7 +494,7 @@ public class DataSeeder implements CommandLineRunner {
                         .name("Đỉnh Fansipan - Nóc Nhà Đông Dương")
                         .address("Sa Pa, Lào Cai")
                         .description("Đỉnh núi cao nhất bán đảo Đông Dương ở độ cao 3.143m, điểm đến trekking và săn mây huyền thoại.")
-                        .imageUrl("https://images.unsplash.com/photo-1570168007204-dfb528c6958f?w=800&q=80")
+                        .imageUrl("https://images.pexels.com/photos/30172036/pexels-photo-30172036.jpeg?auto=compress&cs=tinysrgb&w=1200")
                         .latitude(new BigDecimal("22.3033990"))
                         .longitude(new BigDecimal("103.7751050"))
                         .status(PlaceStatus.ACTIVE)
@@ -485,7 +503,7 @@ public class DataSeeder implements CommandLineRunner {
                         .name("Bản Cát Cát")
                         .address("San Sả Hồ, Sa Pa, Lào Cai")
                         .description("Bản làng cổ của người H'Mông với cối xay nước, suối Mường Hoa thơ mộng và trang phục thổ cẩm rực rỡ.")
-                        .imageUrl("https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=800&q=80")
+                        .imageUrl("https://images.pexels.com/photos/36223140/pexels-photo-36223140.jpeg?auto=compress&cs=tinysrgb&w=1200")
                         .latitude(new BigDecimal("22.3312000"))
                         .longitude(new BigDecimal("103.8329000"))
                         .status(PlaceStatus.ACTIVE)
@@ -494,7 +512,7 @@ public class DataSeeder implements CommandLineRunner {
                         .name("Quần thể danh thắng Tràng An")
                         .address("Hoa Lư, Ninh Bình")
                         .description("Di sản hỗn hợp văn hóa và thiên nhiên thế giới, nổi bật với hệ thống hang động xuyên thủy và thung lũng đá vôi ngập nước.")
-                        .imageUrl("https://images.unsplash.com/photo-1578632767115-351597cf2477?w=800&q=80")
+                        .imageUrl("https://images.pexels.com/photos/34997380/pexels-photo-34997380.jpeg?auto=compress&cs=tinysrgb&w=1200")
                         .latitude(new BigDecimal("20.2589000"))
                         .longitude(new BigDecimal("105.9083000"))
                         .status(PlaceStatus.ACTIVE)
@@ -503,7 +521,7 @@ public class DataSeeder implements CommandLineRunner {
                         .name("Đại Nội Huế (Hoàng Thành)")
                         .address("Thuận Thành, TP. Huế, Thừa Thiên Huế")
                         .description("Kinh đô cuối cùng của các triều đại phong kiến Việt Nam dưới triều Nguyễn, lưu giữ kiến trúc cung đình tinh xảo.")
-                        .imageUrl("https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=800&q=80")
+                        .imageUrl("https://images.unsplash.com/photo-1765034841805-8330b54bfdb7?auto=format&fit=crop&w=1200&q=80")
                         .latitude(new BigDecimal("16.4699500"))
                         .longitude(new BigDecimal("107.5794800"))
                         .status(PlaceStatus.ACTIVE)
@@ -512,7 +530,7 @@ public class DataSeeder implements CommandLineRunner {
                         .name("Chùa Thiên Mụ")
                         .address("Đồi Hà Khê, Kim Long, TP. Huế")
                         .description("Ngôi chùa cổ kính hơn 400 năm tuổi soi bóng bên dòng sông Hương êm đềm, biểu tượng tâm linh xứ Huế.")
-                        .imageUrl("https://images.unsplash.com/photo-1599707367072-cd6ada2bc375?w=800&q=80")
+                        .imageUrl("https://images.pexels.com/photos/40158733/pexels-photo-40158733.jpeg?auto=compress&cs=tinysrgb&w=1200")
                         .latitude(new BigDecimal("16.4528000"))
                         .longitude(new BigDecimal("107.5452000"))
                         .status(PlaceStatus.ACTIVE)
@@ -521,16 +539,16 @@ public class DataSeeder implements CommandLineRunner {
                         .name("Phố Cổ Hội An")
                         .address("Minh An, TP. Hội An, Quảng Nam")
                         .description("Đô thị cổ thương cảng quốc tế sầm uất thế kỷ 16-17, lung linh trong ánh đèn lồng rực rỡ và những mái ngói rêu phong.")
-                        .imageUrl("https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&q=80")
-                        .latitude(new BigDecimal("15.8800580"))
-                        .longitude(new BigDecimal("108.3380470"))
+                        .imageUrl("https://images.pexels.com/photos/28146542/pexels-photo-28146542.jpeg?auto=compress&cs=tinysrgb&w=1200")
+                        .latitude(new BigDecimal("15.8833330"))
+                        .longitude(new BigDecimal("108.3333330"))
                         .status(PlaceStatus.ACTIVE)
                         .build(),
                 Place.builder()
                         .name("Rừng Dừa Bảy Mẫu")
                         .address("Cẩm Thanh, Hội An, Quảng Nam")
                         .description("Vùng sinh thái sông nước độc đáo với trải nghiệm chèo thuyền thúng xoay điệu nghệ giữa bạt ngàn dừa nước.")
-                        .imageUrl("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=80")
+                        .imageUrl("https://images.pexels.com/photos/35880868/pexels-photo-35880868.jpeg?auto=compress&cs=tinysrgb&w=1200")
                         .latitude(new BigDecimal("15.8672000"))
                         .longitude(new BigDecimal("108.3719000"))
                         .status(PlaceStatus.ACTIVE)
@@ -539,7 +557,7 @@ public class DataSeeder implements CommandLineRunner {
                         .name("Bà Nà Hills & Cầu Vàng")
                         .address("Hòa Ninh, Hòa Vang, TP. Đà Nẵng")
                         .description("Khu du lịch trên đỉnh núi Chúa nổi tiếng toàn cầu với Cầu Vàng được đôi bàn tay khổng lồ rêu phong nâng đỡ.")
-                        .imageUrl("https://images.unsplash.com/photo-1569154941061-e231b4725ef1?w=800&q=80")
+                        .imageUrl("https://images.unsplash.com/photo-1696993545232-2b2717676c40?auto=format&fit=crop&w=1200&q=80")
                         .latitude(new BigDecimal("15.9988500"))
                         .longitude(new BigDecimal("107.9961600"))
                         .status(PlaceStatus.ACTIVE)
@@ -548,16 +566,16 @@ public class DataSeeder implements CommandLineRunner {
                         .name("Bán Đảo Sơn Trà & Chùa Linh Ứng")
                         .address("Hoàng Sa, Thọ Quang, Sơn Trà, TP. Đà Nẵng")
                         .description("Lá phổi xanh của Đà Nẵng nơi có tượng Phật Bà Quan Âm cao 67m hướng ra biển Đông và loài voọc chà vá chân nâu quý hiếm.")
-                        .imageUrl("https://images.unsplash.com/photo-1570789210967-2cac24afeb00?w=800&q=80")
+                        .imageUrl("https://images.unsplash.com/photo-1560964645-f9c3a3857831?auto=format&fit=crop&w=1200&q=80")
                         .latitude(new BigDecimal("16.1001000"))
                         .longitude(new BigDecimal("108.2778000"))
                         .status(PlaceStatus.ACTIVE)
                         .build(),
                 Place.builder()
-                        .name("Hồ Xuân Hương & Quảng Trường Lâm Viên")
+                        .name("Hồ Xuân Hương")
                         .address("Phường 1, TP. Đà Lạt, Lâm Đồng")
-                        .description("Biểu tượng của thành phố ngàn hoa với khối nụ hoa Atiso và đóa hoa dã quỳ khổng lồ bằng kính màu rực rỡ.")
-                        .imageUrl("https://images.unsplash.com/photo-1513415564515-763d91423bdd?w=800&q=80")
+                        .description("Biểu tượng của thành phố ngàn hoa với khối nụ hoa Atiso và đóa hoa dã quỳ khổng lồ bằng kính màu rực rỡ. Ảnh: Kanazawarui; https://commons.wikimedia.org/wiki/File:H%E1%BB%93_Xu%C3%A2n_H%C6%B0%C6%A1ng.jpg; https://creativecommons.org/licenses/by-sa/3.0/; hiển thị thu nhỏ, không chỉnh sửa nội dung.")
+                        .imageUrl("https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/H%E1%BB%93_Xu%C3%A2n_H%C6%B0%C6%A1ng.jpg/1280px-H%E1%BB%93_Xu%C3%A2n_H%C6%B0%C6%A1ng.jpg")
                         .latitude(new BigDecimal("11.9398800"))
                         .longitude(new BigDecimal("108.4449800"))
                         .status(PlaceStatus.ACTIVE)
@@ -565,17 +583,17 @@ public class DataSeeder implements CommandLineRunner {
                 Place.builder()
                         .name("Đồi Chè Cầu Đất")
                         .address("Thôn Cầu Đất, Xuân Trường, TP. Đà Lạt")
-                        .description("Đồi chè trăm tuổi xanh mướt ngút ngàn, điểm săn mây bình minh tuyệt đẹp cùng các tuabin gió khổng lồ.")
-                        .imageUrl("https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=800&q=80")
-                        .latitude(new BigDecimal("11.9056000"))
-                        .longitude(new BigDecimal("108.5442000"))
+                        .description("Đồi chè trăm tuổi xanh mướt ngút ngàn, điểm săn mây bình minh tuyệt đẹp cùng các tuabin gió khổng lồ. Ảnh: Thebell1992; https://commons.wikimedia.org/wiki/File:Che-cau-dat-da-lat.jpg; https://creativecommons.org/licenses/by-sa/4.0/; hiển thị thu nhỏ, không chỉnh sửa nội dung.")
+                        .imageUrl("https://upload.wikimedia.org/wikipedia/commons/6/6f/Che-cau-dat-da-lat.jpg")
+                        .latitude(new BigDecimal("11.8817711"))
+                        .longitude(new BigDecimal("108.5588480"))
                         .status(PlaceStatus.ACTIVE)
                         .build(),
                 Place.builder()
-                        .name("Chợ Bến Thành & Phố Đi Bộ Nguyễn Huệ")
+                        .name("Chợ Bến Thành")
                         .address("Quận 1, TP. Hồ Chí Minh")
-                        .description("Trung tâm văn hóa ẩm thực và thương mại sầm uất bậc nhất Sài Gòn, nơi hội tụ nhịp sống hiện đại và di sản lịch sử.")
-                        .imageUrl("https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=800&q=80")
+                        .description("Khu chợ lâu đời tại trung tâm Thành phố Hồ Chí Minh, có các hàng ăn và quầy đặc sản địa phương.")
+                        .imageUrl("https://images.unsplash.com/photo-1680783307371-749c26e0f5c3?auto=format&fit=crop&w=1200&q=80")
                         .latitude(new BigDecimal("10.7725300"))
                         .longitude(new BigDecimal("106.6980400"))
                         .status(PlaceStatus.ACTIVE)
@@ -584,7 +602,7 @@ public class DataSeeder implements CommandLineRunner {
                         .name("Bưu Điện Trung Tâm Sài Gòn")
                         .address("02 Công xã Paris, Bến Nghé, Quận 1, TP. Hồ Chí Minh")
                         .description("Công trình kiến trúc Pháp cổ kính xây dựng cuối thế kỷ 19, điểm check-in lịch sử và gửi bưu thiếp lưu niệm.")
-                        .imageUrl("https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800&q=80")
+                        .imageUrl("https://images.unsplash.com/photo-1679761769662-bdf97aae3e4d?auto=format&fit=crop&w=1200&q=80")
                         .latitude(new BigDecimal("10.7797800"))
                         .longitude(new BigDecimal("106.6999600"))
                         .status(PlaceStatus.ACTIVE)
@@ -592,8 +610,8 @@ public class DataSeeder implements CommandLineRunner {
                 Place.builder()
                         .name("Bãi Sao Phú Quốc")
                         .address("Ấp Bãi Sao, An Thới, TP. Phú Quốc, Kiên Giang")
-                        .description("Một trong những bãi biển đẹp nhất Phú Quốc với bờ cát trắng mịn như kem và hàng dừa nghiêng soi bóng nước trong vắt.")
-                        .imageUrl("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=80")
+                        .description("Một trong những bãi biển đẹp nhất Phú Quốc với bờ cát trắng mịn như kem và hàng dừa nghiêng soi bóng nước trong vắt. Ảnh: Vnecofriendly; https://commons.wikimedia.org/wiki/File:Star_Beach_(B%C3%A3i_Sao).jpg; https://creativecommons.org/licenses/by-sa/4.0/; hiển thị thu nhỏ, không chỉnh sửa nội dung.")
+                        .imageUrl("https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Star_Beach_(B%C3%A3i_Sao).jpg/1280px-Star_Beach_(B%C3%A3i_Sao).jpg")
                         .latitude(new BigDecimal("10.0543000"))
                         .longitude(new BigDecimal("104.0322000"))
                         .status(PlaceStatus.ACTIVE)
@@ -601,44 +619,35 @@ public class DataSeeder implements CommandLineRunner {
                 Place.builder()
                         .name("Quần đảo An Thới & Cáp treo Hòn Thơm")
                         .address("An Thới, TP. Phú Quốc, Kiên Giang")
-                        .description("Cáp treo ba dây vượt biển dài nhất thế giới nối sang đảo Hòn Thơm và cụm đảo hoang sơ lặn ngắm san hô tự nhiên.")
-                        .imageUrl("https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800&q=80")
-                        .latitude(new BigDecimal("9.9998000"))
-                        .longitude(new BigDecimal("104.0189000"))
+                        .description("Cáp treo ba dây vượt biển dài nhất thế giới nối sang đảo Hòn Thơm và cụm đảo hoang sơ lặn ngắm san hô tự nhiên. Ảnh: Vivu Vietnam; https://commons.wikimedia.org/wiki/File:Cap-treo-hon-thom-4.jpg; https://creativecommons.org/licenses/by-sa/4.0/; hiển thị thu nhỏ, không chỉnh sửa nội dung.")
+                        .imageUrl("https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Cap-treo-hon-thom-4.jpg/1280px-Cap-treo-hon-thom-4.jpg")
+                        .latitude(new BigDecimal("9.9558000"))
+                        .longitude(new BigDecimal("104.0160920"))
                         .status(PlaceStatus.ACTIVE)
                         .build(),
                 Place.builder()
                         .name("Chợ Nổi Cái Răng")
                         .address("Sông Cần Thơ, Cái Răng, TP. Cần Thơ")
                         .description("Chợ nổi đặc trưng của miền Tây Nam Bộ với hàng trăm ghe xuồng buôn bán nông sản, bún riêu trên sông buổi sáng sớm.")
-                        .imageUrl("https://images.unsplash.com/photo-1569154941061-e231b4725ef1?w=800&q=80")
+                        .imageUrl("https://images.unsplash.com/photo-1705589244475-7ebbc0d3a842?auto=format&fit=crop&w=1200&q=80")
                         .latitude(new BigDecimal("10.0035000"))
                         .longitude(new BigDecimal("105.7483000"))
                         .status(PlaceStatus.ACTIVE)
                         .build(),
                 Place.builder()
-                        .name("Bãi Biển Mỹ Khê & Cầu Rồng")
+                        .name("Bãi biển Mỹ Khê Đà Nẵng")
                         .address("Võ Nguyên Giáp, Phước Mỹ, Sơn Trà, TP. Đà Nẵng")
-                        .description("Bãi biển cát trắng mịn tuyệt đẹp và cây cầu biểu tượng có khả năng phun lửa, phun nước vào cuối tuần.")
-                        .imageUrl("https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&q=80")
-                        .latitude(new BigDecimal("16.0611000"))
-                        .longitude(new BigDecimal("108.2280000"))
-                        .status(PlaceStatus.ACTIVE)
-                        .build(),
-                Place.builder()
-                        .name("Chợ Đêm Sơn Trà")
-                        .address("Mai Hắc Đế, An Hải Trung, Sơn Trà, TP. Đà Nẵng")
-                        .description("Khu chợ đêm sầm uất với các gian hàng ẩm thực đặc sản miền Trung, hải sản nướng và đồ lưu niệm.")
-                        .imageUrl("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=80")
-                        .latitude(new BigDecimal("16.0615000"))
-                        .longitude(new BigDecimal("108.2320000"))
+                        .description("Bãi biển công cộng ở phía đông Đà Nẵng, có bãi cát dài và các khu tắm biển được quản lý.")
+                        .imageUrl("https://images.unsplash.com/photo-1723142282970-1fd415eec1ad?auto=format&fit=crop&w=1200&q=80")
+                        .latitude(new BigDecimal("16.0703100"))
+                        .longitude(new BigDecimal("108.2464000"))
                         .status(PlaceStatus.ACTIVE)
                         .build(),
                 Place.builder()
                         .name("Danh Thắng Ngũ Hành Sơn")
                         .address("Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng")
                         .description("Quần thể 5 ngọn núi đá vôi với hệ thống hang động huyền ảo, chùa chiền cổ kính và làng nghề điêu khắc đá Non Nước.")
-                        .imageUrl("https://images.unsplash.com/photo-1569154941061-e231b4725ef1?w=800&q=80")
+                        .imageUrl("https://images.pexels.com/photos/29818879/pexels-photo-29818879.jpeg?auto=compress&cs=tinysrgb&w=1200")
                         .latitude(new BigDecimal("16.0042000"))
                         .longitude(new BigDecimal("108.2635000"))
                         .status(PlaceStatus.ACTIVE)
@@ -647,24 +656,64 @@ public class DataSeeder implements CommandLineRunner {
                         .name("Chợ Hàn Đà Nẵng")
                         .address("119 Trần Phú, Hải Châu 1, Hải Châu, TP. Đà Nẵng")
                         .description("Khu chợ truyền thống nổi tiếng trung tâm Đà Nẵng, thiên đường mua sắm hải sản khô, chả bò và quà lưu niệm.")
-                        .imageUrl("https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=800&q=80")
+                        .imageUrl("https://images.pexels.com/photos/34009126/pexels-photo-34009126.jpeg?auto=compress&cs=tinysrgb&w=1200")
                         .latitude(new BigDecimal("16.0682000"))
                         .longitude(new BigDecimal("108.2246000"))
                         .status(PlaceStatus.ACTIVE)
                         .build(),
                 Place.builder()
-                        .name("Khu bảo tồn thiên nhiên Đang Cải Tạo (Tạm Đóng)")
-                        .address("Phong Nha, Bố Trạch, Quảng Bình")
-                        .description("Khu vực đang tạm thời bảo tồn và cải tạo sinh thái, không mở cửa cho du khách tự do thăm quan.")
-                        .imageUrl("https://images.unsplash.com/photo-1448375240586-882707db888b?w=800&q=80")
-                        .latitude(new BigDecimal("17.5890000"))
-                        .longitude(new BigDecimal("106.2830000"))
-                        .status(PlaceStatus.HIDDEN)
-                        .build()
+                        .name("Bãi biển Trần Phú Nha Trang")
+                        .address("Đường Trần Phú, phường Nha Trang, tỉnh Khánh Hòa")
+                        .description("Bãi biển đô thị trung tâm Nha Trang chạy dọc đại lộ Trần Phú, thuận tiện đi bộ và ngắm bình minh trên vịnh.")
+                        .imageUrl("https://images.unsplash.com/photo-1519575640385-ce7bb54a2ce3?auto=format&fit=crop&w=1200&q=80")
+                        .latitude(new BigDecimal("12.2502000"))
+                        .longitude(new BigDecimal("109.1968000"))
+                        .status(PlaceStatus.ACTIVE)
+                        .build(),
+                seedPlace("Hồ Tây Hà Nội", "Ven Hồ Tây, Hà Nội", "Hồ tự nhiên lớn của Hà Nội, phù hợp đi bộ ven hồ và ngắm cảnh vào buổi chiều. Ảnh: Rungbachduong; https://commons.wikimedia.org/wiki/File:West_Lake_(Hanoi).jpg; https://creativecommons.org/licenses/by-sa/3.0/; hiển thị thu nhỏ, không chỉnh sửa nội dung.",
+                        "21.0572000", "105.8207000", "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/West_Lake_(Hanoi).jpg/1280px-West_Lake_(Hanoi).jpg"),
+                seedPlace("Trung tâm Sa Pa", "Khu trung tâm Sa Pa, Lào Cai", "Khu hồ và các tuyến phố trung tâm Sa Pa, thuận tiện nghỉ chân giữa các chuyến tham quan. Ảnh: Bùi Thụy Đào Nguyên; https://commons.wikimedia.org/wiki/File:Th%E1%BB%8B_tr%E1%BA%A5n_Sa_Pa.jpg; https://creativecommons.org/licenses/by-sa/4.0/; hiển thị thu nhỏ, không chỉnh sửa nội dung.",
+                        "22.3364000", "103.8439000", "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Th%E1%BB%8B_tr%E1%BA%A5n_Sa_Pa.jpg/1280px-Th%E1%BB%8B_tr%E1%BA%A5n_Sa_Pa.jpg"),
+                seedPlace("Núi Hàm Rồng Sa Pa", "Đường Hàm Rồng, Sa Pa, Lào Cai", "Khu tham quan có vườn hoa, bậc đá và điểm ngắm thị trấn từ trên cao. Ảnh: Casablanca1911; https://commons.wikimedia.org/wiki/File:Sapa3.jpg; https://creativecommons.org/licenses/by/3.0/; hiển thị thu nhỏ, không chỉnh sửa nội dung.",
+                        "22.3315000", "103.8470000", "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Sapa3.jpg/1280px-Sapa3.jpg"),
+                seedPlace("Núi Langbiang", "Lạc Dương, Lâm Đồng", "Khu núi phía bắc Đà Lạt, có các tuyến ngắm cảnh và hoạt động ngoài trời theo tuyến được phép.",
+                        "12.0269000", "108.4285000", "https://images.pexels.com/photos/37443359/pexels-photo-37443359.jpeg?auto=compress&cs=tinysrgb&w=1200"),
+                seedPlace("Chợ Đà Lạt", "Nguyễn Thị Minh Khai, Đà Lạt, Lâm Đồng", "Chợ trung tâm Đà Lạt với nông sản và khu ẩm thực buổi tối quanh chợ.",
+                        "11.9415000", "108.4373000", "https://images.pexels.com/photos/28211446/pexels-photo-28211446.jpeg?auto=compress&cs=tinysrgb&w=1200"),
+                seedPlace("Chợ Dương Đông Phú Quốc", "Trần Phú, Dương Đông, Phú Quốc, An Giang", "Chợ dân sinh cạnh sông Dương Đông, nổi bật với hàng ăn và hải sản buổi sáng.",
+                        "10.2171000", "103.9595000", "https://images.pexels.com/photos/8407278/pexels-photo-8407278.jpeg?auto=compress&cs=tinysrgb&w=1200"),
+                seedPlace("Tam Cốc Ninh Bình", "Văn Lâm, Ninh Hải, Ninh Bình", "Bến thuyền Tam Cốc trên sông Ngô Đồng giữa những dãy núi đá vôi và đồng lúa.",
+                        "20.2154000", "105.9379000", "https://images.pexels.com/photos/19757775/pexels-photo-19757775.jpeg?auto=compress&cs=tinysrgb&w=1200"),
+                seedPlace("Hang Múa Ninh Bình", "Khê Đầu Hạ, Ninh Xuân, Ninh Bình", "Điểm leo bậc đá lên núi ngắm cảnh đồng bằng và sông Ngô Đồng gần Tam Cốc.",
+                        "20.2297000", "105.9376000", "https://images.pexels.com/photos/30749503/pexels-photo-30749503.jpeg?auto=compress&cs=tinysrgb&w=1200"),
+                seedPlace("Chợ Đông Ba Huế", "Trần Hưng Đạo, Huế", "Chợ truyền thống ở trung tâm Huế, thích hợp khám phá món ăn và đặc sản địa phương. Ảnh: Chainwit.; https://commons.wikimedia.org/wiki/File:Dong_Ba_Market_(Hue)_-_Ch%E1%BB%A3_%C4%90%C3%B4ng_Ba_Hu%E1%BA%BF_(July_2024)_-_img_07.jpg; https://creativecommons.org/licenses/by/4.0/; hiển thị thu nhỏ, không chỉnh sửa nội dung.",
+                        "16.4725860", "107.5882810", "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Dong_Ba_Market_(Hue)_-_Ch%E1%BB%A3_%C4%90%C3%B4ng_Ba_Hu%E1%BA%BF_(July_2024)_-_img_07.jpg/1280px-Dong_Ba_Market_(Hue)_-_Ch%E1%BB%A3_%C4%90%C3%B4ng_Ba_Hu%E1%BA%BF_(July_2024)_-_img_07.jpg"),
+                seedPlace("Phố đi bộ Nguyễn Huệ", "Nguyễn Huệ, Thành phố Hồ Chí Minh", "Tuyến phố đi bộ trung tâm thành phố, nối khu trụ sở Ủy ban Nhân dân với bến Bạch Đằng.",
+                        "10.7744000", "106.7031000", "https://images.pexels.com/photos/29592502/pexels-photo-29592502.jpeg?auto=compress&cs=tinysrgb&w=1200"),
+                seedPlace("Bến Ninh Kiều", "Đường Hai Bà Trưng, Cần Thơ", "Công viên và bến sông trung tâm Cần Thơ, là điểm khởi hành phổ biến cho chuyến đi chợ nổi. Ảnh: Bùi Thụy Đào Nguyên; https://commons.wikimedia.org/wiki/File:C%C3%B4ng_vi%C3%AAn_Ninh_Ki%E1%BB%81u.jpg; https://creativecommons.org/licenses/by-sa/3.0/; hiển thị thu nhỏ, không chỉnh sửa nội dung.",
+                        "10.0346000", "105.7883000", "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/C%C3%B4ng_vi%C3%AAn_Ninh_Ki%E1%BB%81u.jpg/1280px-C%C3%B4ng_vi%C3%AAn_Ninh_Ki%E1%BB%81u.jpg"),
+                seedPlace("Tháp Bà Ponagar Nha Trang", "Đường 2 Tháng 4, Nha Trang, Khánh Hòa", "Quần thể tháp Chăm trên đồi bên sông Cái, vẫn là nơi thờ tự và tham quan văn hóa.",
+                        "12.2650000", "109.1954000", "https://images.pexels.com/photos/36811953/pexels-photo-36811953.jpeg?auto=compress&cs=tinysrgb&w=1200"),
+                seedPlace("Cầu Rồng Đà Nẵng", "Đường Nguyễn Văn Linh, Đà Nẵng", "Cầu bắc qua sông Hàn ở trung tâm Đà Nẵng; thời gian biểu diễn cần được kiểm tra theo lịch thực tế.",
+                        "16.0611000", "108.2279000", "https://images.pexels.com/photos/2162459/pexels-photo-2162459.jpeg?auto=compress&cs=tinysrgb&w=1200"),
+                seedPlace("Hồ Tuyền Lâm Đà Lạt", "Khu hồ Tuyền Lâm, Đà Lạt, Lâm Đồng", "Hồ nước phía nam Đà Lạt, có bờ rừng thông và các khu dịch vụ nghỉ ngơi ven hồ.",
+                        "11.9020000", "108.4371000", "https://images.pexels.com/photos/32457295/pexels-photo-32457295.jpeg?auto=compress&cs=tinysrgb&w=1200"),
+                seedPlace("Lăng Khải Định Huế", "Châu Chữ, Huế", "Lăng vua Khải Định với kiến trúc kết hợp nhiều phong cách và trang trí khảm sành sứ đặc sắc.",
+                        "16.3986000", "107.5909000", "https://images.pexels.com/photos/18509405/pexels-photo-18509405.jpeg?auto=compress&cs=tinysrgb&w=1200")
         );
 
         for (Place d : list) {
-            Place existing = placeRepository.findByNameAndAddress(d.getName(), d.getAddress())
+            if (d.getName().startsWith("Chợ ")) {
+                d.setCategory(PlaceCategory.SHOPPING);
+            }
+            String legacyName = switch (d.getName()) {
+                case "Hồ Xuân Hương" -> "Hồ Xuân Hương & Quảng Trường Lâm Viên";
+                case "Chợ Bến Thành" -> "Chợ Bến Thành & Phố Đi Bộ Nguyễn Huệ";
+                default -> null;
+            };
+            Optional<Place> legacyPlace = legacyName == null ? Optional.empty()
+                    : placeRepository.findByNameAndAddress(legacyName, d.getAddress());
+            Place existing = placeRepository.findByNameAndAddress(d.getName(), d.getAddress()).or(() -> legacyPlace)
                     .orElseGet(() -> {
                         List<Place> matches = placeRepository.findAllByName(d.getName());
                         if (matches.isEmpty()) {
@@ -737,6 +786,12 @@ public class DataSeeder implements CommandLineRunner {
         return map;
     }
 
+    private Place seedPlace(String name, String address, String description,
+                            String latitude, String longitude, String imageUrl) {
+        return Place.builder().name(name).address(address).description(description)
+                .latitude(new BigDecimal(latitude)).longitude(new BigDecimal(longitude))
+                .imageUrl(imageUrl).status(PlaceStatus.ACTIVE).build();
+    }
     private Map<String, Itinerary> seedItineraries(Map<String, User> userMap) {
         Map<String, Itinerary> map = new LinkedHashMap<>();
 
@@ -749,43 +804,42 @@ public class DataSeeder implements CommandLineRunner {
         User tuan = userMap.get("backpacker_tuan");
         User spammer = userMap.get("banned_spammer");
 
-        // Base parent itinerary: Sa Pa Trekking by hiker_duy
+        // Keep the historical title as the lookup key; only new rows use these definitions.
         Itinerary saPaBase = saveOrGetItinerary(Itinerary.builder()
                 .user(duy)
-                .title("Trekking Sa Pa - Chinh Phục Đỉnh Fansipan 3N2Đ")
-                .description("Hành trình leo núi Fansipan bằng đường bộ, băng qua rừng đỗ quyên cổ thụ và cắm trại ngắm dải ngân hà ở trạm 2800m.")
+                .title("Sa Pa Hùng Vĩ: Bản Cát Cát và Cáp Treo Fansipan 3N2Đ")
+                .description("Ba ngày khám phá bản Cát Cát, đi cáp treo lên Fansipan và dạo Hàm Rồng; dành thời gian nghỉ giữa những chặng đi bộ.")
                 .location("Sa Pa, Lào Cai")
-                .coverImage("https://images.unsplash.com/photo-1570168007204-dfb528c6958f?w=800&q=80")
+                .coverImage("https://images.pexels.com/photos/30172036/pexels-photo-30172036.jpeg?auto=compress&cs=tinysrgb&w=1200")
                 .totalDays(3)
-                .budget(new BigDecimal("4800000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Phiêu lưu – mạo hiểm"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(1240)
-                .favoriteCount(85)
-                .ratingCount(12)
-                .commentCount(8)
-                .reuseCount(5)
+                .viewCount(0)
+                .favoriteCount(0)
+                .ratingCount(0)
+                .commentCount(0)
+                .reuseCount(0)
                 .build());
         map.put("sa_pa_trekking", saPaBase);
 
-        // Derived personalized itinerary from saPaBase by foodie_khoa
+        // A separate sample itinerary; it is not a reuse event and has no source relationship.
         Itinerary saPaPersonalized = saveOrGetItinerary(Itinerary.builder()
                 .user(khoa)
-                .originalItinerary(saPaBase)
                 .title("Fansipan & Săn Mây Sa Pa Cá Nhân Hóa (Bản nhẹ nhàng)")
-                .description("Bản tái sử dụng từ lịch trình trekking của bạn Duy, điều chỉnh sang đi cáp treo Fansipan và dành thời gian thưởng thức lẩu cá tầm bản địa.")
+                .description("Chuyến đi nhẹ nhàng kết hợp cáp treo Fansipan, bản làng Sa Pa và bữa tối cá tầm địa phương.")
                 .location("Sa Pa, Lào Cai")
-                .coverImage("https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=800&q=80")
+                .coverImage("https://images.pexels.com/photos/30172036/pexels-photo-30172036.jpeg?auto=compress&cs=tinysrgb&w=1200")
                 .totalDays(3)
-                .budget(new BigDecimal("5200000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Ẩm thực"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(580)
-                .favoriteCount(32)
-                .ratingCount(6)
-                .commentCount(4)
+                .viewCount(0)
+                .favoriteCount(0)
+                .ratingCount(0)
+                .commentCount(0)
                 .reuseCount(0)
                 .build());
         map.put("sa_pa_derived", saPaPersonalized);
@@ -794,38 +848,38 @@ public class DataSeeder implements CommandLineRunner {
         map.put("hanoi_food", saveOrGetItinerary(Itinerary.builder()
                 .user(viet)
                 .title("Khám phá 36 Phố Phường Hà Nội & Ẩm thực Thủ Đô 2N1Đ")
-                .description("Lịch trình dạo quanh Hồ Hoàn Kiếm, ngắm hoàng hôn Hồ Tây, thưởng thức phở Bát Đàn, bún chả Hàng Quạt và cà phê trứng Giảng trứ danh.")
+                .description("Hai ngày dạo Hồ Hoàn Kiếm, ghé Hồ Tây và Văn Miếu, thưởng thức món ăn phố cổ cùng cà phê trứng.")
                 .location("Hà Nội")
-                .coverImage("https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=800&q=80")
+                .coverImage("https://images.unsplash.com/photo-1639484072046-6ac4984061e1?auto=format&fit=crop&w=1200&q=80")
                 .totalDays(2)
-                .budget(new BigDecimal("2500000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Ẩm thực"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(2100)
-                .favoriteCount(145)
-                .ratingCount(24)
-                .commentCount(15)
-                .reuseCount(18)
+                .viewCount(0)
+                .favoriteCount(0)
+                .ratingCount(0)
+                .commentCount(0)
+                .reuseCount(0)
                 .build()));
 
         // Itinerary 2: Da Nang - Hoi An by linh
         map.put("danang_hoian", saveOrGetItinerary(Itinerary.builder()
                 .user(linh)
                 .title("Hành Trình Di Sản Miền Trung: Đà Nẵng - Hội An 4N3Đ")
-                .description("Check-in Cầu Vàng Bà Nà Hills, lặn ngắm san hô Cù Lao Chàm, dạo phố cổ Hội An đêm rằm lung linh hoa đăng.")
+                .description("Bốn ngày theo tuyến Sơn Trà – Mỹ Khê, Bà Nà, rừng dừa Cẩm Thanh – Hội An và Ngũ Hành Sơn; có khoảng nghỉ và thời gian di chuyển giữa các điểm.")
                 .location("Đà Nẵng")
-                .coverImage("https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&q=80")
+                .coverImage("https://images.unsplash.com/photo-1723142282970-1fd415eec1ad?auto=format&fit=crop&w=1200&q=80")
                 .totalDays(4)
-                .budget(new BigDecimal("6500000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Văn hóa – lịch sử"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(3450)
-                .favoriteCount(230)
-                .ratingCount(35)
-                .commentCount(22)
-                .reuseCount(28)
+                .viewCount(0)
+                .favoriteCount(0)
+                .ratingCount(0)
+                .commentCount(0)
+                .reuseCount(0)
                 .build()));
 
         // Itinerary 3: Da Lat Cloud Hunting by an
@@ -834,36 +888,36 @@ public class DataSeeder implements CommandLineRunner {
                 .title("Đà Lạt Mộng Mơ: Săn Mây, Cà Phê & Đồi Chè 3N2Đ")
                 .description("Thức dậy sớm đón bình minh biển mây Cầu Đất, dạo quanh Hồ Xuân Hương thơ mộng và thưởng thức bánh tráng nướng đêm lạnh.")
                 .location("Đà Lạt, Lâm Đồng")
-                .coverImage("https://images.unsplash.com/photo-1513415564515-763d91423bdd?w=800&q=80")
+                .coverImage("https://images.pexels.com/photos/37443359/pexels-photo-37443359.jpeg?auto=compress&cs=tinysrgb&w=1200")
                 .totalDays(3)
-                .budget(new BigDecimal("3800000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Khám phá thiên nhiên"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(4120)
-                .favoriteCount(310)
-                .ratingCount(42)
-                .commentCount(29)
-                .reuseCount(35)
+                .viewCount(0)
+                .favoriteCount(0)
+                .ratingCount(0)
+                .commentCount(0)
+                .reuseCount(0)
                 .build()));
 
         // Itinerary 4: Phu Quoc Resort by mai
         map.put("phuquoc_resort", saveOrGetItinerary(Itinerary.builder()
                 .user(mai)
                 .title("Nghỉ Dưỡng Thiên Đường Biển Đảo Phú Quốc 4N3Đ")
-                .description("Trải nghiệm cáp treo Hòn Thơm vượt biển, tắm biển Bãi Sao cát trắng, ngắm hoàng hôn Sunset Sanato và hải sản Hàm Ninh tươi ngon.")
+                .description("Bốn ngày nghỉ dưỡng Bãi Sao, đi cáp treo Hòn Thơm, khám phá chợ Dương Đông và dành những buổi chiều nghỉ biển.")
                 .location("Phú Quốc, Kiên Giang")
-                .coverImage("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=80")
+                .coverImage("https://images.unsplash.com/photo-1732243395944-cb3ff9311091?auto=format&fit=crop&w=1200&q=80")
                 .totalDays(4)
-                .budget(new BigDecimal("12000000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Nghỉ dưỡng"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(2890)
-                .favoriteCount(190)
-                .ratingCount(28)
-                .commentCount(16)
-                .reuseCount(14)
+                .viewCount(0)
+                .favoriteCount(0)
+                .ratingCount(0)
+                .commentCount(0)
+                .reuseCount(0)
                 .build()));
 
         // Itinerary 5: Ninh Binh Trang An by tuan
@@ -872,147 +926,147 @@ public class DataSeeder implements CommandLineRunner {
                 .title("Hà Nội - Ninh Bình - Tràng An Non Nước Hữu Tình 2N1Đ")
                 .description("Ngồi thuyền nan xuôi dòng Sào Khê khám phá các hang động Tràng An, leo đỉnh Hang Múa ngắm toàn cảnh thung lũng Tam Cốc mùa lúa chín.")
                 .location("Ninh Bình")
-                .coverImage("https://images.unsplash.com/photo-1578632767115-351597cf2477?w=800&q=80")
+                .coverImage("https://images.pexels.com/photos/34997380/pexels-photo-34997380.jpeg?auto=compress&cs=tinysrgb&w=1200")
                 .totalDays(2)
-                .budget(new BigDecimal("2200000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Khám phá thiên nhiên"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(1670)
-                .favoriteCount(115)
-                .ratingCount(18)
-                .commentCount(9)
-                .reuseCount(11)
+                .viewCount(0)
+                .favoriteCount(0)
+                .ratingCount(0)
+                .commentCount(0)
+                .reuseCount(0)
                 .build()));
 
         // Itinerary 6: Hue Imperial Heritage by linh
         map.put("hue_heritage", saveOrGetItinerary(Itinerary.builder()
                 .user(linh)
-                .title("Hành Trình Di Sản Cố Đô Huế: Lăng Tẩm & Ẩm Thực Cung Đình 2N2Đ")
-                .description("Thăm Đại Nội uy nghiêm, lắng nghe nhã nhạc cung đình Huế trên thuyền rồng sông Hương, thưởng thức bún bò mụ Rơi và bánh bèo nậm lọc.")
+                .title("Cố Đô Huế: Đại Nội, Thiên Mụ và Ẩm Thực 2N1Đ")
+                .description("Hai ngày tìm hiểu Đại Nội, viếng chùa Thiên Mụ và thưởng thức món ăn tại chợ Đông Ba, kết thúc sớm ngày cuối.")
                 .location("Huế, Thừa Thiên Huế")
-                .coverImage("https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=800&q=80")
+                .coverImage("https://images.unsplash.com/photo-1765034841805-8330b54bfdb7?auto=format&fit=crop&w=1200&q=80")
                 .totalDays(2)
-                .budget(new BigDecimal("3200000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Văn hóa – lịch sử"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(1520)
-                .favoriteCount(98)
-                .ratingCount(16)
-                .commentCount(11)
-                .reuseCount(8)
+                .viewCount(0)
+                .favoriteCount(0)
+                .ratingCount(0)
+                .commentCount(0)
+                .reuseCount(0)
                 .build()));
 
         // Itinerary 7: Ha Long Bay Cruise by an
         map.put("halong_cruise", saveOrGetItinerary(Itinerary.builder()
                 .user(an)
                 .title("Du Thuyền Vịnh Hạ Long & Ngắm Hoàng Hôn 2N1Đ")
-                .description("Nghỉ dưỡng trên du thuyền 5 sao vịnh Hạ Long, chèo thuyền kayak hang Luồn, tắm biển đảo Ti Tốp và câu mực đêm giữa kỳ quan thế giới.")
+                .description("Hai ngày một đêm trên du thuyền ghép: ngắm vịnh, kayak và thăm hang theo tuyến nhà tàu. Chi phí gói tính theo một người, gồm nghỉ đêm và bữa ăn.")
                 .location("Hạ Long, Quảng Ninh")
-                .coverImage("https://images.unsplash.com/photo-1528127269322-539801943592?w=800&q=80")
+                .coverImage("https://images.unsplash.com/photo-1675111066042-9baa4c343157?auto=format&fit=crop&w=1200&q=80")
                 .totalDays(2)
-                .budget(new BigDecimal("4500000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Nghỉ dưỡng"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(2340)
-                .favoriteCount(165)
-                .ratingCount(22)
-                .commentCount(14)
-                .reuseCount(12)
+                .viewCount(0)
+                .favoriteCount(0)
+                .ratingCount(0)
+                .commentCount(0)
+                .reuseCount(0)
                 .build()));
 
         // Itinerary 8: Sai Gon 1 Day by khoa
         map.put("saigon_oneday", saveOrGetItinerary(Itinerary.builder()
                 .user(khoa)
                 .title("Sài Gòn Sôi Động: Lịch Sử Kiến Trúc & Cà Phê Bệt 1 Ngày")
-                .description("Check-in Nhà Thờ Đức Bà, Bưu Điện Thành Phố, dạo chợ Bến Thành, ăn cơm tấm Ba Ghiền và ngắm hoàng hôn Landmark 81 ven sông Sài Gòn.")
+                .description("Một ngày tham quan Bưu điện Trung tâm, ăn trưa tại chợ Bến Thành và dạo phố đi bộ Nguyễn Huệ lúc chiều mát.")
                 .location("TP. Hồ Chí Minh")
-                .coverImage("https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=800&q=80")
+                .coverImage("https://images.unsplash.com/photo-1680783307371-749c26e0f5c3?auto=format&fit=crop&w=1200&q=80")
                 .totalDays(1)
-                .budget(new BigDecimal("1200000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Ẩm thực"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(980)
-                .favoriteCount(68)
-                .ratingCount(9)
-                .commentCount(6)
-                .reuseCount(7)
+                .viewCount(0)
+                .favoriteCount(0)
+                .ratingCount(0)
+                .commentCount(0)
+                .reuseCount(0)
                 .build()));
 
         // Itinerary 9: Can Tho Floating Market by viet
         map.put("cantho_market", saveOrGetItinerary(Itinerary.builder()
                 .user(viet)
-                .title("Miền Tây Sông Nước: Chợ Nổi Cái Răng & Vườn Trái Cây Cần Thơ 2N1Đ")
-                .description("Hòa mình vào nếp sống chợ nổi lúc rạng sáng, thưởng thức hủ tiếu gõ nóng hổi trên ghe, đạp xe dưới rặng dừa vườn du lịch Phong Điền.")
+                .title("Miền Tây Sông Nước: Ninh Kiều và Chợ Nổi Cái Răng 2N1Đ")
+                .description("Ngày đầu nghỉ và dạo bến Ninh Kiều; sáng hôm sau đi thuyền ghép đến chợ nổi Cái Răng và dùng bữa sáng trên sông.")
                 .location("Cần Thơ")
-                .coverImage("https://images.unsplash.com/photo-1569154941061-e231b4725ef1?w=800&q=80")
+                .coverImage("https://images.unsplash.com/photo-1705589244475-7ebbc0d3a842?auto=format&fit=crop&w=1200&q=80")
                 .totalDays(2)
-                .budget(new BigDecimal("2800000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Khám phá thiên nhiên"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(1380)
-                .favoriteCount(82)
-                .ratingCount(14)
-                .commentCount(8)
-                .reuseCount(6)
+                .viewCount(0)
+                .favoriteCount(0)
+                .ratingCount(0)
+                .commentCount(0)
+                .reuseCount(0)
                 .build()));
 
         // Itinerary 10: Phu Quoc Diving by mai
         map.put("phuquoc_diving", saveOrGetItinerary(Itinerary.builder()
                 .user(mai)
-                .title("Phú Quốc Lặn San Hô Quần Đảo An Thới & Sunset Sanato 3N2Đ")
-                .description("Tour cano 4 đảo Nam Phú Quốc: hòn Mây Rút, hòn Gầm Ghì lặn ngắm san hô rực rỡ, câu cá biển và ngắm hoàng hôn ráng chiều tuyệt đẹp.")
+                .title("Phú Quốc Nam Đảo: Bãi Sao và Cáp Treo Hòn Thơm 3N2Đ")
+                .description("Ba ngày khám phá Nam đảo: nghỉ ở Bãi Sao, dành một ngày đi cáp treo và vui chơi Hòn Thơm, kết thúc sớm ngày về.")
                 .location("Phú Quốc, Kiên Giang")
-                .coverImage("https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800&q=80")
+                .coverImage("https://images.unsplash.com/photo-1732243395944-cb3ff9311091?auto=format&fit=crop&w=1200&q=80")
                 .totalDays(3)
-                .budget(new BigDecimal("8500000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Khám phá thiên nhiên"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(1950)
-                .favoriteCount(140)
-                .ratingCount(20)
-                .commentCount(10)
-                .reuseCount(9)
+                .viewCount(0)
+                .favoriteCount(0)
+                .ratingCount(0)
+                .commentCount(0)
+                .reuseCount(0)
                 .build()));
 
-        // Itinerary 11: Da Lat Camping by duy
+        // Itinerary 11: Da Lat highlands by duy
         map.put("dalat_camping", saveOrGetItinerary(Itinerary.builder()
                 .user(duy)
-                .title("Đà Lạt Mùa Dã Quỳ: Cắm Trại Đỉnh Langbiang & Suối Vàng 2N1Đ")
-                .description("Trải nghiệm ngủ lều đêm giữa rừng thông, đốt lửa trại nướng gà đồi và đón bình minh sương mù thung lũng Vàng thanh khiết.")
+                .title("Đà Lạt Xanh: Langbiang và Bình Minh Cầu Đất 2N1Đ")
+                .description("Hai ngày tham quan Langbiang, khám phá món nóng ở chợ Đà Lạt và đón bình minh tại Cầu Đất; không bao gồm cắm trại qua đêm.")
                 .location("Đà Lạt, Lâm Đồng")
-                .coverImage("https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=800&q=80")
+                .coverImage("https://images.pexels.com/photos/37443359/pexels-photo-37443359.jpeg?auto=compress&cs=tinysrgb&w=1200")
                 .totalDays(2)
-                .budget(new BigDecimal("2600000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Phiêu lưu – mạo hiểm"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(1120)
-                .favoriteCount(76)
-                .ratingCount(11)
-                .commentCount(5)
-                .reuseCount(4)
+                .viewCount(0)
+                .favoriteCount(0)
+                .ratingCount(0)
+                .commentCount(0)
+                .reuseCount(0)
                 .build()));
 
         // Itinerary 12: Private Itinerary 1 by an
         map.put("private_honeymoon", saveOrGetItinerary(Itinerary.builder()
                 .user(an)
                 .title("Kế hoạch trăng mật riêng tư Đà Lạt (Chuyến đi bí mật)")
-                .description("Lịch trình cá nhân bí mật dành cho kỳ nghỉ trăng mật riêng tư, không công khai trên bản tin cộng đồng.")
+                .description("Ba ngày riêng tư tại Hồ Xuân Hương, hồ Tuyền Lâm và đồi chè Cầu Đất, dành thời gian nghỉ ngơi giữa những buổi dạo hồ.")
                 .location("Đà Lạt, Lâm Đồng")
-                .coverImage("https://images.unsplash.com/photo-1513415564515-763d91423bdd?w=800&q=80")
+                .coverImage("https://images.pexels.com/photos/37443359/pexels-photo-37443359.jpeg?auto=compress&cs=tinysrgb&w=1200")
                 .totalDays(3)
-                .budget(new BigDecimal("9000000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Nghỉ dưỡng"))
                 .visibility(Visibility.PRIVATE)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(15)
-                .favoriteCount(1)
+                .viewCount(0)
+                .favoriteCount(0)
                 .ratingCount(0)
                 .commentCount(0)
                 .reuseCount(0)
@@ -1021,16 +1075,16 @@ public class DataSeeder implements CommandLineRunner {
         // Itinerary 13: Private Itinerary 2 by tuan
         map.put("private_northwest", saveOrGetItinerary(Itinerary.builder()
                 .user(tuan)
-                .title("Lịch trình dự thảo khám phá Tây Bắc (Chưa công bố)")
-                .description("Bản nháp kế hoạch phượt độc hành cung đường Y Tý - Ô Quy Hồ - Mù Cang Chải đang được hoàn thiện.")
+                .title("Sa Pa Năm Ngày: Bản Làng, Fansipan và Những Khoảng Nghỉ")
+                .description("Kế hoạch riêng tư năm ngày ở Sa Pa, kết hợp Cát Cát, Fansipan, Hàm Rồng và một ngày nghỉ nhẹ để không dồn quá nhiều chặng leo núi.")
                 .location("Sa Pa, Lào Cai")
-                .coverImage("https://images.unsplash.com/photo-1570168007204-dfb528c6958f?w=800&q=80")
+                .coverImage("https://images.pexels.com/photos/30172036/pexels-photo-30172036.jpeg?auto=compress&cs=tinysrgb&w=1200")
                 .totalDays(5)
-                .budget(new BigDecimal("7500000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Phiêu lưu – mạo hiểm"))
                 .visibility(Visibility.PRIVATE)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(8)
+                .viewCount(0)
                 .favoriteCount(0)
                 .ratingCount(0)
                 .commentCount(0)
@@ -1040,35 +1094,35 @@ public class DataSeeder implements CommandLineRunner {
         // Itinerary 14: Moderated Hidden Itinerary by viet
         map.put("hidden_itinerary", saveOrGetItinerary(Itinerary.builder()
                 .user(viet)
-                .title("Lịch trình vi phạm quảng cáo bị quản trị viên ẩn")
-                .description("Nội dung chứa liên kết thương mại trái phép, đã được hệ thống quản trị viên ẩn khỏi trang khám phá cộng đồng.")
+                .title("Đà Nẵng Hai Ngày: Sơn Trà, Mỹ Khê và Ngũ Hành Sơn")
+                .description("Hai ngày khám phá Sơn Trà, nghỉ biển Mỹ Khê, dạo sông Hàn và tham quan Ngũ Hành Sơn trước khi về.")
                 .location("Đà Nẵng")
-                .coverImage("https://images.unsplash.com/photo-1569154941061-e231b4725ef1?w=800&q=80")
+                .coverImage("https://images.unsplash.com/photo-1723142282970-1fd415eec1ad?auto=format&fit=crop&w=1200&q=80")
                 .totalDays(2)
-                .budget(new BigDecimal("3000000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Khám phá thiên nhiên"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.HIDDEN)
-                .viewCount(120)
-                .favoriteCount(2)
-                .ratingCount(1)
-                .commentCount(1)
+                .viewCount(0)
+                .favoriteCount(0)
+                .ratingCount(0)
+                .commentCount(0)
                 .reuseCount(0)
                 .build()));
 
-        // Itinerary 15: Soft Deleted Itinerary by khoa
+        // Itinerary 15: Hanoi day trip by khoa; retain the old deleted demo row if it already exists.
         map.put("deleted_itinerary", saveOrGetItinerary(Itinerary.builder()
                 .user(khoa)
-                .title("Lịch trình cũ đã bị người dùng xóa")
-                .description("Lịch trình này đã bị chủ sở hữu thực hiện thao tác xóa mềm.")
+                .title("Hà Nội Một Ngày: Văn Miếu và Nhịp Sống Phố Cổ")
+                .description("Chuyến đi trong ngày từ Văn Miếu đến khu phố cổ, dành buổi chiều đi bộ ven Hồ Hoàn Kiếm.")
                 .location("Hà Nội")
-                .coverImage("https://images.unsplash.com/photo-1596422846543-75c6fc197f07?w=800&q=80")
+                .coverImage("https://images.unsplash.com/photo-1639484072046-6ac4984061e1?auto=format&fit=crop&w=1200&q=80")
                 .totalDays(1)
-                .budget(new BigDecimal("1500000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Văn hóa – lịch sử"))
                 .visibility(Visibility.PUBLIC)
-                .status(ItineraryStatus.DELETED)
-                .viewCount(45)
+                .status(ItineraryStatus.ACTIVE)
+                .viewCount(0)
                 .favoriteCount(0)
                 .ratingCount(0)
                 .commentCount(0)
@@ -1078,250 +1132,467 @@ public class DataSeeder implements CommandLineRunner {
         // Itinerary 16: Banned User Itinerary
         map.put("banned_itinerary", saveOrGetItinerary(Itinerary.builder()
                 .user(spammer)
-                .title("Spam quảng cáo tour lừa đảo (Tài khoản bị khóa)")
-                .description("Lịch trình do tài khoản vi phạm tiêu chuẩn đăng tải, phải bị loại khỏi kết quả Explore.")
+                .title("Nha Trang Ba Ngày: Biển Trần Phú và Tháp Bà Ponagar")
+                .description("Ba ngày nghỉ biển Trần Phú và tìm hiểu kiến trúc Chăm tại Tháp Bà Ponagar; ngày cuối ngắm bình minh và kết thúc sớm.")
                 .location("Nha Trang, Khánh Hòa")
-                .coverImage("https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=800&q=80")
+                .coverImage("https://images.unsplash.com/photo-1519575640385-ce7bb54a2ce3?auto=format&fit=crop&w=1200&q=80")
                 .totalDays(3)
-                .budget(new BigDecimal("1000000.00"))
+                .budget(BigDecimal.ZERO)
                 .category(seedCategory("Nghỉ dưỡng"))
                 .visibility(Visibility.PUBLIC)
                 .status(ItineraryStatus.ACTIVE)
-                .viewCount(500)
+                .viewCount(0)
                 .favoriteCount(0)
                 .ratingCount(0)
                 .commentCount(0)
                 .reuseCount(0)
                 .build()));
 
+        map.put("hanoi_heritage_walk", saveOrGetItinerary(Itinerary.builder()
+                .user(an)
+                .title("Hà Nội Cuối Tuần: Hồ Gươm, Văn Miếu và Phố Cổ 2N1Đ")
+                .description("Hai ngày đi bộ quanh trung tâm Hà Nội, ghé di tích lịch sử và dành thời gian thưởng thức món ăn phố cổ.")
+                .location("Hà Nội")
+                .coverImage("https://images.unsplash.com/photo-1639484072046-6ac4984061e1?auto=format&fit=crop&w=1200&q=80")
+                .totalDays(2).budget(BigDecimal.ZERO).category(seedCategory("Văn hóa – lịch sử"))
+                .visibility(Visibility.PUBLIC).status(ItineraryStatus.ACTIVE)
+                .viewCount(0).favoriteCount(0).ratingCount(0).commentCount(0).reuseCount(0).build()));
+
+        map.put("hoi_an_craft_village", saveOrGetItinerary(Itinerary.builder()
+                .user(linh)
+                .title("Hội An Chậm Rãi: Phố Cổ và Rừng Dừa 2N1Đ")
+                .description("Hai ngày thư thả khám phá kiến trúc phố cổ và trải nghiệm thuyền thúng ở Cẩm Thanh, tránh đi vòng qua Đà Nẵng.")
+                .location("Hội An, Quảng Nam")
+                .coverImage("https://images.pexels.com/photos/28146542/pexels-photo-28146542.jpeg?auto=compress&cs=tinysrgb&w=1200")
+                .totalDays(2).budget(BigDecimal.ZERO).category(seedCategory("Văn hóa – lịch sử"))
+                .visibility(Visibility.PUBLIC).status(ItineraryStatus.ACTIVE)
+                .viewCount(0).favoriteCount(0).ratingCount(0).commentCount(0).reuseCount(0).build()));
+
+        map.put("hue_family_heritage", saveOrGetItinerary(Itinerary.builder()
+                .user(tuan)
+                .title("Huế Ba Ngày: Đại Nội, Thiên Mụ và Lăng Khải Định")
+                .description("Ba ngày chậm rãi ở Đại Nội, lăng Khải Định, chùa Thiên Mụ và chợ Đông Ba; dành thời gian nghỉ dài buổi trưa và khám phá ẩm thực Huế.")
+                .location("Huế, Thừa Thiên Huế")
+                .coverImage("https://images.unsplash.com/photo-1765034841805-8330b54bfdb7?auto=format&fit=crop&w=1200&q=80")
+                .totalDays(3).budget(BigDecimal.ZERO).category(seedCategory("Văn hóa – lịch sử"))
+                .visibility(Visibility.PUBLIC).status(ItineraryStatus.ACTIVE)
+                .viewCount(0).favoriteCount(0).ratingCount(0).commentCount(0).reuseCount(0).build()));
+
+        map.put("danang_coast", saveOrGetItinerary(Itinerary.builder()
+                .user(khoa)
+                .title("Đà Nẵng Biển Xanh: Mỹ Khê, Sơn Trà và Ngũ Hành Sơn 2N1Đ")
+                .description("Hai ngày ven biển với thời gian nghỉ hợp lý, ghé bán đảo Sơn Trà và dạo khu vực trung tâm thành phố.")
+                .location("Đà Nẵng")
+                .coverImage("https://images.unsplash.com/photo-1723142282970-1fd415eec1ad?auto=format&fit=crop&w=1200&q=80")
+                .totalDays(2).budget(BigDecimal.ZERO).category(seedCategory("Nghỉ dưỡng"))
+                .visibility(Visibility.PUBLIC).status(ItineraryStatus.ACTIVE)
+                .viewCount(0).favoriteCount(0).ratingCount(0).commentCount(0).reuseCount(0).build()));
+
+        map.put("dalat_cafe_gardens", saveOrGetItinerary(Itinerary.builder()
+                .user(mai)
+                .title("Đà Lạt Thảnh Thơi: Rừng Thông, Hồ Xuân Hương và Cầu Đất 2N1Đ")
+                .description("Chuyến nghỉ ngắn giữa khí hậu cao nguyên, kết hợp đi bộ quanh hồ, tham quan đồi chè và nghỉ tại quán cà phê địa phương.")
+                .location("Đà Lạt, Lâm Đồng")
+                .coverImage("https://images.pexels.com/photos/37443359/pexels-photo-37443359.jpeg?auto=compress&cs=tinysrgb&w=1200")
+                .totalDays(2).budget(BigDecimal.ZERO).category(seedCategory("Nghỉ dưỡng"))
+                .visibility(Visibility.PUBLIC).status(ItineraryStatus.ACTIVE)
+                .viewCount(0).favoriteCount(0).ratingCount(0).commentCount(0).reuseCount(0).build()));
+
+        map.put("phuquoc_family_beach", saveOrGetItinerary(Itinerary.builder()
+                .user(duy)
+                .title("Phú Quốc Cùng Gia Đình: Bãi Sao và Nam Đảo 3N2Đ")
+                .description("Lịch trình nghỉ dưỡng vừa phải với thời gian tắm biển, khám phá Nam Đảo và các buổi tối linh hoạt cho gia đình.")
+                .location("Phú Quốc, Kiên Giang")
+                .coverImage("https://images.unsplash.com/photo-1732243395944-cb3ff9311091?auto=format&fit=crop&w=1200&q=80")
+                .totalDays(3).budget(BigDecimal.ZERO).category(seedCategory("Nghỉ dưỡng"))
+                .visibility(Visibility.PUBLIC).status(ItineraryStatus.ACTIVE)
+                .viewCount(0).favoriteCount(0).ratingCount(0).commentCount(0).reuseCount(0).build()));
+
+        map.put("ninhbinh_slow_travel", saveOrGetItinerary(Itinerary.builder()
+                .user(viet)
+                .title("Ninh Bình Chậm Rãi: Tràng An, Tam Cốc và Hang Múa 3N2Đ")
+                .description("Ba ngày khám phá cảnh quan núi đá vôi, đi thuyền ở Tràng An và dành riêng một buổi cho tuyến Tam Cốc – Hang Múa.")
+                .location("Ninh Bình")
+                .coverImage("https://images.pexels.com/photos/34997380/pexels-photo-34997380.jpeg?auto=compress&cs=tinysrgb&w=1200")
+                .totalDays(3).budget(BigDecimal.ZERO).category(seedCategory("Khám phá thiên nhiên"))
+                .visibility(Visibility.PUBLIC).status(ItineraryStatus.ACTIVE)
+                .viewCount(0).favoriteCount(0).ratingCount(0).commentCount(0).reuseCount(0).build()));
+
         return map;
     }
 
     private Itinerary saveOrGetItinerary(Itinerary itin) {
-        return itineraryRepository.findByTitleAndUser_UserId(itin.getTitle(), itin.getUser().getUserId())
-                .orElseGet(() -> itineraryRepository.save(itin));
+        Optional<Itinerary> existing = itineraryRepository.findByTitleAndUser_UserId(
+                itin.getTitle(), itin.getUser().getUserId());
+        String legacyTitle = LEGACY_SEED_TITLES.get(itin.getTitle());
+        if (existing.isEmpty() && legacyTitle != null) {
+            existing = itineraryRepository.findByTitleAndUser_UserId(legacyTitle, itin.getUser().getUserId());
+        }
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+        Itinerary saved = itineraryRepository.save(itin);
+        newlySeededItineraryIds.add(saved.getItineraryId());
+        return saved;
     }
 
     private void seedDaysAndActivities(Map<String, Itinerary> itineraryMap, Map<String, Place> placeMap) {
-        Place hanoiLake = placeMap.get("Hồ Hoàn Kiếm & Phố Cổ Hà Nội");
-        Place vanMieu = placeMap.get("Văn Miếu - Quốc Tử Giám");
-        Place fansipan = placeMap.get("Đỉnh Fansipan - Nóc Nhà Đông Dương");
-        Place catCat = placeMap.get("Bản Cát Cát");
-        Place baNa = placeMap.get("Bà Nà Hills & Cầu Vàng");
-        Place sonTra = placeMap.get("Bán Đảo Sơn Trà & Chùa Linh Ứng");
-        Place hoiAn = placeMap.get("Phố Cổ Hội An");
-        Place bayMau = placeMap.get("Rừng Dừa Bảy Mẫu");
-        Place xuanHuong = placeMap.get("Hồ Xuân Hương & Quảng Trường Lâm Viên");
-        Place cauDat = placeMap.get("Đồi Chè Cầu Đất");
-        Place baiSao = placeMap.get("Bãi Sao Phú Quốc");
-        Place anThoi = placeMap.get("Quần đảo An Thới & Cáp treo Hòn Thơm");
-        Place trangAn = placeMap.get("Quần thể danh thắng Tràng An");
-        Place daiNoi = placeMap.get("Đại Nội Huế (Hoàng Thành)");
-        Place thienMu = placeMap.get("Chùa Thiên Mụ");
-        Place haLong = placeMap.get("Vịnh Hạ Long");
-        Place benThanh = placeMap.get("Chợ Bến Thành & Phố Đi Bộ Nguyễn Huệ");
-        Place buuDien = placeMap.get("Bưu Điện Trung Tâm Sài Gòn");
-        Place caiRang = placeMap.get("Chợ Nổi Cái Răng");
-
-        // Seed details for each itinerary
-        for (Itinerary itin : itineraryMap.values()) {
-            // Deleted sample itineraries are filtered out by the repository's active-day lookup.
-            // Skip them so repeat seeding does not create days that cannot be loaded normally.
-            if (itin.getDeletedAt() != null || itin.getStatus() == ItineraryStatus.DELETED) {
+        Map<String, List<List<Activity>>> plans = seedActivityPlans(placeMap);
+        LocalDate firstDate = LocalDate.now().plusDays(1);
+        for (Map.Entry<String, Itinerary> entry : itineraryMap.entrySet()) {
+            Itinerary itinerary = entry.getValue();
+            // Existing demo rows may have been edited, partially deleted or personalized by a user.
+            // Do not reconstruct their days, activities or budget on restart.
+            if (!newlySeededItineraryIds.contains(itinerary.getItineraryId())) {
                 continue;
             }
-
-            int days = itin.getTotalDays();
-            for (int dayNum = 1; dayNum <= days; dayNum++) {
-                final int finalDayNum = dayNum;
-                ItineraryDay day = itineraryDayRepository.findByItinerary_ItineraryIdAndDayNumber(itin.getItineraryId(), dayNum)
-                        .orElseGet(() -> itineraryDayRepository.save(ItineraryDay.builder()
-                                .itinerary(itin)
-                                .dayNumber(finalDayNum)
-                                .title("Ngày " + finalDayNum + ": Khám phá " + itin.getLocation())
-                                .date(LocalDate.now().plusDays(finalDayNum))
-                                .build()));
-
-                // Assign activities according to location
-                seedActivitiesForDay(day, itin.getLocation(), dayNum, placeMap);
+            List<List<Activity>> itineraryPlan = plans.get(entry.getKey());
+            if (itineraryPlan == null || itineraryPlan.size() != itinerary.getTotalDays()) {
+                throw new IllegalStateException("Seed day count does not match itinerary: " + entry.getKey());
             }
+            for (int dayIndex = 0; dayIndex < itineraryPlan.size(); dayIndex++) {
+                List<Activity> dayPlan = itineraryPlan.get(dayIndex);
+                ItineraryDay day = itineraryDayRepository.save(ItineraryDay.builder()
+                        .itinerary(itinerary).dayNumber(dayIndex + 1)
+                        .title("Ngày " + (dayIndex + 1) + ": " + dayPlan.get(0).getName())
+                        .date(firstDate.plusDays(dayIndex)).build());
+                for (int activityIndex = 0; activityIndex < dayPlan.size(); activityIndex++) {
+                    Activity planned = dayPlan.get(activityIndex);
+                    saveActivityIfNotExists(day, activityIndex + 1, planned.getName(), planned.getDescription(),
+                            planned.getStartTime(), planned.getEndTime(), planned.getCost(), planned.getPlace());
+                }
+            }
+            synchronizeNewItineraryBudget(itinerary);
         }
     }
 
-    private void seedActivitiesForDay(ItineraryDay day, String location, int dayNum, Map<String, Place> placeMap) {
-        // Fallback default Place if specific Place not determined
-        Place defaultPlace = placeMap.get("Hồ Hoàn Kiếm & Phố Cổ Hà Nội");
+    private void synchronizeNewItineraryBudget(Itinerary itinerary) {
+        // Use the same active-activity aggregate as ItineraryServiceImpl; never reset an existing budget.
+        activityRepository.flush();
+        BigDecimal totalCost = activityRepository.sumCostByItineraryId(itinerary.getItineraryId());
+        itinerary.setBudget(totalCost != null ? totalCost : BigDecimal.ZERO);
+        itineraryRepository.save(itinerary);
+    }
 
-        if (location.contains("Hà Nội")) {
-            saveActivityIfNotExists(day, 1, "Ăn sáng Phở Bát Đàn & cà phê Giảng",
-                    "Thưởng thức bát phở bò truyền thống phố cổ và nhâm nhi ly cà phê trứng trứ danh.",
-                    LocalTime.of(7, 30), LocalTime.of(9, 0), new BigDecimal("120000.00"),
-                    placeMap.getOrDefault("Hồ Hoàn Kiếm & Phố Cổ Hà Nội", defaultPlace));
-            saveActivityIfNotExists(day, 2, "Thăm Văn Miếu - Quốc Tử Giám",
-                    "Tìm hiểu lịch sử khoa bảng Việt Nam và dạo bước trong khuôn viên rợp bóng cây cổ thụ.",
-                    LocalTime.of(9, 30), LocalTime.of(11, 30), new BigDecimal("70000.00"),
-                    placeMap.getOrDefault("Văn Miếu - Quốc Tử Giám", defaultPlace));
-            saveActivityIfNotExists(day, 3, "Dạo quanh Hồ Gươm và Cầu Thê Húc",
-                    "Ngắm Tháp Rùa lúc hoàng hôn buông xuống và trải nghiệm không gian đi bộ phố cổ.",
-                    LocalTime.of(16, 0), LocalTime.of(18, 30), new BigDecimal("50000.00"),
-                    placeMap.getOrDefault("Hồ Hoàn Kiếm & Phố Cổ Hà Nội", defaultPlace));
-        } else if (location.contains("Sa Pa")) {
-            Place targetPlace = (dayNum == 1)
-                    ? placeMap.getOrDefault("Bản Cát Cát", defaultPlace)
-                    : placeMap.getOrDefault("Đỉnh Fansipan - Nóc Nhà Đông Dương", defaultPlace);
-            saveActivityIfNotExists(day, 1, "Thăm bản Cát Cát & check-in cối xay nước",
-                    "Đi dạo bản làng người H'Mông, thuê trang phục dân tộc chụp ảnh bên suối Mường Hoa.",
-                    LocalTime.of(8, 0), LocalTime.of(11, 30), new BigDecimal("150000.00"),
-                    targetPlace);
-            saveActivityIfNotExists(day, 2, "Chinh phục đỉnh Fansipan săn biển mây",
-                    "Lên nóc nhà Đông Dương ngắm toàn cảnh dãy Hoàng Liên Sơn hùng vĩ.",
-                    LocalTime.of(13, 30), LocalTime.of(17, 0), new BigDecimal("850000.00"),
-                    placeMap.getOrDefault("Đỉnh Fansipan - Nóc Nhà Đông Dương", defaultPlace));
-        } else if (location.contains("Đà Nẵng") || location.contains("Hội An")) {
-            Place baNa = placeMap.getOrDefault("Bà Nà Hills & Cầu Vàng", defaultPlace);
-            Place sonTra = placeMap.getOrDefault("Bán Đảo Sơn Trà & Chùa Linh Ứng", defaultPlace);
-            Place myKhe = placeMap.getOrDefault("Bãi Biển Mỹ Khê & Cầu Rồng", sonTra);
-            Place choDem = placeMap.getOrDefault("Chợ Đêm Sơn Trà", sonTra);
-            Place hoiAn = placeMap.getOrDefault("Phố Cổ Hội An", defaultPlace);
-            Place bayMau = placeMap.getOrDefault("Rừng Dừa Bảy Mẫu", hoiAn);
-            Place nguHanhSon = placeMap.getOrDefault("Danh Thắng Ngũ Hành Sơn", defaultPlace);
-            Place choHan = placeMap.getOrDefault("Chợ Hàn Đà Nẵng", defaultPlace);
+    /**
+     * Curated local plans, prepared offline. Prices are estimated VND per adult, not group prices
+     * or guaranteed ticket quotes. Gaps allow meals, rest and travel; consecutive visits to a
+     * resort/cruise base are intentional. No HTTP request is performed by any seed method.
+     */
+    private Map<String, List<List<Activity>>> seedActivityPlans(Map<String, Place> places) {
+        var hanoiArrival = List.of(
+                seedVisit(places, "Hồ Hoàn Kiếm & Phố Cổ Hà Nội", "Đến Hà Nội, dạo Hồ Gươm", "10:00", "11:30", 0,
+                        "Bắt đầu sau giờ đến thành phố; đi bộ quanh hồ và quan sát Tháp Rùa từ bờ."),
+                seedVisit(places, "Hồ Hoàn Kiếm & Phố Cổ Hà Nội", "Ăn trưa và nghỉ tại phố cổ", "12:00", "13:30", 120000,
+                        "Dự trù một bữa trưa cá nhân trong phố cổ; nghỉ trước giờ tham quan chiều."),
+                seedVisit(places, "Hồ Tây Hà Nội", "Dạo Hồ Tây lúc chiều mát", "16:00", "18:00", 80000,
+                        "Dự trù di chuyển nội thành và một đồ uống; đi bộ trên đường ven hồ."));
+        var hanoiHeritage = List.of(
+                seedVisit(places, "Văn Miếu - Quốc Tử Giám", "Tham quan Văn Miếu - Quốc Tử Giám", "08:30", "10:30", 70000,
+                        "Dự trù vé người lớn; xem Khuê Văn Các, khu bia tiến sĩ và sân vườn."),
+                seedVisit(places, "Hồ Hoàn Kiếm & Phố Cổ Hà Nội", "Thưởng thức bún chả phố cổ", "11:30", "12:30", 100000,
+                        "Trở lại phố cổ để dùng bữa; dự trù chi phí món ăn và nước uống cho một người."),
+                seedVisit(places, "Hồ Hoàn Kiếm & Phố Cổ Hà Nội", "Cà phê trứng và kết thúc chuyến đi", "13:00", "14:00", 60000,
+                        "Nghỉ chân tại khu phố cổ, dành buổi chiều cho hành trình về."));
+        var hanoiDayTrip = List.of(
+                seedVisit(places, "Văn Miếu - Quốc Tử Giám", "Buổi sáng tìm hiểu Văn Miếu", "09:00", "11:00", 70000,
+                        "Tham quan công trình giáo dục cổ, tránh khung giờ nắng mạnh."),
+                seedVisit(places, "Hồ Hoàn Kiếm & Phố Cổ Hà Nội", "Ăn trưa trong khu phố cổ", "12:00", "13:00", 120000,
+                        "Dự trù bữa trưa cá nhân, có một giờ để di chuyển từ Văn Miếu."),
+                seedVisit(places, "Hồ Hoàn Kiếm & Phố Cổ Hà Nội", "Đi bộ quanh Hồ Hoàn Kiếm", "15:00", "16:30", 0,
+                        "Tản bộ miễn phí quanh bờ hồ trước khi kết thúc chuyến đi trong ngày."));
+        var hanoiCulture = List.of(
+                seedVisit(places, "Văn Miếu - Quốc Tử Giám", "Đến Hà Nội, tìm hiểu Văn Miếu", "10:00", "12:00", 70000,
+                        "Bắt đầu sau giờ đến, tham quan khu di tích và các sân vườn trong giờ mở cửa."),
+                seedVisit(places, "Hồ Tây Hà Nội", "Chiều thư thả bên Hồ Tây", "15:00", "17:00", 80000,
+                        "Dự trù di chuyển và đồ uống; nghỉ trưa dài trước khi dạo hồ."),
+                seedVisit(places, "Hồ Hoàn Kiếm & Phố Cổ Hà Nội", "Bữa tối trong phố cổ Hà Nội", "18:00", "19:00", 150000,
+                        "Dự trù phần ăn cá nhân trong khu phố cổ, thuận tiện quay lại nơi lưu trú."));
+        var hanoiFarewell = List.of(
+                seedVisit(places, "Hồ Hoàn Kiếm & Phố Cổ Hà Nội", "Buổi sáng ngắm nhịp sống Hồ Gươm", "08:00", "09:30", 0,
+                        "Đi bộ miễn phí quanh hồ vào buổi sáng; không mua lại vé di tích hôm trước."),
+                seedVisit(places, "Hồ Hoàn Kiếm & Phố Cổ Hà Nội", "Ăn sáng và cà phê trứng phố cổ", "09:45", "11:00", 120000,
+                        "Dự trù bữa sáng muộn và cà phê cho một người."),
+                seedVisit(places, "Hồ Hoàn Kiếm & Phố Cổ Hà Nội", "Nghỉ chân trước giờ rời Hà Nội", "12:00", "13:00", 50000,
+                        "Dự trù một đồ uống, kết thúc ở trung tâm trước chuyến xe chiều."));
+        var sapaArrival = List.of(
+                seedVisit(places, "Trung tâm Sa Pa", "Đến Sa Pa và nghỉ cạnh hồ", "10:00", "11:00", 0,
+                        "Bắt đầu sau chuyến xe đến thị trấn; dành thời gian thích nghi với khí hậu."),
+                seedVisit(places, "Bản Cát Cát", "Khám phá bản Cát Cát", "14:00", "17:00", 200000,
+                        "Dự trù vé và xe đi về theo một người; đi bộ theo tuyến bản, xem dệt vải và thác Tiên Sa."),
+                seedVisit(places, "Trung tâm Sa Pa", "Bữa tối ấm áp tại trung tâm Sa Pa", "18:30", "20:00", 200000,
+                        "Dự trù phần ăn cá nhân gần hồ, nghỉ sớm để chuẩn bị cho ngày lên núi."));
+        var fansipan = List.of(
+                seedVisit(places, "Đỉnh Fansipan - Nóc Nhà Đông Dương", "Cáp treo và tham quan Fansipan", "08:00", "12:00", 1050000,
+                        "Dự trù vé cáp treo khứ hồi và phương tiện nối tuyến cho một người; chỉ đi khi thời tiết phù hợp."),
+                seedVisit(places, "Đỉnh Fansipan - Nóc Nhà Đông Dương", "Ăn trưa, nghỉ trước khi xuống núi", "12:15", "13:15", 180000,
+                        "Ăn tại khu dịch vụ; không thu tiền cáp treo lần thứ hai. Chừa buổi chiều cho hành trình xuống núi."),
+                seedVisit(places, "Trung tâm Sa Pa", "Thư giãn sau chuyến lên Fansipan", "16:00", "17:30", 80000,
+                        "Trở lại trung tâm, uống nước và đi bộ nhẹ; không bố trí thêm trekking nặng trong ngày."));
+        var sapaDeparture = List.of(
+                seedVisit(places, "Núi Hàm Rồng Sa Pa", "Dạo vườn hoa núi Hàm Rồng", "08:00", "10:00", 100000,
+                        "Dự trù vé; đi theo bậc đá và dừng ở các điểm ngắm cảnh gần trung tâm."),
+                seedVisit(places, "Trung tâm Sa Pa", "Ăn trưa trước chuyến xe về", "11:00", "12:00", 120000,
+                        "Dự trù phần ăn cá nhân; quay lại trung tâm để thuận tiện lấy hành lý."),
+                seedVisit(places, "Trung tâm Sa Pa", "Đi bộ quanh hồ và kết thúc chuyến đi", "12:15", "13:00", 0,
+                        "Thời gian linh hoạt trước chuyến xe chiều, không kéo dài lịch tham quan đến tối."));
+        var sapaVillage = List.of(
+                seedVisit(places, "Bản Cát Cát", "Tìm hiểu nghề thủ công bản Cát Cát", "09:00", "11:30", 200000,
+                        "Ngày đi chậm dành cho người thích văn hóa, dự trù vé và di chuyển cá nhân."),
+                seedVisit(places, "Bản Cát Cát", "Nghỉ trưa trong bản", "12:00", "13:00", 120000,
+                        "Dự trù bữa trưa, nghỉ sau quãng đường nhiều bậc đá."),
+                seedVisit(places, "Trung tâm Sa Pa", "Dạo trung tâm và chọn món ăn địa phương", "16:30", "18:00", 150000,
+                        "Kết thúc ở trung tâm, dự trù đồ ăn và nước uống; không quay lại bản trong ngày."));
+        var sapaRest = List.of(
+                seedVisit(places, "Trung tâm Sa Pa", "Buổi sáng nghỉ chân bên hồ Sa Pa", "09:00", "10:30", 60000,
+                        "Ngày đệm nghỉ ngơi giữa các chuyến đi bộ, dự trù một đồ uống."),
+                seedVisit(places, "Núi Hàm Rồng Sa Pa", "Ngắm cảnh và chụp ảnh Hàm Rồng", "14:00", "16:00", 100000,
+                        "Đi chậm theo tuyến ngắn; lần quay lại để chụp cảnh chiều là lựa chọn riêng của chuyến dài ngày."),
+                seedVisit(places, "Trung tâm Sa Pa", "Dùng bữa tối và nghỉ sớm", "18:00", "19:00", 150000,
+                        "Dự trù bữa tối cá nhân, giữ buổi tối nhẹ nhàng ở trung tâm."));
+        var danangArrival = List.of(
+                seedVisit(places, "Bán Đảo Sơn Trà & Chùa Linh Ứng", "Viếng chùa Linh Ứng Sơn Trà", "10:00", "11:30", 100000,
+                        "Chùa không thu vé; chi phí dự trù di chuyển từ trung tâm cho một người."),
+                seedVisit(places, "Bãi biển Mỹ Khê Đà Nẵng", "Nghỉ và tắm biển Mỹ Khê", "15:30", "17:00", 50000,
+                        "Bãi biển công cộng miễn phí; dự trù nước uống và dịch vụ cá nhân, tránh giờ nắng mạnh."),
+                seedVisit(places, "Cầu Rồng Đà Nẵng", "Dạo Cầu Rồng và dùng bữa tối", "18:00", "19:30", 200000,
+                        "Dự trù bữa tối cá nhân; không mặc định có chương trình phun lửa Cầu Rồng vào mọi ngày."));
+        var bana = List.of(
+                seedVisit(places, "Bà Nà Hills & Cầu Vàng", "Cáp treo và Cầu Vàng Bà Nà", "08:00", "11:00", 1000000,
+                        "Dự trù vé và phần di chuyển cá nhân; kiểm tra lịch vận hành trước chuyến đi."),
+                seedVisit(places, "Bà Nà Hills & Cầu Vàng", "Ăn trưa trong khu Bà Nà", "11:30", "12:30", 200000,
+                        "Phần ăn cá nhân; vé khu du lịch chỉ tính một lần trong ngày."),
+                seedVisit(places, "Bà Nà Hills & Cầu Vàng", "Làng Pháp và Fantasy Park", "13:00", "15:00", 0,
+                        "Tham quan các khu đã nằm trong vé dự trù; chừa thời gian xuống cáp và về thành phố."));
+        var danangBeachArrival = List.of(
+                seedVisit(places, "Bãi biển Mỹ Khê Đà Nẵng", "Đến Đà Nẵng, nghỉ ven biển Mỹ Khê", "10:30", "11:30", 60000,
+                        "Dự trù đồ uống; nghỉ ở nơi có bóng mát, không tắm biển giữa trưa."),
+                seedVisit(places, "Bán Đảo Sơn Trà & Chùa Linh Ứng", "Chiều tham quan chùa Linh Ứng", "15:00", "16:30", 100000,
+                        "Dự trù di chuyển cá nhân; chùa không thu vé tham quan, dành thời gian nghỉ trước khi đi."),
+                seedVisit(places, "Cầu Rồng Đà Nẵng", "Dạo sông Hàn và ăn tối gần Cầu Rồng", "18:00", "19:30", 200000,
+                        "Dự trù phần ăn cá nhân; đi bộ miễn phí ven sông, kiểm tra riêng lịch biểu diễn nếu muốn xem."));
+        var hoian = List.of(
+                seedVisit(places, "Rừng Dừa Bảy Mẫu", "Thuyền thúng rừng dừa Cẩm Thanh", "09:00", "10:30", 200000,
+                        "Dự trù vé và ghế thuyền cho một người, luôn mặc áo phao."),
+                seedVisit(places, "Phố Cổ Hội An", "Phố cổ Hội An và bữa trưa Cao Lầu", "12:00", "14:00", 220000,
+                        "Dự trù vé tham quan phố cổ và một phần Cao Lầu; có thời gian chuyển từ Cẩm Thanh."),
+                seedVisit(places, "Phố Cổ Hội An", "Ngắm đèn lồng bên sông Hoài", "17:30", "19:00", 100000,
+                        "Dạo phố cổ và dùng bữa nhẹ; không mặc định đã mua tour thuyền hoặc thả hoa đăng."));
+        var marbleDeparture = List.of(
+                seedVisit(places, "Danh Thắng Ngũ Hành Sơn", "Tham quan Ngũ Hành Sơn", "08:00", "10:30", 100000,
+                        "Dự trù vé và phần di chuyển cá nhân; mang giày bám tốt, leo bậc đá theo sức khỏe."),
+                seedVisit(places, "Chợ Hàn Đà Nẵng", "Bữa trưa và đặc sản tại chợ Hàn", "11:30", "12:30", 150000,
+                        "Chỉ dự trù ăn uống; quà mua sắm tự chọn không cộng sẵn vào ngân sách."),
+                seedVisit(places, "Bãi biển Mỹ Khê Đà Nẵng", "Nghỉ ven biển trước giờ về", "13:30", "14:30", 50000,
+                        "Dự trù nước uống; kết thúc sớm để dành thời gian di chuyển ra ga hoặc sân bay."));
+        var hoianArrival = List.of(
+                seedVisit(places, "Phố Cổ Hội An", "Đến Hội An, dạo những ngôi nhà cổ", "10:00", "11:30", 120000,
+                        "Dự trù vé tham quan người lớn; bắt đầu sau giờ đến Hội An."),
+                seedVisit(places, "Phố Cổ Hội An", "Ăn trưa Cao Lầu và nghỉ ngơi", "12:00", "13:00", 100000,
+                        "Dự trù phần ăn cá nhân trong khu phố cổ."),
+                seedVisit(places, "Phố Cổ Hội An", "Đêm đèn lồng bên sông Hoài", "18:00", "19:30", 120000,
+                        "Dạo phố cổ sau giờ nắng, dùng bữa tối nhẹ; nghỉ trưa dài để tránh nóng."));
+        var hoianDeparture = List.of(
+                seedVisit(places, "Rừng Dừa Bảy Mẫu", "Khám phá rừng dừa Bảy Mẫu", "08:30", "10:00", 200000,
+                        "Dự trù phần vé và thuyền cá nhân; tuyến riêng ở Cẩm Thanh, không di chuyển lên Bà Nà."),
+                seedVisit(places, "Rừng Dừa Bảy Mẫu", "Ăn trưa tại Cẩm Thanh", "11:00", "12:00", 120000,
+                        "Dùng bữa tại khu dịch vụ gần rừng dừa trước khi rời Hội An."),
+                seedVisit(places, "Phố Cổ Hội An", "Nghỉ chân trước chuyến về", "13:00", "14:00", 60000,
+                        "Quay lại khu lưu trú trung tâm, dự trù đồ uống; kết thúc sớm."));
+        var dalatArrival = List.of(
+                seedVisit(places, "Hồ Xuân Hương", "Đến Đà Lạt, dạo Hồ Xuân Hương", "10:00", "11:30", 0,
+                        "Đi bộ miễn phí ven hồ sau giờ đến thành phố, không đi săn mây ngay sau chuyến xe."),
+                seedVisit(places, "Hồ Xuân Hương", "Ăn trưa và nghỉ tại trung tâm", "12:00", "13:00", 120000,
+                        "Dự trù một phần ăn tại khu dịch vụ quanh hồ."),
+                seedVisit(places, "Chợ Đà Lạt", "Ẩm thực chợ đêm Đà Lạt", "18:00", "19:30", 150000,
+                        "Dự trù bánh tráng nướng, món nóng và đồ uống cho một người."));
+        var caudat = List.of(
+                seedVisit(places, "Đồi Chè Cầu Đất", "Bình minh trên đồi chè Cầu Đất", "06:00", "08:00", 150000,
+                        "Xuất phát từ trung tâm trước giờ bắt đầu khoảng 60 phút; dự trù di chuyển và khu ngắm cảnh, tùy thời tiết."),
+                seedVisit(places, "Đồi Chè Cầu Đất", "Ăn sáng và cà phê cao nguyên", "08:15", "09:15", 100000,
+                        "Nghỉ sau giờ ngắm cảnh, dùng bữa và đồ uống tại khu dịch vụ đồi chè."),
+                seedVisit(places, "Hồ Xuân Hương", "Trở lại trung tâm và nghỉ ven hồ", "13:00", "14:00", 80000,
+                        "Chừa đủ thời gian về trung tâm, dùng đồ uống trước giờ kết thúc chuyến đi."));
+        var langbiang = List.of(
+                seedVisit(places, "Núi Langbiang", "Khám phá núi Langbiang", "08:00", "11:00", 200000,
+                        "Dự trù vé và phần di chuyển cá nhân; chọn tuyến đi bộ ngắn, không tự leo ngoài tuyến."),
+                seedVisit(places, "Núi Langbiang", "Bữa trưa tại chân núi Langbiang", "11:30", "12:30", 120000,
+                        "Dùng bữa tại khu dịch vụ chân núi trước khi quay lại trung tâm."),
+                seedVisit(places, "Chợ Đà Lạt", "Dạo chợ và thưởng thức món nóng", "17:30", "19:00", 150000,
+                        "Dự trù bữa tối cá nhân sau thời gian nghỉ ngơi buổi chiều."));
+        var tuyenlam = List.of(
+                seedVisit(places, "Hồ Tuyền Lâm Đà Lạt", "Buổi sáng thư giãn bên hồ Tuyền Lâm", "09:00", "11:00", 100000,
+                        "Dự trù di chuyển từ trung tâm và nước uống; đi bộ ven hồ, không mặc định mua tour thuyền."),
+                seedVisit(places, "Hồ Tuyền Lâm Đà Lạt", "Ăn trưa tại khu dịch vụ ven hồ", "11:30", "12:30", 150000,
+                        "Dự trù một phần ăn trong khu dịch vụ; giữ khoảng nghỉ dài buổi trưa."),
+                seedVisit(places, "Hồ Tuyền Lâm Đà Lạt", "Cà phê ngắm rừng thông Tuyền Lâm", "15:00", "16:30", 80000,
+                        "Nghỉ ngơi và dùng đồ uống, kết thúc sớm để trở về Đà Lạt trước khi trời tối."));
+        var phuquocArrival = List.of(
+                seedVisit(places, "Bãi Sao Phú Quốc", "Đến Nam đảo, nghỉ tại Bãi Sao", "11:00", "12:00", 80000,
+                        "Dự trù dịch vụ cá nhân và nước uống; đến sau chuyến bay, nghỉ trong bóng mát."),
+                seedVisit(places, "Bãi Sao Phú Quốc", "Ăn trưa bên biển Bãi Sao", "12:15", "13:15", 180000,
+                        "Dự trù phần ăn một người; không tính chi phí cả mâm hải sản."),
+                seedVisit(places, "Bãi Sao Phú Quốc", "Tắm biển Bãi Sao lúc chiều mát", "16:00", "17:30", 0,
+                        "Tắm trong vùng an toàn khi thời tiết cho phép; bãi biển không thu vé vào cửa."));
+        var honthom = List.of(
+                seedVisit(places, "Quần đảo An Thới & Cáp treo Hòn Thơm", "Cáp treo An Thới - Hòn Thơm", "09:00", "11:00", 800000,
+                        "Dự trù vé cáp treo khứ hồi cá nhân; kiểm tra lịch vận hành và gói vé trước khi đi."),
+                seedVisit(places, "Quần đảo An Thới & Cáp treo Hòn Thơm", "Ăn trưa và nghỉ tại Hòn Thơm", "11:30", "12:30", 200000,
+                        "Phần ăn cá nhân tại khu dịch vụ, nghỉ giữa giờ tham quan."),
+                seedVisit(places, "Quần đảo An Thới & Cáp treo Hòn Thơm", "Vui chơi Hòn Thơm và về ga An Thới", "13:00", "15:00", 0,
+                        "Chỉ tham gia các hạng mục nằm trong gói vé dự trù; quay về ga trước giờ ngừng cáp."));
+        var phuquocTown = List.of(
+                seedVisit(places, "Chợ Dương Đông Phú Quốc", "Khám phá chợ Dương Đông", "08:00", "09:30", 80000,
+                        "Dự trù bữa sáng tại chợ; ngắm sinh hoạt mua bán, không mặc định đã mua quà."),
+                seedVisit(places, "Chợ Dương Đông Phú Quốc", "Ăn trưa và nghỉ tại Dương Đông", "11:30", "12:30", 150000,
+                        "Phần ăn cá nhân trước quãng nghỉ dài buổi trưa."),
+                seedVisit(places, "Bãi Sao Phú Quốc", "Buổi chiều thư thả trở lại Bãi Sao", "16:00", "17:30", 100000,
+                        "Lần trở lại bãi biển dành riêng cho nghỉ dưỡng; dự trù di chuyển và nước uống."));
+        var phuquocDeparture = List.of(
+                seedVisit(places, "Bãi Sao Phú Quốc", "Đi bộ buổi sáng trên Bãi Sao", "07:00", "08:00", 0,
+                        "Ngày cuối nhẹ nhàng ở nơi nghỉ biển, không bố trí tour đảo xa bờ."),
+                seedVisit(places, "Bãi Sao Phú Quốc", "Ăn sáng và nghỉ trước giờ về", "08:15", "09:15", 100000,
+                        "Dự trù bữa sáng cá nhân, thu xếp đồ đạc và dành thời gian trả phòng."),
+                seedVisit(places, "Chợ Dương Đông Phú Quốc", "Dùng bữa trưa và kết thúc chuyến đi", "11:30", "12:30", 150000,
+                        "Dự trù phần ăn cá nhân ở Dương Đông; buổi chiều dành cho chuyến bay hoặc tàu về."));
+        var trangan = List.of(
+                seedVisit(places, "Quần thể danh thắng Tràng An", "Đến Tràng An và đi thuyền ngắm cảnh", "09:30", "12:30", 300000,
+                        "Dự trù vé người lớn; chọn một tuyến thuyền chính thức, mặc áo phao suốt hành trình."),
+                seedVisit(places, "Quần thể danh thắng Tràng An", "Ăn trưa và nghỉ tại Tràng An", "13:00", "14:00", 180000,
+                        "Dự trù bữa trưa cá nhân sau khoảng ba giờ đi thuyền."),
+                seedVisit(places, "Tam Cốc Ninh Bình", "Đến Tam Cốc và dạo khu bến thuyền", "16:00", "17:00", 80000,
+                        "Dự trù di chuyển và nước uống; dành chiều đầu nhẹ nhàng, không mua vé thuyền lần hai."));
+        var tamcoc = List.of(
+                seedVisit(places, "Tam Cốc Ninh Bình", "Đi thuyền trên sông Ngô Đồng", "08:00", "10:30", 250000,
+                        "Dự trù phần vé và thuyền cá nhân theo giá ghép; kiểm tra bảng giá tại bến, không dùng giá cả đoàn."),
+                seedVisit(places, "Tam Cốc Ninh Bình", "Ăn trưa và nghỉ tại Tam Cốc", "11:00", "12:00", 150000,
+                        "Dự trù món địa phương cho một người, nghỉ trong khung giờ nắng mạnh."),
+                seedVisit(places, "Tam Cốc Ninh Bình", "Đi bộ ngắm đồng lúa Tam Cốc", "15:00", "17:00", 0,
+                        "Đi bộ theo đường làng gần nơi lưu trú, tránh quay lại các điểm đã tham quan trong ngày."));
+        var ninhbinhDeparture = List.of(
+                seedVisit(places, "Hang Múa Ninh Bình", "Ngắm cảnh buổi sáng tại Hang Múa", "08:00", "10:00", 150000,
+                        "Dự trù vé và di chuyển cá nhân; buổi sáng mát phù hợp leo bậc đá."),
+                seedVisit(places, "Tam Cốc Ninh Bình", "Bữa trưa với cơm cháy Ninh Bình", "11:30", "12:30", 180000,
+                        "Dự trù phần ăn một người trong khu Tam Cốc."),
+                seedVisit(places, "Tam Cốc Ninh Bình", "Nghỉ chân trước chuyến về", "13:00", "14:00", 50000,
+                        "Dự trù đồ uống; kết thúc ở khu lưu trú để thuận tiện lấy hành lý."));
+        var hueArrival = List.of(
+                seedVisit(places, "Đại Nội Huế (Hoàng Thành)", "Đến Huế, khám phá Đại Nội", "09:30", "12:00", 250000,
+                        "Dự trù vé người lớn, tham quan Ngọ Môn và các điện mở cửa đón khách."),
+                seedVisit(places, "Chợ Đông Ba Huế", "Bữa trưa với món Huế tại Đông Ba", "12:30", "13:30", 120000,
+                        "Di chuyển ngắn trong khu trung tâm; dự trù phần ăn cá nhân."),
+                seedVisit(places, "Chợ Đông Ba Huế", "Tìm hiểu chợ Đông Ba lúc chiều", "16:00", "17:00", 50000,
+                        "Dạo chợ, dùng đồ uống và tìm hiểu đặc sản; không cộng sẵn quà mua sắm."));
+        var hueTemple = List.of(
+                seedVisit(places, "Chùa Thiên Mụ", "Viếng chùa Thiên Mụ bên sông Hương", "08:30", "10:00", 60000,
+                        "Chùa miễn phí tham quan; dự trù phần di chuyển cá nhân, mặc trang phục lịch sự."),
+                seedVisit(places, "Chợ Đông Ba Huế", "Ăn trưa bánh bèo, nậm, lọc", "11:30", "12:30", 120000,
+                        "Dùng phần ăn cá nhân tại chợ trung tâm trước giờ nghỉ."),
+                seedVisit(places, "Chợ Đông Ba Huế", "Cà phê và kết thúc chuyến Huế", "13:00", "14:00", 50000,
+                        "Dự trù một đồ uống; buổi chiều dành cho hành trình về."));
+        var hueSlow = List.of(
+                seedVisit(places, "Lăng Khải Định Huế", "Tham quan lăng Khải Định", "08:30", "10:30", 230000,
+                        "Dự trù vé và di chuyển cá nhân; tham quan kiến trúc lăng, đi bậc đá theo sức khỏe."),
+                seedVisit(places, "Lăng Khải Định Huế", "Ăn trưa tại khu vực Châu Chữ", "11:00", "12:00", 120000,
+                        "Dự trù phần ăn cá nhân trước khi trở về trung tâm Huế; không tính lại vé tham quan."),
+                seedVisit(places, "Chợ Đông Ba Huế", "Khám phá ẩm thực Đông Ba buổi chiều", "16:00", "17:30", 180000,
+                        "Dự trù đồ ăn cá nhân, không bố trí di chuyển xa sau giờ nghỉ."));
+        var halongArrival = List.of(
+                seedVisit(places, "Vịnh Hạ Long", "Lên du thuyền tại Hạ Long", "11:30", "13:00", 2000000,
+                        "Dự trù gói du thuyền 2N1Đ ghép theo một người, gồm chỗ nghỉ và các bữa ăn; kiểm tra dịch vụ trước khi đặt."),
+                seedVisit(places, "Vịnh Hạ Long", "Kayak và ngắm núi đá trên vịnh", "14:00", "16:00", 0,
+                        "Hoạt động theo tuyến do du thuyền tổ chức và đã tính trong gói; có thể đổi theo thời tiết."),
+                seedVisit(places, "Vịnh Hạ Long", "Bữa tối và ngắm vịnh từ boong tàu", "18:00", "20:00", 0,
+                        "Ở lại cùng du thuyền; bữa tối nằm trong ngân sách gói, không tính lại chi phí."));
+        var halongDeparture = List.of(
+                seedVisit(places, "Vịnh Hạ Long", "Bình minh và bữa sáng trên du thuyền", "06:30", "07:30", 0,
+                        "Ngày hai tiếp tục trên cùng du thuyền; bữa sáng đã có trong gói."),
+                seedVisit(places, "Vịnh Hạ Long", "Tham quan hang động theo tuyến du thuyền", "08:00", "09:30", 0,
+                        "Chọn điểm thuộc lịch trình nhà tàu, không cam kết ghé mọi đảo hoặc mọi hang trong một chuyến."),
+                seedVisit(places, "Vịnh Hạ Long", "Ăn nhẹ và trả khách về bến", "10:00", "11:30", 0,
+                        "Hoàn thành lịch du thuyền, bữa ăn trong gói; dành buổi chiều cho hành trình về."));
+        var saigon = List.of(
+                seedVisit(places, "Bưu Điện Trung Tâm Sài Gòn", "Thăm Bưu điện Trung tâm Sài Gòn", "09:00", "10:30", 0,
+                        "Tham quan công trình đang hoạt động; không thu vé tham quan, bưu thiếp tự chọn tính riêng."),
+                seedVisit(places, "Chợ Bến Thành", "Ẩm thực chợ Bến Thành", "11:30", "13:00", 150000,
+                        "Dự trù bữa trưa cá nhân và nước uống tại chợ trung tâm."),
+                seedVisit(places, "Phố đi bộ Nguyễn Huệ", "Dạo phố đi bộ Nguyễn Huệ", "16:30", "18:00", 50000,
+                        "Đi bộ miễn phí, dự trù nước uống và có thời gian nghỉ trưa giữa hai khu vực."));
+        var canthoArrival = List.of(
+                seedVisit(places, "Bến Ninh Kiều", "Đến Cần Thơ, dạo bến Ninh Kiều", "10:30", "11:30", 0,
+                        "Khởi đầu ở trung tâm sau giờ đến, ngắm sông Hậu từ công viên ven bờ."),
+                seedVisit(places, "Bến Ninh Kiều", "Ăn trưa và nghỉ tại Ninh Kiều", "12:00", "13:00", 120000,
+                        "Dự trù phần ăn một người ở khu dịch vụ gần bến."),
+                seedVisit(places, "Bến Ninh Kiều", "Dạo bờ sông và ăn tối", "17:00", "18:30", 150000,
+                        "Dự trù bữa tối, nghỉ sớm để ngày sau đi chợ nổi lúc bình minh."));
+        var canthoDeparture = List.of(
+                seedVisit(places, "Chợ Nổi Cái Răng", "Đi thuyền thăm chợ nổi Cái Răng", "05:30", "07:30", 250000,
+                        "Xuất phát từ Ninh Kiều sớm, dự trù ghế tour ghép cá nhân; mặc áo phao, không tính nguyên giá thuê thuyền cho mỗi người."),
+                seedVisit(places, "Chợ Nổi Cái Răng", "Ăn sáng trên sông Cần Thơ", "07:45", "08:30", 60000,
+                        "Dự trù một tô hủ tiếu và đồ uống, tiếp tục cùng chuyến thuyền."),
+                seedVisit(places, "Bến Ninh Kiều", "Về bến và nghỉ trước chuyến xe", "10:00", "11:00", 50000,
+                        "Dự trù đồ uống; kết thúc tại trung tâm và dành thời gian trả phòng, đi xe về."));
+        var nhatrangArrival = List.of(
+                seedVisit(places, "Bãi biển Trần Phú Nha Trang", "Đến Nha Trang và nghỉ ven biển", "11:00", "12:00", 0,
+                        "Bắt đầu sau giờ đến, nghỉ trong khu có bóng mát, không tắm biển giữa trưa."),
+                seedVisit(places, "Bãi biển Trần Phú Nha Trang", "Ăn trưa gần đường Trần Phú", "12:15", "13:15", 150000,
+                        "Dự trù bữa trưa cá nhân, nghỉ ngơi trước khi tắm biển."),
+                seedVisit(places, "Bãi biển Trần Phú Nha Trang", "Tắm biển Nha Trang lúc chiều mát", "16:00", "17:30", 50000,
+                        "Bãi biển công cộng miễn phí; dự trù dịch vụ tắm tráng và nước uống, tuân thủ cờ báo an toàn."));
+        var ponagar = List.of(
+                seedVisit(places, "Tháp Bà Ponagar Nha Trang", "Tham quan Tháp Bà Ponagar", "08:00", "10:00", 80000,
+                        "Dự trù vé và di chuyển cá nhân; mặc trang phục phù hợp nơi thờ tự."),
+                seedVisit(places, "Tháp Bà Ponagar Nha Trang", "Ăn trưa tại khu vực cầu Xóm Bóng", "11:00", "12:00", 120000,
+                        "Dự trù phần ăn cá nhân gần khu di tích, nghỉ trưa trước khi về biển."),
+                seedVisit(places, "Bãi biển Trần Phú Nha Trang", "Đi bộ ven biển cuối ngày", "16:30", "18:00", 50000,
+                        "Trở lại nơi nghỉ ven biển và dùng đồ uống, tận hưởng không khí chiều mát."));
+        var nhatrangDeparture = List.of(
+                seedVisit(places, "Bãi biển Trần Phú Nha Trang", "Ngắm bình minh trên biển Trần Phú", "06:00", "07:00", 0,
+                        "Đi bộ ngắn ngày cuối, phù hợp giờ đón bình minh và tránh nắng."),
+                seedVisit(places, "Bãi biển Trần Phú Nha Trang", "Ăn sáng ven biển", "07:30", "08:30", 80000,
+                        "Dự trù một phần ăn và nước uống trước khi thu xếp hành lý."),
+                seedVisit(places, "Bãi biển Trần Phú Nha Trang", "Nghỉ chân và kết thúc chuyến Nha Trang", "10:00", "11:00", 50000,
+                        "Dự trù đồ uống; dành phần còn lại của ngày cho di chuyển về."));
+        return Map.ofEntries(
+                Map.entry("sa_pa_trekking", List.of(sapaArrival, fansipan, sapaDeparture)),
+                Map.entry("sa_pa_derived", List.of(sapaVillage, fansipan, sapaDeparture)),
+                Map.entry("hanoi_food", List.of(hanoiArrival, hanoiHeritage)),
+                Map.entry("danang_hoian", List.of(danangArrival, bana, hoian, marbleDeparture)),
+                Map.entry("dalat_clouds", List.of(dalatArrival, langbiang, caudat)),
+                Map.entry("phuquoc_resort", List.of(phuquocArrival, honthom, phuquocTown, phuquocDeparture)),
+                Map.entry("ninhbinh_trangan", List.of(trangan, ninhbinhDeparture)),
+                Map.entry("hue_heritage", List.of(hueArrival, hueTemple)),
+                Map.entry("halong_cruise", List.of(halongArrival, halongDeparture)),
+                Map.entry("saigon_oneday", List.of(saigon)),
+                Map.entry("cantho_market", List.of(canthoArrival, canthoDeparture)),
+                Map.entry("phuquoc_diving", List.of(phuquocArrival, honthom, phuquocDeparture)),
+                Map.entry("dalat_camping", List.of(langbiang, caudat)),
+                Map.entry("private_honeymoon", List.of(dalatArrival, tuyenlam, caudat)),
+                Map.entry("private_northwest", List.of(sapaArrival, fansipan, sapaRest, sapaVillage, sapaDeparture)),
+                Map.entry("hidden_itinerary", List.of(danangArrival, marbleDeparture)),
+                Map.entry("deleted_itinerary", List.of(hanoiDayTrip)),
+                Map.entry("banned_itinerary", List.of(nhatrangArrival, ponagar, nhatrangDeparture)),
+                Map.entry("hanoi_heritage_walk", List.of(hanoiCulture, hanoiFarewell)),
+                Map.entry("hoi_an_craft_village", List.of(hoianArrival, hoianDeparture)),
+                Map.entry("hue_family_heritage", List.of(hueArrival, hueSlow, hueTemple)),
+                Map.entry("danang_coast", List.of(danangBeachArrival, marbleDeparture)),
+                Map.entry("dalat_cafe_gardens", List.of(dalatArrival, caudat)),
+                Map.entry("phuquoc_family_beach", List.of(phuquocArrival, phuquocTown, phuquocDeparture)),
+                Map.entry("ninhbinh_slow_travel", List.of(trangan, tamcoc, ninhbinhDeparture)));
+    }
 
-            if (dayNum == 1) {
-                saveActivityIfNotExists(day, 1, "Viếng Chùa Linh Ứng Sơn Trà",
-                        "Chiêm bái tượng Phật Bà Quan Âm cao 67m hướng nhìn trọn vịnh Đà Nẵng tuyệt mỹ.",
-                        LocalTime.of(8, 0), LocalTime.of(10, 30), new BigDecimal("0.00"),
-                        sonTra);
-                saveActivityIfNotExists(day, 2, "Tắm biển & thư giãn Bãi Biển Mỹ Khê",
-                        "Tận hưởng làn nước trong xanh và bờ cát trắng mịn của một trong những bãi biển đẹp nhất hành tinh.",
-                        LocalTime.of(14, 30), LocalTime.of(17, 0), new BigDecimal("50000.00"),
-                        myKhe);
-                saveActivityIfNotExists(day, 3, "Check-in Cầu Rồng & dạo Chợ Đêm Sơn Trà",
-                        "Xem Cầu Rồng phun lửa, phun nước và thưởng thức ẩm thực hải sản đường phố phong phú.",
-                        LocalTime.of(18, 30), LocalTime.of(21, 30), new BigDecimal("250000.00"),
-                        choDem);
-            } else if (dayNum == 2) {
-                saveActivityIfNotExists(day, 1, "Khám phá Cầu Vàng và Làng Pháp Bà Nà Hills",
-                        "Trải nghiệm cáp treo đạt kỷ lục thế giới và dạo bước trên Cầu Vàng mây phủ.",
-                        LocalTime.of(8, 0), LocalTime.of(13, 0), new BigDecimal("950000.00"),
-                        baNa);
-                saveActivityIfNotExists(day, 2, "Vui chơi Fantasy Park & Vườn Hoa Le Jardin",
-                        "Khám phá công viên giải trí trong nhà lớn nhất Việt Nam và ngắm vườn hoa phong cách Pháp rực rỡ.",
-                        LocalTime.of(13, 30), LocalTime.of(16, 30), new BigDecimal("100000.00"),
-                        baNa);
-            } else if (dayNum == 3) {
-                saveActivityIfNotExists(day, 1, "Chèo thuyền thúng Rừng Dừa Bảy Mẫu",
-                        "Trải nghiệm cảm giác xoay thuyền thúng điệu nghệ và câu cua giữa rừng dừa nước bạt ngàn.",
-                        LocalTime.of(8, 30), LocalTime.of(11, 30), new BigDecimal("150000.00"),
-                        bayMau);
-                saveActivityIfNotExists(day, 2, "Dạo Phố Cổ Hội An & thưởng thức Cao Lầu",
-                        "Dạo bước trên những con ngõ rêu phong, thăm Chùa Cầu và thưởng thức tô cao lầu gia truyền.",
-                        LocalTime.of(14, 30), LocalTime.of(17, 30), new BigDecimal("120000.00"),
-                        hoiAn);
-                saveActivityIfNotExists(day, 3, "Thả đèn hoa đăng lung linh trên Sông Hoài",
-                        "Ngồi thuyền gỗ trên sông Hoài, thả hoa đăng nguyện ước trong đêm phố Hội lung linh ánh sáng.",
-                        LocalTime.of(18, 0), LocalTime.of(21, 0), new BigDecimal("200000.00"),
-                        hoiAn);
-            } else {
-                saveActivityIfNotExists(day, 1, "Khám phá Danh Thắng Ngũ Hành Sơn & Động Huyền Không",
-                        "Chinh phục ngọn Thủy Sơn, khám phá Động Huyền Không kỳ vĩ và viếng Chùa Linh Ứng Non Nước.",
-                        LocalTime.of(8, 0), LocalTime.of(11, 30), new BigDecimal("40000.00"),
-                        nguHanhSon);
-                saveActivityIfNotExists(day, 2, "Mua sắm đặc sản Đà Nẵng tại Chợ Hàn",
-                        "Mua chả bò, mực rim me, bánh khô mè làm quà và thưởng thức ẩm thực chợ truyền thống.",
-                        LocalTime.of(14, 0), LocalTime.of(17, 0), new BigDecimal("300000.00"),
-                        choHan);
-            }
-        } else if (location.contains("Đà Lạt")) {
-            Place xh = placeMap.getOrDefault("Hồ Xuân Hương & Quảng Trường Lâm Viên", defaultPlace);
-            Place cd = placeMap.getOrDefault("Đồi Chè Cầu Đất", defaultPlace);
-
-            saveActivityIfNotExists(day, 1, "Săn mây bình minh Đồi Chè Cầu Đất",
-                    "Thức dậy sớm từ 4h30, đón khoảnh khắc mặt trời ló rạng giữa biển mây bồng bềnh.",
-                    LocalTime.of(5, 0), LocalTime.of(8, 30), new BigDecimal("100000.00"),
-                    cd);
-            saveActivityIfNotExists(day, 2, "Dạo Quảng trường Lâm Viên & cà phê ven Hồ Xuân Hương",
-                    "Chụp ảnh khối nụ Atiso khổng lồ, đạp vịt ngắm hồ và thưởng thức cà phê nóng.",
-                    LocalTime.of(14, 30), LocalTime.of(17, 0), new BigDecimal("80000.00"),
-                    xh);
-            saveActivityIfNotExists(day, 3, "Thưởng thức lẩu gà lá é & chợ đêm Đà Lạt",
-                    "Bữa tối ấm cúng với lẩu gà lá é Tao Ngộ và ăn sữa đậu nành nóng hổi.",
-                    LocalTime.of(18, 30), LocalTime.of(21, 30), new BigDecimal("200000.00"),
-                    xh);
-        } else if (location.contains("Phú Quốc")) {
-            Place bs = placeMap.getOrDefault("Bãi Sao Phú Quốc", defaultPlace);
-            Place at = placeMap.getOrDefault("Quần đảo An Thới & Cáp treo Hòn Thơm", defaultPlace);
-
-            saveActivityIfNotExists(day, 1, "Đi cáp treo Hòn Thơm vượt biển Nam Phú Quốc",
-                    "Ngắm toàn cảnh biển ngọc bích từ cabin cáp treo và vui chơi công viên nước Aquatopia.",
-                    LocalTime.of(8, 30), LocalTime.of(13, 0), new BigDecimal("650000.00"),
-                    at);
-            saveActivityIfNotExists(day, 2, "Tắm biển và nghỉ ngơi tại Bãi Sao",
-                    "Tận hưởng bờ cát trắng mịn như kem, chụp ảnh cây dừa nghiêng huyền thoại.",
-                    LocalTime.of(14, 30), LocalTime.of(17, 30), new BigDecimal("150000.00"),
-                    bs);
-        } else if (location.contains("Ninh Bình")) {
-            Place ta = placeMap.getOrDefault("Quần thể danh thắng Tràng An", defaultPlace);
-            saveActivityIfNotExists(day, 1, "Ngồi thuyền nan khám phá hang động Tràng An",
-                    "Chuyến đò 3 tiếng qua Hang Tối, Hang Sáng, Hang Nấu Rượu và Phim trường Kong.",
-                    LocalTime.of(8, 0), LocalTime.of(12, 0), new BigDecimal("250000.00"),
-                    ta);
-            saveActivityIfNotExists(day, 2, "Thưởng thức đặc sản dê núi Ninh Bình và cơm cháy",
-                    "Bữa trưa đặc sản bản địa thơm ngon giàu hương vị truyền thống.",
-                    LocalTime.of(12, 30), LocalTime.of(14, 0), new BigDecimal("200000.00"),
-                    ta);
-        } else if (location.contains("Huế")) {
-            Place dn = placeMap.getOrDefault("Đại Nội Huế (Hoàng Thành)", defaultPlace);
-            Place tm = placeMap.getOrDefault("Chùa Thiên Mụ", defaultPlace);
-            saveActivityIfNotExists(day, 1, "Tham quan Hoàng Thành Đại Nội Huế",
-                    "Chiêm ngưỡng Điện Thái Hòa, Ngọ Môn và Cung Diên Thọ.",
-                    LocalTime.of(8, 0), LocalTime.of(11, 30), new BigDecimal("200000.00"),
-                    dn);
-            saveActivityIfNotExists(day, 2, "Viếng Chùa Thiên Mụ và ngắm hoàng hôn sông Hương",
-                    "Ngắm Tháp Phước Duyên cổ kính và lắng nghe tiếng chuông chùa thanh tịnh.",
-                    LocalTime.of(15, 0), LocalTime.of(17, 30), new BigDecimal("50000.00"),
-                    tm);
-        } else if (location.contains("Hạ Long")) {
-            Place hl = placeMap.getOrDefault("Vịnh Hạ Long", defaultPlace);
-            saveActivityIfNotExists(day, 1, "Khởi hành du thuyền ngắm vịnh di sản Hạ Long",
-                    "Du thuyền lướt qua Hòn Đỉnh Hương, Hòn Gà Chọi và thưởng thức bữa trưa hải sản tươi sống.",
-                    LocalTime.of(9, 0), LocalTime.of(14, 0), new BigDecimal("1200000.00"),
-                    hl);
-            saveActivityIfNotExists(day, 2, "Chèo thuyền Kayak hang Luồn & tắm biển đảo Ti Tốp",
-                    "Tự tay chèo kayak luồn qua vòm hang đá vôi và leo 400 bậc ngắm toàn cảnh vịnh từ đỉnh Ti Tốp.",
-                    LocalTime.of(14, 30), LocalTime.of(17, 30), new BigDecimal("350000.00"),
-                    hl);
-        } else if (location.contains("TP. Hồ Chí Minh")) {
-            Place bt = placeMap.getOrDefault("Chợ Bến Thành & Phố Đi Bộ Nguyễn Huệ", defaultPlace);
-            Place bd = placeMap.getOrDefault("Bưu Điện Trung Tâm Sài Gòn", defaultPlace);
-            saveActivityIfNotExists(day, 1, "Thăm Bưu Điện Trung Tâm và Nhà Thờ Đức Bà",
-                    "Ngắm kiến trúc Gothic châu Âu cổ kính và gửi bưu thiếp tay lưu niệm.",
-                    LocalTime.of(8, 30), LocalTime.of(11, 0), new BigDecimal("40000.00"),
-                    bd);
-            saveActivityIfNotExists(day, 2, "Ẩm thực Chợ Bến Thành & dạo phố đi bộ Nguyễn Huệ",
-                    "Thưởng thức gỏi cuốn, bánh xèo, chè ba màu và trải nghiệm nhịp sống sôi động về đêm.",
-                    LocalTime.of(15, 0), LocalTime.of(19, 0), new BigDecimal("250000.00"),
-                    bt);
-        } else if (location.contains("Cần Thơ")) {
-            Place cr = placeMap.getOrDefault("Chợ Nổi Cái Răng", defaultPlace);
-            saveActivityIfNotExists(day, 1, "Đi thuyền sớm khám phá Chợ Nổi Cái Răng",
-                    "Ăn tô bún riêu cua bốc khói nghi ngút trên ghe thuyền dập dềnh sóng nước miền Tây.",
-                    LocalTime.of(5, 30), LocalTime.of(9, 0), new BigDecimal("180000.00"),
-                    cr);
-            saveActivityIfNotExists(day, 2, "Ghé thăm vườn trái cây Phong Điền",
-                    "Tự tay hái và thưởng thức chôm chôm, măng cụt, dâu Hạ Châu chín mọng tại vườn.",
-                    LocalTime.of(10, 0), LocalTime.of(13, 30), new BigDecimal("120000.00"),
-                    cr);
-        } else {
-            saveActivityIfNotExists(day, 1, "Hoạt động tham quan buổi sáng",
-                    "Khám phá cảnh quan thiên nhiên và trải nghiệm văn hóa địa phương.",
-                    LocalTime.of(8, 0), LocalTime.of(11, 30), new BigDecimal("100000.00"),
-                    defaultPlace);
-            saveActivityIfNotExists(day, 2, "Hoạt động thư giãn buổi chiều",
-                    "Dạo bước ngắm cảnh, thưởng thức đặc sản và chụp ảnh kỷ niệm.",
-                    LocalTime.of(14, 0), LocalTime.of(17, 30), new BigDecimal("150000.00"),
-                    defaultPlace);
+    private Activity seedVisit(Map<String, Place> places, String placeName, String name,
+                               String start, String end, long costVnd, String description) {
+        return Activity.builder().place(requireSeedPlace(places, placeName)).name(name)
+                .description(description).startTime(LocalTime.parse(start)).endTime(LocalTime.parse(end))
+                .cost(BigDecimal.valueOf(costVnd)).build();
+    }
+    private Place requireSeedPlace(Map<String, Place> placeMap, String name) {
+        Place place = placeMap.get(name);
+        if (place == null) {
+            throw new IllegalStateException("Missing required seed place: " + name);
         }
+        return place;
     }
 
     private void saveActivityIfNotExists(ItineraryDay day, int order, String name, String desc,
@@ -1340,6 +1611,7 @@ public class DataSeeder implements CommandLineRunner {
             if (place != null) {
                 builder.locationName(place.getName())
                         .locationAddress(place.getAddress())
+                        .imageUrl(place.getImageUrl())
                         .latitude(place.getLatitude())
                         .longitude(place.getLongitude())
                         .placeId("dest_" + place.getPlaceId())
@@ -1365,6 +1637,9 @@ public class DataSeeder implements CommandLineRunner {
             return;
         }
         for (Itinerary itin : itineraryMap.values()) {
+            if (!newlySeededItineraryIds.contains(itin.getItineraryId())) {
+                continue;
+            }
             List<Activity> activities = activityRepository.findByItineraryDay_Itinerary_ItineraryIdOrderByDisplayOrderAsc(itin.getItineraryId());
             Set<Long> seenPlaceIds = new HashSet<>();
             for (Activity act : activities) {
@@ -1379,210 +1654,6 @@ public class DataSeeder implements CommandLineRunner {
                     }
                 }
             }
-        }
-    }
-
-    private void seedSocialInteractions(Map<String, User> userMap, Map<String, Itinerary> itineraryMap) {
-        User viet = userMap.get("traveler_viet");
-        User linh = userMap.get("wanderer_linh");
-        User khoa = userMap.get("foodie_khoa");
-        User an = userMap.get("nature_an");
-        User duy = userMap.get("hiker_duy");
-        User mai = userMap.get("island_mai");
-        User tuan = userMap.get("backpacker_tuan");
-
-        Itinerary hanoi = itineraryMap.get("hanoi_food");
-        Itinerary danang = itineraryMap.get("danang_hoian");
-        Itinerary dalat = itineraryMap.get("dalat_clouds");
-        Itinerary phuquoc = itineraryMap.get("phuquoc_resort");
-        Itinerary sapa = itineraryMap.get("sa_pa_trekking");
-        Itinerary sapaDerived = itineraryMap.get("sa_pa_derived");
-        Itinerary ninhbinh = itineraryMap.get("ninhbinh_trangan");
-        Itinerary hue = itineraryMap.get("hue_heritage");
-
-        // 1. Comments
-        saveCommentIfNotExists(khoa, hanoi, "Lịch trình rất chi tiết! Mình đã thử quán phở Bát Đàn đúng như gợi ý, nước dùng thanh ngọt tuyệt vời.", CommentStatus.ACTIVE);
-        saveCommentIfNotExists(linh, hanoi, "Cà phê Giảng buổi sáng ngắm đường phố Hà Nội rất chill. Cảm ơn bạn Việt đã chia sẻ!", CommentStatus.ACTIVE);
-        saveCommentIfNotExists(viet, danang, "Hình ảnh Cầu Vàng bạn chụp đẹp xuất sắc! Bạn đi vào khung giờ nào để vắng khách vậy?", CommentStatus.ACTIVE);
-        saveCommentIfNotExists(linh, danang, "Mình lên Bà Nà chuyến cáp treo đầu tiên lúc 7h30 sáng nên chụp được góc không người rất đẹp nha bạn Việt!", CommentStatus.ACTIVE);
-        saveCommentIfNotExists(duy, dalat, "Cung săn mây Cầu Đất này quá đỉnh. Đường đi sáng sớm có bị sương mù nhiều không tác giả?", CommentStatus.ACTIVE);
-        saveCommentIfNotExists(an, dalat, "Tầm 5h sáng sương hơi dày bạn nhé, nên chạy xe máy chậm và bật đèn pha vàng để an toàn.", CommentStatus.ACTIVE);
-        saveCommentIfNotExists(mai, phuquoc, "Bãi Sao mùa này biển êm như gương, cát mịn không tì vết. Review rất có tâm!", CommentStatus.ACTIVE);
-        saveCommentIfNotExists(tuan, sapa, "Đoạn leo trạm 2800m cần thể lực tốt không anh Duy? Em dự định đi vào tháng tới.", CommentStatus.ACTIVE);
-        saveCommentIfNotExists(duy, sapa, "Cần tập leo cầu thang trước 2 tuần nhé Tuấn. Mang giày leo núi có độ bám tốt là đi ổn!", CommentStatus.ACTIVE);
-        saveCommentIfNotExists(an, ninhbinh, "Mùa lúa chín Tràng An - Tam Cốc vàng rực rỡ, nhìn từ Hang Múa xuống như bức tranh thủy mặc.", CommentStatus.ACTIVE);
-        saveCommentIfNotExists(khoa, hue, "Bún bò Huế ở mụ Rơi chuẩn vị đậm đà thơm mùi sả ruốc. Lịch trình rất hợp lý cho 2 ngày.", CommentStatus.ACTIVE);
-        saveCommentIfNotExists(viet, sapaDerived, "Bản tùy biến này rất phù hợp với gia đình có người lớn tuổi hoặc bạn nào không quen trekking nặng. Vote 5 sao!", CommentStatus.ACTIVE);
-
-        // Moderation test comments: HIDDEN and DELETED
-        saveCommentIfNotExists(khoa, dalat, "Bình luận chứa nội dung quảng cáo spam đã được admin ẩn", CommentStatus.HIDDEN);
-        saveCommentIfNotExists(duy, danang, "Bình luận cũ đã bị người dùng xóa", CommentStatus.DELETED);
-
-        // 2. Ratings (Scores: 1..5 stars)
-        // High rated trips (>= 4.5 average with multiple ratings) trigger the "Yêu thích" badge!
-        saveRatingIfNotExists(khoa, hanoi, 5);
-        saveRatingIfNotExists(linh, hanoi, 5);
-        saveRatingIfNotExists(an, hanoi, 4);
-        saveRatingIfNotExists(duy, hanoi, 5);
-
-        saveRatingIfNotExists(viet, danang, 5);
-        saveRatingIfNotExists(khoa, danang, 5);
-        saveRatingIfNotExists(an, danang, 5);
-        saveRatingIfNotExists(mai, danang, 4);
-
-        saveRatingIfNotExists(viet, dalat, 5);
-        saveRatingIfNotExists(linh, dalat, 5);
-        saveRatingIfNotExists(duy, dalat, 5);
-        saveRatingIfNotExists(mai, dalat, 4);
-
-        saveRatingIfNotExists(viet, phuquoc, 5);
-        saveRatingIfNotExists(linh, phuquoc, 5);
-        saveRatingIfNotExists(khoa, phuquoc, 4);
-
-        saveRatingIfNotExists(viet, sapa, 5);
-        saveRatingIfNotExists(khoa, sapa, 5);
-        saveRatingIfNotExists(tuan, sapa, 4);
-
-        saveRatingIfNotExists(duy, sapaDerived, 5);
-        saveRatingIfNotExists(viet, sapaDerived, 4);
-
-        saveRatingIfNotExists(an, ninhbinh, 5);
-        saveRatingIfNotExists(mai, ninhbinh, 4);
-
-        saveRatingIfNotExists(khoa, hue, 5);
-        saveRatingIfNotExists(viet, hue, 4);
-
-        // 3. Favorites
-        saveFavoriteIfNotExists(khoa, hanoi);
-        saveFavoriteIfNotExists(linh, hanoi);
-        saveFavoriteIfNotExists(an, hanoi);
-        saveFavoriteIfNotExists(duy, hanoi);
-
-        saveFavoriteIfNotExists(viet, danang);
-        saveFavoriteIfNotExists(khoa, danang);
-        saveFavoriteIfNotExists(an, danang);
-
-        saveFavoriteIfNotExists(viet, dalat);
-        saveFavoriteIfNotExists(linh, dalat);
-        saveFavoriteIfNotExists(mai, dalat);
-
-        saveFavoriteIfNotExists(viet, phuquoc);
-        saveFavoriteIfNotExists(khoa, phuquoc);
-
-        saveFavoriteIfNotExists(tuan, sapa);
-        saveFavoriteIfNotExists(khoa, sapa);
-
-        // 4. Saved Itineraries (Bookmarks)
-        saveSavedItineraryIfNotExists(khoa, hanoi);
-        saveSavedItineraryIfNotExists(an, hanoi);
-        saveSavedItineraryIfNotExists(viet, danang);
-        saveSavedItineraryIfNotExists(tuan, danang);
-        saveSavedItineraryIfNotExists(linh, dalat);
-        saveSavedItineraryIfNotExists(duy, dalat);
-        saveSavedItineraryIfNotExists(viet, phuquoc);
-        saveSavedItineraryIfNotExists(khoa, sapa);
-        saveSavedItineraryIfNotExists(tuan, sapaDerived);
-
-        // 5. Follows (Social Network, no self follows)
-        saveFollowIfNotExists(khoa, viet);
-        saveFollowIfNotExists(linh, viet);
-        saveFollowIfNotExists(an, viet);
-        saveFollowIfNotExists(viet, linh);
-        saveFollowIfNotExists(khoa, linh);
-        saveFollowIfNotExists(duy, an);
-        saveFollowIfNotExists(mai, an);
-        saveFollowIfNotExists(tuan, duy);
-        saveFollowIfNotExists(khoa, duy);
-        saveFollowIfNotExists(linh, mai);
-        saveFollowIfNotExists(viet, tuan);
-
-        // 6. Itinerary Shares (Valid & expired share tokens)
-        saveShareIfNotExists(hanoi, "share-token-hanoi-spring-2026-abc12345", LocalDateTime.now().plusDays(30));
-        saveShareIfNotExists(danang, "share-token-danang-heritage-2026-def67890", LocalDateTime.now().plusDays(30));
-        saveShareIfNotExists(dalat, "share-token-dalat-clouds-2026-ghi11223", LocalDateTime.now().plusDays(30));
-        saveShareIfNotExists(phuquoc, "share-token-phuquoc-resort-2026-jkl44556", LocalDateTime.now().plusDays(30));
-        saveShareIfNotExists(sapa, "share-token-sapa-expired-2025-expired999", LocalDateTime.now().minusDays(10)); // expired token for testing
-
-        // 7. Offline Downloads
-        saveOfflineDownloadIfNotExists(khoa, hanoi);
-        saveOfflineDownloadIfNotExists(linh, hanoi);
-        saveOfflineDownloadIfNotExists(viet, danang);
-        saveOfflineDownloadIfNotExists(duy, dalat);
-        saveOfflineDownloadIfNotExists(tuan, sapa);
-        saveOfflineDownloadIfNotExists(mai, phuquoc);
-        saveOfflineDownloadIfNotExists(an, ninhbinh);
-    }
-
-    private void saveCommentIfNotExists(User user, Itinerary itinerary, String content, CommentStatus status) {
-        boolean exists = commentRepository.findByContentObject_ObjectIdOrderByCreatedAtDesc(
-                        itinerary.getContentObject().getObjectId())
-                .stream()
-                .anyMatch(c -> c.getUser().getUserId().equals(user.getUserId()) && c.getContent().equals(content));
-        if (!exists) {
-            commentRepository.save(Comment.builder()
-                    .user(user)
-                    .contentObject(itinerary.getContentObject())
-                    .content(content)
-                    .status(status)
-                    .build());
-        }
-    }
-
-    private void saveRatingIfNotExists(User user, Itinerary itinerary, int score) {
-        if (!ratingRepository.existsByUser_UserIdAndItinerary_ItineraryId(user.getUserId(), itinerary.getItineraryId())) {
-            ratingRepository.save(Rating.builder()
-                    .user(user)
-                    .itinerary(itinerary)
-                    .score(score)
-                    .build());
-        }
-    }
-
-    private void saveFavoriteIfNotExists(User user, Itinerary itinerary) {
-        if (!favoriteRepository.existsByUser_UserIdAndItinerary_ItineraryId(user.getUserId(), itinerary.getItineraryId())) {
-            favoriteRepository.save(Favorite.builder()
-                    .user(user)
-                    .itinerary(itinerary)
-                    .build());
-        }
-    }
-
-    private void saveSavedItineraryIfNotExists(User user, Itinerary itinerary) {
-        if (!savedItineraryRepository.existsByUser_UserIdAndItinerary_ItineraryId(user.getUserId(), itinerary.getItineraryId())) {
-            savedItineraryRepository.save(SavedItinerary.builder()
-                    .user(user)
-                    .itinerary(itinerary)
-                    .build());
-        }
-    }
-
-    private void saveFollowIfNotExists(User follower, User following) {
-        if (!follower.getUserId().equals(following.getUserId())
-                && !followRepository.existsByFollower_UserIdAndFollowing_UserId(follower.getUserId(), following.getUserId())) {
-            followRepository.save(Follow.builder()
-                    .follower(follower)
-                    .following(following)
-                    .build());
-        }
-    }
-
-    private void saveShareIfNotExists(Itinerary itinerary, String shareToken, LocalDateTime expiresAt) {
-        if (!itineraryShareRepository.existsByShareToken(shareToken)) {
-            itineraryShareRepository.save(ItineraryShare.builder()
-                    .itinerary(itinerary)
-                    .shareToken(shareToken)
-                    .expiresAt(expiresAt)
-                    .build());
-        }
-    }
-
-    private void saveOfflineDownloadIfNotExists(User user, Itinerary itinerary) {
-        if (!offlineDownloadRepository.existsByUser_UserIdAndItinerary_ItineraryId(user.getUserId(), itinerary.getItineraryId())) {
-            offlineDownloadRepository.save(OfflineDownload.builder()
-                    .user(user)
-                    .itinerary(itinerary)
-                    .downloadedAt(LocalDateTime.now())
-                    .build());
         }
     }
 

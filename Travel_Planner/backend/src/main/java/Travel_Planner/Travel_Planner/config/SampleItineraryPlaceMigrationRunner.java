@@ -22,7 +22,7 @@ import java.sql.*;
  * guarantees idempotency, and never duplicates existing place associations.
  */
 @Component
-@Order(8)
+@Order(15)
 public class SampleItineraryPlaceMigrationRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(SampleItineraryPlaceMigrationRunner.class);

@@ -298,6 +298,7 @@ class _AdminShellState extends State<AdminShell> {
           authNotifier: widget.authNotifier,
           repository: ModerationRepository(apiClient: _apiClient),
           embedded: true,
+          onReportsChanged: _fetchSystemStatus,
         );
       case AdminTab.media:
         return AdminMediaScreen(

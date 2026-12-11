@@ -23,7 +23,7 @@ class JpaRuntimeDdlOwnershipContractTest {
                 "AuditLogMigrationRunner.java", "PasswordResetMigrationRunner.java",
                 "SessionAndEmailChangeMigrationRunner.java", "UserIdentityMigrationRunner.java",
                 "DestinationConsolidationMigrationRunner.java", "EmailVerificationDataJob.java",
-                "AdministrativeAreaMigrationRunner.java", "PlaceAdministrativeAreaMigrationRunner.java",
+                "PlaceAdministrativeAreaMigrationRunner.java",
                 "SampleItineraryPlaceMigrationRunner.java", "UserHandleBackfillRunner.java");
         var comments = java.util.regex.Pattern.compile("(?s)/\\*.*?\\*/|//[^\\r\\n]*");
         var ddl = java.util.regex.Pattern.compile(
@@ -34,14 +34,19 @@ class JpaRuntimeDdlOwnershipContractTest {
             org.junit.jupiter.api.Assertions.assertFalse(ddl.matcher(withoutComments).find(),
                     () -> name + " must not implement schema DDL");
         }
+        String administrativeSeeder = Files.readString(backendPath().resolve(
+                "src/main/java/Travel_Planner/Travel_Planner/seeder/AdministrativeAreaSeeder.java"));
+        String withoutComments = comments.matcher(administrativeSeeder).replaceAll("");
+        org.junit.jupiter.api.Assertions.assertFalse(ddl.matcher(withoutComments).find(),
+                "AdministrativeAreaSeeder must not implement schema DDL");
     }
 
     @Test
     void configuredRunnerOrdersAreUnique() throws Exception {
-        Path config = backendPath().resolve("src/main/java/Travel_Planner/Travel_Planner/config");
+        Path sourceRoot = backendPath().resolve("src/main/java/Travel_Planner/Travel_Planner");
         var orders = new java.util.HashSet<Integer>();
         var pattern = java.util.regex.Pattern.compile("@Order\\((\\d+)\\)");
-        try (var files = Files.list(config)) {
+        try (var files = Files.walk(sourceRoot)) {
             for (Path source : files.filter(path -> path.getFileName().toString().endsWith(".java")).toList()) {
                 var matcher = pattern.matcher(Files.readString(source));
                 if (matcher.find()) {
@@ -76,7 +81,7 @@ class JpaRuntimeDdlOwnershipContractTest {
     @Test
     void areaCatalogSyncDoesNotDeleteRecordsMissingFromTheSourceFeed() throws Exception {
         String source = Files.readString(backendPath().resolve(
-                "src/main/java/Travel_Planner/Travel_Planner/config/AdministrativeAreaMigrationRunner.java"));
+                "src/main/java/Travel_Planner/Travel_Planner/seeder/AdministrativeAreaSeeder.java"));
         assertFalse(source.contains("DELETE FROM administrative_areas"));
     }
 

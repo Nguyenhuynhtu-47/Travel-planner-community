@@ -4,6 +4,10 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.ToString;
 
+/**
+ * Reports database totals after seeding. Interaction totals are existing persisted records;
+ * DataSeeder does not synthesize comments, ratings, favorites, saves, follows, shares, or downloads.
+ */
 @Getter
 @Builder
 @ToString

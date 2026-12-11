@@ -173,7 +173,11 @@ class _ProfileScreenState extends State<ProfileScreen>
         final idx = _myPosts.indexWhere((p) => p.postId == updated.postId);
         if (idx != -1) {
           setState(() {
-            _myPosts[idx] = updated;
+            if (updated.status.toUpperCase() == 'HIDDEN') {
+              _myPosts.removeAt(idx);
+            } else {
+              _myPosts[idx] = updated;
+            }
           });
         }
         return;
@@ -1079,12 +1083,15 @@ class _ProfileScreenState extends State<ProfileScreen>
         size: 10,
         token: token,
       );
+      final visiblePosts = posts
+          .where((post) => post.status.toUpperCase() != 'HIDDEN')
+          .toList();
       if (mounted) {
         setState(() {
           if (refresh) {
-            _myPosts = posts;
+            _myPosts = visiblePosts;
           } else {
-            _myPosts.addAll(posts);
+            _myPosts.addAll(visiblePosts);
           }
           _postsPage++;
           _hasMorePosts = posts.length >= 10;
@@ -1341,7 +1348,6 @@ class _ProfileScreenState extends State<ProfileScreen>
           final moderationLabel = switch (post.status.toUpperCase()) {
             'PENDING' => 'Chờ duyệt',
             'REJECTED' => 'Bị từ chối',
-            'HIDDEN' => 'Đang ẩn',
             _ => null,
           };
           final item = FeedPostItem(

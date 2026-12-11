@@ -13,6 +13,7 @@ import '../../../auth/presentation/auth_notifier.dart';
 import '../../data/models/admin_post_model.dart';
 import '../../data/models/admin_post_report_model.dart';
 import '../../data/moderation_repository.dart';
+import '../widgets/admin_post_details_content.dart';
 
 /// Professional Enterprise Reports screen for Travel Planner Web Admin.
 /// Aligned with docs/plan/admin-design-system.md (Minimalism & Swiss Style).
@@ -20,12 +21,14 @@ class AdminReportsScreen extends StatefulWidget {
   final AuthNotifier authNotifier;
   final ModerationRepository? repository;
   final bool embedded;
+  final Future<void> Function()? onReportsChanged;
 
   const AdminReportsScreen({
     super.key,
     required this.authNotifier,
     this.repository,
     this.embedded = false,
+    this.onReportsChanged,
   });
 
   @override
@@ -132,13 +135,18 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     }
   }
 
-  Future<void> _resolveReport(int reportId, String resolution) async {
+  Future<void> _resolveReport(
+    int reportId,
+    String resolution, {
+    String? moderationReason,
+  }) async {
     if (_token == null || _resolvingReportIds.contains(reportId)) return;
     setState(() => _resolvingReportIds.add(reportId));
     try {
       await _repository.resolveReport(
         reportId,
         status: resolution,
+        moderationReason: moderationReason,
         token: _token!,
       );
       if (mounted) {
@@ -146,12 +154,13 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           SnackBar(
             content: Text(
               resolution == 'RESOLVED'
-                  ? 'Đã ghi nhận và đóng báo cáo.'
+                  ? 'Đã ẩn bài viết và xử lý báo cáo.'
                   : 'Đã bỏ qua báo cáo.',
             ),
           ),
         );
         await _loadReports();
+        await widget.onReportsChanged?.call();
       }
     } catch (e) {
       if (mounted) {
@@ -167,16 +176,17 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     }
   }
 
-  void _showResolutionConfirmation(
+  Future<void> _showResolutionConfirmation(
     AdminPostReportModel report,
     String resolution,
-  ) {
+  ) async {
     if (_token == null) return;
     final resolving = resolution == 'RESOLVED';
     final postFuture = _repository.getPostById(report.postId, token: _token!);
-    AdminDialog.show<void>(
+    final reasonController = TextEditingController();
+    final confirmed = await AdminDialog.show<bool>(
       context: context,
-      width: 620,
+      width: 680,
       title: resolving ? 'Xác nhận xử lý báo cáo' : 'Xác nhận bỏ qua báo cáo',
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,57 +204,22 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: AppSpacing.xs),
-          FutureBuilder<AdminPostModel>(
-            future: postFuture,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const Padding(
-                  padding: EdgeInsets.all(AppSpacing.md),
-                  child: Center(
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                );
-              }
-              if (snapshot.hasError || !snapshot.hasData) {
-                return const Text(
-                  'Không thể tải bài viết (có thể đã bị xóa). Hãy kiểm tra bài viết trong mục Kiểm duyệt trước khi tiếp tục.',
-                );
-              }
-              final post = snapshot.data!;
-              return Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${post.author.displayName} · ${post.status}',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    SelectableText(
-                      post.content.isEmpty
-                          ? '[Bài viết không có nội dung văn bản]'
-                          : post.content,
-                    ),
-                    if (post.mediaUrls.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.xs),
-                        child: Text('${post.mediaUrls.length} ảnh đính kèm'),
-                      ),
-                  ],
-                ),
-              );
-            },
-          ),
+          _buildReportedPostPreview(postFuture),
+          if (resolving) ...[
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: reasonController,
+              maxLength: 255,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Lý do kiểm duyệt (gửi cho tác giả)',
+                hintText: 'VD: Vi phạm tiêu chuẩn cộng đồng, spam...',
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.sm),
           const Text(
-            'Đóng/bỏ qua báo cáo chỉ cập nhật trạng thái báo cáo, không ẩn hoặc xóa bài viết. Quản lý nội dung bài viết là thao tác riêng.',
+            'Xử lý vi phạm sẽ ẩn bài viết và đóng báo cáo. Bỏ qua chỉ đóng báo cáo, không thay đổi bài viết.',
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
         ],
@@ -257,35 +232,72 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         ElevatedButton(
           onPressed: _resolvingReportIds.contains(report.reportId)
               ? null
-              : () async {
-                  try {
-                    await postFuture;
-                  } catch (_) {
-                    if (!mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Không thể xác minh bài viết; báo cáo chưa được cập nhật.',
-                        ),
-                        backgroundColor: AppColors.error,
-                      ),
-                    );
-                    return;
-                  }
-                  if (!mounted) return;
-                  Navigator.of(context).pop();
-                  _resolveReport(report.reportId, resolution);
-                },
+              : () => Navigator.of(context).pop(true),
           child: Text(resolving ? 'Xác nhận xử lý' : 'Xác nhận bỏ qua'),
         ),
       ],
     );
+
+    if (!mounted || confirmed != true) {
+      reasonController.dispose();
+      return;
+    }
+    if (resolving) {
+      try {
+        await postFuture;
+      } catch (_) {
+        reasonController.dispose();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Không thể xác minh bài viết; báo cáo chưa được cập nhật.',
+              ),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+        return;
+      }
+    }
+    try {
+      if (!mounted) return;
+      await _resolveReport(
+        report.reportId,
+        resolution,
+        moderationReason: reasonController.text.trim().isEmpty
+            ? null
+            : reasonController.text.trim(),
+      );
+    } finally {
+      reasonController.dispose();
+    }
+  }
+
+  Widget _buildReportedPostPreview(Future<AdminPostModel> postFuture) {
+    return FutureBuilder<AdminPostModel>(
+      future: postFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Padding(
+            padding: EdgeInsets.all(AppSpacing.md),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          );
+        }
+        if (snapshot.hasError || !snapshot.hasData) {
+          return const Text('Không thể tải bài viết (có thể đã bị xóa).');
+        }
+        return AdminPostDetailsContent(post: snapshot.data!);
+      },
+    );
   }
 
   void _showReportDetailDialog(AdminPostReportModel report) {
+    if (_token == null) return;
+    final postFuture = _repository.getPostById(report.postId, token: _token!);
     AdminDialog.show<void>(
       context: context,
-      width: 580,
+      width: 680,
       title: 'Chi tiết báo cáo #${report.reportId}',
       titleBadge: AdminStatusBadge(status: report.status),
       content: Column(
@@ -352,6 +364,14 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             'Mô tả chi tiết:',
             report.details ?? 'Không có chi tiết thêm',
           ),
+          const SizedBox(height: AppSpacing.md),
+          const Text(
+            'Bài viết bị báo cáo',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          _buildReportedPostPreview(postFuture),
+          const SizedBox(height: AppSpacing.md),
           _buildDetailRow('Trạng thái hiện tại:', report.status),
           _buildDetailRow(
             'Ngày gửi báo cáo:',

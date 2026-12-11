@@ -20,7 +20,7 @@ import java.util.Locale;
 /**
  * Migration & Initial Linking Runner for Phase 3.2: Place - Administrative Area Linking.
  * 
- * Order(6): Executes immediately following AdministrativeAreaMigrationRunner (Order 5).
+ * Runs after the administrative catalog and demo places have been seeded.
  * 
  * Guarantees:
  * 1. Single-connection MySQL advisory lock ('place_administrative_area_migration_lock').
@@ -30,7 +30,7 @@ import java.util.Locale;
  * 5. Fast bypass if already migrated.
  */
 @Component
-@Order(7)
+@Order(14)
 public class PlaceAdministrativeAreaMigrationRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(PlaceAdministrativeAreaMigrationRunner.class);

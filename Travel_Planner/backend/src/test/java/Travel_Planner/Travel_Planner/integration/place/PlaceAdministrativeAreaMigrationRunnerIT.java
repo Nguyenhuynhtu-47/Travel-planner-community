@@ -1,6 +1,6 @@
 package Travel_Planner.Travel_Planner.integration.place;
 
-import Travel_Planner.Travel_Planner.config.AdministrativeAreaMigrationRunner;
+import Travel_Planner.Travel_Planner.seeder.AdministrativeAreaSeeder;
 import Travel_Planner.Travel_Planner.config.PlaceAdministrativeAreaMigrationRunner;
 import Travel_Planner.Travel_Planner.model.AdministrativeArea;
 import Travel_Planner.Travel_Planner.model.Place;
@@ -36,7 +36,7 @@ public class PlaceAdministrativeAreaMigrationRunnerIT {
     private PlaceAdministrativeAreaMigrationRunner runner;
 
     @Autowired
-    private AdministrativeAreaMigrationRunner adminAreaRunner;
+    private AdministrativeAreaSeeder adminAreaRunner;
 
     @Autowired
     private PlaceRepository placeRepository;

@@ -2,6 +2,9 @@ package Travel_Planner.Travel_Planner.service.impl;
 
 import Travel_Planner.Travel_Planner.dto.request.*;
 import Travel_Planner.Travel_Planner.dto.response.*;
+import Travel_Planner.Travel_Planner.dto.audit.AuditCommand;
+import Travel_Planner.Travel_Planner.dto.audit.PostAuditSnapshot;
+import Travel_Planner.Travel_Planner.dto.audit.ReportAuditSnapshot;
 import Travel_Planner.Travel_Planner.exception.BadRequestException;
 import Travel_Planner.Travel_Planner.exception.ConflictException;
 import Travel_Planner.Travel_Planner.exception.ForbiddenException;
@@ -12,6 +15,7 @@ import Travel_Planner.Travel_Planner.model.enums.*;
 import Travel_Planner.Travel_Planner.repository.*;
 import Travel_Planner.Travel_Planner.service.PostService;
 import Travel_Planner.Travel_Planner.service.FriendshipService;
+import Travel_Planner.Travel_Planner.service.AuditLogService;
 import Travel_Planner.Travel_Planner.service.SocialNotificationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,6 +46,7 @@ public class PostServiceImpl implements PostService {
     private final FriendshipRepository friendshipRepository;
     private final FriendshipService blockAccess;
     private final SocialNotificationService socialNotifications;
+    private final AuditLogService auditLogService;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private MessageRepository messageRepository;
@@ -58,7 +63,8 @@ public class PostServiceImpl implements PostService {
             ItineraryRepository itineraryRepository,
             FriendshipRepository friendshipRepository,
             FriendshipService blockAccess,
-            SocialNotificationService socialNotifications) {
+            SocialNotificationService socialNotifications,
+            AuditLogService auditLogService) {
         this.postRepository = postRepository;
         this.mediaAssetRepository = mediaAssetRepository;
         this.postMediaRepository = postMediaRepository;
@@ -70,6 +76,24 @@ public class PostServiceImpl implements PostService {
         this.friendshipRepository = friendshipRepository;
         this.blockAccess = blockAccess;
         this.socialNotifications = socialNotifications;
+        this.auditLogService = auditLogService;
+    }
+
+    public PostServiceImpl(
+            PostRepository postRepository,
+            MediaAssetRepository mediaAssetRepository,
+            PostMediaRepository postMediaRepository,
+            PostLikeRepository postLikeRepository,
+            CommentRepository commentRepository,
+            PostReportRepository postReportRepository,
+            UserRepository userRepository,
+            ItineraryRepository itineraryRepository,
+            FriendshipRepository friendshipRepository,
+            FriendshipService blockAccess,
+            SocialNotificationService socialNotifications) {
+        this(postRepository, mediaAssetRepository, postMediaRepository, postLikeRepository, commentRepository,
+                postReportRepository, userRepository, itineraryRepository, friendshipRepository, blockAccess,
+                socialNotifications, null);
     }
 
     public PostServiceImpl(PostRepository postRepository, MediaAssetRepository mediaAssetRepository,
@@ -1024,16 +1048,7 @@ public class PostServiceImpl implements PostService {
         Post post = postRepository.findByIdForUpdate(postId)
                 .orElseThrow(() -> new ResourceNotFoundException("Bài viết không tồn tại"));
 
-        PostStatus previousStatus = post.getStatus();
-        post.setStatus(request.getStatus());
-        post.setModeratedAt(LocalDateTime.now());
-        post.setModeratedBy(admin);
-        post.setModerationReason(request.getModerationReason());
-        post = postRepository.save(post);
-        if (socialNotifications != null) {
-            socialNotifications.postModerationTransition(post, admin, previousStatus, request.getStatus(),
-                    request.getModerationReason());
-        }
+        post = applyPostModeration(post, request.getStatus(), request.getModerationReason(), admin);
 
         List<PostMedia> postMediaList = postMediaRepository.findByPost_PostIdOrderByDisplayOrderAsc(postId);
         List<String> urls = postMediaList.stream().map(pm -> pm.getMediaAsset().getSecureUrl()).toList();
@@ -1175,6 +1190,13 @@ public class PostServiceImpl implements PostService {
     @Override
     @Transactional
     public PostReportResponse resolveReport(Long reportId, ReportStatus resolution, String adminUsername) {
+        return resolveReport(reportId, resolution, null, adminUsername);
+    }
+
+    @Override
+    @Transactional
+    public PostReportResponse resolveReport(Long reportId, ReportStatus resolution,
+            String moderationReason, String adminUsername) {
         if (resolution != ReportStatus.RESOLVED && resolution != ReportStatus.DISMISSED) {
             throw new BadRequestException("Trạng thái xử lý phải là RESOLVED hoặc DISMISSED.");
         }
@@ -1190,10 +1212,21 @@ public class PostServiceImpl implements PostService {
             throw new BadRequestException("Báo cáo này đã được xử lý.");
         }
 
+        ReportAuditSnapshot reportBefore = ReportAuditSnapshot.from(report);
+        if (resolution == ReportStatus.RESOLVED) {
+            Post post = postRepository.findByIdForUpdate(report.getPost().getPostId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Bài viết không tồn tại"));
+            applyPostModeration(post, PostStatus.HIDDEN, moderationReason, admin);
+        }
+
         report.setStatus(resolution);
         report.setResolvedAt(LocalDateTime.now());
         report.setResolvedBy(admin);
         report = postReportRepository.save(report);
+        logStrictAudit(AuditActionType.REPORT_RESOLVE, AuditTargetType.POST_REPORT,
+                report.getReportId().toString(), moderationReason != null && !moderationReason.isBlank()
+                        ? moderationReason.trim() : report.getReason(),
+                reportBefore, ReportAuditSnapshot.from(report), admin);
         if (socialNotifications != null) {
             socialNotifications.reportResolved(report, admin);
         }
@@ -1225,6 +1258,45 @@ public class PostServiceImpl implements PostService {
                 .resolvedAt(report.getResolvedAt())
                 .resolvedBy(resolver)
                 .build();
+    }
+
+    private Post applyPostModeration(Post post, PostStatus targetStatus, String reason, User admin) {
+        PostStatus previousStatus = post.getStatus();
+        if (previousStatus == targetStatus) {
+            return post;
+        }
+
+        PostAuditSnapshot before = PostAuditSnapshot.from(post);
+        String normalizedReason = reason != null && !reason.isBlank() ? reason.trim() : null;
+        post.setStatus(targetStatus);
+        post.setModeratedAt(LocalDateTime.now());
+        post.setModeratedBy(admin);
+        post.setModerationReason(normalizedReason);
+        post = postRepository.save(post);
+
+        logStrictAudit(AuditActionType.POST_MODERATE, AuditTargetType.POST,
+                post.getPostId().toString(), normalizedReason, before, PostAuditSnapshot.from(post), admin);
+        if (socialNotifications != null) {
+            socialNotifications.postModerationTransition(
+                    post, admin, previousStatus, targetStatus, normalizedReason);
+        }
+        return post;
+    }
+
+    private void logStrictAudit(AuditActionType action, AuditTargetType targetType, String targetId,
+            String reason, Object beforeSnapshot, Object afterSnapshot, User admin) {
+        if (auditLogService == null) {
+            return;
+        }
+        auditLogService.logStrictAction(AuditCommand.builder()
+                .actionType(action)
+                .targetType(targetType)
+                .targetId(targetId)
+                .reason(reason)
+                .beforeSnapshot(beforeSnapshot)
+                .afterSnapshot(afterSnapshot)
+                .expectedActorUsername(admin.getUsername())
+                .build());
     }
 
     @Override

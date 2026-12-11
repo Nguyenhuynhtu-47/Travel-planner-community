@@ -1,6 +1,6 @@
 package Travel_Planner.Travel_Planner.unit.application;
 
-import Travel_Planner.Travel_Planner.config.AdministrativeAreaMigrationRunner;
+import Travel_Planner.Travel_Planner.seeder.AdministrativeAreaSeeder;
 import Travel_Planner.Travel_Planner.config.AuditLogMigrationRunner;
 import Travel_Planner.Travel_Planner.config.PlaceAdministrativeAreaMigrationRunner;
 import Travel_Planner.Travel_Planner.config.SampleItineraryPlaceMigrationRunner;
@@ -25,9 +25,9 @@ class StartupLifecycleGateTest {
     @Test
     void disabledAdministrativeAreaImportDoesNotOpenDatabaseConnection() throws Exception {
         DataSource dataSource = mock(DataSource.class);
-        AdministrativeAreaMigrationRunner runner = new AdministrativeAreaMigrationRunner(
+        AdministrativeAreaSeeder runner = new AdministrativeAreaSeeder(
                 dataSource, new ObjectMapper());
-        runner.setImportEnabled(false);
+        runner.setSeedEnabled(false);
 
         runner.run(mock(ApplicationArguments.class));
 

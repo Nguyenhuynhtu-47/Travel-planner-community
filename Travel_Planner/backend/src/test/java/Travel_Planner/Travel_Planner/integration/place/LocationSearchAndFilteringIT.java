@@ -1,6 +1,6 @@
 package Travel_Planner.Travel_Planner.integration.place;
 
-import Travel_Planner.Travel_Planner.config.AdministrativeAreaMigrationRunner;
+import Travel_Planner.Travel_Planner.seeder.AdministrativeAreaSeeder;
 import Travel_Planner.Travel_Planner.dto.response.LocationSearchResultResponse;
 import Travel_Planner.Travel_Planner.dto.response.PlaceResponse;
 import Travel_Planner.Travel_Planner.model.AdministrativeArea;
@@ -51,7 +51,7 @@ public class LocationSearchAndFilteringIT {
     private WebApplicationContext context;
 
     @Autowired
-    private AdministrativeAreaMigrationRunner adminMigrationRunner;
+    private AdministrativeAreaSeeder adminMigrationRunner;
 
     @Autowired
     private AdministrativeAreaRepository administrativeAreaRepository;
