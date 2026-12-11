@@ -56,6 +56,9 @@ public interface PostService {
 
     PostReportResponse resolveReport(Long reportId, ReportStatus resolution, String adminUsername);
 
+    PostReportResponse resolveReport(Long reportId, ReportStatus resolution,
+            String moderationReason, String adminUsername);
+
     PageResponse<MediaAssetResponse> getAdminMediaAssets(MediaAssetStatus status, boolean deadLetterOnly, int page, int size);
 
     void retryMediaAsset(Long mediaAssetId, String adminUsername);

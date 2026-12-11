@@ -1,6 +1,6 @@
 package Travel_Planner.Travel_Planner.integration.admin;
 
-import Travel_Planner.Travel_Planner.config.AdministrativeAreaMigrationRunner;
+import Travel_Planner.Travel_Planner.seeder.AdministrativeAreaSeeder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,7 +24,7 @@ public class AdministrativeAreaControllerIT {
     private WebApplicationContext context;
 
     @Autowired
-    private AdministrativeAreaMigrationRunner migrationRunner;
+    private AdministrativeAreaSeeder migrationRunner;
 
     private MockMvc mockMvc;
 

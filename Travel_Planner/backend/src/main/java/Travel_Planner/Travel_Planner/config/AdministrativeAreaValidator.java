@@ -1,5 +1,6 @@
 package Travel_Planner.Travel_Planner.config;
 
+import Travel_Planner.Travel_Planner.seeder.AdministrativeAreaSeeder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -83,8 +84,8 @@ public class AdministrativeAreaValidator {
      * Validates structural invariants, counts, type distributions, and hierarchical consistency of raw sources.
      */
     public ValidationResult validateSourceData(
-            List<AdministrativeAreaMigrationRunner.ProvinceSourceDto> provinces,
-            List<AdministrativeAreaMigrationRunner.CommuneSourceDto> communes
+            List<AdministrativeAreaSeeder.ProvinceSourceDto> provinces,
+            List<AdministrativeAreaSeeder.CommuneSourceDto> communes
     ) {
         List<String> errors = new ArrayList<>();
 
@@ -110,7 +111,7 @@ public class AdministrativeAreaValidator {
         int centralCityCount = 0;
         int provinceTypeCount = 0;
 
-        for (AdministrativeAreaMigrationRunner.ProvinceSourceDto p : provinces) {
+        for (AdministrativeAreaSeeder.ProvinceSourceDto p : provinces) {
             if (p.code == null || p.code.isBlank()) {
                 errors.add("Province has null or blank code: " + p);
                 continue;
@@ -146,7 +147,7 @@ public class AdministrativeAreaValidator {
         int communeCount = 0;
         int specialZoneCount = 0;
 
-        for (AdministrativeAreaMigrationRunner.CommuneSourceDto c : communes) {
+        for (AdministrativeAreaSeeder.CommuneSourceDto c : communes) {
             if (c.code == null || c.code.isBlank()) {
                 errors.add("Commune has null or blank code: " + c);
                 continue;
@@ -196,16 +197,16 @@ public class AdministrativeAreaValidator {
      * Sorted alphabetically and prefixed with schema version.
      */
     public String computeCanonicalChecksum(
-            List<AdministrativeAreaMigrationRunner.ProvinceSourceDto> provinces,
-            List<AdministrativeAreaMigrationRunner.CommuneSourceDto> communes
+            List<AdministrativeAreaSeeder.ProvinceSourceDto> provinces,
+            List<AdministrativeAreaSeeder.CommuneSourceDto> communes
     ) {
         List<String> entries = new ArrayList<>(provinces.size() + communes.size());
 
-        for (AdministrativeAreaMigrationRunner.ProvinceSourceDto p : provinces) {
+        for (AdministrativeAreaSeeder.ProvinceSourceDto p : provinces) {
             String pCode = p.parentCode != null ? p.parentCode.trim() : "";
             entries.add(p.code.trim() + "|" + p.name.trim() + "|" + p.areaType.trim() + "|" + pCode);
         }
-        for (AdministrativeAreaMigrationRunner.CommuneSourceDto c : communes) {
+        for (AdministrativeAreaSeeder.CommuneSourceDto c : communes) {
             String pCode = c.parentCode != null ? c.parentCode.trim() : "";
             entries.add(c.code.trim() + "|" + c.name.trim() + "|" + c.areaType.trim() + "|" + pCode);
         }
@@ -247,8 +248,8 @@ public class AdministrativeAreaValidator {
      */
     public DatabaseAuditResult auditDatabaseAgainstSource(
             Connection conn,
-            List<AdministrativeAreaMigrationRunner.ProvinceSourceDto> provinces,
-            List<AdministrativeAreaMigrationRunner.CommuneSourceDto> communes
+            List<AdministrativeAreaSeeder.ProvinceSourceDto> provinces,
+            List<AdministrativeAreaSeeder.CommuneSourceDto> communes
     ) throws Exception {
         String sourceChecksum = computeCanonicalChecksum(provinces, communes);
         String dbChecksum = computeDatabaseCanonicalChecksum(conn);
@@ -257,11 +258,11 @@ public class AdministrativeAreaValidator {
 
         // Map source records by code
         Map<String, String> sourceCanonicalMap = new HashMap<>();
-        for (AdministrativeAreaMigrationRunner.ProvinceSourceDto p : provinces) {
+        for (AdministrativeAreaSeeder.ProvinceSourceDto p : provinces) {
             String pCode = p.parentCode != null ? p.parentCode.trim() : "";
             sourceCanonicalMap.put(p.code.trim(), p.code.trim() + "|" + p.name.trim() + "|" + p.areaType.trim() + "|" + pCode);
         }
-        for (AdministrativeAreaMigrationRunner.CommuneSourceDto c : communes) {
+        for (AdministrativeAreaSeeder.CommuneSourceDto c : communes) {
             String pCode = c.parentCode != null ? c.parentCode.trim() : "";
             sourceCanonicalMap.put(c.code.trim(), c.code.trim() + "|" + c.name.trim() + "|" + c.areaType.trim() + "|" + pCode);
         }

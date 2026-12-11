@@ -2,7 +2,7 @@ package Travel_Planner.Travel_Planner.integration.admin;
 
 import Travel_Planner.Travel_Planner.support.database.TestDatabaseCleaner;
 
-import Travel_Planner.Travel_Planner.config.AdministrativeAreaMigrationRunner;
+import Travel_Planner.Travel_Planner.seeder.AdministrativeAreaSeeder;
 import Travel_Planner.Travel_Planner.dto.request.BatchResolvePlacesRequest;
 import Travel_Planner.Travel_Planner.dto.request.ManualLinkAdministrativeAreaRequest;
 import Travel_Planner.Travel_Planner.model.AdministrativeArea;
@@ -58,7 +58,7 @@ public class AdminPlaceAdministrativeAreaControllerIT {
     private AdministrativeAreaRepository areaRepository;
 
     @Autowired
-    private AdministrativeAreaMigrationRunner migrationRunner;
+    private AdministrativeAreaSeeder migrationRunner;
 
     @Autowired
     private PasswordEncoder passwordEncoder;

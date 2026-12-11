@@ -44,6 +44,8 @@ class AdminPostModel {
   final AdminPostAuthorModel author;
   final List<String> mediaUrls;
   final List<int> mediaAssetIds;
+  final AdminPostItineraryModel? itinerary;
+  final bool itineraryUnavailable;
   final String visibility;
   final String status; // ACTIVE, HIDDEN, DELETED
   final int likeCount;
@@ -59,6 +61,8 @@ class AdminPostModel {
     required this.author,
     this.mediaUrls = const [],
     this.mediaAssetIds = const [],
+    this.itinerary,
+    this.itineraryUnavailable = false,
     this.visibility = 'PUBLIC',
     this.status = 'ACTIVE',
     this.likeCount = 0,
@@ -78,9 +82,11 @@ class AdminPostModel {
       urls.addAll((json['mediaUrls'] as List).map((e) => e.toString()));
     }
     if (json['mediaAssetIds'] is List) {
-      assetIds.addAll((json['mediaAssetIds'] as List)
-          .map((e) => e is int ? e : int.tryParse('$e') ?? 0)
-          .where((id) => id > 0));
+      assetIds.addAll(
+        (json['mediaAssetIds'] as List)
+            .map((e) => e is int ? e : int.tryParse('$e') ?? 0)
+            .where((id) => id > 0),
+      );
     }
 
     // Fallback: media array of objects
@@ -108,6 +114,12 @@ class AdminPostModel {
       ),
       mediaUrls: urls,
       mediaAssetIds: assetIds,
+      itinerary: json['itinerary'] is Map
+          ? AdminPostItineraryModel.fromJson(
+              Map<String, dynamic>.from(json['itinerary'] as Map),
+            )
+          : null,
+      itineraryUnavailable: json['itineraryUnavailable'] == true,
       visibility: json['visibility']?.toString() ?? 'PUBLIC',
       status: json['status']?.toString() ?? 'ACTIVE',
       likeCount: json['likeCount'] is int
@@ -135,6 +147,8 @@ class AdminPostModel {
     'author': author.toJson(),
     'mediaUrls': mediaUrls,
     'mediaAssetIds': mediaAssetIds,
+    'itinerary': itinerary?.toJson(),
+    'itineraryUnavailable': itineraryUnavailable,
     'visibility': visibility,
     'status': status,
     'likeCount': likeCount,
@@ -146,3 +160,40 @@ class AdminPostModel {
   };
 }
 
+class AdminPostItineraryModel {
+  final int itineraryId;
+  final String title;
+  final String? coverImage;
+  final int totalDays;
+  final num? budget;
+  final String? location;
+
+  const AdminPostItineraryModel({
+    required this.itineraryId,
+    required this.title,
+    this.coverImage,
+    required this.totalDays,
+    this.budget,
+    this.location,
+  });
+
+  factory AdminPostItineraryModel.fromJson(Map<String, dynamic> json) {
+    return AdminPostItineraryModel(
+      itineraryId: (json['itineraryId'] as num?)?.toInt() ?? 0,
+      title: json['title']?.toString() ?? '',
+      coverImage: json['coverImage']?.toString(),
+      totalDays: (json['totalDays'] as num?)?.toInt() ?? 0,
+      budget: json['budget'] as num?,
+      location: json['location']?.toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'itineraryId': itineraryId,
+    'title': title,
+    'coverImage': coverImage,
+    'totalDays': totalDays,
+    'budget': budget,
+    'location': location,
+  };
+}

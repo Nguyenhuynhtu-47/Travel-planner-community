@@ -35,7 +35,7 @@ class ModerationRepository {
   final ApiClient _apiClient;
 
   ModerationRepository({ApiClient? apiClient})
-      : _apiClient = apiClient ?? ApiClient();
+    : _apiClient = apiClient ?? ApiClient();
 
   /// Fetches paginated community posts with server-side [totalElements] and [totalPages].
   Future<AdminPageResponse<AdminPostModel>> getPostsPaged({
@@ -56,9 +56,12 @@ class ModerationRepository {
     if (response is Map<String, dynamic>) {
       final list = (response['content'] is List)
           ? (response['content'] as List)
-              .map((item) => AdminPostModel.fromJson(
-                  Map<String, dynamic>.from(item as Map)))
-              .toList()
+                .map(
+                  (item) => AdminPostModel.fromJson(
+                    Map<String, dynamic>.from(item as Map),
+                  ),
+                )
+                .toList()
           : <AdminPostModel>[];
 
       final totalElements = response['totalElements'] is num
@@ -66,10 +69,14 @@ class ModerationRepository {
           : list.length;
       final totalPages = response['totalPages'] is num
           ? (response['totalPages'] as num).toInt()
-          : (totalElements > 0 ? (totalElements / size).ceil() : (list.isNotEmpty ? 1 : 0));
+          : (totalElements > 0
+                ? (totalElements / size).ceil()
+                : (list.isNotEmpty ? 1 : 0));
       final pageNumber = response['pageNumber'] is num
           ? (response['pageNumber'] as num).toInt()
-          : (response['page'] is num ? (response['page'] as num).toInt() : page);
+          : (response['page'] is num
+                ? (response['page'] as num).toInt()
+                : page);
 
       return AdminPageResponse<AdminPostModel>(
         content: list,
@@ -134,10 +141,7 @@ class ModerationRepository {
     throw Exception('Không thể cập nhật trạng thái bài viết');
   }
 
-  Future<void> purgePost(
-    int postId, {
-    required String token,
-  }) async {
+  Future<void> purgePost(int postId, {required String token}) async {
     await _apiClient.delete(
       ApiConstants.adminCommunityPostPurgeEndpoint(postId),
       token: token,
@@ -163,9 +167,12 @@ class ModerationRepository {
     if (response is Map<String, dynamic>) {
       final list = (response['content'] is List)
           ? (response['content'] as List)
-              .map((item) => AdminPostReportModel.fromJson(
-                  Map<String, dynamic>.from(item as Map)))
-              .toList()
+                .map(
+                  (item) => AdminPostReportModel.fromJson(
+                    Map<String, dynamic>.from(item as Map),
+                  ),
+                )
+                .toList()
           : <AdminPostReportModel>[];
 
       final totalElements = response['totalElements'] is num
@@ -173,10 +180,14 @@ class ModerationRepository {
           : list.length;
       final totalPages = response['totalPages'] is num
           ? (response['totalPages'] as num).toInt()
-          : (totalElements > 0 ? (totalElements / size).ceil() : (list.isNotEmpty ? 1 : 0));
+          : (totalElements > 0
+                ? (totalElements / size).ceil()
+                : (list.isNotEmpty ? 1 : 0));
       final pageNumber = response['pageNumber'] is num
           ? (response['pageNumber'] as num).toInt()
-          : (response['page'] is num ? (response['page'] as num).toInt() : page);
+          : (response['page'] is num
+                ? (response['page'] as num).toInt()
+                : page);
 
       return AdminPageResponse<AdminPostReportModel>(
         content: list,
@@ -222,19 +233,18 @@ class ModerationRepository {
   Future<AdminPostReportModel> resolveReport(
     int reportId, {
     required String status,
+    String? moderationReason,
     required String token,
   }) async {
     final body = {
       'status': status,
       'resolution': status,
+      if (moderationReason != null && moderationReason.trim().isNotEmpty)
+        'moderationReason': moderationReason.trim(),
     };
     final path =
         '${ApiConstants.adminCommunityReportResolveEndpoint(reportId)}?resolution=$status';
-    final response = await _apiClient.patch(
-      path,
-      body: body,
-      token: token,
-    );
+    final response = await _apiClient.patch(path, body: body, token: token);
     if (response is Map<String, dynamic>) {
       return AdminPostReportModel.fromJson(response);
     }
@@ -262,9 +272,12 @@ class ModerationRepository {
     if (response is Map<String, dynamic>) {
       final list = (response['content'] is List)
           ? (response['content'] as List)
-              .map((item) => AdminMediaAssetModel.fromJson(
-                  Map<String, dynamic>.from(item as Map)))
-              .toList()
+                .map(
+                  (item) => AdminMediaAssetModel.fromJson(
+                    Map<String, dynamic>.from(item as Map),
+                  ),
+                )
+                .toList()
           : <AdminMediaAssetModel>[];
 
       final totalElements = response['totalElements'] is num
@@ -272,10 +285,14 @@ class ModerationRepository {
           : list.length;
       final totalPages = response['totalPages'] is num
           ? (response['totalPages'] as num).toInt()
-          : (totalElements > 0 ? (totalElements / size).ceil() : (list.isNotEmpty ? 1 : 0));
+          : (totalElements > 0
+                ? (totalElements / size).ceil()
+                : (list.isNotEmpty ? 1 : 0));
       final pageNumber = response['pageNumber'] is num
           ? (response['pageNumber'] as num).toInt()
-          : (response['page'] is num ? (response['page'] as num).toInt() : page);
+          : (response['page'] is num
+                ? (response['page'] as num).toInt()
+                : page);
 
       return AdminPageResponse<AdminMediaAssetModel>(
         content: list,
@@ -322,4 +339,3 @@ class ModerationRepository {
     // If response is null / empty 200 OK, success
   }
 }
-

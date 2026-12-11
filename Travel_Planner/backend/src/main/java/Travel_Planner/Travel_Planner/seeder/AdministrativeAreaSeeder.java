@@ -1,5 +1,6 @@
-package Travel_Planner.Travel_Planner.config;
+package Travel_Planner.Travel_Planner.seeder;
 
+import Travel_Planner.Travel_Planner.config.AdministrativeAreaValidator;
 import Travel_Planner.Travel_Planner.service.AdministrativeAreaService;
 import Travel_Planner.Travel_Planner.service.impl.LocationRankingServiceImpl;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -27,10 +28,10 @@ import java.time.Instant;
 import java.util.*;
 
 /**
- * Migration & Data Import Runner for Phase 3.1.2: Administrative Areas Catalog.
+ * Data-only startup seeder for the administrative area catalog.
  * 
- * Establishes the foundational 'administrative_areas' schema and imports
- * Vietnam's official 2-tier administrative catalog:
+ * Uses the Entity-managed schema and imports the bundled 2-tier administrative catalog
+ * before demo places and itineraries, under the shared app.seed.enabled gate:
  * - 34 Province-level units (28 PROVINCE, 6 CENTRAL_CITY).
  * - 3,321 Commune-level units (2,599 COMMUNE, 709 WARD, 13 SPECIAL_ZONE).
  * 
@@ -44,9 +45,9 @@ import java.util.*;
  */
 @Component
 @Order(6)
-public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
+public class AdministrativeAreaSeeder implements ApplicationRunner {
 
-    private static final Logger log = LoggerFactory.getLogger(AdministrativeAreaMigrationRunner.class);
+    private static final Logger log = LoggerFactory.getLogger(AdministrativeAreaSeeder.class);
     public static final String MIGRATION_LOCK = "administrative_area_migration_lock";
 
     private final DataSource dataSource;
@@ -54,15 +55,15 @@ public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
     private final AdministrativeAreaValidator validator;
     private AdministrativeAreaService administrativeAreaService;
 
-    @Value("${app.administrative-areas.import.enabled:false}")
-    private boolean importEnabled = false;
+    @Value("${app.seed.enabled:false}")
+    private boolean seedEnabled = false;
 
     private int lockTimeoutSeconds = 10;
     private int maxLockRetries = 3;
     private long retryDelayMs = 500;
 
     @Autowired
-    public AdministrativeAreaMigrationRunner(
+    public AdministrativeAreaSeeder(
             JdbcTemplate jdbcTemplate,
             ObjectMapper objectMapper,
             AdministrativeAreaValidator validator
@@ -72,11 +73,11 @@ public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
         this.validator = validator != null ? validator : new AdministrativeAreaValidator();
     }
 
-    public AdministrativeAreaMigrationRunner(DataSource dataSource, ObjectMapper objectMapper) {
+    public AdministrativeAreaSeeder(DataSource dataSource, ObjectMapper objectMapper) {
         this(dataSource, objectMapper, new AdministrativeAreaValidator());
     }
 
-    public AdministrativeAreaMigrationRunner(
+    public AdministrativeAreaSeeder(
             DataSource dataSource,
             ObjectMapper objectMapper,
             AdministrativeAreaValidator validator
@@ -93,8 +94,8 @@ public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
 
     public AdministrativeAreaValidator getValidator() { return validator; }
 
-    public boolean isImportEnabled() { return importEnabled; }
-    public void setImportEnabled(boolean importEnabled) { this.importEnabled = importEnabled; }
+    public boolean isSeedEnabled() { return seedEnabled; }
+    public void setSeedEnabled(boolean seedEnabled) { this.seedEnabled = seedEnabled; }
 
     public int getLockTimeoutSeconds() { return lockTimeoutSeconds; }
     public void setLockTimeoutSeconds(int lockTimeoutSeconds) { this.lockTimeoutSeconds = lockTimeoutSeconds; }
@@ -104,15 +105,15 @@ public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
-        if (!importEnabled) {
-            log.info("--- [AdministrativeAreas] Migration and Import is disabled via configuration. ---");
+        if (!seedEnabled) {
+            log.info("--- [AdministrativeAreas] Startup seeding is disabled via app.seed.enabled. ---");
             return;
         }
         migrateAndImport();
     }
 
     public void migrateAndImport() throws Exception {
-        log.info("=== [AdministrativeAreas] Starting Phase 3.1.2: Administrative Areas Catalog Migration & Import ===");
+        log.info("=== [AdministrativeAreas] Seeding the bundled administrative area catalog ===");
 
         try (Connection lockConn = dataSource.getConnection()) {
             boolean lockAcquired = acquireAdvisoryLock(lockConn);
@@ -163,7 +164,7 @@ public class AdministrativeAreaMigrationRunner implements ApplicationRunner {
                     administrativeAreaService.clearCache();
                 }
 
-                log.info("=== [AdministrativeAreas] Phase 3.1.2 Migration & Import completed successfully. ===");
+                log.info("=== [AdministrativeAreas] Catalog seeding completed successfully. ===");
             } finally {
                 releaseAdvisoryLock(lockConn);
             }

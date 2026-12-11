@@ -1,8 +1,8 @@
 package Travel_Planner.Travel_Planner.integration.admin;
 
-import Travel_Planner.Travel_Planner.config.AdministrativeAreaMigrationRunner;
-import Travel_Planner.Travel_Planner.config.AdministrativeAreaMigrationRunner.CommuneSourceDto;
-import Travel_Planner.Travel_Planner.config.AdministrativeAreaMigrationRunner.ProvinceSourceDto;
+import Travel_Planner.Travel_Planner.seeder.AdministrativeAreaSeeder;
+import Travel_Planner.Travel_Planner.seeder.AdministrativeAreaSeeder.CommuneSourceDto;
+import Travel_Planner.Travel_Planner.seeder.AdministrativeAreaSeeder.ProvinceSourceDto;
 import Travel_Planner.Travel_Planner.model.AdministrativeArea;
 import Travel_Planner.Travel_Planner.model.enums.AdministrativeAreaType;
 import Travel_Planner.Travel_Planner.repository.AdministrativeAreaRepository;
@@ -21,10 +21,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @org.junit.jupiter.api.Tag("mysql-integration")
 @SpringBootTest
-public class AdministrativeAreaMigrationRunnerIT {
+public class AdministrativeAreaSeederIT {
 
     @Autowired
-    private AdministrativeAreaMigrationRunner migrationRunner;
+    private AdministrativeAreaSeeder migrationRunner;
 
     @Autowired
     private AdministrativeAreaRepository repository;
@@ -237,9 +237,9 @@ public class AdministrativeAreaMigrationRunnerIT {
     }
 
     @Test
-    @DisplayName("Verify migration runner defaults to importEnabled=false and does not create metadata table")
+    @DisplayName("Administrative seeding uses the disabled test seed gate and creates no metadata table")
     void testDefaultDisabledAndNoMetadataTableCreated() throws Exception {
-        assertFalse(migrationRunner.isImportEnabled(), "Auto-import on startup must be disabled by default");
+        assertFalse(migrationRunner.isSeedEnabled(), "Automatic seeding must remain disabled in the test profile");
 
         migrationRunner.migrateAndImport();
 
@@ -309,7 +309,7 @@ public class AdministrativeAreaMigrationRunnerIT {
                 assertTrue(acquired1, "Connection 1 must acquire advisory lock");
 
                 // Conn2 attempts to acquire same lock with short timeout (1s) -> should fail (return 0)
-                try (java.sql.PreparedStatement ps = conn2.prepareStatement("SELECT GET_LOCK('" + AdministrativeAreaMigrationRunner.MIGRATION_LOCK + "', 1)")) {
+                try (java.sql.PreparedStatement ps = conn2.prepareStatement("SELECT GET_LOCK('" + AdministrativeAreaSeeder.MIGRATION_LOCK + "', 1)")) {
                     try (java.sql.ResultSet rs = ps.executeQuery()) {
                         assertTrue(rs.next());
                         int lockResult = rs.getInt(1);
@@ -360,9 +360,9 @@ public class AdministrativeAreaMigrationRunnerIT {
     @Test
     @DisplayName("Verify concurrency: two independent runner instances executing concurrently across threads")
     void testTwoIndependentRunners_ConcurrentExecution_OneAcquiresAndOtherWaitsOrBypasses() throws Exception {
-        AdministrativeAreaMigrationRunner runner1 = new AdministrativeAreaMigrationRunner(
+        AdministrativeAreaSeeder runner1 = new AdministrativeAreaSeeder(
                 jdbcTemplate.getDataSource(), objectMapper, migrationRunner.getValidator());
-        AdministrativeAreaMigrationRunner runner2 = new AdministrativeAreaMigrationRunner(
+        AdministrativeAreaSeeder runner2 = new AdministrativeAreaSeeder(
                 jdbcTemplate.getDataSource(), objectMapper, migrationRunner.getValidator());
 
         java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool(2);

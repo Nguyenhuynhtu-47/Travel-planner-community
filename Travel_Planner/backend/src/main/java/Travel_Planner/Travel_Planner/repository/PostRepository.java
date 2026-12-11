@@ -125,10 +125,10 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             "JOIN FETCH p.author a " +
             "LEFT JOIN FETCH p.itinerary i " +
             "LEFT JOIN FETCH i.user iu " +
-            "WHERE p.author.userId = :userId AND p.status <> 'DELETED' " +
+            "WHERE p.author.userId = :userId AND p.status NOT IN ('DELETED', 'HIDDEN') " +
             "ORDER BY p.createdAt DESC, p.postId DESC",
             countQuery = "SELECT count(p) FROM Post p " +
-            "WHERE p.author.userId = :userId AND p.status <> 'DELETED'")
+            "WHERE p.author.userId = :userId AND p.status NOT IN ('DELETED', 'HIDDEN')")
     Page<Post> findUserPostsAll(@Param("userId") Integer userId, Pageable pageable);
 
     @Query(value = "SELECT p FROM Post p " +

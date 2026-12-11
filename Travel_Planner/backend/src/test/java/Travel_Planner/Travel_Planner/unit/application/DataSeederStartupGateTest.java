@@ -6,7 +6,6 @@ import Travel_Planner.Travel_Planner.model.*;
 import Travel_Planner.Travel_Planner.model.enums.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
-import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.ArrayList;
@@ -127,6 +126,11 @@ class DataSeederStartupGateTest {
                 createdActivities.add(value);
                 return value;
             });
+            when(activities.sumCostByItineraryId(anyInt())).thenAnswer(call -> createdActivities.stream()
+                    .filter(activity -> activity.getItineraryDay().getItinerary().getItineraryId()
+                            .equals(call.getArgument(0)))
+                    .map(Activity::getCost)
+                    .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add));
             when(trips.findAll()).thenReturn(createdTrips);
             when(users.count()).thenAnswer(call -> (long) createdUsers.size());
             when(places.count()).thenAnswer(call -> (long) createdPlaces.size());
@@ -139,9 +143,10 @@ class DataSeederStartupGateTest {
         void sampleGraphHasValidOwnershipDaysLocationsAndCommentTargets() {
             var result = subject.seedData();
             assertTrue(createdUsers.size() >= 8);
-            assertTrue(createdPlaces.size() >= 20);
-            assertTrue(createdTrips.size() >= 15);
-            assertTrue(createdActivities.size() >= 50);
+            assertEquals(38, createdPlaces.size());
+            assertEquals(25, createdTrips.size());
+            assertEquals(64, createdDays.size());
+            assertEquals(192, createdActivities.size());
             assertEquals(createdUsers.size(), result.getUsersCount());
             assertEquals(createdPlaces.size(), result.getPlacesCount());
             assertEquals(createdTrips.size(), result.getItinerariesCount());
@@ -153,54 +158,120 @@ class DataSeederStartupGateTest {
             assertTrue(createdUsers.stream().anyMatch(user -> user.getStatus() == UserStatus.BANNED));
             assertTrue(createdTrips.stream().anyMatch(trip -> trip.getVisibility() == Visibility.PRIVATE));
             assertTrue(createdTrips.stream().anyMatch(trip -> trip.getStatus() == ItineraryStatus.HIDDEN));
-            assertTrue(createdTrips.stream().anyMatch(trip -> trip.getStatus() == ItineraryStatus.DELETED));
+            assertTrue(createdTrips.stream().allMatch(trip -> trip.getStatus() == ItineraryStatus.ACTIVE
+                    || trip.getStatus() == ItineraryStatus.HIDDEN));
+            assertTrue(createdTrips.stream().allMatch(trip -> trip.getOriginalItinerary() == null));
             for (Itinerary trip : createdTrips) {
+                assertEquals(0, trip.getViewCount());
+                assertEquals(0, trip.getFavoriteCount());
+                assertEquals(0, trip.getRatingCount());
+                assertEquals(0, trip.getCommentCount());
+                assertEquals(0, trip.getReuseCount());
+                java.math.BigDecimal activityTotal = createdActivities.stream()
+                        .filter(activity -> activity.getItineraryDay().getItinerary() == trip)
+                        .map(Activity::getCost)
+                        .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+                assertEquals(0, trip.getBudget().compareTo(activityTotal), "New sample budget must equal its activity total");
                 assertTrue(createdUsers.contains(trip.getUser()));
                 assertTrue(createdCategories.contains(trip.getCategory()));
                 long dayCount = createdDays.stream().filter(day -> day.getItinerary() == trip).count();
-                assertEquals(trip.getStatus() == ItineraryStatus.DELETED ? 0L : trip.getTotalDays().longValue(), dayCount);
-                if (trip.getOriginalItinerary() != null) {
-                    assertTrue(createdTrips.contains(trip.getOriginalItinerary()));
-                    assertNotSame(trip, trip.getOriginalItinerary());
-                }
+                assertEquals(trip.getTotalDays().longValue(), dayCount);
+                var uniqueDayPrograms = new HashSet<List<String>>();
+                createdDays.stream().filter(day -> day.getItinerary() == trip).forEach(day -> {
+                    List<String> program = createdActivities.stream()
+                            .filter(activity -> activity.getItineraryDay() == day)
+                            .map(Activity::getName).toList();
+                    assertTrue(uniqueDayPrograms.add(program), "A trip must not repeat an entire day plan");
+                });
             }
             var dayOrders = new HashSet<String>();
+            for (ItineraryDay day : createdDays) {
+                List<Activity> plan = createdActivities.stream()
+                        .filter(activity -> activity.getItineraryDay() == day).toList();
+                assertEquals(3, plan.size(), "Each curated day has three scheduled activities");
+                for (int index = 1; index < plan.size(); index++) {
+                    assertFalse(plan.get(index).getStartTime().isBefore(plan.get(index - 1).getEndTime()),
+                            "Activity times must not overlap: " + day.getTitle());
+                }
+            }
             for (Activity activity : createdActivities) {
                 assertTrue(createdDays.contains(activity.getItineraryDay()));
                 assertTrue(dayOrders.add(activity.getItineraryDay().getDayId() + ":" + activity.getDisplayOrder()));
                 assertTrue(activity.getCost().signum() >= 0);
                 assertTrue(activity.getStartTime().isBefore(activity.getEndTime()));
                 Place place = activity.getPlace();
-                if (place != null) {
-                    assertTrue(createdPlaces.contains(place));
-                    assertEquals(place.getName(), activity.getLocationName());
-                    assertEquals(place.getAddress(), activity.getLocationAddress());
-                    assertEquals(place.getLatitude(), activity.getLatitude());
-                    assertEquals(place.getLongitude(), activity.getLongitude());
-                    assertEquals("dest_" + place.getPlaceId(), activity.getPlaceId());
-                    assertEquals("DESTINATION_CATALOG", activity.getLocationProvider());
-                }
+                assertNotNull(place, "A sample activity must never use an unspecified location");
+                assertTrue(createdPlaces.contains(place));
+                assertEquals(place.getName(), activity.getLocationName());
+                assertEquals(place.getAddress(), activity.getLocationAddress());
+                assertEquals(place.getImageUrl(), activity.getImageUrl());
+                assertEquals(place.getLatitude(), activity.getLatitude());
+                assertEquals(place.getLongitude(), activity.getLongitude());
+                assertEquals("dest_" + place.getPlaceId(), activity.getPlaceId());
+                assertEquals("DESTINATION_CATALOG", activity.getLocationProvider());
             }
-            var commentCapture = ArgumentCaptor.forClass(Comment.class);
-            verify(comments, atLeast(10)).save(commentCapture.capture());
-            for (Comment comment : commentCapture.getAllValues()) {
-                assertTrue(createdUsers.contains(comment.getUser()));
-                assertTrue(createdTrips.stream().anyMatch(trip -> trip.getContentObject() == comment.getContentObject()));
-                assertEquals(ContentObjectType.ITINERARY, comment.getContentObject().getObjectType());
-                assertFalse(comment.getContent().isBlank());
-            }
-            assertEquals(java.util.Set.of(CommentStatus.ACTIVE, CommentStatus.HIDDEN, CommentStatus.DELETED),
-                    commentCapture.getAllValues().stream().map(Comment::getStatus).collect(java.util.stream.Collectors.toSet()));
-            var ratingCapture = ArgumentCaptor.forClass(Rating.class);
-            verify(ratings, atLeast(15)).save(ratingCapture.capture());
-            var ratingPairs = new HashSet<String>();
-            ratingCapture.getAllValues().forEach(rating -> {
-                assertTrue(rating.getScore() >= 1 && rating.getScore() <= 5);
-                assertTrue(ratingPairs.add(rating.getUser().getUserId() + ":" + rating.getItinerary().getItineraryId()));
-            });
-            var followCapture = ArgumentCaptor.forClass(Follow.class);
-            verify(follows, atLeast(5)).save(followCapture.capture());
-            followCapture.getAllValues().forEach(follow -> assertNotSame(follow.getFollower(), follow.getFollowing()));
+            verify(comments, never()).save(any());
+            verify(ratings, never()).save(any());
+            verify(favorites, never()).save(any());
+            verify(bookmarks, never()).save(any());
+            verify(follows, never()).save(any());
+            verify(shares, never()).save(any());
+            verify(downloads, never()).save(any());
+            System.out.printf("Curated seed graph: %d itineraries, %d places, %d days, %d activities%n",
+                    createdTrips.size(), createdPlaces.size(), createdDays.size(), createdActivities.size());
+        }
+
+        @Test
+        void restartPreservesEditedItineraryCountersBudgetAndActivitiesIncludingLegacyTitles() {
+            subject.seedData();
+            Itinerary existing = createdTrips.getFirst();
+            existing.setTitle("Trekking Sa Pa - Chinh Phục Đỉnh Fansipan 3N2Đ");
+            existing.setBudget(new java.math.BigDecimal("987654.00"));
+            existing.setViewCount(4321);
+            existing.setFavoriteCount(8);
+            existing.setRatingCount(7);
+            existing.setCommentCount(6);
+            existing.setReuseCount(5);
+            existing.setStatus(ItineraryStatus.DELETED);
+            createdActivities.getFirst().setName("User-edited activity");
+            int originalDays = createdDays.size();
+            int originalActivities = createdActivities.size();
+            when(users.findByUsername(anyString())).thenAnswer(call -> createdUsers.stream()
+                    .filter(user -> user.getUsername().equals(call.getArgument(0))).findFirst());
+            when(places.findByNameAndAddress(anyString(), anyString())).thenAnswer(call -> createdPlaces.stream()
+                    .filter(place -> place.getName().equals(call.getArgument(0))
+                            && place.getAddress().equals(call.getArgument(1))).findFirst());
+            when(categories.existsByNameIgnoreCase(anyString())).thenReturn(true);
+            when(mappings.existsByProviderAndProviderPlaceId(anyString(), anyString())).thenReturn(true);
+            when(trips.findByTitleAndUser_UserId(anyString(), anyInt())).thenAnswer(call -> createdTrips.stream()
+                    .filter(trip -> trip.getTitle().equals(call.getArgument(0))
+                            && trip.getUser().getUserId().equals(call.getArgument(1))).findFirst());
+            clearInvocations(trips, days, activities, comments, ratings, favorites, bookmarks, shares, downloads);
+
+            var result = subject.seedData();
+
+            assertFalse(result.isNewlySeeded());
+            assertEquals(25, createdTrips.size());
+            assertEquals(originalDays, createdDays.size());
+            assertEquals(originalActivities, createdActivities.size());
+            assertEquals("User-edited activity", createdActivities.getFirst().getName());
+            assertEquals(new java.math.BigDecimal("987654.00"), existing.getBudget());
+            assertEquals(4321, existing.getViewCount());
+            assertEquals(8, existing.getFavoriteCount());
+            assertEquals(7, existing.getRatingCount());
+            assertEquals(6, existing.getCommentCount());
+            assertEquals(5, existing.getReuseCount());
+            assertEquals(ItineraryStatus.DELETED, existing.getStatus());
+            verify(trips, never()).save(any());
+            verify(days, never()).save(any());
+            verify(activities, never()).save(any());
+            verify(activities, never()).sumCostByItineraryId(anyInt());
+            verify(comments, never()).save(any());
+            verify(ratings, never()).save(any());
+            verify(favorites, never()).save(any());
+            verify(bookmarks, never()).save(any());
+            verify(shares, never()).save(any());
+            verify(downloads, never()).save(any());
         }
 
         @Test
