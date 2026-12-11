@@ -13600,3 +13600,8 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Rechecked the existing targeted Surefire reports: 34 tests, zero failures, errors, or skips. The preceding CI-equivalent SpotBugs High/Max check passed. `git diff --check` passed again. These checks do not establish that all CI jobs or MySQL Integration Tests pass.
 - Started Docker Desktop while preparing a disposable database check, then stopped it at the user's request before creating any container or pulling any image. No database-backed tests, full regression, or further test runs were executed in this follow-up. MySQL integration execution remains pending for the user/CI.
 - Preserved the current branch, staged changes, CI configuration, dependencies, and database safety guards. No staging, commit, or push.
+## 2026-12-11 - Fix report-resolution controller test stubs
+
+- Updated the two `CommunityControllerIT` report-resolution stubs to match the controller's four-argument `PostService.resolveReport` call, including a null moderation reason when omitted.
+- The CI log confirmed both failures were empty response bodies caused by unstubbed mocks; controller and API response behavior were unchanged.
+- Ran `./mvnw.cmd "-Dtest=CommunityControllerIT" test`: 19 tests passed, 0 failures/errors/skips. No full regression or separate build/coverage command was run. Changes are not staged or committed.

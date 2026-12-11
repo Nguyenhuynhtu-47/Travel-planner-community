@@ -43,6 +43,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -412,7 +413,8 @@ class CommunityControllerIT {
                 .status(ReportStatus.RESOLVED)
                 .build();
 
-        when(postService.resolveReport(eq(10L), eq(ReportStatus.RESOLVED), eq("admin_user"))).thenReturn(report);
+        when(postService.resolveReport(eq(10L), eq(ReportStatus.RESOLVED), isNull(), eq("admin_user")))
+                .thenReturn(report);
 
         mockMvc.perform(patch("/api/admin/community/reports/10/resolve?resolution=RESOLVED"))
                 .andExpect(status().isOk())
@@ -432,7 +434,8 @@ class CommunityControllerIT {
                 .status(ReportStatus.RESOLVED)
                 .build();
 
-        when(postService.resolveReport(eq(10L), eq(ReportStatus.RESOLVED), eq("admin_user"))).thenReturn(report);
+        when(postService.resolveReport(eq(10L), eq(ReportStatus.RESOLVED), isNull(), eq("admin_user")))
+                .thenReturn(report);
 
         mockMvc.perform(patch("/api/admin/community/reports/10/resolve")
                         .contentType(MediaType.APPLICATION_JSON)
