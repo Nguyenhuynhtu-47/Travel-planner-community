@@ -744,7 +744,7 @@ void main() {
           apiClient: ApiClient(client: mockClient),
         );
         final notifier = MyItinerariesNotifier(repository: repo);
-        final authNotifier = AuthNotifier();
+        final authNotifier = MockAuthNotifier(token: 'valid-token');
 
         await tester.pumpWidget(
           MaterialApp(

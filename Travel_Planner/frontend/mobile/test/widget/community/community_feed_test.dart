@@ -360,7 +360,7 @@ void main() {
 
       repo.publicFeedToReturn = [sample, sample]; // Duplicate in response
 
-      await notifier.loadPublic(null, refresh: true);
+      await notifier.loadPublic('valid-token', refresh: true);
 
       expect(notifier.publicPosts.length, 1);
       expect(notifier.publicPosts.first.postId, 101);
@@ -421,7 +421,7 @@ void main() {
         );
 
         repo.publicFeedToReturn = [post];
-        await notifier.loadPublic(null, refresh: true);
+        await notifier.loadPublic('valid-token', refresh: true);
 
         // Successful like
         repo.shouldFailLike = false;
@@ -459,7 +459,7 @@ void main() {
       );
 
       repo.publicFeedToReturn = [post];
-      await notifier.loadPublic(null, refresh: true);
+      await notifier.loadPublic('valid-token', refresh: true);
 
       notifier.updateCommentCount(103, 1);
       expect(notifier.publicPosts.first.commentCount, 3);
@@ -649,7 +649,7 @@ void main() {
 
       expect(find.text('Cộng đồng'), findsOneWidget);
       expect(find.text('Dành cho bạn'), findsOneWidget);
-      expect(find.text('Đang theo dõi'), findsOneWidget);
+      expect(find.text('Theo dõi'), findsOneWidget);
       expect(find.byTooltip('Tin nhắn'), findsOneWidget);
       expect(find.byTooltip('Bạn bè và lời mời'), findsOneWidget);
       // Community currently exposes messaging and friend-request shortcuts only.

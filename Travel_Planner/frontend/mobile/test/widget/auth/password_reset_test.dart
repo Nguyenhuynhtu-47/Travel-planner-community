@@ -651,7 +651,8 @@ void main() {
       expect(notifier.isAuthenticated, isFalse);
       expect(notifier.token, isNull);
       expect(notifier.currentUser, isNull);
-      expect(notifier.status, equals(AuthStatus.unauthenticated));
+      expect(notifier.status, equals(AuthStatus.guest));
+      expect(notifier.isGuest, isTrue);
       expect(await storage.getToken(), isNull);
 
       // Verify SnackBar message is displayed

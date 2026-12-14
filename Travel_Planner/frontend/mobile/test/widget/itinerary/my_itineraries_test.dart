@@ -16,6 +16,17 @@ import 'package:mobile/features/itinerary/presentation/widgets/my_itinerary_card
 import 'package:mobile/shared/widgets/app_empty_state.dart';
 import 'package:mobile/shared/widgets/app_error_state.dart';
 
+class _AuthenticatedAuthNotifier extends AuthNotifier {
+  @override
+  AuthStatus get status => AuthStatus.authenticated;
+
+  @override
+  bool get isAuthenticated => true;
+
+  @override
+  String get token => 'valid-token';
+}
+
 Future<void> scrollActivitiesUntilVisible(
   WidgetTester tester,
   Finder target,
@@ -286,7 +297,7 @@ void main() {
         apiClient: ApiClient(client: mockClient),
       );
       final notifier = MyItinerariesNotifier(repository: repo);
-      final authNotifier = AuthNotifier();
+      final authNotifier = _AuthenticatedAuthNotifier();
 
       await tester.pumpWidget(
         MaterialApp(
@@ -318,7 +329,7 @@ void main() {
         apiClient: ApiClient(client: mockClient),
       );
       final notifier = MyItinerariesNotifier(repository: repo);
-      final authNotifier = AuthNotifier();
+      final authNotifier = _AuthenticatedAuthNotifier();
 
       await tester.pumpWidget(
         MaterialApp(
@@ -363,7 +374,7 @@ void main() {
         apiClient: ApiClient(client: mockClient),
       );
       final notifier = MyItinerariesNotifier(repository: repo);
-      final authNotifier = AuthNotifier();
+      final authNotifier = _AuthenticatedAuthNotifier();
 
       await tester.pumpWidget(
         MaterialApp(
@@ -446,7 +457,7 @@ void main() {
           apiClient: ApiClient(client: mockClient),
         );
         final notifier = MyItinerariesNotifier(repository: repo);
-        final authNotifier = AuthNotifier();
+        final authNotifier = _AuthenticatedAuthNotifier();
 
         await tester.pumpWidget(
           MaterialApp(
@@ -554,7 +565,7 @@ void main() {
           apiClient: ApiClient(client: mockClient),
         );
         final notifier = MyItinerariesNotifier(repository: repo);
-        final authNotifier = AuthNotifier();
+        final authNotifier = _AuthenticatedAuthNotifier();
 
         await tester.pumpWidget(
           MaterialApp(
@@ -651,7 +662,7 @@ void main() {
           apiClient: ApiClient(client: mockClient),
         );
         final notifier = MyItinerariesNotifier(repository: repo);
-        final authNotifier = AuthNotifier();
+        final authNotifier = _AuthenticatedAuthNotifier();
 
         await tester.pumpWidget(
           MaterialApp(

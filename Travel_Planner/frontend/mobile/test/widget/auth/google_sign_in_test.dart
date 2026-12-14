@@ -86,7 +86,7 @@ void main() {
       expect(savedToken, equals('tp.jwt.token.12345'));
     });
 
-    test('loginWithGoogle: User cancellation returns false and maintains unauthenticated state without error', () async {
+    test('loginWithGoogle: User cancellation returns false and leaves a Guest session without error', () async {
       final mockClient = MockClient((request) async => http.Response('Not reached', 500));
       final apiClient = ApiClient(client: mockClient);
       final repository = AuthRepository(apiClient: apiClient);
@@ -98,7 +98,10 @@ void main() {
 
       expect(success, isFalse);
       expect(notifier.isAuthenticated, isFalse);
-      expect(notifier.status, equals(AuthStatus.unauthenticated));
+      expect(notifier.status, equals(AuthStatus.guest));
+      expect(notifier.isGuest, isTrue);
+      expect(notifier.token, isNull);
+      expect(notifier.currentUser, isNull);
       expect(notifier.errorMessage, isNull);
     });
 
