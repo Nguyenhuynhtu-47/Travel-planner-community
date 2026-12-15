@@ -1,0 +1,81 @@
+name: travel-planner
+
+services:
+  backend:
+    image: ${TP_BACKEND_IMAGE:?Set TP_BACKEND_IMAGE to a versioned image tag}
+    platform: linux/amd64
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    init: true
+    user: "10001:10001"
+    working_dir: /app
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/travel-planner-fcm.json
+      DB_SCHEMA_MODE: validate
+      DB_BOOTSTRAP_ENABLED: "false"
+      APP_SEED_ENABLED: "false"
+      TRUSTED_PROXIES: "${TP_TRUSTED_PROXIES:-127.0.0.1,::1,${TP_BACKEND_GATEWAY:-172.30.0.1}}"
+      JAVA_TOOL_OPTIONS: >-
+        -Xms128m -Xmx640m -XX:MaxMetaspaceSize=192m
+        -XX:ReservedCodeCacheSize=96m -XX:MaxDirectMemorySize=64m
+        -Xss512k -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError
+        -Djava.io.tmpdir=/tmp -Duser.home=/tmp
+    volumes:
+      - type: bind
+        source: ${TP_ENV_FILE:?Set TP_ENV_FILE to the absolute production properties file}
+        target: /app/.env
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${TP_SECRET_DIR:?Set TP_SECRET_DIR to the absolute secrets directory}/travel-planner-fcm.json
+        target: /run/secrets/travel-planner-fcm.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${TP_SECRET_DIR:?Set TP_SECRET_DIR to the absolute secrets directory}/raff-mysql-truststore.p12
+        target: /run/secrets/raff-mysql-truststore.p12
+        read_only: true
+        bind:
+          create_host_path: false
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+    read_only: true
+    # Native gRPC/Netty libraries may be extracted here: do not set noexec.
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1280m
+    mem_reservation: 768m
+    memswap_limit: 1536m
+    cpus: 1.5
+    pids_limit: 256
+    stop_grace_period: 45s
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--max-time", "5", "--output", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 30s
+      timeout: 6s
+      start_period: 120s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - backend_bridge
+
+networks:
+  backend_bridge:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${TP_BACKEND_SUBNET:-172.30.0.0/24}
+          gateway: ${TP_BACKEND_GATEWAY:-172.30.0.1}
