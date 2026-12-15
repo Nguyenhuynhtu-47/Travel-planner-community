@@ -8,13 +8,13 @@ on:
   workflow_dispatch:
     inputs:
       commit:
-        description: Full lowercase SHA with successful main-push CI
-        required: true
+        description: Full lowercase SHA with successful main-push CI (unused for scan-only)
+        required: false
         type: string
       operation:
-        description: Deploy current main, explicitly rollback selected components, or publish APK
+        description: Deploy main, rollback components, publish APK, or scan selected branch only
         type: choice
-        options: [deploy, rollback, release]
+        options: [deploy, rollback, release, scan-only]
         default: deploy
       force_backend:
         description: Force Backend delivery (select explicitly for rollback)
@@ -34,8 +34,9 @@ on:
 
 # GitHub serializes workflow runs; never cancel an active production update.
 # Only one pending run is retained by GitHub, so component baselines cover skipped runs.
+# Scan-only uses a separate per-run group and cannot replace a pending deployment.
 concurrency:
-  group: travel-planner-production-cd
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'scan-only' && format('travel-planner-scan-{0}', github.run_id) || 'travel-planner-production-cd' }}
   cancel-in-progress: false
 
 permissions:
@@ -46,6 +47,80 @@ defaults:
     shell: bash
 
 jobs:
+  # No production Environment, secrets, registry publication or deployment records.
+  scan-only:
+    name: Backend image security scan only
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'scan-only'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Build selected source with fresh runtime packages
+        run: |
+          docker build --platform linux/amd64 \
+            --build-arg "APT_REFRESH=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "travel-planner-backend-scan:$GITHUB_SHA" Travel_Planner/backend
+      - name: Cache scan-only Trivy databases (separate from production)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/trivy/db
+            ~/.cache/trivy/java-db
+          key: trivy-cd-scan-v0.77.0-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: trivy-cd-scan-v0.77.0-${{ runner.os }}-
+      - name: Install verified Trivy release
+        run: |
+          mkdir -p "$RUNNER_TEMP/cd-tools"
+          cd "$RUNNER_TEMP/cd-tools"
+          curl --fail --silent --show-error --location --retry 3 --connect-timeout 15 --max-time 180 \
+            -o trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz' | sha256sum --check
+          tar -xzf trivy.tar.gz trivy
+      - name: Block HIGH and CRITICAL image vulnerabilities, including unfixed
+        id: scan
+        run: |
+          "$RUNNER_TEMP/cd-tools/trivy" image --scanners vuln --severity HIGH,CRITICAL \
+            --ignore-unfixed=false --exit-code 1 --timeout 20m \
+            --format json --output "$RUNNER_TEMP/backend-image-trivy.json" "travel-planner-backend-scan:$GITHUB_SHA"
+      - name: Summarize scan result and CVEs even on failure
+        if: always()
+        env:
+          SCAN_OUTCOME: ${{ steps.scan.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = Path(os.environ['RUNNER_TEMP']) / 'backend-image-trivy.json'
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              passed = os.environ['SCAN_OUTCOME'] == 'success'
+              out.write('### Backend image scan: ' + ('PASS' if passed else 'FAIL') + '\n\n')
+              out.write('Source: `' + os.environ['GITHUB_SHA'] + '`\n\n')
+              if not report.is_file():
+                  out.write('No JSON report was produced. Check build/scanner logs.\n')
+              else:
+                  data = json.loads(report.read_text())
+                  rows = [v for r in data.get('Results', []) for v in r.get('Vulnerabilities', [])]
+                  out.write('| CVE | Severity | Package | Installed | Fixed |\n|---|---|---|---|---|\n')
+                  for v in rows:
+                      fields = [v.get(k) or '-' for k in ('VulnerabilityID', 'Severity', 'PkgName', 'InstalledVersion', 'FixedVersion')]
+                      out.write('| ' + ' | '.join(str(x).replace('|', '\\|').replace('\n', ' ').replace('\r', ' ') for x in fields) + ' |\n')
+                  if not rows:
+                      out.write('\nNo HIGH/CRITICAL findings in the report.\n')
+          PY
+      - name: Upload detailed image report even on failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scan-only-backend-image-security-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/backend-image-trivy.json
+          retention-days: 14
+
   # Preparation and CI verification; change detection against component baselines.
   prepare:
     name: Verify main CI and detect component changes
@@ -56,7 +131,8 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.full_name == github.repository) ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      inputs.operation != 'scan-only'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -121,9 +197,19 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY,,}-backend"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
           docker build --platform linux/amd64 \
+            --build-arg "APT_REFRESH=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$TARGET_SHA" \
             --tag "$image:$TARGET_SHA" source/Travel_Planner/backend
+      # Never restore the scan-only namespace. GitHub also scopes caches by ref.
+      - name: Cache production Trivy databases
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/trivy/db
+            ~/.cache/trivy/java-db
+          key: trivy-cd-production-v0.77.0-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: trivy-cd-production-v0.77.0-${{ runner.os }}-
       - name: Install the same verified Trivy release used by CI
         run: |
           mkdir -p "$RUNNER_TEMP/cd-tools"
@@ -406,7 +492,7 @@ jobs:
   summary:
     name: Deployment summary
     needs: [prepare, backend, web, mobile]
-    if: always()
+    if: always() && !(github.event_name == 'workflow_dispatch' && inputs.operation == 'scan-only')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
