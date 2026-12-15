@@ -5,6 +5,21 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// CD supplies these only for owner-configured signing. Existing CI stays unsigned
+// by a production key and retains its current debug-signed release build.
+val releaseKeyPath = System.getenv("ANDROID_KEYSTORE_PATH")
+val releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+val releaseKeyValues = listOf(releaseKeyPath, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
+val hasReleaseKey = releaseKeyValues.all { !it.isNullOrBlank() }
+require(hasReleaseKey || releaseKeyValues.all { it.isNullOrBlank() }) {
+    "Incomplete Android release signing configuration"
+}
+require(System.getenv("TP_REQUIRE_RELEASE_SIGNING") != "true" || hasReleaseKey) {
+    "Official release requires owner-configured Android signing"
+}
+
 android {
     namespace = "com.example.mobile"
     compileSdk = flutter.compileSdkVersion
@@ -30,11 +45,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("production") {
+                storeFile = file(requireNotNull(releaseKeyPath))
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "production" else "debug")
         }
     }
 }

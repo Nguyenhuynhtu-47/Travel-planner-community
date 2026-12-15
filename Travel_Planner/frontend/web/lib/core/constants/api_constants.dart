@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
+
 class ApiConstants {
   // Override at build/run time with --dart-define=API_BASE_URL=<URL>.
   static const String _configuredBaseUrl =
@@ -7,7 +9,10 @@ class ApiConstants {
     if (_configuredBaseUrl.isNotEmpty) {
       return _configuredBaseUrl;
     }
-    return 'http://localhost:8080';
+    // Keep development local; release builds default to the production API.
+    return kReleaseMode
+        ? 'https://travel-planner-community.duckdns.org'
+        : 'http://localhost:8080';
   }
 
   static const String loginEndpoint = '/api/auth/login';

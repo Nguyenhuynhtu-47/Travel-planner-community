@@ -1,0 +1,427 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full lowercase SHA with successful main-push CI
+        required: true
+        type: string
+      operation:
+        description: Deploy current main, explicitly rollback selected components, or publish APK
+        type: choice
+        options: [deploy, rollback, release]
+        default: deploy
+      force_backend:
+        description: Force Backend delivery (select explicitly for rollback)
+        type: boolean
+        default: false
+      force_web:
+        description: Force Web delivery (select explicitly for rollback)
+        type: boolean
+        default: false
+      force_mobile:
+        description: Force internal APK build
+        type: boolean
+        default: false
+      release_tag:
+        description: Existing vX.Y.Z tag at the selected SHA (release operation only)
+        type: string
+
+# GitHub serializes workflow runs; never cancel an active production update.
+# Only one pending run is retained by GitHub, so component baselines cover skipped runs.
+concurrency:
+  group: travel-planner-production-cd
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Preparation and CI verification; change detection against component baselines.
+  prepare:
+    name: Verify main CI and detect component changes
+    if: >-
+      github.repository == 'Nguyenhuynhtu-47/Travel-planner-community' &&
+      ((github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      ci_run: ${{ steps.plan.outputs.ci_run }}
+      operation: ${{ steps.plan.outputs.operation }}
+      backend: ${{ steps.plan.outputs.backend }}
+      web: ${{ steps.plan.outputs.web }}
+      mobile: ${{ steps.plan.outputs.mobile }}
+      version: ${{ steps.plan.outputs.version }}
+      version_code: ${{ steps.plan.outputs.version_code }}
+      release_tag: ${{ steps.plan.outputs.release_tag }}
+    steps:
+      # Control scripts always come from the trusted workflow revision, even for rollback.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify attestation and select exact source SHA
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 Travel_Planner/docker/scripts/cd-control.py plan
+
+  # Backend build and deployment: build -> blocking image scan -> GHCR -> digest.
+  backend:
+    name: Backend image and production deployment
+    needs: prepare
+    if: needs.prepare.outputs.backend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    environment: production
+    permissions:
+      contents: read
+      packages: write
+      deployments: write
+    env:
+      TARGET_SHA: ${{ needs.prepare.outputs.sha }}
+      CI_RUN: ${{ needs.prepare.outputs.ci_run }}
+      OPERATION: ${{ needs.prepare.outputs.operation }}
+      COMPONENT: backend
+    steps:
+      - name: Reserve a bounded deployment and rollback window
+        run: echo "CD_STARTED_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          path: source
+          persist-credentials: false
+      - name: Build linux/amd64 image on runner
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-backend"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          docker build --platform linux/amd64 \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$TARGET_SHA" \
+            --tag "$image:$TARGET_SHA" source/Travel_Planner/backend
+      - name: Install the same verified Trivy release used by CI
+        run: |
+          mkdir -p "$RUNNER_TEMP/cd-tools"
+          cd "$RUNNER_TEMP/cd-tools"
+          curl --fail --silent --show-error --location --retry 3 --connect-timeout 15 --max-time 180 \
+            -o trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz' | sha256sum --check
+          tar -xzf trivy.tar.gz trivy
+      - name: Block HIGH and CRITICAL image vulnerabilities, including unfixed
+        run: |
+          "$RUNNER_TEMP/cd-tools/trivy" image --scanners vuln --severity HIGH,CRITICAL \
+            --ignore-unfixed=false --exit-code 1 --timeout 20m \
+            --format json --output "$RUNNER_TEMP/backend-image-trivy.json" "$IMAGE:$TARGET_SHA"
+      - name: Push scanned image and resolve immutable registry digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$TARGET_SHA"
+          digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$TARGET_SHA")
+          [[ $digest =~ ^ghcr.io/nguyenhuynhtu-47/travel-planner-community-backend@sha256:[0-9a-f]{64}$ ]]
+          mkdir -p delivery
+          printf '%s\n' "$digest" > delivery/image.txt
+          echo "DEPLOY_ARTIFACT=$digest" >> "$GITHUB_ENV"
+          cp source/Travel_Planner/docker/compose.yaml delivery/compose.yaml
+          cp control/Travel_Planner/docker/scripts/deploy.sh delivery/deploy.sh
+          (cd delivery && sha256sum image.txt compose.yaml deploy.sh > SHA256SUMS)
+      - name: Begin component deployment record
+        id: record
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 control/Travel_Planner/docker/scripts/cd-control.py begin
+      - name: Configure pinned SSH host verification
+        env:
+          EC2_HOST: ${{ vars.EC2_HOST }}
+          EC2_USER: ${{ vars.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: source control/Travel_Planner/docker/scripts/transport.sh
+      - name: Deliver digest and Compose; wait for health or rollback
+        run: |
+          release="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          incoming="/opt/travel-planner/incoming/$release-backend"
+          ssh -F "$TP_SSH_CONFIG" production "umask 027; mkdir -p '$incoming'"
+          scp -F "$TP_SSH_CONFIG" delivery/* "production:$incoming/"
+          # Do not start a production update near the job timeout (35 minutes reserved).
+          (( $(date +%s) - CD_STARTED_EPOCH < 40 * 60 ))
+          ssh -F "$TP_SSH_CONFIG" production \
+            "timeout --signal=TERM --kill-after=360s 20m bash '$incoming/deploy.sh' backend '$TARGET_SHA' '$GITHUB_RUN_NUMBER' '$OPERATION' '$release'"
+      - name: Record delivery outcome
+        if: always() && steps.record.outputs.deployment_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENT_ID: ${{ steps.record.outputs.deployment_id }}
+          DEPLOYMENT_STATE: ${{ job.status == 'success' && 'success' || 'failure' }}
+        run: python3 control/Travel_Planner/docker/scripts/cd-control.py finish
+      - name: Upload image security report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cd-backend-image-security-${{ needs.prepare.outputs.sha }}
+          path: ${{ runner.temp }}/backend-image-trivy.json
+          retention-days: 14
+      - name: Remove runner SSH key and registry login
+        if: always()
+        run: |
+          rm -rf -- "$RUNNER_TEMP/tp-cd-ssh"
+          docker logout ghcr.io
+
+  # Flutter Web build and deployment: versioned files, atomic symlink, rollback.
+  web:
+    name: Web Admin production deployment
+    needs: prepare
+    if: needs.prepare.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: production
+    permissions:
+      contents: read
+      deployments: write
+    env:
+      TARGET_SHA: ${{ needs.prepare.outputs.sha }}
+      CI_RUN: ${{ needs.prepare.outputs.ci_run }}
+      OPERATION: ${{ needs.prepare.outputs.operation }}
+      COMPONENT: web
+    steps:
+      - name: Reserve a bounded deployment and rollback window
+        run: echo "CD_STARTED_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          path: source
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-web-${{ hashFiles('source/Travel_Planner/frontend/web/pubspec.lock') }}
+      - name: Build Web with public client configuration only
+        working-directory: source/Travel_Planner/frontend/web
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          CARTO_API_KEY: ${{ vars.CARTO_API_KEY }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+        run: |
+          [[ $API_BASE_URL == https://travel-planner-community.duckdns.org ]]
+          [[ -n $CARTO_API_KEY && -n $GOOGLE_SERVER_CLIENT_ID ]]
+          flutter pub get --enforce-lockfile
+          flutter build web --release --no-pub --base-href=/ \
+            --dart-define="API_BASE_URL=$API_BASE_URL" \
+            --dart-define="CARTO_API_KEY=$CARTO_API_KEY" \
+            --dart-define="GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID"
+          test -s build/web/index.html
+          test -s build/web/main.dart.js
+          test -s build/web/flutter_bootstrap.js
+          python3 -c 'import json,os; json.dump({"sha":os.environ["TARGET_SHA"]},open("build/web/_cd-release.json","w"))'
+      - name: Package Web release and checksum
+        run: |
+          mkdir delivery
+          tar -czf delivery/web.tar.gz -C source/Travel_Planner/frontend/web/build/web .
+          cp control/Travel_Planner/docker/scripts/deploy.sh delivery/deploy.sh
+          (cd delivery && sha256sum web.tar.gz deploy.sh > SHA256SUMS)
+      - name: Begin component deployment record
+        id: record
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_ARTIFACT: web-${{ needs.prepare.outputs.sha }}
+        run: python3 control/Travel_Planner/docker/scripts/cd-control.py begin
+      - name: Configure pinned SSH host verification
+        env:
+          EC2_HOST: ${{ vars.EC2_HOST }}
+          EC2_USER: ${{ vars.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: source control/Travel_Planner/docker/scripts/transport.sh
+      - name: Stage and atomically switch Web release
+        run: |
+          release="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          incoming="/opt/travel-planner/incoming/$release-web"
+          ssh -F "$TP_SSH_CONFIG" production "umask 027; mkdir -p '$incoming'"
+          scp -F "$TP_SSH_CONFIG" delivery/* "production:$incoming/"
+          (( $(date +%s) - CD_STARTED_EPOCH < 25 * 60 ))
+          ssh -F "$TP_SSH_CONFIG" production \
+            "timeout --signal=TERM --kill-after=360s 20m bash '$incoming/deploy.sh' web '$TARGET_SHA' '$GITHUB_RUN_NUMBER' '$OPERATION' '$release'"
+      - name: Record delivery outcome
+        if: always() && steps.record.outputs.deployment_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENT_ID: ${{ steps.record.outputs.deployment_id }}
+          DEPLOYMENT_STATE: ${{ job.status == 'success' && 'success' || 'failure' }}
+        run: python3 control/Travel_Planner/docker/scripts/cd-control.py finish
+      - name: Remove runner SSH key
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/tp-cd-ssh"
+
+  # Flutter Mobile build and release. Normal main updates produce internal artifacts only.
+  mobile:
+    name: Android internal artifact or verified signed release
+    needs: prepare
+    if: needs.prepare.outputs.mobile == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: production
+    permissions:
+      contents: write # Only this job can create the explicitly requested GitHub Release.
+      actions: read
+      deployments: write
+    env:
+      TARGET_SHA: ${{ needs.prepare.outputs.sha }}
+      CI_RUN: ${{ needs.prepare.outputs.ci_run }}
+      OPERATION: ${{ needs.prepare.outputs.operation }}
+      COMPONENT: mobile
+      RELEASE_TAG: ${{ needs.prepare.outputs.release_tag }}
+      APP_VERSION: ${{ needs.prepare.outputs.version }}
+      APP_VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            source/Travel_Planner/frontend/mobile/android/**/*.gradle.kts
+            source/Travel_Planner/frontend/mobile/android/gradle/wrapper/gradle-wrapper.properties
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-mobile-${{ hashFiles('source/Travel_Planner/frontend/mobile/pubspec.lock') }}
+      - name: Install Android components matching CI
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+      - name: Configure stable signing only when supplied by the owner
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SIGNING_VERIFIED: ${{ vars.MOBILE_RELEASE_SIGNING_VERIFIED }}
+          CERT_SHA256: ${{ vars.ANDROID_SIGNING_CERT_SHA256 }}
+          ANDROID_MIN_VERSION_CODE: ${{ vars.ANDROID_MIN_VERSION_CODE }}
+        run: |
+          python3 control/Travel_Planner/docker/scripts/android-signing.py prepare
+      - name: Build production APK (never send it to EC2)
+        working-directory: source/Travel_Planner/frontend/mobile
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          CARTO_API_KEY: ${{ vars.CARTO_API_KEY }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          [[ $API_BASE_URL == https://travel-planner-community.duckdns.org ]]
+          [[ -n $CARTO_API_KEY && -n $GOOGLE_SERVER_CLIENT_ID ]]
+          flutter pub get --enforce-lockfile
+          flutter build apk --release --no-pub \
+            --dart-define="API_BASE_URL=$API_BASE_URL" \
+            --dart-define="CARTO_API_KEY=$CARTO_API_KEY" \
+            --dart-define="GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID"
+      - name: Verify APK certificate, version, package and create checksum
+        env:
+          CERT_SHA256: ${{ vars.ANDROID_SIGNING_CERT_SHA256 }}
+          ANDROID_MIN_VERSION_CODE: ${{ vars.ANDROID_MIN_VERSION_CODE }}
+        run: python3 control/Travel_Planner/docker/scripts/android-signing.py package
+      - name: Upload versioned APK and checksum for internal testing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-${{ needs.prepare.outputs.version }}-${{ needs.prepare.outputs.sha }}-${{ github.run_attempt }}
+          path: delivery/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish official APK without replacing an existing release
+        if: needs.prepare.outputs.operation == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python3 control/Travel_Planner/docker/scripts/cd-control.py verify-release
+          python3 -c 'import os; from pathlib import Path; Path("release-notes.md").write_text("Android versionCode: "+os.environ["APP_VERSION_CODE"]+"\nCommit: "+os.environ["TARGET_SHA"]+"\nStable release signing verified. See SHA256SUMS for integrity.\n")'
+          # --verify-tag requires the tag the preparation job verified. No --clobber.
+          gh release create "$RELEASE_TAG" delivery/* --verify-tag --target "$TARGET_SHA" \
+            --draft --title "Travel Planner $APP_VERSION" --notes-file release-notes.md
+          # Only publish after all verified assets have uploaded successfully.
+          gh release edit "$RELEASE_TAG" --draft=false
+      - name: Record successful Mobile delivery
+        id: record
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_ARTIFACT: mobile-${{ needs.prepare.outputs.version }}-${{ needs.prepare.outputs.sha }}
+        run: python3 control/Travel_Planner/docker/scripts/cd-control.py begin
+      - name: Mark Mobile delivery successful
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENT_ID: ${{ steps.record.outputs.deployment_id }}
+          DEPLOYMENT_STATE: success
+        run: python3 control/Travel_Planner/docker/scripts/cd-control.py finish
+      - name: Delete ephemeral keystore
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/travel-planner-release.jks"
+
+  # Deployment summary includes failed/skipped components; it never hides job failures.
+  summary:
+    name: Deployment summary
+    needs: [prepare, backend, web, mobile]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    env:
+      SHA: ${{ needs.prepare.outputs.sha }}
+      CI_RUN: ${{ needs.prepare.outputs.ci_run }}
+      PREPARE: ${{ needs.prepare.result }}
+      BACKEND: ${{ needs.backend.result }}
+      WEB: ${{ needs.web.result }}
+      MOBILE: ${{ needs.mobile.result }}
+    steps:
+      - name: Summarize component results
+        run: |
+          printf '### Production CD\n\nCommit: `%s`\n\nCI run: `%s`\n\n| Component | Result |\n|---|---|\n| Verification | %s |\n| Backend | %s |\n| Web | %s |\n| Mobile | %s |\n' \
+            "$SHA" "$CI_RUN" "$PREPARE" "$BACKEND" "$WEB" "$MOBILE" >> "$GITHUB_STEP_SUMMARY"
+          for result in "$PREPARE" "$BACKEND" "$WEB" "$MOBILE"; do
+            if [[ $result == failure || $result == cancelled ]]; then exit 1; fi
+          done
