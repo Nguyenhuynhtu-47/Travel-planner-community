@@ -132,7 +132,32 @@ if ($env:MVNW_USERNAME -and $env:MVNW_PASSWORD) {
   $webclient.Credentials = New-Object System.Net.NetworkCredential($env:MVNW_USERNAME, $env:MVNW_PASSWORD)
 }
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$webclient.DownloadFile($distributionUrl, "$TMP_DOWNLOAD_DIR/$distributionUrlName") | Out-Null
+# Retry bootstrap transport failures before Maven/Resolver can apply its own settings.
+try {
+  for ($attempt = 1; $attempt -le 3; $attempt++) {
+    try {
+      $webclient.DownloadFile($distributionUrl, "$TMP_DOWNLOAD_DIR/$distributionUrlName") | Out-Null
+      break
+    } catch {
+      $failure = $_.Exception
+      while ($failure -and $failure -isnot [Net.WebException]) { $failure = $failure.InnerException }
+      if (!$failure) { throw }
+      $statusCode = if ($failure.Response -is [Net.HttpWebResponse]) { [int]$failure.Response.StatusCode } else { 0 }
+      $transient = $statusCode -in @(429, 500, 502, 503, 504) -or $failure.Status -in @(
+        [Net.WebExceptionStatus]::ConnectFailure, [Net.WebExceptionStatus]::ConnectionClosed,
+        [Net.WebExceptionStatus]::KeepAliveFailure, [Net.WebExceptionStatus]::NameResolutionFailure,
+        [Net.WebExceptionStatus]::ProxyNameResolutionFailure, [Net.WebExceptionStatus]::ReceiveFailure,
+        [Net.WebExceptionStatus]::SendFailure, [Net.WebExceptionStatus]::Timeout
+      )
+      if (!$transient -or $attempt -eq 3) { throw }
+      $delay = $attempt * 5
+      Write-Warning "Temporary Maven bootstrap download failure (HTTP $statusCode, $($failure.Status)); retry $($attempt + 1)/3 in ${delay}s."
+      Start-Sleep -Seconds $delay
+    }
+  }
+} finally {
+  $webclient.Dispose()
+}
 
 # If specified, validate the SHA-256 sum of the Maven distribution zip file
 $distributionSha256Sum = (Get-Content -Raw "$scriptDir/.mvn/wrapper/maven-wrapper.properties" | ConvertFrom-StringData).distributionSha256Sum

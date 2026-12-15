@@ -2,6 +2,7 @@ package Travel_Planner.Travel_Planner.model;
 
 import Travel_Planner.Travel_Planner.model.enums.ItineraryStatus;
 import Travel_Planner.Travel_Planner.model.enums.Visibility;
+import Travel_Planner.Travel_Planner.model.enums.ContentObjectType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -9,18 +10,21 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "itineraries")
+@Table(name = "itineraries", indexes = {
+        @Index(name = "idx_itineraries_admin_query", columnList = "status, visibility, created_at DESC")
+})
 @Getter
 @Setter
 @Builder
+@AllArgsConstructor
 public class Itinerary {
 
     public Itinerary() {
     }
 
     public Itinerary(Integer itineraryId, User user, Itinerary originalItinerary, String title,
-                     String description, String location, Integer totalDays, BigDecimal budget,
-                     String theme, Visibility visibility, ItineraryStatus status, Integer viewCount,
+                     String description, String location, String coverImage, Integer totalDays, BigDecimal budget,
+                     ItineraryCategory category, Visibility visibility, ItineraryStatus status, Integer viewCount,
                      Integer favoriteCount, Integer ratingCount, Integer commentCount, Integer reuseCount,
                      LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.itineraryId = itineraryId;
@@ -29,9 +33,10 @@ public class Itinerary {
         this.title = title;
         this.description = description;
         this.location = location;
+        this.coverImage = coverImage;
         this.totalDays = totalDays;
         this.budget = budget;
-        this.theme = theme;
+        this.category = category;
         this.visibility = visibility;
         this.status = status;
         this.viewCount = viewCount;
@@ -47,6 +52,11 @@ public class Itinerary {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "itinerary_id")
     private Integer itineraryId;
+
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.PERSIST, optional = false)
+    @JoinColumn(name = "object_id", nullable = false, unique = true)
+    @Builder.Default
+    private ContentObject contentObject = new ContentObject(ContentObjectType.ITINERARY);
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
@@ -65,6 +75,9 @@ public class Itinerary {
     @Column(name = "location", nullable = false, length = 150)
     private String location;
 
+    @Column(name = "cover_image", length = 500)
+    private String coverImage;
+
     @Column(name = "total_days", nullable = false)
     private Integer totalDays;
 
@@ -72,8 +85,9 @@ public class Itinerary {
     @Builder.Default
     private BigDecimal budget = BigDecimal.ZERO;
 
-    @Column(name = "theme", length = 100)
-    private String theme;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "category_id", nullable = false)
+    private ItineraryCategory category;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "visibility", nullable = false, length = 20)
@@ -105,6 +119,9 @@ public class Itinerary {
     @Builder.Default
     private Integer reuseCount = 0;
 
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -113,6 +130,10 @@ public class Itinerary {
 
     @PrePersist
     protected void onCreate() {
+        if (contentObject == null) contentObject = new ContentObject(ContentObjectType.ITINERARY);
+        if (contentObject.getObjectType() != ContentObjectType.ITINERARY) {
+            throw new IllegalStateException("Itinerary must reference an ITINERARY content object");
+        }
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
         if (this.budget == null) {

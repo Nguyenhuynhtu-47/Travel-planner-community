@@ -1,0 +1,44 @@
+# Allow only the Maven build inputs; never send the entire repository to Docker.
+**
+!pom.xml
+!mvnw
+!mvnw.cmd
+!.mvn/
+!.mvn/wrapper/
+!.mvn/wrapper/maven-wrapper.properties
+!src/
+!src/main/
+!src/main/**
+
+# JSON is denied except the three bundled administrative catalog resources.
+**/*.json
+!src/main/resources/data/administrative/provinces.json
+!src/main/resources/data/administrative/communes.json
+!src/main/resources/data/administrative/metadata.json
+
+# Keep these exclusions last so they also apply inside source directories.
+**/.env
+**/.env.*
+**/*.env
+**/secrets/**
+**/credentials/**
+**/*firebase-adminsdk*
+**/*service-account*
+**/*service_account*
+**/travel-planner-fcm.json
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/*.pem
+**/*.key
+**/*.crt
+**/*.cer
+**/target/**
+**/logs/**
+**/artifacts/**
+**/.git/**
+**/.idea/**
+**/.vscode/**
+**/application-local.*
+**/application-prod-local.*

@@ -7,12 +7,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "itinerary_days", uniqueConstraints = {
-    @UniqueConstraint(name = "uk_itinerary_day_number", columnNames = {"itinerary_id", "day_number"})
+@Table(name = "itinerary_days", indexes = {
+    @Index(name = "idx_itinerary_days_itinerary_deleted_number", columnList = "itinerary_id, deleted_at, day_number")
 })
 @Getter
 @Setter
 @Builder
+@AllArgsConstructor
 public class ItineraryDay {
 
     public ItineraryDay() {
@@ -46,6 +47,9 @@ public class ItineraryDay {
 
     @Column(name = "date")
     private LocalDate date;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

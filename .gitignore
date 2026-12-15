@@ -1,0 +1,41 @@
+logs
+codebase_guide
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.env
+!*.env.example
+!/Travel_Planner/docker/.env.prod.example
+
+# Local configuration
+application-local.properties
+application-local.yml
+local.properties
+
+# Credentials
+secrets/
+credentials/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+*firebase-adminsdk*.json
+*service-account*.json
+*service_account*.json
+travel-planner-fcm.json
+
+# Database backups
+/backup/
+/backups/
+*.sql.gz
+*backup*.sql
+
+# IDE and OS
+.DS_Store
+Thumbs.db
+

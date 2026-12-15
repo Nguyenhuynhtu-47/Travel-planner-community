@@ -1,0 +1,162 @@
+// Coverage harness only: make unvisited production libraries visible to the VM.
+// No test cases, fake coverage hits, or production initialization are introduced.
+// ignore_for_file: unused_import
+import 'dart:async';
+
+import 'package:travel_planner_web/core/constants/api_constants.dart'
+    as coverage_library_0;
+import 'package:travel_planner_web/core/constants/map_constants.dart'
+    as coverage_library_1;
+import 'package:travel_planner_web/core/network/api_client.dart'
+    as coverage_library_2;
+import 'package:travel_planner_web/core/network/api_exception.dart'
+    as coverage_library_3;
+import 'package:travel_planner_web/core/theme/app_colors.dart'
+    as coverage_library_4;
+import 'package:travel_planner_web/core/theme/app_theme.dart'
+    as coverage_library_5;
+import 'package:travel_planner_web/features/administrative_areas/data/administrative_area_repository.dart'
+    as coverage_library_6;
+import 'package:travel_planner_web/features/administrative_areas/data/models/administrative_area_model.dart'
+    as coverage_library_7;
+import 'package:travel_planner_web/features/administrative_areas/domain/vietnam_region_mapping.dart'
+    as coverage_library_8;
+import 'package:travel_planner_web/features/administrative_areas/presentation/screens/admin_administrative_areas_screen.dart'
+    as coverage_library_9;
+import 'package:travel_planner_web/features/administrative_areas/presentation/widgets/administrative_area_form_dialog.dart'
+    as coverage_library_10;
+import 'package:travel_planner_web/features/administrative_areas/presentation/widgets/place_administrative_area_dialog.dart'
+    as coverage_library_11;
+import 'package:travel_planner_web/features/audit_logs/data/audit_log_repository.dart'
+    as coverage_library_12;
+import 'package:travel_planner_web/features/audit_logs/data/models/audit_log_model.dart'
+    as coverage_library_13;
+import 'package:travel_planner_web/features/audit_logs/presentation/audit_log_presentation.dart'
+    as coverage_library_14;
+import 'package:travel_planner_web/features/audit_logs/presentation/screens/admin_audit_logs_screen.dart'
+    as coverage_library_15;
+import 'package:travel_planner_web/features/audit_logs/presentation/widgets/audit_log_detail_dialog.dart'
+    as coverage_library_16;
+import 'package:travel_planner_web/features/audit_logs/presentation/widgets/audit_log_result_badge.dart'
+    as coverage_library_17;
+import 'package:travel_planner_web/features/auth/data/auth_repository.dart'
+    as coverage_library_18;
+import 'package:travel_planner_web/features/auth/data/auth_storage.dart'
+    as coverage_library_19;
+import 'package:travel_planner_web/features/auth/presentation/auth_notifier.dart'
+    as coverage_library_20;
+import 'package:travel_planner_web/features/auth/presentation/screens/login_screen.dart'
+    as coverage_library_21;
+import 'package:travel_planner_web/features/dashboard/data/dashboard_repository.dart'
+    as coverage_library_22;
+import 'package:travel_planner_web/features/dashboard/presentation/screens/admin_dashboard_screen.dart'
+    as coverage_library_23;
+import 'package:travel_planner_web/features/itineraries/data/itinerary_admin_repository.dart'
+    as coverage_library_24;
+import 'package:travel_planner_web/features/itineraries/data/models/admin_itinerary_model.dart'
+    as coverage_library_25;
+import 'package:travel_planner_web/features/itineraries/presentation/screens/admin_itineraries_screen.dart'
+    as coverage_library_26;
+import 'package:travel_planner_web/features/itineraries/presentation/widgets/itinerary_detail_dialog.dart'
+    as coverage_library_27;
+import 'package:travel_planner_web/features/itineraries/presentation/widgets/moderate_itinerary_dialog.dart'
+    as coverage_library_28;
+import 'package:travel_planner_web/features/itineraries/presentation/widgets/private_inspect_dialog.dart'
+    as coverage_library_29;
+import 'package:travel_planner_web/features/itinerary_categories/data/category_icon_catalog.dart'
+    as coverage_library_30;
+import 'package:travel_planner_web/features/itinerary_categories/data/itinerary_category_admin_repository.dart'
+    as coverage_library_31;
+import 'package:travel_planner_web/features/itinerary_categories/presentation/screens/admin_itinerary_categories_screen.dart'
+    as coverage_library_32;
+import 'package:travel_planner_web/features/itinerary_categories/presentation/widgets/category_icon_picker.dart'
+    as coverage_library_33;
+import 'package:travel_planner_web/features/itinerary_categories/presentation/widgets/itinerary_category_form_dialog.dart'
+    as coverage_library_34;
+import 'package:travel_planner_web/features/layout/domain/admin_tab.dart'
+    as coverage_library_35;
+import 'package:travel_planner_web/features/layout/presentation/screens/admin_shell.dart'
+    as coverage_library_36;
+import 'package:travel_planner_web/features/layout/presentation/widgets/admin_header.dart'
+    as coverage_library_37;
+import 'package:travel_planner_web/features/layout/presentation/widgets/admin_sidebar.dart'
+    as coverage_library_38;
+import 'package:travel_planner_web/features/layout/presentation/widgets/placeholder_feature_view.dart'
+    as coverage_library_39;
+import 'package:travel_planner_web/features/locations/data/models/place_model.dart'
+    as coverage_library_40;
+import 'package:travel_planner_web/features/locations/data/place_repository.dart'
+    as coverage_library_41;
+import 'package:travel_planner_web/features/locations/presentation/screens/admin_places_screen.dart'
+    as coverage_library_42;
+import 'package:travel_planner_web/features/locations/presentation/widgets/hide_place_dialog.dart'
+    as coverage_library_43;
+import 'package:travel_planner_web/features/locations/presentation/widgets/place_form_dialog.dart'
+    as coverage_library_44;
+import 'package:travel_planner_web/features/moderation/data/models/admin_media_asset_model.dart'
+    as coverage_library_45;
+import 'package:travel_planner_web/features/moderation/data/models/admin_post_model.dart'
+    as coverage_library_46;
+import 'package:travel_planner_web/features/moderation/data/models/admin_post_report_model.dart'
+    as coverage_library_47;
+import 'package:travel_planner_web/features/moderation/data/moderation_repository.dart'
+    as coverage_library_48;
+import 'package:travel_planner_web/features/moderation/presentation/screens/admin_media_screen.dart'
+    as coverage_library_49;
+import 'package:travel_planner_web/features/moderation/presentation/screens/admin_moderation_screen.dart'
+    as coverage_library_50;
+import 'package:travel_planner_web/features/moderation/presentation/screens/admin_posts_screen.dart'
+    as coverage_library_51;
+import 'package:travel_planner_web/features/moderation/presentation/screens/admin_reports_screen.dart'
+    as coverage_library_52;
+import 'package:travel_planner_web/features/notifications/data/announcement_admin_repository.dart'
+    as coverage_library_53;
+import 'package:travel_planner_web/features/notifications/presentation/screens/admin_announcements_screen.dart'
+    as coverage_library_54;
+import 'package:travel_planner_web/features/profile/data/profile_repository.dart'
+    as coverage_library_55;
+import 'package:travel_planner_web/features/profile/presentation/screens/profile_screen.dart'
+    as coverage_library_56;
+import 'package:travel_planner_web/features/settings/data/models/system_setting_model.dart'
+    as coverage_library_57;
+import 'package:travel_planner_web/features/settings/data/settings_repository.dart'
+    as coverage_library_58;
+import 'package:travel_planner_web/features/settings/presentation/screens/admin_settings_screen.dart'
+    as coverage_library_59;
+import 'package:travel_planner_web/features/users/data/admin_user_repository.dart'
+    as coverage_library_60;
+import 'package:travel_planner_web/features/users/data/models/admin_user_model.dart'
+    as coverage_library_61;
+import 'package:travel_planner_web/features/users/presentation/screens/admin_users_screen.dart'
+    as coverage_library_62;
+import 'package:travel_planner_web/features/users/presentation/widgets/user_action_dialogs.dart'
+    as coverage_library_63;
+import 'package:travel_planner_web/features/users/presentation/widgets/user_avatar.dart'
+    as coverage_library_64;
+import 'package:travel_planner_web/features/users/presentation/widgets/user_detail_dialog.dart'
+    as coverage_library_65;
+import 'package:travel_planner_web/main.dart' as coverage_library_66;
+import 'package:travel_planner_web/shared/widgets/admin_data_table.dart'
+    as coverage_library_67;
+import 'package:travel_planner_web/shared/widgets/admin_dialog.dart'
+    as coverage_library_68;
+import 'package:travel_planner_web/shared/widgets/admin_page_header.dart'
+    as coverage_library_69;
+import 'package:travel_planner_web/shared/widgets/admin_status_badge.dart'
+    as coverage_library_70;
+import 'package:travel_planner_web/shared/widgets/admin_tab_bar.dart'
+    as coverage_library_71;
+import 'package:travel_planner_web/shared/widgets/admin_toolbar.dart'
+    as coverage_library_72;
+import 'package:travel_planner_web/shared/widgets/app_primary_button.dart'
+    as coverage_library_73;
+import 'package:travel_planner_web/shared/widgets/app_text_field.dart'
+    as coverage_library_74;
+import 'package:travel_planner_web/shared/widgets/hover_movement.dart'
+    as coverage_library_75;
+import 'package:travel_planner_web/shared/widgets/web_map_view.dart'
+    as coverage_library_76;
+
+Future<void> testExecutable(FutureOr<void> Function() testMain) async {
+  await testMain();
+}
