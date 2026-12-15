@@ -1,6 +1,12 @@
 # Exact historical false positives reviewed against CI run 48525192129.
 # No provider credentials or unverified client-key restrictions are exempted.
 
+# Empty JWT_SECRET followed by JWT_EXPIRATION_MS: the generic rule crosses the
+# newline and mistakes the configuration key for a secret. Both lines are public
+# template configuration, not credentials. The template ordering is corrected;
+# retain only this exact exception for the original historical commit.
+38d95dd2a7d3440e6a6b6e7255e82ce85bc131cc:Travel_Planner/docker/.env.prod.example:generic-api-key:25
+
 # Ordinary entity-mapping/index test prose, not a credential assignment.
 a03052a38cd0a1bdf912556c7b4d7ee4ab9781ea:Travel_Planner/docs/ai/09-development-log.md:generic-api-key:13159
 
