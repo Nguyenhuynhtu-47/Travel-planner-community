@@ -151,14 +151,16 @@ void main() {
       await authNotifier.checkAuthStatus();
     });
 
-    testWidgets('Renders AdminShell, Sidebar & Header with Rausch brand accents', (tester) async {
+    testWidgets('TC-UI-ADM-09: Nhận diện thương hiệu Rausch — đăng nhập ADMIN rồi lượt mở AdminShell, bài viết, báo cáo, media, địa điểm → shell render sidebar/header và mỗi trang hiện đúng dữ liệu nghiệp vụ của mình', (tester) async {
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
+      // bước 1: AdminShell với accent thương hiệu
       await tester.pumpWidget(
         MaterialApp(
           home: AdminShell(
+            key: const ValueKey('brand-shell'),
             authNotifier: authNotifier,
             initialTab: AdminTab.dashboard,
             apiClient: apiClient,
@@ -170,16 +172,12 @@ void main() {
       expect(find.text('Travel Planner'), findsOneWidget);
       expect(find.text('Cổng quản trị'), findsOneWidget);
       expect(find.text('Tổng quan'), findsWidgets);
-    });
 
-    testWidgets('Renders Posts Moderation screen with Rausch brand palette', (tester) async {
-      tester.view.physicalSize = const Size(1920, 1080);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
+      // bước 2: màn kiểm duyệt bài viết
       await tester.pumpWidget(
         MaterialApp(
           home: AdminPostsScreen(
+            key: const ValueKey('brand-posts'),
             authNotifier: authNotifier,
             repository: ModerationRepository(apiClient: apiClient),
             embedded: true,
@@ -188,19 +186,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Khuyến mãi tour Đà Lạt siêu ưu đãi cuối tuần!'), findsOneWidget);
+      expect(
+        find.text('Khuyến mãi tour Đà Lạt siêu ưu đãi cuối tuần!'),
+        findsOneWidget,
+      );
       expect(find.text('Chi tiết'), findsOneWidget);
       expect(find.text('Ẩn'), findsOneWidget);
-    });
 
-    testWidgets('Renders Reports screen with Rausch brand palette', (tester) async {
-      tester.view.physicalSize = const Size(1920, 1080);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
+      // bước 3: màn quản lý báo cáo
       await tester.pumpWidget(
         MaterialApp(
           home: AdminReportsScreen(
+            key: const ValueKey('brand-reports'),
             authNotifier: authNotifier,
             repository: ModerationRepository(apiClient: apiClient),
             embedded: true,
@@ -209,19 +206,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Nội dung spam quảng cáo sai sự thật'), findsOneWidget);
+      expect(
+        find.text('Nội dung spam quảng cáo sai sự thật'),
+        findsOneWidget,
+      );
       expect(find.text('Chi tiết'), findsOneWidget);
       expect(find.text('Xử lý vi phạm'), findsOneWidget);
-    });
 
-    testWidgets('Renders Media Management screen with Rausch brand palette', (tester) async {
-      tester.view.physicalSize = const Size(1920, 1080);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
+      // bước 4: màn quản lý media
       await tester.pumpWidget(
         MaterialApp(
           home: AdminMediaScreen(
+            key: const ValueKey('brand-media'),
             authNotifier: authNotifier,
             repository: ModerationRepository(apiClient: apiClient),
             embedded: true,
@@ -232,16 +228,12 @@ void main() {
 
       expect(find.text('tp/posts/55/photo_1'), findsOneWidget);
       expect(find.text('Chi tiết'), findsOneWidget);
-    });
 
-    testWidgets('Renders Places Management screen with Rausch brand palette', (tester) async {
-      tester.view.physicalSize = const Size(1920, 1080);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
+      // bước 5: màn quản lý địa điểm
       await tester.pumpWidget(
         MaterialApp(
           home: AdminPlacesScreen(
+            key: const ValueKey('brand-places'),
             authNotifier: authNotifier,
             repository: PlaceRepository(apiClient: apiClient),
             embedded: true,

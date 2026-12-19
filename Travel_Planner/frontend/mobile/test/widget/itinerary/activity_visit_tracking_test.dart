@@ -49,7 +49,11 @@ class _FakeVisitRepository extends ItineraryCrudRepository {
 
 void main() {
   group('Activity visit model and Google Maps directions', () {
-    test('parses visited and defaults missing legacy state to false', () {
+    test(
+    'TC-UI-ITN-15: [checkpoint] parses visited and defaults missing legacy state to false - gom 5 ca (15,16,17,18,19)',
+    () async {
+    // TC-UI-ITN-15: parses visited and defaults missing legacy state to false
+    await (() async {
       final visited = ActivityDetail.fromJson({
         'activityId': 7,
         'name': 'Bưu điện thành phố',
@@ -67,9 +71,9 @@ void main() {
       expect(legacy.visited, isFalse);
       expect(legacy.copyWith(visited: true).visited, isTrue);
       expect(legacy.visited, isFalse);
-    });
-
-    test('builds directions from the current location to exact activity coordinates', () {
+    })();
+    // TC-UI-ITN-16: builds directions from the current location to exact activit
+    await (() async {
       final uri = NavigationLauncherHelper.buildCurrentLocationDirectionsUri(
         origin: const LatLng(10.1, 106.2),
         destinationPoint: const LatLng(10.7, 106.6),
@@ -80,9 +84,9 @@ void main() {
       expect(uri.queryParameters['origin'], '10.1,106.2');
       expect(uri.queryParameters['destination'], 'Ignored display label');
       expect(uri.queryParameters['travelmode'], 'driving');
-    });
-
-    test('uses address when activity coordinates are unavailable', () {
+    })();
+    // TC-UI-ITN-17: uses address when activity coordinates are unavailable
+    await (() async {
       final uri = NavigationLauncherHelper.buildCurrentLocationDirectionsUri(
         origin: const LatLng(10.1, 106.2),
         destinationAddress: '12 Nguyễn Huệ, Quận 1',
@@ -95,11 +99,9 @@ void main() {
         ),
         isNull,
       );
-    });
-
-    test(
-      'visit status repository sends an authenticated PUT with boolean body',
-      () async {
+    })();
+    // TC-UI-ITN-18: visit status repository sends an authenticated PUT with bool
+    await (() async {
         late http.Request request;
         final apiClient = ApiClient(
           client: MockClient((incoming) async {
@@ -124,12 +126,9 @@ void main() {
         );
         expect(request.headers['authorization'], 'Bearer test-token');
         expect(jsonDecode(request.body), {'visited': true});
-      },
-    );
-
-    test(
-      'notifier optimistically updates one activity and rolls back on error',
-      () async {
+      })();
+    // TC-UI-ITN-19: notifier optimistically updates one activity and rolls back 
+    await (() async {
         final initialActivity = const ActivityDetail(
           activityId: 70,
           name: 'Điểm tham quan',
@@ -191,11 +190,10 @@ void main() {
           failedNotifier.itineraryDetail!.days.single.activities.single.visited,
           isTrue,
         );
-      },
-    );
-
-    testWidgets(
-      'unvisited action is revealed behind the row by right swipe and updates on tap',
+      })();
+    },
+  );testWidgets(
+      'TC-UI-ITN-20: unvisited action is revealed behind the row by right swipe and updates on tap',
       (tester) async {
         var updated = false;
         await tester.pumpWidget(
@@ -234,7 +232,7 @@ void main() {
       },
     );
 
-    testWidgets('a short swipe settles back without updating visit status', (
+    testWidgets('TC-UI-ITN-21: a short swipe settles back without updating visit status', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(320, 640);
@@ -279,7 +277,7 @@ void main() {
       expect(updateCount, 0, reason: 'A hidden action must not receive taps');
     });
 
-    testWidgets('visited action opens from the left by swiping right', (
+    testWidgets('TC-UI-ITN-22: visited action opens from the left by swiping right', (
       tester,
     ) async {
       var updatedVisited = true;
@@ -319,7 +317,7 @@ void main() {
       expect(updatedVisited, isFalse);
     });
 
-    testWidgets('visited map marker shows a check instead of its sequence', (
+    testWidgets('TC-UI-ITN-23: visited map marker shows a check instead of its sequence', (
       tester,
     ) async {
       final marker = MapMarkerBuilder.buildStopMarker(
@@ -339,7 +337,7 @@ void main() {
     });
 
     testWidgets(
-      'activity directions uses injected current GPS and activity target',
+      'TC-UI-ITN-24: activity directions uses injected current GPS and activity target',
       (tester) async {
         Uri? launchedUri;
         final activity = ActivityDetail(
@@ -383,7 +381,7 @@ void main() {
     );
 
     testWidgets(
-      'duplicate taps do not launch duplicate routes while location is pending',
+      'TC-UI-ITN-25: duplicate taps do not launch duplicate routes while location is pending',
       (tester) async {
         final locationCompleter = Completer<LatLng>();
         var launchCount = 0;

@@ -97,7 +97,7 @@ void main() {
   }
 
   for (final width in [320.0, 360.0, 440.0]) {
-    testWidgets('long account values wrap at phone width $width', (
+    testWidgets('TC-UI-USER-01: long account values wrap at phone width $width', (
       tester,
     ) async {
       const email = 'traveller.with.a.very.long.email.address@example.invalid';
@@ -122,7 +122,7 @@ void main() {
   }
 
   testWidgets(
-    'profile is read only until explicit edit; account values are formatted',
+    'TC-UI-USER-02: profile is read only until explicit edit; account values are formatted',
     (tester) async {
       await open(tester);
       expect(
@@ -143,7 +143,7 @@ void main() {
   );
 
   testWidgets(
-    'saving trims and normalizes handle, updates session and returns to read only',
+    'TC-UI-USER-03: saving trims and normalizes handle, updates session and returns to read only',
     (tester) async {
       await open(tester);
       await edit(tester);
@@ -171,7 +171,7 @@ void main() {
 
   for (final invalid in ['', 'ab', 'invalid handle']) {
     testWidgets(
-      'invalid ${invalid.isEmpty ? 'full name' : 'handle $invalid'} never updates database',
+      'TC-UI-USER-04: invalid ${invalid.isEmpty ? 'full name' : 'handle $invalid'} never updates database',
       (tester) async {
         await open(tester);
         await edit(tester);
@@ -197,7 +197,7 @@ void main() {
   }
 
   testWidgets(
-    'server failure retains editing state and never changes session',
+    'TC-UI-USER-05: server failure retains editing state and never changes session',
     (tester) async {
       saveStatus = 409;
       await open(tester);
@@ -217,7 +217,7 @@ void main() {
     },
   );
 
-  testWidgets('load error retries the profile endpoint without saving', (
+  testWidgets('TC-UI-USER-06: load error retries the profile endpoint without saving', (
     tester,
   ) async {
     loadStatus = 503;

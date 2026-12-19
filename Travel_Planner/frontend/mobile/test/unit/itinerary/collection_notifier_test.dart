@@ -116,100 +116,96 @@ void main() {
   });
 
   group('CollectionNotifier - Saved Itineraries', () {
-    test('loadInitialSaved loads data and deduplicates self', () async {
-      repository.savedResponse = [
-        createSummary(id: 1, title: 'Trip 1'),
-        createSummary(id: 1, title: 'Trip 1 duplicate'),
-        createSummary(id: 2, title: 'Trip 2'),
-      ];
-      repository.hasMoreSaved = true;
+    test(
+      'TC-FE-UNIT-ITN-01: Danh sách lịch trình đã lưu — Trang đầu khử trùng, trang sau chỉ nối mục mới, lỗi API giữ mục cũ và removeSaved gỡ khỏi state',
+      () async {
+        // Bước 1: loadInitialSaved loại mục trùng ngay trong trang trả về.
+        repository.savedResponse = [
+          createSummary(id: 1, title: 'Trip 1'),
+          createSummary(id: 1, title: 'Trip 1 duplicate'),
+          createSummary(id: 2, title: 'Trip 2'),
+        ];
+        repository.hasMoreSaved = true;
 
-      await notifier.loadInitialSaved();
+        await notifier.loadInitialSaved();
 
-      expect(notifier.savedState.isLoading, isFalse);
-      expect(notifier.savedState.error, isNull);
-      expect(notifier.savedState.items.length, equals(2));
-      expect(notifier.savedState.hasMore, isTrue);
-    });
+        expect(notifier.savedState.isLoading, isFalse);
+        expect(notifier.savedState.error, isNull);
+        expect(notifier.savedState.items.length, equals(2));
+        expect(notifier.savedState.hasMore, isTrue);
 
-    test('loadMoreSaved deduplicates with existing items', () async {
-      repository.savedResponse = [createSummary(id: 1, title: 'Trip 1')];
-      repository.hasMoreSaved = true;
-      await notifier.loadInitialSaved();
+        // Bước 2: loadMoreSaved bỏ mục đã có, chỉ thêm mục mới và dừng khi hết trang.
+        final dedupeNotifier = CollectionNotifier(repository: repository);
+        addTearDown(dedupeNotifier.dispose);
+        repository.savedResponse = [createSummary(id: 1, title: 'Trip 1')];
+        repository.hasMoreSaved = true;
+        await dedupeNotifier.loadInitialSaved();
 
-      repository.savedResponse = [
-        createSummary(id: 1, title: 'Trip 1 dup'),
-        createSummary(id: 2, title: 'Trip 2'),
-      ];
-      repository.hasMoreSaved = false;
-      await notifier.loadMoreSaved();
+        repository.savedResponse = [
+          createSummary(id: 1, title: 'Trip 1 dup'),
+          createSummary(id: 2, title: 'Trip 2'),
+        ];
+        repository.hasMoreSaved = false;
+        await dedupeNotifier.loadMoreSaved();
 
-      expect(notifier.savedState.items.length, equals(2));
-      expect(notifier.savedState.items[1].itineraryId, equals(2));
-      expect(notifier.savedState.hasMore, isFalse);
-    });
+        expect(dedupeNotifier.savedState.items.length, equals(2));
+        expect(dedupeNotifier.savedState.items[1].itineraryId, equals(2));
+        expect(dedupeNotifier.savedState.hasMore, isFalse);
 
-    test('loadMoreSaved failure preserves existing items', () async {
-      repository.savedResponse = [createSummary(id: 1, title: 'Trip 1')];
-      repository.hasMoreSaved = true;
-      await notifier.loadInitialSaved();
+        // Bước 3: loadMoreSaved thất bại giữ nguyên danh sách và tắt cờ loadingMore.
+        final failureNotifier = CollectionNotifier(repository: repository);
+        addTearDown(failureNotifier.dispose);
+        repository.savedResponse = [createSummary(id: 1, title: 'Trip 1')];
+        repository.hasMoreSaved = true;
+        await failureNotifier.loadInitialSaved();
 
-      repository.shouldThrow = true;
-      await notifier.loadMoreSaved();
+        repository.shouldThrow = true;
+        await failureNotifier.loadMoreSaved();
 
-      expect(notifier.savedState.items.length, equals(1));
-      expect(notifier.savedState.items.first.itineraryId, equals(1));
-      expect(notifier.savedState.isLoadingMore, isFalse);
-      expect(notifier.savedState.error, isNotNull);
-    });
+        expect(failureNotifier.savedState.items.length, equals(1));
+        expect(failureNotifier.savedState.items.first.itineraryId, equals(1));
+        expect(failureNotifier.savedState.isLoadingMore, isFalse);
+        expect(failureNotifier.savedState.error, isNotNull);
+        repository.shouldThrow = false;
 
-    test('removeSaved removes item from state on success', () async {
-      repository.savedResponse = [
-        createSummary(id: 1, title: 'Trip 1'),
-        createSummary(id: 2, title: 'Trip 2'),
-      ];
-      await notifier.loadInitialSaved();
+        // Bước 4: removeSaved gọi API một lần và xóa mục khỏi danh sách.
+        final removeNotifier = CollectionNotifier(repository: repository);
+        addTearDown(removeNotifier.dispose);
+        repository.savedResponse = [
+          createSummary(id: 1, title: 'Trip 1'),
+          createSummary(id: 2, title: 'Trip 2'),
+        ];
+        await removeNotifier.loadInitialSaved();
 
-      await notifier.removeSaved(1);
+        await removeNotifier.removeSaved(1);
 
-      expect(repository.removeSavedCallCount, equals(1));
-      expect(notifier.savedState.items.length, equals(1));
-      expect(notifier.savedState.items.first.itineraryId, equals(2));
-    });
+        expect(repository.removeSavedCallCount, equals(1));
+        expect(removeNotifier.savedState.items.length, equals(1));
+        expect(removeNotifier.savedState.items.first.itineraryId, equals(2));
+      },
+    );
   });
 
   group('CollectionNotifier - Favorite Itineraries', () {
-    test('loadInitialFavorite loads data successfully', () async {
-      repository.favoriteResponse = [createSummary(id: 10, title: 'Fav 10')];
-      repository.hasMoreFavorite = false;
-
-      await notifier.loadInitialFavorite();
-
-      expect(notifier.favoriteState.isLoading, isFalse);
-      expect(notifier.favoriteState.items.length, equals(1));
-      expect(notifier.favoriteState.items.first.itineraryId, equals(10));
-    });
-
-    test('removeFavorite removes item from state on success', () async {
-      repository.favoriteResponse = [
-        createSummary(id: 10, title: 'Fav 10'),
-        createSummary(id: 20, title: 'Fav 20'),
-      ];
-      await notifier.loadInitialFavorite();
-
-      await notifier.removeFavorite(10);
-
-      expect(repository.removeFavoriteCallCount, equals(1));
-      expect(notifier.favoriteState.items.length, equals(1));
-      expect(notifier.favoriteState.items.first.itineraryId, equals(20));
-    });
-
     test(
-      'loadMoreFavorite appends only new items and stops at the last page',
+      'TC-FE-UNIT-ITN-02: Danh sách yêu thích — Trang đầu nạp dữ liệu, trang sau nối mục mới rồi dừng, lỗi API giữ mục cũ và removeFavorite xóa đúng mục',
       () async {
+        // Bước 1: loadInitialFavorite nạp dữ liệu và tắt trạng thái loading.
+        repository.favoriteResponse = [createSummary(id: 10, title: 'Fav 10')];
+        repository.hasMoreFavorite = false;
+
+        await notifier.loadInitialFavorite();
+
+        expect(notifier.favoriteState.isLoading, isFalse);
+        expect(notifier.favoriteState.items.length, equals(1));
+        expect(notifier.favoriteState.items.first.itineraryId, equals(10));
+
+        // Bước 2: loadMoreFavorite chỉ gọi thêm một trang, khử trùng và dừng ở trang cuối.
+        final pagingNotifier = CollectionNotifier(repository: repository);
+        addTearDown(pagingNotifier.dispose);
         repository.favoriteResponse = [createSummary(id: 10, title: 'Fav 10')];
         repository.hasMoreFavorite = true;
-        await notifier.loadInitialFavorite(token: 'account-token');
+        await pagingNotifier.loadInitialFavorite(token: 'account-token');
         final initialCalls = repository.favoritePageCalls;
 
         repository.favoriteResponse = [
@@ -217,41 +213,56 @@ void main() {
           createSummary(id: 20, title: 'Fav 20'),
         ];
         repository.hasMoreFavorite = false;
-        await notifier.loadMoreFavorite(token: 'account-token');
+        await pagingNotifier.loadMoreFavorite(token: 'account-token');
 
         expect(repository.favoritePageCalls, initialCalls + 1);
-        expect(notifier.favoriteState.items.map((item) => item.itineraryId), [
+        expect(pagingNotifier.favoriteState.items.map((item) => item.itineraryId), [
           10,
           20,
         ]);
-        expect(notifier.favoriteState.hasMore, isFalse);
-        expect(notifier.favoriteState.isLoadingMore, isFalse);
-        await notifier.loadMoreFavorite(token: 'account-token');
+        expect(pagingNotifier.favoriteState.hasMore, isFalse);
+        expect(pagingNotifier.favoriteState.isLoadingMore, isFalse);
+        await pagingNotifier.loadMoreFavorite(token: 'account-token');
         expect(repository.favoritePageCalls, initialCalls + 1);
-      },
-    );
 
-    test(
-      'loadMoreFavorite reports an API failure and retains existing items',
-      () async {
+        // Bước 3: loadMoreFavorite gặp lỗi API → giữ mục cũ và phô thông báo lỗi.
+        final failureNotifier = CollectionNotifier(repository: repository);
+        addTearDown(failureNotifier.dispose);
         repository.favoriteResponse = [createSummary(id: 10, title: 'Fav 10')];
         repository.hasMoreFavorite = true;
-        await notifier.loadInitialFavorite(token: 'account-token');
+        await failureNotifier.loadInitialFavorite(token: 'account-token');
         repository.shouldThrow = true;
 
-        await notifier.loadMoreFavorite(token: 'account-token');
+        await failureNotifier.loadMoreFavorite(token: 'account-token');
 
-        expect(notifier.favoriteState.items.single.itineraryId, 10);
-        expect(notifier.favoriteState.error, 'Network failure');
-        expect(notifier.favoriteState.isLoadingMore, isFalse);
+        expect(failureNotifier.favoriteState.items.single.itineraryId, 10);
+        expect(failureNotifier.favoriteState.error, 'Network failure');
+        expect(failureNotifier.favoriteState.isLoadingMore, isFalse);
+        repository.shouldThrow = false;
+
+        // Bước 4: removeFavorite gọi API một lần và gỡ đúng mục khỏi danh sách.
+        final removeNotifier = CollectionNotifier(repository: repository);
+        addTearDown(removeNotifier.dispose);
+        repository.favoriteResponse = [
+          createSummary(id: 10, title: 'Fav 10'),
+          createSummary(id: 20, title: 'Fav 20'),
+        ];
+        await removeNotifier.loadInitialFavorite();
+
+        await removeNotifier.removeFavorite(10);
+
+        expect(repository.removeFavoriteCallCount, equals(1));
+        expect(removeNotifier.favoriteState.items.length, equals(1));
+        expect(removeNotifier.favoriteState.items.first.itineraryId, equals(20));
       },
     );
   });
 
   group('CollectionNotifier - Social State Sync', () {
     test(
-      'clearForAccount removes both private lists and pending loading state',
+      'TC-FE-UNIT-ITN-03: Đổi tài khoản — clearForAccount xóa cả hai danh sách và trang muộn của tài khoản cũ không khôi phục được dữ liệu',
       () async {
+        // Bước 1: clearForAccount xóa danh sách private kèm trạng thái loading/error đang chờ.
         repository.savedResponse = [createSummary(id: 1, title: 'Saved')];
         repository.favoriteResponse = [createSummary(id: 2, title: 'Favorite')];
         await notifier.loadInitialSaved(token: 'account-token');
@@ -265,20 +276,27 @@ void main() {
         expect(notifier.favoriteState.isLoading, isFalse);
         expect(notifier.savedState.error, isNull);
         expect(notifier.favoriteState.error, isNull);
-      },
-    );
 
-    test(
-      'late saved and favorite pages cannot restore the logged-out account',
-      () async {
-        repository.pendingSaved = Completer<PageResult<ItinerarySummary>>();
-        repository.pendingFavorite = Completer<PageResult<ItinerarySummary>>();
-        final savedResponse = repository.pendingSaved!;
-        final favoriteResponse = repository.pendingFavorite!;
-        final savedLoad = notifier.loadInitialSaved(token: 'old-account');
-        final favoriteLoad = notifier.loadInitialFavorite(token: 'old-account');
+        // Bước 2: Trang saved/favorite tới sau logout bị bỏ qua, tài khoản mới nạp bình thường.
+        final switchingRepository = FakeCollectionRepository();
+        final switchingNotifier = CollectionNotifier(
+          repository: switchingRepository,
+        );
+        addTearDown(switchingNotifier.dispose);
+        switchingRepository.pendingSaved =
+            Completer<PageResult<ItinerarySummary>>();
+        switchingRepository.pendingFavorite =
+            Completer<PageResult<ItinerarySummary>>();
+        final savedResponse = switchingRepository.pendingSaved!;
+        final favoriteResponse = switchingRepository.pendingFavorite!;
+        final savedLoad = switchingNotifier.loadInitialSaved(
+          token: 'old-account',
+        );
+        final favoriteLoad = switchingNotifier.loadInitialFavorite(
+          token: 'old-account',
+        );
 
-        notifier.clearForAccount();
+        switchingNotifier.clearForAccount();
         savedResponse.complete(
           PageResult<ItinerarySummary>(
             content: [createSummary(id: 81, title: 'Old saved')],
@@ -301,25 +319,28 @@ void main() {
         );
         await Future.wait([savedLoad, favoriteLoad]);
 
-        expect(notifier.savedState.items, isEmpty);
-        expect(notifier.favoriteState.items, isEmpty);
-        expect(notifier.savedState.isLoading, isFalse);
-        expect(notifier.favoriteState.isLoading, isFalse);
+        expect(switchingNotifier.savedState.items, isEmpty);
+        expect(switchingNotifier.favoriteState.items, isEmpty);
+        expect(switchingNotifier.savedState.isLoading, isFalse);
+        expect(switchingNotifier.favoriteState.isLoading, isFalse);
 
-        repository.savedResponse = [createSummary(id: 91, title: 'New saved')];
-        repository.favoriteResponse = [
+        switchingRepository.savedResponse = [
+          createSummary(id: 91, title: 'New saved'),
+        ];
+        switchingRepository.favoriteResponse = [
           createSummary(id: 92, title: 'New favorite'),
         ];
-        await notifier.loadInitialSaved(token: 'new-account');
-        await notifier.loadInitialFavorite(token: 'new-account');
-        expect(notifier.savedState.items.single.itineraryId, 91);
-        expect(notifier.favoriteState.items.single.itineraryId, 92);
+        await switchingNotifier.loadInitialSaved(token: 'new-account');
+        await switchingNotifier.loadInitialFavorite(token: 'new-account');
+        expect(switchingNotifier.savedState.items.single.itineraryId, 91);
+        expect(switchingNotifier.favoriteState.items.single.itineraryId, 92);
       },
     );
 
     test(
-      'applySocialUpdate unsaved and unfavorited updates both lists',
+      'TC-FE-UNIT-ITN-04: Đồng bộ trạng thái social — applySocialUpdate gỡ khỏi danh sách khi bỏ lưu/yêu thích và cập nhật điểm đánh giá ngay trong bộ nhớ',
       () async {
+        // Bước 1: Bỏ lưu và bỏ yêu thích khiến mục biến mất khỏi cả hai danh sách.
         repository.savedResponse = [createSummary(id: 1, title: 'Trip 1')];
         repository.favoriteResponse = [createSummary(id: 1, title: 'Trip 1')];
 
@@ -339,18 +360,16 @@ void main() {
 
         expect(notifier.savedState.items.isEmpty, isTrue);
         expect(notifier.favoriteState.items.isEmpty, isTrue);
-      },
-    );
 
-    test(
-      'applySocialUpdate updates rating and favorite count in memory',
-      () async {
+        // Bước 2: Cập nhật đánh giá thay đổi favoriteCount, averageRating, ratingCount in-memory.
+        final ratingNotifier = CollectionNotifier(repository: repository);
+        addTearDown(ratingNotifier.dispose);
         repository.savedResponse = [
           createSummary(id: 5, title: 'Trip 5', favoriteCount: 2),
         ];
-        await notifier.loadInitialSaved();
+        await ratingNotifier.loadInitialSaved();
 
-        notifier.applySocialUpdate(
+        ratingNotifier.applySocialUpdate(
           const SocialStateUpdate(
             itineraryId: 5,
             favoriteCount: 10,
@@ -359,7 +378,7 @@ void main() {
           ),
         );
 
-        final updated = notifier.savedState.items.first;
+        final updated = ratingNotifier.savedState.items.first;
         expect(updated.favoriteCount, equals(10));
         expect(updated.averageRating, equals(4.8));
         expect(updated.ratingCount, equals(15));

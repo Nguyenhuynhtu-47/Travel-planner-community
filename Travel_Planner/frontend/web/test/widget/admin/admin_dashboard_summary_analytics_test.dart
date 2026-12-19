@@ -43,7 +43,8 @@ void main() {
   final jsonHeaders = {'content-type': 'application/json; charset=utf-8'};
 
   group('Dashboard v2 Tests (IDs 7.7 - 7.8)', () {
-    testWidgets('Loads unified summary & analytics in single summary call, switches time range, and navigates KPI cards', (tester) async {
+    testWidgets('TC-UI-ADM-12: Dashboard gộp một lời gọi summary — nạp KPI và analytics rồi dựng lại khi summary lỗi → đúng số lời gọi, đổi mốc thời gian, điều hướng KPI và trạng thái rỗng sau retry', (tester) async {
+      // bước 1: bản desktop nạp summary + analytics mặc định 30 ngày
       tester.view.physicalSize = const Size(1440, 960);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -171,16 +172,14 @@ void main() {
       await tester.tap(find.text('Người dùng hệ thống'));
       await tester.pumpAndSettle();
       expect(navigatedTab, AdminTab.users);
-    });
 
-    testWidgets('Handles error + retry state cleanly on summary failure', (tester) async {
+      // bước 2: summary lỗi thì hiển thị Thử lại, retry xong hiện trạng thái rỗng cho biểu đồ
       tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpAndSettle();
 
       bool failOnce = true;
 
-      final mockClient = MockClient((request) async {
+      final retryClient = MockClient((request) async {
         if (request.url.path == '/api/auth/me') {
           return http.Response(jsonEncode({'userId': 1, 'username': 'admin_root', 'role': 'ADMIN'}), 200, headers: jsonHeaders);
         }
@@ -219,13 +218,14 @@ void main() {
         return http.Response('Not Found', 404);
       });
 
-      final authNotifier = await _buildAdminNotifier(mockClient);
+      final retryNotifier = await _buildAdminNotifier(retryClient);
 
       await tester.pumpWidget(
         MaterialApp(
           home: AdminDashboardScreen(
-            authNotifier: authNotifier,
-            repository: DashboardRepository(apiClient: ApiClient(client: mockClient)),
+            key: const ValueKey('summary-error-retry'),
+            authNotifier: retryNotifier,
+            repository: DashboardRepository(apiClient: ApiClient(client: retryClient)),
             onNavigateTab: (_) {},
           ),
         ),

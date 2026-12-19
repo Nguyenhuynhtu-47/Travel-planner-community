@@ -35,7 +35,7 @@ Future<AuthNotifier> _adminNotifier(MockClient client) async {
 
 void main() {
   group('CategoryIconPicker', () {
-    testWidgets('groups options and notifies selection changes', (
+    testWidgets('TC-UI-ITN-254: groups options and notifies selection changes', (
       tester,
     ) async {
       String? selected;
@@ -61,7 +61,7 @@ void main() {
     });
   });
 
-  testWidgets('Admin creates and updates a category with selected icon codes', (
+  testWidgets('TC-UI-ITN-255: Admin creates and updates a category with selected icon codes', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1440, 1000);
@@ -182,7 +182,7 @@ void main() {
   for (final active in [true, false]) {
     for (final fails in [false, true]) {
       testWidgets(
-        '${active ? 'deactivate with replacement' : 'activate'} ${fails ? 'shows server failure' : 'confirms then reloads'}',
+        'TC-UI-ITN-256: ${active ? 'deactivate with replacement' : 'activate'} ${fails ? 'shows server failure' : 'confirms then reloads'}',
         (tester) async {
           tester.view.physicalSize = const Size(1600, 1000);
           tester.view.devicePixelRatio = 1;
@@ -296,7 +296,7 @@ void main() {
   }
 
   group('ItineraryCategoryAdminRepository icon payload', () {
-    test('includes iconCode in create and update requests', () async {
+    test('TC-UI-ITN-257: includes iconCode in create and update requests', () async {
       final requests = <http.Request>[];
       final client = MockClient((request) async {
         requests.add(request);

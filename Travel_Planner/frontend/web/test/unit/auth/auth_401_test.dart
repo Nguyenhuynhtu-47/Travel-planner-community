@@ -32,9 +32,10 @@ void main() {
       ApiClient.resetThrottle();
     });
 
-    test('ApiClient triggers onUnauthorized callback when receiving 401', () async {
+    test('TC-FE-UNIT-AUTH-07: ApiClient gọi callback hết hạn phiên — đáp ứng 401 đơn lẻ, nhiều lần liên tiếp hoặc không có callback cục bộ → báo một lần, bỏ qua mã khác 401 và vẫn dùng callback toàn cục', () async {
+      // bước 1: một đáp ứng 401 kích hoạt onUnauthorized và vẫn ném ApiException
       int unauthorizedCount = 0;
-      final mockClient = MockClient((request) async {
+      final mock401Client = MockClient((request) async {
         return http.Response(
           jsonEncode({'status': 401, 'message': 'Token expired'}),
           401,
@@ -43,7 +44,7 @@ void main() {
       });
 
       final client = ApiClient(
-        client: mockClient,
+        client: mock401Client,
         onUnauthorized: () {
           unauthorizedCount++;
         },
@@ -57,10 +58,10 @@ void main() {
       }
 
       expect(unauthorizedCount, equals(1));
-    });
 
-    test('ApiClient does NOT trigger onUnauthorized on 200, 400, 403, 500', () async {
-      int unauthorizedCount = 0;
+      // bước 2: các mã 200, 400, 403, 500 không được coi là hết hạn phiên
+      ApiClient.resetThrottle();
+      int non401Count = 0;
 
       final testCases = [
         {'status': 200, 'body': {'data': 'ok'}},
@@ -79,58 +80,50 @@ void main() {
           );
         });
 
-        final client = ApiClient(
+        final throttledClient = ApiClient(
           client: mockClient,
           onUnauthorized: () {
-            unauthorizedCount++;
+            non401Count++;
           },
         );
 
         if ((tc['status'] as int) >= 200 && (tc['status'] as int) < 300) {
-          await client.get('/api/test');
+          await throttledClient.get('/api/test');
         } else {
           try {
-            await client.get('/api/test');
+            await throttledClient.get('/api/test');
           } catch (_) {}
         }
       }
 
-      expect(unauthorizedCount, equals(0));
-    });
+      expect(non401Count, equals(0));
 
-    test('ApiClient throttles repeated 401 notifications within throttle duration', () async {
-      int unauthorizedCount = 0;
-      final mockClient = MockClient((request) async {
-        return http.Response(
-          jsonEncode({'status': 401, 'message': 'Token expired'}),
-          401,
-          headers: {'content-type': 'application/json'},
-        );
-      });
-
-      final client = ApiClient(
-        client: mockClient,
+      // bước 3: ba lần 401 liên tiếp chỉ được thông báo một lần nhờ cơ chế throttle
+      ApiClient.resetThrottle();
+      int throttledHits = 0;
+      final throttleClient = ApiClient(
+        client: mock401Client,
         onUnauthorized: () {
-          unauthorizedCount++;
+          throttledHits++;
         },
       );
 
       for (int i = 0; i < 3; i++) {
         try {
-          await client.get('/api/test');
+          await throttleClient.get('/api/test');
         } catch (_) {}
       }
 
-      expect(unauthorizedCount, equals(1));
-    });
+      expect(throttledHits, equals(1));
 
-    test('ApiClient triggers globalOnUnauthorized when instance callback is null', () async {
+      // bước 4: không có callback cục bộ thì callback toàn cục đảm nhận việc chuyển màn hình
+      ApiClient.resetThrottle();
       int globalCount = 0;
       ApiClient.globalOnUnauthorized = () {
         globalCount++;
       };
 
-      final mockClient = MockClient((request) async {
+      final globalMockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({'message': 'Unauthorized'}),
           401,
@@ -138,10 +131,10 @@ void main() {
         );
       });
 
-      final client = ApiClient(client: mockClient);
+      final globalClient = ApiClient(client: globalMockClient);
 
       try {
-        await client.post('/api/test', body: {});
+        await globalClient.post('/api/test', body: {});
       } catch (_) {}
 
       expect(globalCount, equals(1));
@@ -149,27 +142,27 @@ void main() {
   });
 
   group('Web AuthNotifier Session Expiry and Verification Tests', () {
-    test('handleSessionExpired clears credentials and marks unauthenticated', () async {
+    test('TC-FE-UNIT-AUTH-08: AuthNotifier làm mới trạng thái phiên — hạn cục bộ, /api/auth/me trả 200/401/500 hoặc gọi handleSessionExpired → cập nhật hồ sơ, giữ phiên cache hoặc xóa trắng bộ nhớ', () async {
+      // bước 1: handleSessionExpired xóa token, người dùng và đánh dấu chưa đăng nhập
       SharedPreferences.setMockInitialValues({
         'auth_token': 'sample_web_token',
         'auth_user': jsonEncode({'username': 'webadmin', 'role': 'ADMIN'}),
       });
 
-      final storage = AuthStorage();
-      final notifier = AuthNotifier(storage: storage);
+      final expiryStorage = AuthStorage();
+      final expiryNotifier = AuthNotifier(storage: expiryStorage);
 
-      expect(await storage.getToken(), equals('sample_web_token'));
+      expect(await expiryStorage.getToken(), equals('sample_web_token'));
 
-      await notifier.handleSessionExpired();
+      await expiryNotifier.handleSessionExpired();
 
-      expect(notifier.token, isNull);
-      expect(notifier.currentUser, isNull);
-      expect(notifier.status, equals(AuthStatus.unauthenticated));
-      expect(notifier.isAuthenticated, isFalse);
-      expect(await storage.getToken(), isNull);
-    });
+      expect(expiryNotifier.token, isNull);
+      expect(expiryNotifier.currentUser, isNull);
+      expect(expiryNotifier.status, equals(AuthStatus.unauthenticated));
+      expect(expiryNotifier.isAuthenticated, isFalse);
+      expect(await expiryStorage.getToken(), isNull);
 
-    test('checkAuthStatus with valid token and /api/auth/me 200 updates profile and stays authenticated', () async {
+      // bước 2: token còn hạn và /api/auth/me 200 thì nạp hồ sơ mới, vẫn authenticated
       final validToken = _createMockJwt(
         expSeconds: DateTime.now().add(const Duration(hours: 2)).millisecondsSinceEpoch ~/ 1000,
       );
@@ -207,19 +200,14 @@ void main() {
       expect(notifier.token, equals(validToken));
       expect(notifier.currentUser?['fullName'], equals('Admin Verified'));
       expect(notifier.currentUser?['role'], equals('ADMIN'));
-    });
 
-    test('checkAuthStatus with valid token and /api/auth/me 401 clears storage and marks unauthenticated', () async {
-      final validToken = _createMockJwt(
-        expSeconds: DateTime.now().add(const Duration(hours: 2)).millisecondsSinceEpoch ~/ 1000,
-      );
-
+      // bước 3: server trả 401 thì phiên bị thu hồi và xóa khỏi bộ nhớ
       SharedPreferences.setMockInitialValues({
         'auth_token': validToken,
         'auth_user': jsonEncode({'username': 'webadmin'}),
       });
 
-      final mockClient = MockClient((request) async {
+      final unauthorizedClient = MockClient((request) async {
         return http.Response(
           jsonEncode({'message': 'Session expired or revoked'}),
           401,
@@ -227,30 +215,27 @@ void main() {
         );
       });
 
-      final storage = AuthStorage();
-      final repository = AuthRepository(apiClient: ApiClient(client: mockClient));
-      final notifier = AuthNotifier(repository: repository, storage: storage);
-
-      await notifier.checkAuthStatus();
-
-      expect(notifier.status, equals(AuthStatus.unauthenticated));
-      expect(notifier.isAuthenticated, isFalse);
-      expect(notifier.token, isNull);
-      expect(notifier.currentUser, isNull);
-      expect(await storage.getToken(), isNull);
-    });
-
-    test('checkAuthStatus with valid token and server 500 preserves cached session', () async {
-      final validToken = _createMockJwt(
-        expSeconds: DateTime.now().add(const Duration(hours: 2)).millisecondsSinceEpoch ~/ 1000,
+      final revokedStorage = AuthStorage();
+      final revokedNotifier = AuthNotifier(
+        repository: AuthRepository(apiClient: ApiClient(client: unauthorizedClient)),
+        storage: revokedStorage,
       );
 
+      await revokedNotifier.checkAuthStatus();
+
+      expect(revokedNotifier.status, equals(AuthStatus.unauthenticated));
+      expect(revokedNotifier.isAuthenticated, isFalse);
+      expect(revokedNotifier.token, isNull);
+      expect(revokedNotifier.currentUser, isNull);
+      expect(await revokedStorage.getToken(), isNull);
+
+      // bước 4: server 500 thì giữ phiên đã cache để không đá người dùng quản trị ra ngoài
       SharedPreferences.setMockInitialValues({
         'auth_token': validToken,
         'auth_user': jsonEncode({'username': 'webadmin', 'fullName': 'Cached Admin'}),
       });
 
-      final mockClient = MockClient((request) async {
+      final serverErrorClient = MockClient((request) async {
         return http.Response(
           jsonEncode({'message': 'Internal Server Error'}),
           500,
@@ -258,20 +243,21 @@ void main() {
         );
       });
 
-      final storage = AuthStorage();
-      final repository = AuthRepository(apiClient: ApiClient(client: mockClient));
-      final notifier = AuthNotifier(repository: repository, storage: storage);
+      final cachedStorage = AuthStorage();
+      final cachedNotifier = AuthNotifier(
+        repository: AuthRepository(apiClient: ApiClient(client: serverErrorClient)),
+        storage: cachedStorage,
+      );
 
-      await notifier.checkAuthStatus();
+      await cachedNotifier.checkAuthStatus();
 
-      expect(notifier.status, equals(AuthStatus.authenticated));
-      expect(notifier.isAuthenticated, isTrue);
-      expect(notifier.token, equals(validToken));
-      expect(notifier.currentUser?['fullName'], equals('Cached Admin'));
-      expect(await storage.getToken(), equals(validToken));
-    });
+      expect(cachedNotifier.status, equals(AuthStatus.authenticated));
+      expect(cachedNotifier.isAuthenticated, isTrue);
+      expect(cachedNotifier.token, equals(validToken));
+      expect(cachedNotifier.currentUser?['fullName'], equals('Cached Admin'));
+      expect(await cachedStorage.getToken(), equals(validToken));
 
-    test('checkAuthStatus with locally expired token purges storage without calling backend', () async {
+      // bước 5: token hết hạn ở client thì dọn dẹp mà không gọi backend
       final expiredToken = _createMockJwt(expSeconds: 1000);
       bool backendCalled = false;
 
@@ -280,28 +266,31 @@ void main() {
         'auth_user': jsonEncode({'username': 'webadmin'}),
       });
 
-      final mockClient = MockClient((request) async {
+      final expiredMockClient = MockClient((request) async {
         backendCalled = true;
         return http.Response('{}', 200);
       });
 
-      final storage = AuthStorage();
-      final repository = AuthRepository(apiClient: ApiClient(client: mockClient));
-      final notifier = AuthNotifier(repository: repository, storage: storage);
+      final expiredStorage = AuthStorage();
+      final expiredNotifier = AuthNotifier(
+        repository: AuthRepository(apiClient: ApiClient(client: expiredMockClient)),
+        storage: expiredStorage,
+      );
 
-      await notifier.checkAuthStatus();
+      await expiredNotifier.checkAuthStatus();
 
       expect(backendCalled, isFalse);
-      expect(notifier.status, equals(AuthStatus.unauthenticated));
-      expect(notifier.isAuthenticated, isFalse);
-      expect(notifier.token, isNull);
-      expect(await storage.getToken(), isNull);
+      expect(expiredNotifier.status, equals(AuthStatus.unauthenticated));
+      expect(expiredNotifier.isAuthenticated, isFalse);
+      expect(expiredNotifier.token, isNull);
+      expect(await expiredStorage.getToken(), isNull);
     });
 
-    test('login with USER role account is rejected by Web Admin gatekeeper', () async {
+    test('TC-FE-UNIT-AUTH-09: Cổng RBAC lúc đăng nhập — tài khoản USER so với ADMIN → USER bị từ chối kèm thông báo quyền, ADMIN được chấp nhận và lưu token', () async {
+      // bước 1: tài khoản USER bị chặn, trạng thái lỗi và không lưu phiên
       SharedPreferences.setMockInitialValues({});
 
-      final mockClient = MockClient((request) async {
+      final userMockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({
             'token': 'valid_user_jwt',
@@ -318,23 +307,22 @@ void main() {
         );
       });
 
-      final storage = AuthStorage();
-      final repository = AuthRepository(apiClient: ApiClient(client: mockClient));
-      final notifier = AuthNotifier(repository: repository, storage: storage);
+      final userStorage = AuthStorage();
+      final userRepository = AuthRepository(apiClient: ApiClient(client: userMockClient));
+      final userNotifier = AuthNotifier(repository: userRepository, storage: userStorage);
 
-      final result = await notifier.login('normaluser', 'Password123');
+      final userResult = await userNotifier.login('normaluser', 'Password123');
 
-      expect(result, isFalse);
-      expect(notifier.isAuthenticated, isFalse);
-      expect(notifier.status, equals(AuthStatus.error));
-      expect(notifier.errorMessage, equals('Tài khoản không có quyền truy cập trang quản trị'));
-      expect(await storage.getToken(), isNull);
-    });
+      expect(userResult, isFalse);
+      expect(userNotifier.isAuthenticated, isFalse);
+      expect(userNotifier.status, equals(AuthStatus.error));
+      expect(userNotifier.errorMessage, equals('Tài khoản không có quyền truy cập trang quản trị'));
+      expect(await userStorage.getToken(), isNull);
 
-    test('login with ADMIN role account is accepted by Web Admin gatekeeper', () async {
+      // bước 2: tài khoản ADMIN được duyệt và lưu token vào bộ nhớ
       SharedPreferences.setMockInitialValues({});
 
-      final mockClient = MockClient((request) async {
+      final adminMockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({
             'token': 'valid_admin_jwt',
@@ -351,18 +339,18 @@ void main() {
         );
       });
 
-      final storage = AuthStorage();
-      final repository = AuthRepository(apiClient: ApiClient(client: mockClient));
-      final notifier = AuthNotifier(repository: repository, storage: storage);
+      final adminStorage = AuthStorage();
+      final adminRepository = AuthRepository(apiClient: ApiClient(client: adminMockClient));
+      final adminNotifier = AuthNotifier(repository: adminRepository, storage: adminStorage);
 
-      final result = await notifier.login('adminuser', 'AdminPass123');
+      final adminResult = await adminNotifier.login('adminuser', 'AdminPass123');
 
-      expect(result, isTrue);
-      expect(notifier.isAuthenticated, isTrue);
-      expect(notifier.status, equals(AuthStatus.authenticated));
-      expect(notifier.errorMessage, isNull);
-      expect(notifier.currentUser?['role'], equals('ADMIN'));
-      expect(await storage.getToken(), equals('valid_admin_jwt'));
+      expect(adminResult, isTrue);
+      expect(adminNotifier.isAuthenticated, isTrue);
+      expect(adminNotifier.status, equals(AuthStatus.authenticated));
+      expect(adminNotifier.errorMessage, isNull);
+      expect(adminNotifier.currentUser?['role'], equals('ADMIN'));
+      expect(await adminStorage.getToken(), equals('valid_admin_jwt'));
     });
   });
 }

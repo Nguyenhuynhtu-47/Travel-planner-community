@@ -8,7 +8,7 @@ import 'package:mobile/features/profile/data/profile_repository.dart';
 
 void main() {
   test(
-    'uploads an image as authenticated multipart data and returns secure URL',
+    'TC-FE-UNIT-MED-01: Tải ảnh đại diện — Gửi multipart kèm Bearer token thì trả về secure URL từ phản hồi 201',
     () async {
       var requestCount = 0;
       final mockClient = MockClient((request) async {

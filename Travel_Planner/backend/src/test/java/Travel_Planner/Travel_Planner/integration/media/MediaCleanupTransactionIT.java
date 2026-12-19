@@ -94,7 +94,7 @@ public class MediaCleanupTransactionIT {
     }
 
     @Test
-    @DisplayName("Scheduled cleanup claims batch and updates status to DELETED without transaction error")
+    @DisplayName("TC-INT-MED-01: Scheduled cleanup claims batch and updates status to DELETED without transaction error")
     void testScheduledCleanup_claimsBatchInsideTransactionAndDeletes() {
         MediaAsset asset = createTestAsset(MediaAssetStatus.DELETING, 0);
         doNothing().when(imageUploadService).deleteCloudinaryImage(anyString());
@@ -109,7 +109,7 @@ public class MediaCleanupTransactionIT {
     }
 
     @Test
-    @DisplayName("claimBatch modifying query runs successfully inside an active transaction")
+    @DisplayName("TC-INT-MED-02: claimBatch modifying query runs successfully inside an active transaction")
     void testClaimBatch_runsModifyingQueryInsideTransaction() {
         MediaAsset asset = createTestAsset(MediaAssetStatus.DELETING, 0);
 
@@ -128,7 +128,7 @@ public class MediaCleanupTransactionIT {
     }
 
     @Test
-    @DisplayName("Empty batch returns empty ClaimResult without errors")
+    @DisplayName("TC-INT-MED-03: Empty batch returns empty ClaimResult without errors")
     void testEmptyBatch_handlesGracefully() {
         // Ensure no candidates
         MediaCleanupService.ClaimResult result = mediaCleanupService.claimBatch(10);
@@ -141,7 +141,7 @@ public class MediaCleanupTransactionIT {
     }
 
     @Test
-    @DisplayName("Concurrent cleanup execution claims candidate assets without collision")
+    @DisplayName("TC-INT-MED-04: Concurrent cleanup execution claims candidate assets without collision")
     void testConcurrentCleanup_noCollisions() throws Exception {
         int assetCount = 8;
         List<Long> assetIds = new ArrayList<>();
@@ -192,7 +192,7 @@ public class MediaCleanupTransactionIT {
     }
 
     @Test
-    @DisplayName("Failure during external media deletion schedules retry with backoff and does not mark DELETED")
+    @DisplayName("TC-INT-MED-05: Failure during external media deletion schedules retry with backoff and does not mark DELETED")
     void testExternalDeletionFailure_schedulesRetryAndDoesNotMarkDeleted() {
         MediaAsset asset = createTestAsset(MediaAssetStatus.DELETING, 1);
         doThrow(new RuntimeException("Cloudinary network timeout"))
@@ -210,7 +210,7 @@ public class MediaCleanupTransactionIT {
     }
 
     @Test
-    @DisplayName("Exhausted retries (> 5) transitions to DEAD-LETTER")
+    @DisplayName("TC-INT-MED-06: Exhausted retries (> 5) transitions to DEAD-LETTER (on real MySQL schema)")
     void testExternalDeletionExhaustedRetries_marksDeadLetter() {
         MediaAsset asset = createTestAsset(MediaAssetStatus.DELETING, 4); // 4 + 1 = 5 (max)
         doThrow(new RuntimeException("Resource corrupted on Cloudinary"))

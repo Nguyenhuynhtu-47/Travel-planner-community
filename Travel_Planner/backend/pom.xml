@@ -309,6 +309,12 @@
 						<configuration>
 							<dataFile>${coverage.offline.file}</dataFile>
 							<outputDirectory>${coverage.offline.report}</outputDirectory>
+							<excludes combine.self="override">
+								<!-- One-shot bootstrap code: exercised only through mysql-profile seeder ITs, per docs/plans/test-refactor-plan.md -->
+								<exclude>Travel_Planner/Travel_Planner/seeder/**</exclude>
+								<exclude>Travel_Planner/Travel_Planner/config/*MigrationRunner*</exclude>
+								<exclude>Travel_Planner/Travel_Planner/config/*DataInitializer*</exclude>
+							</excludes>
 						</configuration>
 					</execution>
 					<execution>
@@ -317,6 +323,11 @@
 						<configuration>
 							<dataFile>${coverage.integration.file}</dataFile>
 							<outputDirectory>${coverage.integration.report}</outputDirectory>
+							<excludes combine.self="override">
+								<exclude>Travel_Planner/Travel_Planner/seeder/**</exclude>
+								<exclude>Travel_Planner/Travel_Planner/config/*MigrationRunner*</exclude>
+								<exclude>Travel_Planner/Travel_Planner/config/*DataInitializer*</exclude>
+							</excludes>
 						</configuration>
 					</execution>
 					<!-- Explicit goals only: invoke after both groups actually ran on this source. -->
@@ -339,6 +350,11 @@
 						<configuration>
 							<dataFile>${project.build.directory}/jacoco-combined.exec</dataFile>
 							<outputDirectory>${project.reporting.outputDirectory}/jacoco-combined</outputDirectory>
+							<excludes combine.self="override">
+								<exclude>Travel_Planner/Travel_Planner/seeder/**</exclude>
+								<exclude>Travel_Planner/Travel_Planner/config/*MigrationRunner*</exclude>
+								<exclude>Travel_Planner/Travel_Planner/config/*DataInitializer*</exclude>
+							</excludes>
 						</configuration>
 					</execution>
 				</executions>

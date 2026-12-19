@@ -89,7 +89,7 @@ void main() {
   }
 
   group('Section Header Widget Tests', () {
-    testWidgets('Renders title, subtitle and action button', (tester) async {
+    testWidgets('TC-UI-ITN-54: Renders title, subtitle and action button', (tester) async {
       bool actionTapped = false;
       await tester.pumpWidget(
         MaterialApp(
@@ -112,7 +112,7 @@ void main() {
       expect(actionTapped, isTrue);
     });
 
-    testWidgets('Hides action button when onActionTap is null', (tester) async {
+    testWidgets('TC-UI-ITN-55: Hides action button when onActionTap is null', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(body: SectionHeader(title: 'Khám phá theo chủ đề')),
@@ -125,7 +125,7 @@ void main() {
   });
 
   group('Featured Itinerary Card Widget Tests', () {
-    testWidgets('Renders itinerary details and handles tap events', (
+    testWidgets('TC-UI-ITN-56: Renders itinerary details and handles tap events', (
       tester,
     ) async {
       bool cardTapped = false;
@@ -170,7 +170,7 @@ void main() {
   });
 
   group('Compact Itinerary Card Widget Tests', () {
-    testWidgets('Renders rating highlight', (tester) async {
+    testWidgets('TC-UI-ITN-57: Renders rating highlight', (tester) async {
       final item = createSampleItinerary(averageRating: 4.8, ratingCount: 12);
 
       await tester.pumpWidget(
@@ -190,7 +190,7 @@ void main() {
       expect(find.byIcon(Icons.star_rounded), findsOneWidget);
     });
 
-    testWidgets('Renders popular highlight', (tester) async {
+    testWidgets('TC-UI-ITN-58: Renders popular highlight', (tester) async {
       final item = createSampleItinerary(favoriteCount: 42);
 
       await tester.pumpWidget(
@@ -208,7 +208,7 @@ void main() {
       expect(find.text('42 yêu thích'), findsOneWidget);
     });
 
-    testWidgets('Renders theme highlight', (tester) async {
+    testWidgets('TC-UI-ITN-59: Renders theme highlight', (tester) async {
       final item = createSampleItinerary(categoryName: 'Biển đảo');
 
       await tester.pumpWidget(
@@ -228,7 +228,7 @@ void main() {
   });
 
   group('Theme Category Card Widget Tests', () {
-    testWidgets('Renders theme item and handles selection', (tester) async {
+    testWidgets('TC-UI-ITN-60: Renders theme item and handles selection', (tester) async {
       bool tapped = false;
       const categoryItem = ItineraryCategoryItem(
         title: 'Nghỉ dưỡng',
@@ -256,7 +256,7 @@ void main() {
   });
 
   group('Section Error View and Skeleton Loader Tests', () {
-    testWidgets('SectionErrorView displays message and retries on tap', (
+    testWidgets('TC-UI-ITN-61: SectionErrorView displays message and retries on tap', (
       tester,
     ) async {
       bool retryCalled = false;
@@ -276,7 +276,7 @@ void main() {
       expect(retryCalled, isTrue);
     });
 
-    testWidgets('SectionSkeletonLoader renders placeholders', (tester) async {
+    testWidgets('TC-UI-ITN-62: SectionSkeletonLoader renders placeholders', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(body: SectionSkeletonLoader(count: 3)),
@@ -288,7 +288,7 @@ void main() {
   });
 
   group('ExploreNotifier Section Management Unit Tests', () {
-    test('loadHomeSections populates sections independently', () async {
+    test('TC-UI-ITN-63: loadHomeSections populates sections independently', () async {
       final mockClient = MockClient((request) async {
         final path = request.url.path;
         final query = request.url.queryParameters;
@@ -383,7 +383,7 @@ void main() {
     });
 
     test(
-      'showAllForSection and closeViewingAll toggle section view mode',
+      'TC-UI-ITN-64: showAllForSection and closeViewingAll toggle section view mode',
       () async {
         final mockClient = MockClient((request) async {
           return http.Response(
@@ -420,7 +420,7 @@ void main() {
 
   group('ExploreScreen Discovery Homepage Integration Tests', () {
     testWidgets(
-      'Renders all homepage sections when loaded with multiple items',
+      'TC-UI-ITN-65: Renders all homepage sections when loaded with multiple items',
       (tester) async {
         final mockClient = MockClient((request) async {
           final path = request.url.path;
@@ -510,7 +510,7 @@ void main() {
       },
     );
 
-    testWidgets('Tapping See All switches to paginated view with back button', (
+    testWidgets('TC-UI-ITN-66: Tapping See All switches to paginated view with back button', (
       tester,
     ) async {
       final mockClient = MockClient((request) async {
@@ -580,7 +580,7 @@ void main() {
 
   group('ExploreSection Cross-Deduplication Regression Tests', () {
     testWidgets(
-      'All sections display valid cards when itinerary IDs overlap, preserving independent ordering and deduplicating recent',
+      'TC-UI-ITN-67: All sections display valid cards when itinerary IDs overlap, preserving independent ordering and deduplicating recent',
       (tester) async {
         final mockClient = MockClient((request) async {
           final path = request.url.path;
@@ -719,7 +719,7 @@ void main() {
       },
     );
 
-    testWidgets('Loading, error, and empty states remain correct', (
+    testWidgets('TC-UI-ITN-68: Loading, error, and empty states remain correct', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1080, 2400);

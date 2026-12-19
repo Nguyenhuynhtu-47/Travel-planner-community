@@ -159,7 +159,7 @@ void main() {
     }
 
     testWidgets(
-      'Renders AddPlaceToItinerarySheet with target selector and 2 tabs',
+      'TC-UI-PL-51: Renders AddPlaceToItinerarySheet with target selector and 2 tabs',
       (tester) async {
         final repo = ItineraryCrudRepository(
           apiClient: ApiClient(client: createMockClient()),
@@ -174,7 +174,7 @@ void main() {
     );
 
     testWidgets(
-      'Way 1: Pick places from source itinerary, disables existing duplicates and saves selected',
+      'TC-UI-PL-52: Way 1: Pick places from source itinerary, disables existing duplicates and saves selected',
       (tester) async {
         final repo = ItineraryCrudRepository(
           apiClient: ApiClient(client: createMockClient()),
@@ -212,7 +212,7 @@ void main() {
     );
 
     testWidgets(
-      'Way 2: Tab "Tìm địa điểm mới" renders map search CTA and instruction',
+      'TC-UI-PL-53: Way 2: Tab "Tìm địa điểm mới" renders map search CTA and instruction',
       (tester) async {
         final repo = ItineraryCrudRepository(
           apiClient: ApiClient(client: createMockClient()),

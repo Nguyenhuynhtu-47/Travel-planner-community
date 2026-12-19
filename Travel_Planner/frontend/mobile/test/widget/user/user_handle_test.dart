@@ -103,7 +103,7 @@ class _FakeAuthNotifier extends ChangeNotifier implements AuthNotifier {
 
 void main() {
   group('Decoupled Username and Public Profile Handle', () {
-    testWidgets('ProfileScreen displays @handle, shows display name, and hides login username', (tester) async {
+    testWidgets('TC-UI-USER-09: [checkpoint] ProfileScreen handle — co handle thi hien @handle va an username dang nhap; handle null hien "Chưa thiết lập" (gom USER-09, 11)', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -111,6 +111,7 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
+      // Buoc 1 (ca cu USER-09): handle da thiet lap
       final mockData = {
         'userId': 42,
         'username': 'private_login_username',
@@ -123,33 +124,47 @@ void main() {
         'createdAt': '2026-10-10T10:00:00',
       };
 
-      final authNotifier = _FakeAuthNotifier();
-      final repo = _MockProfileRepository(mockData);
-
       await tester.pumpWidget(
         MaterialApp(
           home: ProfileScreen(
-            authNotifier: authNotifier,
-            repository: repo,
+            authNotifier: _FakeAuthNotifier(),
+            repository: _MockProfileRepository(mockData),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      // Verify display name and handle
-      expect(find.text('Minh Danh'), findsWidgets);
-      expect(find.text('@minhdanh.travel'), findsWidgets);
+      expect(find.text('Minh Danh'), findsWidgets, reason: 'TC-UI-USER-09 buoc 1');
+      expect(find.text('@minhdanh.travel'), findsWidgets, reason: 'TC-UI-USER-09 buoc 1');
+      expect(find.text('private_login_username'), findsNothing, reason: 'TC-UI-USER-09 buoc 1');
+      expect(find.text('@private_login_username'), findsNothing, reason: 'TC-UI-USER-09 buoc 1');
+      expect(find.text('Tên đăng nhập'), findsNothing, reason: 'TC-UI-USER-09 buoc 1');
 
-      // Verify private login username is NOT displayed on the profile screen
-      expect(find.text('private_login_username'), findsNothing);
-      expect(find.text('@private_login_username'), findsNothing);
-      expect(find.text('Tên đăng nhập'), findsNothing);
+      // Buoc 2 (ca cu USER-11): handle null
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ProfileScreen(
+            authNotifier: _FakeAuthNotifier(),
+            repository: _MockProfileRepository({
+              'userId': 42,
+              'username': 'private_login_username',
+              'handle': null,
+              'fullName': 'Minh Danh',
+              'email': 'danh@example.com',
+              'role': 'USER',
+              'status': 'ACTIVE',
+            }),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-      // Verify @handle is present
-      expect(find.text('@minhdanh.travel'), findsWidgets);
+      expect(find.text('Chưa thiết lập'), findsOneWidget, reason: 'TC-UI-USER-11 buoc 2');
     });
 
-    testWidgets('ProfileScreen editing validates handle format', (tester) async {
+    testWidgets('TC-UI-USER-10: ProfileScreen editing validates handle format', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -210,41 +225,8 @@ void main() {
       expect(repo.lastUpdateData?['handle'], 'danh.travel2');
     });
 
-    testWidgets('ProfileScreen displays "Chưa thiết lập" when handle is null or empty', (tester) async {
-      tester.view.physicalSize = const Size(1080, 2400);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-
-      final mockData = {
-        'userId': 42,
-        'username': 'private_login_username',
-        'handle': null,
-        'fullName': 'Minh Danh',
-        'email': 'danh@example.com',
-        'role': 'USER',
-        'status': 'ACTIVE',
-      };
-
-      final authNotifier = _FakeAuthNotifier();
-      final repo = _MockProfileRepository(mockData);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ProfileScreen(
-            authNotifier: authNotifier,
-            repository: repo,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Chưa thiết lập'), findsOneWidget);
-    });
-
-    testWidgets('PublicProfileScreen displays @handle and hides login username', (tester) async {
+    testWidgets('TC-UI-USER-12: [checkpoint] Man hien cong khai an username dang nhap — PublicProfileScreen tai @handle, PublicUserListScreen hien @handle o subtitle (gom USER-12, 13)', (tester) async {
+      // Buoc 1 (ca cu USER-12): PublicProfileScreen
       const publicProfile = PublicProfile(
         userId: 99,
         username: 'secret_login_99',
@@ -265,15 +247,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Wanderer Nomad'), findsWidgets);
-      expect(find.text('@public.nomad'), findsOneWidget);
+      expect(find.text('Wanderer Nomad'), findsWidgets, reason: 'TC-UI-USER-12 buoc 1');
+      expect(find.text('@public.nomad'), findsOneWidget, reason: 'TC-UI-USER-12 buoc 1');
+      expect(find.text('secret_login_99'), findsNothing, reason: 'TC-UI-USER-12 buoc 1');
+      expect(find.text('@secret_login_99'), findsNothing, reason: 'TC-UI-USER-12 buoc 1');
 
-      // Strictly assert secret login username is never displayed
-      expect(find.text('secret_login_99'), findsNothing);
-      expect(find.text('@secret_login_99'), findsNothing);
-    });
-
-    testWidgets('PublicUserListScreen displays @handle in subtitle', (tester) async {
+      // Buoc 2 (ca cu USER-13): PublicUserListScreen
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -288,13 +269,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Twelve Traveler'), findsOneWidget);
-      expect(find.text('@traveler.twelve'), findsOneWidget);
-      expect(find.text('login_hidden_12'), findsNothing);
-      expect(find.text('@login_hidden_12'), findsNothing);
+      expect(find.text('Twelve Traveler'), findsOneWidget, reason: 'TC-UI-USER-13 buoc 2');
+      expect(find.text('@traveler.twelve'), findsOneWidget, reason: 'TC-UI-USER-13 buoc 2');
+      expect(find.text('login_hidden_12'), findsNothing, reason: 'TC-UI-USER-13 buoc 2');
+      expect(find.text('@login_hidden_12'), findsNothing, reason: 'TC-UI-USER-13 buoc 2');
     });
 
-    test('CreatorSummary displayName prefers fullName, falls back to @handle, never username', () {
+    test('TC-UI-USER-14: CreatorSummary displayName prefers fullName, falls back to @handle, never username', () {
       final withFullName = CreatorSummary.fromJson({
         'userId': 1,
         'username': 'hidden_login_1',
@@ -321,7 +302,7 @@ void main() {
       expect(emptyFallback.displayName, isNot(contains('hidden_login_3')));
     });
 
-    test('ItineraryComment displayName and replyToName decouple from username', () {
+    test('TC-UI-USER-15: ItineraryComment displayName and replyToName decouple from username', () {
       final comment = ItineraryComment.fromJson({
         'commentId': 100,
         'content': 'Tuyệt vời!',

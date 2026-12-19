@@ -4,7 +4,7 @@ import 'package:travel_planner_web/features/audit_logs/presentation/audit_log_pr
 void main() {
   group('AuditLogPresentation', () {
     test(
-      'translates action, target, result, and builds a contextual summary',
+      'TC-FE-UNIT-ADM-01: Dịch nhãn nhật ký kiểm toán — hành động/đối tượng/kết quả đã biết → trả nhãn tiếng Việt và dựng tóm tắt đủ bối cảnh',
       () {
         expect(
           AuditLogPresentation.actionLabel('PLACE_ADMIN_AREA_LINK'),
@@ -25,56 +25,63 @@ void main() {
       },
     );
 
-    test('compares flat and nested snapshots and labels known fields', () {
-      final comparison = AuditSnapshotComparison.parse(
-        '{"status":"ACTIVE","administrativeArea":{"code":null,"name":"Cũ"}}',
-        '{"status":"ACTIVE","administrativeArea":{"code":"20263","name":"Phường Sơn Trà"}}',
-      );
+    test(
+      'TC-FE-UNIT-ADM-02: So sánh snapshot trước/sau — JSON hợp lệ, thiếu một bên hoặc cả hai bên, và JSON lỗi → gắn nhãn từng trường, giữ thông báo và dữ liệu thô để soi kỹ thuật',
+      () {
+        // bước 1: snapshot hợp lệ có cả hai phía, so sánh phẳng lẫn lồng nhau
+        final comparison = AuditSnapshotComparison.parse(
+          '{"status":"ACTIVE","administrativeArea":{"code":null,"name":"Cũ"}}',
+          '{"status":"ACTIVE","administrativeArea":{"code":"20263","name":"Phường Sơn Trà"}}',
+        );
 
-      expect(comparison.isBeforeValid, isTrue);
-      expect(comparison.isAfterValid, isTrue);
-      expect(comparison.fields, hasLength(3));
-      final code = comparison.fields.singleWhere(
-        (field) => field.label == 'Mã khu vực hành chính',
-      );
-      expect(code.beforeValue, 'Chưa có dữ liệu');
-      expect(code.afterValue, '20263');
-      expect(code.changed, isTrue);
-      final status = comparison.fields.singleWhere(
-        (field) => field.label == 'Trạng thái',
-      );
-      expect(status.changed, isFalse);
-    });
+        expect(comparison.isBeforeValid, isTrue);
+        expect(comparison.isAfterValid, isTrue);
+        expect(comparison.fields, hasLength(3));
+        final code = comparison.fields.singleWhere(
+          (field) => field.label == 'Mã khu vực hành chính',
+        );
+        expect(code.beforeValue, 'Chưa có dữ liệu');
+        expect(code.afterValue, '20263');
+        expect(code.changed, isTrue);
+        final status = comparison.fields.singleWhere(
+          (field) => field.label == 'Trạng thái',
+        );
+        expect(status.changed, isFalse);
 
-    test('represents snapshots missing on either or both sides without inferring create', () {
-      final onlyAfter = AuditSnapshotComparison.parse(null, '{"name":"New"}');
-      expect(onlyAfter.hasBefore, isFalse);
-      expect(onlyAfter.hasAfter, isTrue);
-      expect(onlyAfter.beforeMessage, contains('không được lưu'));
-      expect(onlyAfter.fields.single.beforeValue, 'Không có snapshot');
+        // bước 2: chỉ có snapshot sau
+        final onlyAfter = AuditSnapshotComparison.parse(null, '{"name":"New"}');
+        expect(onlyAfter.hasBefore, isFalse);
+        expect(onlyAfter.hasAfter, isTrue);
+        expect(onlyAfter.beforeMessage, contains('không được lưu'));
+        expect(onlyAfter.fields.single.beforeValue, 'Không có snapshot');
 
-      final onlyBefore = AuditSnapshotComparison.parse('{"name":"Old"}', null);
-      expect(onlyBefore.hasBefore, isTrue);
-      expect(onlyBefore.hasAfter, isFalse);
-      expect(onlyBefore.afterMessage, contains('không được lưu'));
+        // bước 3: chỉ có snapshot trước
+        final onlyBefore = AuditSnapshotComparison.parse(
+          '{"name":"Old"}',
+          null,
+        );
+        expect(onlyBefore.hasBefore, isTrue);
+        expect(onlyBefore.hasAfter, isFalse);
+        expect(onlyBefore.afterMessage, contains('không được lưu'));
 
-      final neither = AuditSnapshotComparison.parse(null, '  ');
-      expect(neither.fields, isEmpty);
-      expect(neither.beforeMessage, isNotEmpty);
-      expect(neither.afterMessage, isNotEmpty);
-    });
+        // bước 4: không có snapshot ở cả hai phía
+        final neither = AuditSnapshotComparison.parse(null, '  ');
+        expect(neither.fields, isEmpty);
+        expect(neither.beforeMessage, isNotEmpty);
+        expect(neither.afterMessage, isNotEmpty);
 
-    test('keeps invalid snapshots available for technical inspection', () {
-      const malformed = '{not valid json';
-      final comparison = AuditSnapshotComparison.parse(
-        malformed,
-        '{"ok":true}',
-      );
+        // bước 5: snapshot sai cú pháp vẫn giữ nguyên dữ liệu thô
+        const malformed = '{not valid json';
+        final invalid = AuditSnapshotComparison.parse(
+          malformed,
+          '{"ok":true}',
+        );
 
-      expect(comparison.isBeforeValid, isFalse);
-      expect(comparison.rawBefore, malformed);
-      expect(comparison.isAfterValid, isTrue);
-      expect(comparison.fields, hasLength(1));
-    });
+        expect(invalid.isBeforeValid, isFalse);
+        expect(invalid.rawBefore, malformed);
+        expect(invalid.isAfterValid, isTrue);
+        expect(invalid.fields, hasLength(1));
+      },
+    );
   });
 }

@@ -82,8 +82,11 @@ class _DelayedMessagingRepository extends MessagingRepository {
 
 void main() {
   test(
-    'authenticated initial load retains both feeds and unread badges',
+    'TC-FE-UNIT-COMM-06: [checkpoint] Tải bảng tin lần đầu cho tài khoản - gom 4 ca (06,07,08,09)',
     () async {
+    // TC-FE-UNIT-COMM-06: Tải bảng tin lần đầu cho tài khoản
+    await (() async {
+      // Bước 1: Đăng nhập thành công giữ đủ feed công khai, feed đang theo dõi và các badge.
       final repository = _GuestFeedRepository()
         ..publicResponse = Future.value([
           PostModel(
@@ -123,12 +126,29 @@ void main() {
       expect(notifier.friendRequestsCount, 0);
       expect(notifier.messageRequestsCount, 2);
       expect(notifier.unreadStrangerMessagesCount, 3);
-    },
-  );
 
-  test(
-    'Guest feed operations clear personal state without requesting posts',
-    () async {
+      // Bước 2: Toàn bộ nguồn badge ném lỗi → count an toàn bằng 0 và không có activity.
+      final failingRepository = _GuestFeedRepository()..failUnreadCount = true;
+      final failingMessaging = _DelayedMessagingRepository()
+        ..failRequests = true
+        ..failCounts = true;
+      final failingNotifier = CommunityFeedNotifier(
+        repository: failingRepository,
+        messagingRepository: failingMessaging,
+      );
+      addTearDown(failingNotifier.dispose);
+
+      await failingNotifier.fetchBadges('signed-in-token');
+
+      expect(failingNotifier.unreadMessagesCount, 0);
+      expect(failingNotifier.friendRequestsCount, 0);
+      expect(failingNotifier.messageRequestsCount, 0);
+      expect(failingNotifier.unreadStrangerMessagesCount, 0);
+      expect(failingNotifier.hasCommunityActivity, isFalse);
+    })();
+    // TC-FE-UNIT-COMM-07: Tải bảng tin theo trạng thái tài khoản
+    await (() async {
+      // Bước 1: Guest dùng mọi thao tác feed nhưng repository không nhận request nào.
       final repository = _GuestFeedRepository();
       final notifier = CommunityFeedNotifier(repository: repository);
       addTearDown(notifier.dispose);
@@ -148,92 +168,39 @@ void main() {
       expect(notifier.unreadMessagesCount, 0);
       expect(notifier.friendRequestsCount, 0);
       expect(notifier.currentTab, 1);
-    },
-  );
 
-  test('failed badge sources leave safe zero counts', () async {
-    final repository = _GuestFeedRepository()..failUnreadCount = true;
-    final messaging = _DelayedMessagingRepository()
-      ..failRequests = true
-      ..failCounts = true;
-    final notifier = CommunityFeedNotifier(
-      repository: repository,
-      messagingRepository: messaging,
-    );
-    addTearDown(notifier.dispose);
-
-    await notifier.fetchBadges('signed-in-token');
-
-    expect(notifier.unreadMessagesCount, 0);
-    expect(notifier.friendRequestsCount, 0);
-    expect(notifier.messageRequestsCount, 0);
-    expect(notifier.unreadStrangerMessagesCount, 0);
-    expect(notifier.hasCommunityActivity, isFalse);
-  });
-
-  test(
-    'feed errors for the active account clear loading and expose retry state',
-    () async {
-      final repository = _GuestFeedRepository()
+      // Bước 2: Tài khoản đang dùng gặp lỗi feed → isLoading false và error tương ứng từng tab.
+      final errorRepository = _GuestFeedRepository()
         ..publicError = StateError('public offline')
         ..followingError = StateError('following offline');
-      final notifier = CommunityFeedNotifier(repository: repository);
-      addTearDown(notifier.dispose);
+      final errorNotifier = CommunityFeedNotifier(repository: errorRepository);
+      addTearDown(errorNotifier.dispose);
 
-      await notifier.loadPublic('account-token', refresh: true);
-      expect(notifier.error, 'Không thể tải bảng tin công đồng');
-      expect(notifier.isLoading, isFalse);
+      await errorNotifier.loadPublic('account-token', refresh: true);
+      expect(errorNotifier.error, 'Không thể tải bảng tin công đồng');
+      expect(errorNotifier.isLoading, isFalse);
 
-      repository.publicError = null;
-      notifier.setTab(1, 'account-token');
-      repository.followingError = StateError('following offline');
+      errorRepository.publicError = null;
+      errorNotifier.setTab(1, 'account-token');
+      errorRepository.followingError = StateError('following offline');
       await Future<void>.delayed(Duration.zero);
-      expect(notifier.error, 'Không thể tải bảng tin đang theo dõi');
-      expect(notifier.isLoading, isFalse);
-    },
-  );
-
-  test(
-    'stale feed errors after logout do not set errors on Guest state',
-    () async {
-      final repository = _GuestFeedRepository();
-      final publicResponse = Completer<List<PostModel>>();
-      final followingResponse = Completer<List<PostModel>>();
-      repository.publicResponse = publicResponse.future;
-      repository.followingResponse = followingResponse.future;
-      final notifier = CommunityFeedNotifier(repository: repository);
-      addTearDown(notifier.dispose);
-
-      final publicLoad = notifier.loadPublic('old-account', refresh: true);
-      final followingLoad = notifier.loadFollowing(
-        'old-account',
-        refresh: true,
-      );
-      notifier.resetForAccount();
-      publicResponse.completeError(StateError('late public failure'));
-      followingResponse.completeError(StateError('late following failure'));
-      await Future.wait([publicLoad, followingLoad]);
-
-      expect(notifier.error, isNull);
-      expect(notifier.isLoading, isFalse);
-      expect(notifier.publicPosts, isEmpty);
-      expect(notifier.followingPosts, isEmpty);
-    },
-  );
-
-  test(
-    'realtime post and engagement updates stay synchronized across feeds',
-    () {
+      expect(errorNotifier.error, 'Không thể tải bảng tin đang theo dõi');
+      expect(errorNotifier.isLoading, isFalse);
+    })();
+    // TC-FE-UNIT-COMM-08: Đồng bộ bài viết realtime
+    await (() async {
       final notifier = CommunityFeedNotifier(
         repository: _GuestFeedRepository(),
       );
       addTearDown(notifier.dispose);
       final post = _post(id: 20, owner: true, likes: 0, comments: 1);
 
+      // Bước 1: Bài mới xuất hiện ở cả feed công khai và feed đang theo dõi.
       notifier.addPost(post);
       expect(notifier.publicPosts.single.postId, 20);
       expect(notifier.followingPosts.single.postId, 20);
 
+      // Bước 2: Like và delta comment cập nhật đồng thời cả hai danh sách.
       notifier.applyLikeUpdate(20, true, 1);
       notifier.updateCommentCount(20, -3);
       expect(notifier.publicPosts.single.isLikedByMe, isTrue);
@@ -241,27 +208,50 @@ void main() {
       expect(notifier.publicPosts.single.commentCount, 0);
       expect(notifier.followingPosts.single.commentCount, 0);
 
+      // Bước 3: Xóa bài gỡ khỏi cả hai danh sách.
       notifier.removePost(20);
       expect(notifier.publicPosts, isEmpty);
       expect(notifier.followingPosts, isEmpty);
-    },
-  );
+    })();
+    // TC-FE-UNIT-COMM-09: Cách ly tài khoản sau reset
+    await (() async {
+      // Bước 1: Lỗi feed tới sau logout không set error trên Guest state.
+      final errorRepository = _GuestFeedRepository();
+      final publicResponse = Completer<List<PostModel>>();
+      final followingResponse = Completer<List<PostModel>>();
+      errorRepository.publicResponse = publicResponse.future;
+      errorRepository.followingResponse = followingResponse.future;
+      final errorNotifier = CommunityFeedNotifier(repository: errorRepository);
+      addTearDown(errorNotifier.dispose);
 
-  test(
-    'an older account response cannot repopulate Guest feed state',
-    () async {
-      final repository = _GuestFeedRepository();
-      final response = Completer<List<PostModel>>();
-      repository.publicResponse = response.future;
-      final notifier = CommunityFeedNotifier(repository: repository);
-      addTearDown(notifier.dispose);
+      final publicLoad = errorNotifier.loadPublic('old-account', refresh: true);
+      final followingLoad = errorNotifier.loadFollowing(
+        'old-account',
+        refresh: true,
+      );
+      errorNotifier.resetForAccount();
+      publicResponse.completeError(StateError('late public failure'));
+      followingResponse.completeError(StateError('late following failure'));
+      await Future.wait([publicLoad, followingLoad]);
 
-      final pendingLoad = notifier.loadPublic(
+      expect(errorNotifier.error, isNull);
+      expect(errorNotifier.isLoading, isFalse);
+      expect(errorNotifier.publicPosts, isEmpty);
+      expect(errorNotifier.followingPosts, isEmpty);
+
+      // Bước 2: Trang công khai của tài khoản cũ không repopulate Guest.
+      final publicRepository = _GuestFeedRepository();
+      final publicOnlyResponse = Completer<List<PostModel>>();
+      publicRepository.publicResponse = publicOnlyResponse.future;
+      final publicNotifier = CommunityFeedNotifier(repository: publicRepository);
+      addTearDown(publicNotifier.dispose);
+
+      final pendingPublicLoad = publicNotifier.loadPublic(
         'old-account-token',
         refresh: true,
       );
-      notifier.resetForAccount();
-      response.complete([
+      publicNotifier.resetForAccount();
+      publicOnlyResponse.complete([
         PostModel(
           postId: 10,
           content: 'private post',
@@ -271,29 +261,27 @@ void main() {
           createdAt: DateTime(2026),
         ),
       ]);
-      await pendingLoad;
+      await pendingPublicLoad;
 
-      expect(notifier.publicPosts, isEmpty);
-      expect(notifier.isLoading, isFalse);
-      expect(notifier.error, isNull);
-    },
-  );
+      expect(publicNotifier.publicPosts, isEmpty);
+      expect(publicNotifier.isLoading, isFalse);
+      expect(publicNotifier.error, isNull);
 
-  test(
-    'stale following-page response does not repopulate the next account',
-    () async {
-      final repository = _GuestFeedRepository();
-      final response = Completer<List<PostModel>>();
-      repository.followingResponse = response.future;
-      final notifier = CommunityFeedNotifier(repository: repository);
-      addTearDown(notifier.dispose);
+      // Bước 3: Trang đang theo dõi của tài khoản cũ không repopulate tài khoản kế tiếp.
+      final followingRepository = _GuestFeedRepository();
+      final followingOnlyResponse = Completer<List<PostModel>>();
+      followingRepository.followingResponse = followingOnlyResponse.future;
+      final followingNotifier = CommunityFeedNotifier(
+        repository: followingRepository,
+      );
+      addTearDown(followingNotifier.dispose);
 
-      final pendingLoad = notifier.loadFollowing(
+      final pendingFollowingLoad = followingNotifier.loadFollowing(
         'old-account-token',
         refresh: true,
       );
-      notifier.resetForAccount();
-      response.complete([
+      followingNotifier.resetForAccount();
+      followingOnlyResponse.complete([
         PostModel(
           postId: 11,
           content: 'private following post',
@@ -303,25 +291,21 @@ void main() {
           createdAt: DateTime(2026),
         ),
       ]);
-      await pendingLoad;
+      await pendingFollowingLoad;
 
-      expect(notifier.followingPosts, isEmpty);
-      expect(notifier.isLoading, isFalse);
-    },
-  );
+      expect(followingNotifier.followingPosts, isEmpty);
+      expect(followingNotifier.isLoading, isFalse);
 
-  test(
-    'stale pagination response does not append a prior account post',
-    () async {
-      final repository = _GuestFeedRepository();
-      final response = Completer<List<PostModel>>();
-      repository.publicResponse = response.future;
-      final notifier = CommunityFeedNotifier(repository: repository);
-      addTearDown(notifier.dispose);
+      // Bước 4: Trang phân trang chậm bị loại, không append bài của tài khoản trước.
+      final pagingRepository = _GuestFeedRepository();
+      final pagingResponse = Completer<List<PostModel>>();
+      pagingRepository.publicResponse = pagingResponse.future;
+      final pagingNotifier = CommunityFeedNotifier(repository: pagingRepository);
+      addTearDown(pagingNotifier.dispose);
 
-      final pendingLoad = notifier.loadMore('old-account-token');
-      notifier.resetForAccount();
-      response.complete([
+      final pendingMoreLoad = pagingNotifier.loadMore('old-account-token');
+      pagingNotifier.resetForAccount();
+      pagingResponse.complete([
         PostModel(
           postId: 12,
           content: 'private older post',
@@ -331,42 +315,41 @@ void main() {
           createdAt: DateTime(2026),
         ),
       ]);
-      await pendingLoad;
+      await pendingMoreLoad;
 
-      expect(notifier.publicPosts, isEmpty);
-      expect(notifier.isLoadingMore, isFalse);
+      expect(pagingNotifier.publicPosts, isEmpty);
+      expect(pagingNotifier.isLoadingMore, isFalse);
+
+      // Bước 5: Badge đọc được muộn sau reset không thể quay lại trạng thái tài khoản cũ.
+      final unreadResponse = Completer<int>();
+      final pendingResponse = Completer<int>();
+      final strangerResponse = Completer<int>();
+      final badgeRepository = _GuestFeedRepository();
+      badgeRepository.totalUnreadResponse = unreadResponse.future;
+      final badgeMessaging = _DelayedMessagingRepository()
+        ..pendingCount = pendingResponse.future
+        ..unreadCount = strangerResponse.future;
+      final badgeNotifier = CommunityFeedNotifier(
+        repository: badgeRepository,
+        messagingRepository: badgeMessaging,
+      );
+      addTearDown(badgeNotifier.dispose);
+
+      badgeRepository.publicResponse = Future.value(const []);
+      final pendingBadges = badgeNotifier.fetchBadges('old-account-token');
+      badgeNotifier.resetForAccount();
+      unreadResponse.complete(9);
+      pendingResponse.complete(4);
+      strangerResponse.complete(6);
+      await pendingBadges;
+
+      expect(badgeNotifier.unreadMessagesCount, 0);
+      expect(badgeNotifier.friendRequestsCount, 0);
+      expect(badgeNotifier.messageRequestsCount, 0);
+      expect(badgeNotifier.unreadStrangerMessagesCount, 0);
+    })();
     },
-  );
-
-  test('stale unread badges cannot return after account reset', () async {
-    final unreadResponse = Completer<int>();
-    final pendingResponse = Completer<int>();
-    final strangerResponse = Completer<int>();
-    final repository = _GuestFeedRepository();
-    repository.totalUnreadResponse = unreadResponse.future;
-    final messaging = _DelayedMessagingRepository()
-      ..pendingCount = pendingResponse.future
-      ..unreadCount = strangerResponse.future;
-    final notifier = CommunityFeedNotifier(
-      repository: repository,
-      messagingRepository: messaging,
-    );
-    addTearDown(notifier.dispose);
-
-    repository.publicResponse = Future.value(const []);
-    final pendingBadges = notifier.fetchBadges('old-account-token');
-    notifier.resetForAccount();
-    unreadResponse.complete(9);
-    pendingResponse.complete(4);
-    strangerResponse.complete(6);
-    await pendingBadges;
-
-    expect(notifier.unreadMessagesCount, 0);
-    expect(notifier.friendRequestsCount, 0);
-    expect(notifier.messageRequestsCount, 0);
-    expect(notifier.unreadStrangerMessagesCount, 0);
-  });
-}
+  );}
 
 PostModel _post({
   required int id,

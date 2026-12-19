@@ -168,27 +168,33 @@ void main() {
 
   group('Bottom Navigation Bar Structure & Destinations', () {
     testWidgets(
-      'displays exactly five icon-only destinations in the specified order without text labels',
+      'TC-UI-APP-07: MainNavigationShell dựng lần đầu — chưa tương tác → Explore là tab mặc định và thanh dưới có đúng năm destination icon-only theo thứ tự',
       (tester) async {
         await tester.pumpWidget(buildTestShell());
         await tester.pumpAndSettle();
 
+        // Bước 1: Explore (index 0) là đích mặc định
         final bottomNavFinder = find.byType(BottomNavigationBar);
-        expect(bottomNavFinder, findsOneWidget);
+        expect(
+          tester.widget<BottomNavigationBar>(bottomNavFinder).currentIndex,
+          equals(0),
+        );
+        expect(find.byType(ExploreScreen), findsOneWidget);
 
+        // Bước 2: thanh điều hướng có đúng năm item và ẩn toàn bộ nhãn
         final bottomNav = tester.widget<BottomNavigationBar>(bottomNavFinder);
         expect(bottomNav.items.length, equals(5));
         expect(bottomNav.showSelectedLabels, isFalse);
         expect(bottomNav.showUnselectedLabels, isFalse);
 
-        // Verify destination item labels for accessibility tooltips / semantics
+        // Bước 3: nhãn từng destination dùng cho accessibility tooltip / semantics
         expect(bottomNav.items[0].label, equals('Khám phá'));
         expect(bottomNav.items[1].label, equals('Cộng đồng'));
         expect(bottomNav.items[2].label, equals('Tạo lịch trình'));
         expect(bottomNav.items[3].label, equals('Bộ sưu tập'));
         expect(bottomNav.items[4].label, equals('Lịch trình của tôi'));
 
-        // Verify correct icons
+        // Bước 4: icon tương ứng hiển thị đúng, không có nhãn chữ
         expect(find.byIcon(Icons.explore), findsOneWidget); // selected
         expect(find.byIcon(Icons.dynamic_feed_outlined), findsOneWidget);
         expect(find.byIcon(Icons.add_circle_outline), findsOneWidget);
@@ -200,19 +206,8 @@ void main() {
       },
     );
 
-    testWidgets('Explore is the default destination (index 0)', (tester) async {
-      await tester.pumpWidget(buildTestShell());
-      await tester.pumpAndSettle();
-
-      final bottomNav = tester.widget<BottomNavigationBar>(
-        find.byType(BottomNavigationBar),
-      );
-      expect(bottomNav.currentIndex, equals(0));
-      expect(find.byType(ExploreScreen), findsOneWidget);
-    });
-
     testWidgets(
-      'Tapping each destination updates selected index and renders the correct screen',
+      'TC-UI-APP-08: Chuyển tab trong shell — chạm từng destination rồi nhập liệu ở tab Tạo → index và màn hình đúng, IndexedStack giữ nội dung form',
       (tester) async {
         final emittedDomains = <SyncDomain>[];
         final sub = AppSyncBus.instance.events.listen((e) {
@@ -225,7 +220,7 @@ void main() {
         await tester.pumpWidget(buildTestShell());
         await tester.pumpAndSettle();
 
-        // 1. Tap Community (Index 1)
+        // Bước 1: chạm Cộng đồng (index 1)
         await tester.tap(find.byIcon(Icons.dynamic_feed_outlined));
         await tester.pumpAndSettle();
         expect(emittedDomains, contains(SyncDomain.posts));
@@ -235,10 +230,10 @@ void main() {
         );
         expect(bottomNav.currentIndex, equals(1));
         expect(find.byType(CommunityScreen), findsOneWidget);
-        // The same page title also appears in the retained community tab subtree.
+        // Cùng tiêu đề này cũng xuất hiện ở subtree tab cộng đồng được giữ lại.
         expect(find.text('Cộng đồng'), findsWidgets);
 
-        // 2. Tap Create Itinerary (Index 2)
+        // Bước 2: chạm Tạo lịch trình (index 2) rồi bắt đầu form
         await tester.tap(find.byIcon(Icons.add_circle_outline));
         await tester.pumpAndSettle();
 
@@ -253,7 +248,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Tiêu đề lịch trình *'), findsOneWidget);
 
-        // 3. Tap Collection (Index 3)
+        // Bước 3: chạm Bộ sưu tập (index 3)
         await tester.tap(find.byIcon(Icons.collections_bookmark_outlined));
         await tester.pumpAndSettle();
         expect(emittedDomains, contains(SyncDomain.collections));
@@ -267,7 +262,7 @@ void main() {
         expect(find.text('Đã lưu'), findsOneWidget);
         expect(find.text('Yêu thích'), findsOneWidget);
 
-        // 4. Tap My Itineraries (Index 4)
+        // Bước 4: chạm Lịch trình của tôi (index 4)
         await tester.tap(find.byIcon(Icons.luggage_outlined));
         await tester.pumpAndSettle();
         expect(emittedDomains, contains(SyncDomain.itineraries));
@@ -279,7 +274,7 @@ void main() {
         expect(find.byType(MyItinerariesScreen), findsOneWidget);
         expect(find.text('Lịch trình của tôi'), findsWidgets);
 
-        // 5. Tap Explore (Index 0)
+        // Bước 5: chạm Khám phá (index 0)
         await tester.tap(find.byIcon(Icons.explore_outlined));
         await tester.pumpAndSettle();
         expect(emittedDomains, contains(SyncDomain.explore));
@@ -289,108 +284,71 @@ void main() {
         );
         expect(bottomNav.currentIndex, equals(0));
         expect(find.byType(ExploreScreen), findsOneWidget);
+
+        // Bước 6: nhập tiêu đề ở tab Tạo
+        await tester.tap(find.byIcon(Icons.add_circle_outline));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(
+            TextFormField,
+            'Ví dụ: Khám phá Đà Lạt 3 ngày 2 đêm',
+          ),
+          'Chuyến đi phượt Tây Bắc',
+        );
+        await tester.pump();
+
+        // Bước 7: đổi sang Cộng đồng rồi quay lại Tạo → form vẫn còn dữ liệu
+        await tester.tap(find.byIcon(Icons.dynamic_feed_outlined));
+        await tester.pumpAndSettle();
+        // Tiêu đề màn hình và nhãn thanh dưới dùng chung chuỗi này.
+        expect(find.text('Cộng đồng'), findsWidgets);
+
+        await tester.tap(find.byIcon(Icons.add_circle_outline));
+        await tester.pumpAndSettle();
+        expect(find.text('Chuyến đi phượt Tây Bắc'), findsOneWidget);
       },
     );
-
-    testWidgets('Preserves input state when switching between tabs', (
-      tester,
-    ) async {
-      await tester.pumpWidget(buildTestShell());
-      await tester.pumpAndSettle();
-
-      // Go to Create tab
-      await tester.tap(find.byIcon(Icons.add_circle_outline));
-      await tester.pumpAndSettle();
-
-      // Tap 'Bắt đầu' on Intro screen
-      await tester.ensureVisible(find.text('Bắt đầu'));
-      await tester.tap(find.text('Bắt đầu'));
-      await tester.pumpAndSettle();
-
-      // Enter custom text in the title field
-      await tester.enterText(
-        find.widgetWithText(
-          TextFormField,
-          'Ví dụ: Khám phá Đà Lạt 3 ngày 2 đêm',
-        ),
-        'Chuyến đi phượt Tây Bắc',
-      );
-      await tester.pump();
-
-      // Switch to Community tab
-      await tester.tap(find.byIcon(Icons.dynamic_feed_outlined));
-      await tester.pumpAndSettle();
-      // The screen title and retained bottom-navigation label share this text.
-      expect(find.text('Cộng đồng'), findsWidgets);
-
-      // Switch back to Create tab
-      await tester.tap(find.byIcon(Icons.add_circle_outline));
-      await tester.pumpAndSettle();
-
-      // Form text should be preserved by IndexedStack
-      expect(find.text('Chuyến đi phượt Tây Bắc'), findsOneWidget);
-    });
   });
 
   group('Notifications Entry Point & UI', () {
     testWidgets(
-      'Notification bell in Explore top-right opens NotificationsScreen',
+      'TC-UI-APP-09: Header Explore — một điểm vào thông báo và avatar shortcut không dropdown → bấm bell mở NotificationsScreen, bấm avatar mở ProfileScreen',
       (tester) async {
         await tester.pumpWidget(buildTestShell());
         await tester.pumpAndSettle();
 
-        // Find notification bell icon in AppBar
+        // Bước 1: shell chỉ có đúng một nút chuông thông báo
         final bellFinder = find.widgetWithIcon(
           IconButton,
           Icons.notifications_outlined,
         );
         expect(bellFinder, findsOneWidget);
 
-        // Tap the bell on ExploreScreen
-        await tester.tap(bellFinder.first);
-        await tester.pumpAndSettle();
-
-        // Verify NotificationsScreen opened
-        expect(find.byType(NotificationsScreen), findsOneWidget);
-        expect(find.text('Thông báo'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'ExploreScreen top-right app bar shows the profile avatar without a dropdown',
-      (tester) async {
-        await tester.pumpWidget(buildTestShell());
-        await tester.pumpAndSettle();
-
-        // Verify notification bell is displayed
-        expect(
-          find.widgetWithIcon(IconButton, Icons.notifications_outlined),
-          findsOneWidget,
-        );
-
-        // The header avatar is a direct shortcut, not a profile dropdown.
+        // Bước 2: avatar là shortcut trực tiếp, không phải dropdown
         expect(find.byTooltip('Hồ sơ cá nhân'), findsOneWidget);
         expect(find.byType(PopupMenuButton), findsNothing);
         expect(find.byIcon(Icons.arrow_drop_down), findsNothing);
         expect(find.text('traveler_viet'), findsNothing);
         expect(find.text('Nguyễn Văn Du Lịch'), findsNothing);
+
+        // Bước 3: bấm chuông ở góc phải Explore mở NotificationsScreen
+        await tester.tap(bellFinder.first);
+        await tester.pumpAndSettle();
+        expect(find.byType(NotificationsScreen), findsOneWidget);
+        expect(find.text('Thông báo'), findsOneWidget);
+
+        // Bước 4: quay lại Explore rồi bấm avatar mở ProfileScreen
+        Navigator.of(tester.element(find.byType(NotificationsScreen))).pop();
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Hồ sơ cá nhân'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ProfileScreen), findsOneWidget);
       },
     );
 
-    testWidgets('Tapping the Explore header avatar opens ProfileScreen', (
-      tester,
-    ) async {
-      await tester.pumpWidget(buildTestShell());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byTooltip('Hồ sơ cá nhân'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ProfileScreen), findsOneWidget);
-    });
-
     testWidgets(
-      'MyItinerariesScreen provides access to ProfileScreen via avatar',
+      'TC-UI-APP-10: MyItinerariesScreen dựng với initialIndex = 4 — màn hình lịch trình của tôi → avatar mở ProfileScreen',
       (tester) async {
         await tester.pumpWidget(buildTestShell(initialIndex: 4));
         await tester.pumpAndSettle();
@@ -403,23 +361,11 @@ void main() {
         expect(find.byType(ProfileScreen), findsOneWidget);
       },
     );
-
-    testWidgets('Notification center has one entry point in the main shell', (
-      tester,
-    ) async {
-      await tester.pumpWidget(buildTestShell());
-      await tester.pumpAndSettle();
-
-      expect(
-        find.widgetWithIcon(IconButton, Icons.notifications_outlined),
-        findsOneWidget,
-      );
-    });
   });
 
   group('Authentication & Modal Route Scoping', () {
     testWidgets(
-      'LoginScreen and RegisterScreen do not show bottom navigation bar',
+      'TC-UI-APP-11: Điều hướng tới màn hình xác thực — push LoginScreen rồi sang RegisterScreen → không màn hình nào hiển thị thanh điều hướng',
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
@@ -442,13 +388,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        // Bước 1: LoginScreen là route phủ toàn màn hình
         await tester.tap(find.text('Mở đăng nhập'));
         await tester.pumpAndSettle();
 
         expect(find.byType(LoginScreen), findsOneWidget);
         expect(find.byType(BottomNavigationBar), findsNothing);
 
-        // Tap register
+        // Bước 2: sang RegisterScreen cũng không có thanh điều hướng
         await tester.ensureVisible(find.text('Đăng ký ngay'));
         await tester.tap(find.text('Đăng ký ngay'));
         await tester.pumpAndSettle();
@@ -459,7 +406,7 @@ void main() {
     );
 
     testWidgets(
-      'ProfileScreen in guest mode renders login prompt and does not hang',
+      'TC-UI-APP-12: ProfileScreen ở chế độ khách — token = null → màn hình render prompt đăng nhập và không treo',
       (tester) async {
         final guestAuth = MockAuthNotifier(); // token == null
         await tester.pumpWidget(
@@ -484,31 +431,32 @@ void main() {
   });
 
   group('Layout & Safe Area Tests', () {
-    testWidgets('renders cleanly without overflow on small screen (360x640)', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(360 * 2, 640 * 2);
-      tester.view.devicePixelRatio = 2.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets(
+      'TC-UI-APP-13: Shell trên màn hình nhỏ 360x640 — đi qua lần lượt năm tab → không phát sinh exception overflow hay ràng buộc',
+      (tester) async {
+        tester.view.physicalSize = const Size(360 * 2, 640 * 2);
+        tester.view.devicePixelRatio = 2.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(buildTestShell());
-      await tester.pumpAndSettle();
-
-      expect(tester.takeException(), isNull);
-
-      // Cycle through each tab to verify no constraint or overflow errors
-      for (final icon in [
-        Icons.dynamic_feed_outlined,
-        Icons.add_circle_outline,
-        Icons.collections_bookmark_outlined,
-        Icons.luggage_outlined,
-        Icons.explore_outlined,
-      ]) {
-        await tester.tap(find.byIcon(icon));
+        await tester.pumpWidget(buildTestShell());
         await tester.pumpAndSettle();
+
         expect(tester.takeException(), isNull);
-      }
-    });
+
+        // Lần lượt chuyển từng tab để kiểm tra lỗi ràng buộc / tràn
+        for (final icon in [
+          Icons.dynamic_feed_outlined,
+          Icons.add_circle_outline,
+          Icons.collections_bookmark_outlined,
+          Icons.luggage_outlined,
+          Icons.explore_outlined,
+        ]) {
+          await tester.tap(find.byIcon(icon));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
   });
 }

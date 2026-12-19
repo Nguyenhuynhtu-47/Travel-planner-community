@@ -154,7 +154,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('CustomLocationResult Model', () {
-    test('Constructs directly with provided attributes', () {
+    test(
+    'TC-UI-PL-86: [checkpoint] Constructs directly with provided attributes - gom 3 ca (86,87,88)',
+    () async {
+    // TC-UI-PL-86: Constructs directly with provided attributes
+    await (() async {
       const result = CustomLocationResult(
         locationName: 'Quán Bún Bò Huế',
         address: '19 Nguyễn Huệ, Quận 1',
@@ -171,11 +175,9 @@ void main() {
       expect(result.placeId, 'osm-way-99');
       expect(result.locationProvider, 'LOCATION_IQ');
       expect(result.toString(), contains('Quán Bún Bò Huế'));
-    });
-
-    test(
-      'fromSearchResult factory converts LocationSearchResult correctly',
-      () {
+    })();
+    // TC-UI-PL-87: fromSearchResult factory converts LocationSearchResult corre
+    await (() async {
         const searchResult = LocationSearchResult(
           placeId: 'place-77',
           name: 'Hồ Gươm',
@@ -192,12 +194,9 @@ void main() {
         expect(custom.longitude, 105.8544);
         expect(custom.placeId, 'place-77');
         expect(custom.locationProvider, 'LOCATION_IQ');
-      },
-    );
-
-    test(
-      'fromSearchResult uses fallback name when search result name is empty',
-      () {
+      })();
+    // TC-UI-PL-88: fromSearchResult uses fallback name when search result name 
+    await (() async {
         const searchResult = LocationSearchResult(
           placeId: '',
           name: '',
@@ -211,13 +210,13 @@ void main() {
         expect(custom.address, isNull);
         expect(custom.placeId, isNull);
         expect(custom.locationProvider, 'LOCATION_IQ');
-      },
-    );
-  });
+      })();
+    },
+  );});
 
   group('LocationPickerSheet Widget Tests', () {
     testWidgets(
-      'Renders search input, map, and initial hint when no center is provided',
+      'TC-UI-PL-89: Renders search input, map, and initial hint when no center is provided',
       (tester) async {
         tester.view.physicalSize = const Size(400, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -254,7 +253,7 @@ void main() {
     );
 
     testWidgets(
-      'Renders initial marker and enables confirm button when initialCenter is passed',
+      'TC-UI-PL-90: Renders initial marker and enables confirm button when initialCenter is passed',
       (tester) async {
         tester.view.physicalSize = const Size(400, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -287,7 +286,7 @@ void main() {
       },
     );
 
-    testWidgets('Search query under 2 chars does not call searchLocations', (
+    testWidgets('TC-UI-PL-91: Search query under 2 chars does not call searchLocations', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(400, 800);
@@ -309,7 +308,7 @@ void main() {
       expect(fakeRepo.searchCallCount, 0);
     });
 
-    testWidgets('Search provider stays hidden behind one suggestion flow', (
+    testWidgets('TC-UI-PL-92: Search provider stays hidden behind one suggestion flow', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(400, 800);
@@ -333,7 +332,7 @@ void main() {
       expect(find.text('Dùng LocationIQ'), findsNothing);
     });
 
-    testWidgets('TomTom suggestion resolves Details before selection', (
+    testWidgets('TC-UI-PL-93: TomTom suggestion resolves Details before selection', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(400, 800);
@@ -389,7 +388,7 @@ void main() {
     });
 
     testWidgets(
-      'Debounced search query calls searchLocations and displays results',
+      'TC-UI-PL-94: Debounced search query calls searchLocations and displays results',
       (tester) async {
         tester.view.physicalSize = const Size(400, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -437,7 +436,7 @@ void main() {
       },
     );
 
-    testWidgets('Search handles HTTP 429 rate limit error gracefully', (
+    testWidgets('TC-UI-PL-95: Search handles HTTP 429 rate limit error gracefully', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(400, 800);
@@ -469,7 +468,7 @@ void main() {
     });
 
     testWidgets(
-      'Search handles generic network error gracefully without crashing',
+      'TC-UI-PL-96: Search handles generic network error gracefully without crashing',
       (tester) async {
         tester.view.physicalSize = const Size(400, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -497,7 +496,7 @@ void main() {
       },
     );
 
-    testWidgets('Tapping map drops pin and sets fallback name Vị trí đã ghim', (
+    testWidgets('TC-UI-PL-97: Tapping map drops pin and sets fallback name Vị trí đã ghim', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(400, 800);
@@ -539,7 +538,7 @@ void main() {
     });
 
     testWidgets(
-      'Reverse geocode failure preserves fallback label Vị trí đã ghim and allows confirmation',
+      'TC-UI-PL-98: Reverse geocode failure preserves fallback label Vị trí đã ghim and allows confirmation',
       (tester) async {
         tester.view.physicalSize = const Size(400, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -596,7 +595,7 @@ void main() {
       },
     );
 
-    testWidgets('Tapping Hủy pops sheet returning null', (tester) async {
+    testWidgets('TC-UI-PL-99: Tapping Hủy pops sheet returning null', (tester) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -637,7 +636,7 @@ void main() {
     });
 
     testWidgets(
-      'Editing location name via dialog updates custom location name',
+      'TC-UI-PL-100: Editing location name via dialog updates custom location name',
       (tester) async {
         tester.view.physicalSize = const Size(400, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -681,7 +680,7 @@ void main() {
 
   group('ActivityFormBottomSheet Location Integration Tests', () {
     testWidgets(
-      'ActivityFormBottomSheet shows map picker button and saves custom location',
+      'TC-UI-PL-101: ActivityFormBottomSheet shows map picker button and saves custom location',
       (tester) async {
         tester.view.physicalSize = const Size(400, 900);
         tester.view.devicePixelRatio = 1.0;
@@ -776,7 +775,7 @@ void main() {
     );
 
     testWidgets(
-      'Editing activity preserves existing custom location on normal edit',
+      'TC-UI-PL-102: Editing activity preserves existing custom location on normal edit',
       (tester) async {
         tester.view.physicalSize = const Size(400, 900);
         tester.view.devicePixelRatio = 1.0;
@@ -850,7 +849,7 @@ void main() {
     );
 
     testWidgets(
-      'Activity Form has single unified location picker without destination dropdown',
+      'TC-UI-PL-103: Activity Form has single unified location picker without destination dropdown',
       (tester) async {
         tester.view.physicalSize = const Size(400, 900);
         tester.view.devicePixelRatio = 1.0;
@@ -912,7 +911,7 @@ void main() {
     );
 
     testWidgets(
-      'Clearing custom location transitions activity to No Location (State 3)',
+      'TC-UI-PL-104: Clearing custom location transitions activity to No Location (State 3)',
       (tester) async {
         tester.view.physicalSize = const Size(400, 900);
         tester.view.devicePixelRatio = 1.0;
@@ -982,7 +981,7 @@ void main() {
 
   group('ActivityTimelineItem Custom Location Display', () {
     testWidgets(
-      'ActivityTimelineItem renders custom location snapshot when destination is null',
+      'TC-UI-PL-105: ActivityTimelineItem renders custom location snapshot when destination is null',
       (tester) async {
         const activity = ActivityDetail(
           activityId: 1,
@@ -1010,7 +1009,7 @@ void main() {
     );
 
     testWidgets(
-      'ActivityTimelineItem renders coordinate-only snapshot when locationName is null',
+      'TC-UI-PL-106: ActivityTimelineItem renders coordinate-only snapshot when locationName is null',
       (tester) async {
         const activity = ActivityDetail(
           activityId: 2,
@@ -1033,7 +1032,7 @@ void main() {
   });
 
   group('Location Result Types', () {
-    test('LocationSearchResult isCityOrAdministrative correctly identifies regions vs POIs', () {
+    test('TC-UI-PL-107: LocationSearchResult isCityOrAdministrative correctly identifies regions vs POIs', () {
       const cityResult = LocationSearchResult(
         placeId: '1',
         name: 'Đà Lạt',

@@ -21,8 +21,11 @@ void main() {
   );
 
   test(
-    'list encodes Vietnamese search, pagination, filters and authorization',
+    'TC-FE-UNIT-NOT-06: [checkpoint] Danh sách thông báo - gom 4 ca (06,07,08,09)',
     () async {
+    // TC-FE-UNIT-NOT-06: Danh sách thông báo
+    await (() async {
+      // bước 1: mã hóa từ khóa, trang, bộ lọc và header ủy quyền
       final repo = repository((request) async {
         expect(request.method, 'GET');
         expect(request.url.path, '/api/admin/announcements');
@@ -53,25 +56,23 @@ void main() {
         {'id': 9},
       ]);
       expect(result['totalPages'], 3);
-    },
-  );
 
-  test(
-    'empty optional filters are omitted and default page size is preserved',
-    () async {
-      final repo = repository((request) async {
+      // bước 2: bộ lọc rỗng bị loại, giữ phân trang mặc định
+      final defaultRepo = repository((request) async {
         expect(request.url.queryParameters, {'page': '0', 'size': '20'});
         return json({'content': []});
       });
-      expect(await repo.list('session', status: '', type: '', query: '  '), {
+      expect(await defaultRepo.list('session', status: '', type: '', query: '  '), {
         'content': [],
       });
-    },
-  );
 
-  test(
-    'summary retains count keys and normalizes numeric and null values',
-    () async {
+      // bước 3: đáp ứng không phải dạng danh sách bị từ chối
+      final malformedRepo = repository((_) async => json([]));
+      await expectLater(malformedRepo.list('session'), throwsFormatException);
+    })();
+    // TC-FE-UNIT-NOT-07: Tóm tắt thông báo
+    await (() async {
+      // bước 1: giữ khóa đếm, chuẩn hóa 2.0 -> 2 và null -> 0
       final repo = repository(
         (_) async => json({'total': 4, 'draft': 2.0, 'cancelled': null}),
       );
@@ -80,22 +81,13 @@ void main() {
         'draft': 2,
         'cancelled': 0,
       });
-    },
-  );
 
-  for (final operation in ['list', 'summary']) {
-    test('$operation rejects an invalid list-shaped response', () async {
-      final repo = repository((_) async => json([]));
-      await expectLater(
-        operation == 'list' ? repo.list('session') : repo.summary('session'),
-        throwsFormatException,
-      );
-    });
-  }
-
-  test(
-    'create update publish and cancel use distinct endpoints and payloads',
-    () async {
+      // bước 2: đáp ứng không phải dạng danh sách bị từ chối
+      final malformedRepo = repository((_) async => json([]));
+      await expectLater(malformedRepo.summary('session'), throwsFormatException);
+    })();
+    // TC-FE-UNIT-NOT-08: Vòng đời thông báo
+    await (() async {
       final requests = <http.Request>[];
       final repo = repository((request) async {
         requests.add(request);
@@ -127,12 +119,9 @@ void main() {
         requests.every((r) => r.headers['Authorization'] == 'Bearer session'),
         isTrue,
       );
-    },
-  );
-
-  test(
-    'backend authorization failure is propagated without reporting success',
-    () async {
+    })();
+    // TC-FE-UNIT-NOT-09: Công khai khi backend từ chối quyền
+    await (() async {
       final repo = repository(
         (_) async => json({'message': 'Không có quyền'}, 403),
       );
@@ -144,6 +133,6 @@ void main() {
               .having((e) => e.message, 'message', 'Không có quyền'),
         ),
       );
+    })();
     },
-  );
-}
+  );}

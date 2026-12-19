@@ -234,7 +234,7 @@ int _imageCountForUrl(WidgetTester tester, String url) => tester
 
 void main() {
   testWidgets(
-    'REST and realtime copies update one rendered message instead of duplicating it',
+    'TC-UI-MSG-01: REST and realtime copies update one rendered message instead of duplicating it',
     (tester) async {
       final realtime = _EventRealtimeClient();
       addTearDown(realtime.dispose);
@@ -264,7 +264,7 @@ void main() {
     },
   );
 
-  testWidgets('out of order realtime messages render in sequence order', (
+  testWidgets('TC-UI-MSG-02: out of order realtime messages render in sequence order', (
     tester,
   ) async {
     final now = DateTime(2026, 1, 1);
@@ -304,7 +304,7 @@ void main() {
   });
 
   testWidgets(
-    'peer read cursor never regresses after duplicate or older realtime events',
+    'TC-UI-MSG-03: peer read cursor never regresses after duplicate or older realtime events',
     (tester) async {
       final realtime = _EventRealtimeClient();
       addTearDown(realtime.dispose);
@@ -337,7 +337,7 @@ void main() {
     },
   );
 
-  testWidgets('uses the current realtime snapshot and shows avatar/time', (
+  testWidgets('TC-UI-MSG-04: uses the current realtime snapshot and shows avatar/time', (
     tester,
   ) async {
     final now = DateTime.now();
@@ -379,7 +379,7 @@ void main() {
     expect(find.text(MessagingDateTime.format(now)), findsOneWidget);
   });
 
-  testWidgets('shows own avatar from profile on the outgoing side', (
+  testWidgets('TC-UI-MSG-05: shows own avatar from profile on the outgoing side', (
     tester,
   ) async {
     final now = DateTime.now();
@@ -405,7 +405,7 @@ void main() {
     expect(find.text('Tin nhắn của tôi'), findsOneWidget);
   });
 
-  testWidgets('falls back to the peer profile avatar for incoming messages', (
+  testWidgets('TC-UI-MSG-06: falls back to the peer profile avatar for incoming messages', (
     tester,
   ) async {
     await _showChat(
@@ -427,7 +427,7 @@ void main() {
     );
   });
 
-  testWidgets('shows one avatar for a run of consecutive own messages', (
+  testWidgets('TC-UI-MSG-07: shows one avatar for a run of consecutive own messages', (
     tester,
   ) async {
     final now = DateTime.now();
@@ -451,7 +451,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('refreshes own avatar after the profile changes', (tester) async {
+  testWidgets('TC-UI-MSG-08: refreshes own avatar after the profile changes', (tester) async {
     final auth = _AuthenticatedNotifier(
       avatar: 'https://example.test/old-avatar.png',
     );
@@ -475,7 +475,7 @@ void main() {
     expect(_imageCountForUrl(tester, 'https://example.test/new-avatar.png'), 1);
   });
 
-  testWidgets('wraps long messages without overflowing a narrow screen', (
+  testWidgets('TC-UI-MSG-09: wraps long messages without overflowing a narrow screen', (
     tester,
   ) async {
     final longMessage = List.filled(60, 'Nội dung dài').join(' ');
@@ -497,7 +497,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('requires confirmation before blocking and then disables send', (
+  testWidgets('TC-UI-MSG-10: requires confirmation before blocking and then disables send', (
     tester,
   ) async {
     final repository = _ChatRepository([
@@ -549,7 +549,7 @@ void main() {
     expect(find.text('Lịch sử được giữ'), findsOneWidget);
   });
 
-  testWidgets('shows unblock action after restoring persisted block state', (
+  testWidgets('TC-UI-MSG-11: shows unblock action after restoring persisted block state', (
     tester,
   ) async {
     final repository = _ChatRepository(const [], blockedUserIds: {2});
@@ -579,7 +579,7 @@ void main() {
     expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
   });
 
-  testWidgets('friends-only stranger thread permits multiple sender messages', (
+  testWidgets('TC-UI-MSG-12: friends-only stranger thread permits multiple sender messages', (
     tester,
   ) async {
     final repository = _ChatRepository(const []);
@@ -624,7 +624,7 @@ void main() {
   });
 
   testWidgets(
-    'accepted chat remains normal after unfriend and ignores new privacy policy',
+    'TC-UI-MSG-13: accepted chat remains normal after unfriend and ignores new privacy policy',
     (tester) async {
       final repository = _ChatRepository(const []);
       await _showChat(tester, messages: const [], repository: repository);
@@ -645,7 +645,7 @@ void main() {
     },
   );
 
-  testWidgets('opening pending request does not mark it read until accepted', (
+  testWidgets('TC-UI-MSG-14: opening pending request does not mark it read until accepted', (
     tester,
   ) async {
     final incoming = _message(
@@ -686,7 +686,7 @@ void main() {
   });
 
   testWidgets(
-    'restricted pending thread keeps old visible history without exposing sender notice',
+    'TC-UI-MSG-15: restricted pending thread keeps old visible history without exposing sender notice',
     (tester) async {
       final previousMessage = _message(
         id: 2,

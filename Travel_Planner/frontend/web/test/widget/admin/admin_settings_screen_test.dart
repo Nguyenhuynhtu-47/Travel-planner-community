@@ -46,7 +46,8 @@ void main() {
   final jsonHeaders = {'content-type': 'application/json; charset=utf-8'};
 
   group('System Settings UI Tests (IDs 7.4 - 7.6)', () {
-    testWidgets('Loads grouped settings, validates >5MB upload, updates setting, and toggles maintenance with confirmation', (tester) async {
+    testWidgets('TC-UI-ADM-64: Cài đặt hệ thống theo nhóm — sửa ngưỡng upload, bật bảo trì có xác nhận rồi dựng lại khi API lỗi → validate 1-5MB, PUT đúng key, retry/empty và chặn non-ADMIN', (tester) async {
+      // bước 1: nạp nhóm cấu hình và luồng sửa giá trị
       tester.view.physicalSize = const Size(1440, 960);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -175,16 +176,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(maintenanceMode, isTrue);
       expect(find.text('Đang bảo trì'), findsOneWidget);
-    });
 
-    testWidgets('Handles error + retry state and blocks non-ADMIN users', (tester) async {
+      // bước 2: màn hẹp hơn với lỗi tải cấu hình -> Thử lại -> empty state
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
       bool failOnce = true;
 
-      final mockClient = MockClient((request) async {
+      final errorClient = MockClient((request) async {
         if (request.url.path == '/api/auth/me') {
           return http.Response(jsonEncode({'userId': 1, 'username': 'admin_root', 'role': 'ADMIN'}), 200, headers: jsonHeaders);
         }
@@ -198,14 +198,15 @@ void main() {
         return http.Response('Not Found', 404);
       });
 
-      final apiClient = ApiClient(client: mockClient);
-      final adminNotifier = await _buildNotifier(mockClient);
+      final errorApiClient = ApiClient(client: errorClient);
+      final errorNotifier = await _buildNotifier(errorClient);
 
       await tester.pumpWidget(
         MaterialApp(
           home: AdminSettingsScreen(
-            authNotifier: adminNotifier,
-            repository: SettingsRepository(apiClient: apiClient),
+            key: const ValueKey('settings-error'),
+            authNotifier: errorNotifier,
+            repository: SettingsRepository(apiClient: errorApiClient),
           ),
         ),
       );
@@ -216,7 +217,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Chưa có cấu hình hệ thống nào.'), findsOneWidget);
 
-      // Non-ADMIN block
+      // bước 3: cùng màn với tài khoản USER
       final userMockClient = MockClient((request) async {
         if (request.url.path == '/api/auth/me') {
           return http.Response(jsonEncode({'userId': 2, 'username': 'normal_user', 'role': 'USER'}), 200, headers: jsonHeaders);

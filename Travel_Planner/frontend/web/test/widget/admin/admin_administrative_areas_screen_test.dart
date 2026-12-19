@@ -55,7 +55,7 @@ void main() {
 
   group('Administrative Areas (IDs 5.6 - 5.9)', () {
     testWidgets(
-      'ID 5.6 & 5.7: Loads dynamic province/child hierarchy, stats, and handles error+retry',
+      'TC-UI-ADM-01: ID 5.6 & 5.7: Loads dynamic province/child hierarchy, stats, and handles error+retry',
       (tester) async {
         tester.view.physicalSize = const Size(1440, 960);
         tester.view.devicePixelRatio = 1.0;
@@ -183,7 +183,7 @@ void main() {
     );
 
     testWidgets(
-      'ID 5.8: Sequential Batch Resolve chunks by 50, respects dryRun, continues on error, and supports idempotent retry',
+      'TC-UI-ADM-02: ID 5.8: Sequential Batch Resolve chunks by 50, respects dryRun, continues on error, and supports idempotent retry',
       (tester) async {
         tester.view.physicalSize = const Size(1440, 960);
         tester.view.devicePixelRatio = 1.0;
@@ -364,7 +364,7 @@ void main() {
     );
 
     testWidgets(
-      'ID 5.9: Integrates PlaceAdministrativeAreaDialog into AdminPlacesScreen',
+      'TC-UI-ADM-03: ID 5.9: Integrates PlaceAdministrativeAreaDialog into AdminPlacesScreen',
       (tester) async {
         tester.view.physicalSize = const Size(1440, 900);
         tester.view.devicePixelRatio = 1.0;
@@ -503,7 +503,7 @@ void main() {
     );
 
     testWidgets(
-      'Redesigned table supports search, child error retry, and overwrite mode toggle in dialog',
+      'TC-UI-ADM-04: Redesigned table supports search, child error retry, and overwrite mode toggle in dialog',
       (tester) async {
         tester.view.physicalSize = const Size(1440, 960);
         tester.view.devicePixelRatio = 1.0;
@@ -673,7 +673,7 @@ void main() {
     );
 
     testWidgets(
-      'Admin can create and rename areas and sees Backend delete conflicts',
+      'TC-UI-ADM-05: Admin can create and rename areas and sees Backend delete conflicts',
       (tester) async {
         tester.view.physicalSize = const Size(1440, 960);
         tester.view.devicePixelRatio = 1.0;
@@ -804,7 +804,7 @@ void main() {
       },
     );
 
-    test('Region mapping covers all 34 unique province codes and handles unknown codes safely', () {
+    test('TC-UI-ADM-06: Region mapping covers all 34 unique province codes and handles unknown codes safely', () {
       expect(kProvinceCodeToRegion.length, 34);
       final northCount = kProvinceCodeToRegion.values
           .where((r) => r == VietnamRegion.north)
@@ -824,7 +824,7 @@ void main() {
     });
 
     testWidgets(
-      'Removes Status column and supports search -> region filter -> pagination with child expansion isolation',
+      'TC-UI-ADM-07: Removes Status column and supports search -> region filter -> pagination with child expansion isolation',
       (tester) async {
         tester.view.physicalSize = const Size(1440, 960);
         tester.view.devicePixelRatio = 1.0;

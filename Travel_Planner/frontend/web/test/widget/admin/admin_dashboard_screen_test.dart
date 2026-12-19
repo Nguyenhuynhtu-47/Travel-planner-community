@@ -48,12 +48,13 @@ void main() {
 
   group('Admin Dashboard Operational Workspaces & Real Data Tests', () {
     testWidgets(
-      'Renders real pending reports and recent posts with operational actions',
+      'TC-UI-ADM-10: Bảng điều hành vận hành — dựng dashboard với số liệu thật rồi dựng lại khi API lỗi → KPI, báo cáo chờ, bài viết gần đây, điều hướng action và banner retry đều đúng',
       (tester) async {
         tester.view.physicalSize = const Size(1920, 1080);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
+        // bước 1: dữ liệu thật render KPI và danh sách nghiệp vụ
         SharedPreferences.setMockInitialValues({'auth_token': 'jwt'});
         final validToken = _createMockJwt(
           expSeconds: DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600,
@@ -221,26 +222,22 @@ void main() {
         await tester.tap(find.text('Xem tất cả →'));
         await tester.pump();
         expect(targetTab, AdminTab.posts);
-      },
-    );
 
-    testWidgets(
-      'Dashboard renders clean error banner with retry button on failure',
-      (tester) async {
+        // bước 2: repository lỗi thì hiện banner sạch kèm nút Thử lại, retry nạp lại thành công
         SharedPreferences.setMockInitialValues({'auth_token': 'jwt'});
-        final validToken = _createMockJwt(
+        final retryToken = _createMockJwt(
           expSeconds: DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600,
         );
-        final authStorage = AuthStorage();
-        await authStorage.saveToken(validToken);
-        await authStorage.saveUser({
+        final retryStorage = AuthStorage();
+        await retryStorage.saveToken(retryToken);
+        await retryStorage.saveUser({
           'userId': 1,
           'username': 'admin_root',
           'role': 'ADMIN',
         });
 
-        final jsonHeaders = {'content-type': 'application/json; charset=utf-8'};
-        final mockClient = MockClient((request) async {
+        final retryHeaders = {'content-type': 'application/json; charset=utf-8'};
+        final retryClient = MockClient((request) async {
           if (request.url.path == '/api/auth/me') {
             return http.Response(
               jsonEncode({
@@ -249,38 +246,39 @@ void main() {
                 'role': 'ADMIN',
               }),
               200,
-              headers: jsonHeaders,
+              headers: retryHeaders,
             );
           }
           if (request.url.path == '/api/health') {
             return http.Response(
               jsonEncode({'status': 'UP'}),
               200,
-              headers: jsonHeaders,
+              headers: retryHeaders,
             );
           }
           return http.Response(
             jsonEncode({'content': [], 'totalElements': 0}),
             200,
-            headers: jsonHeaders,
+            headers: retryHeaders,
           );
         });
 
-        final authNotifier = AuthNotifier(
-          storage: authStorage,
-          repository: AuthRepository(apiClient: ApiClient(client: mockClient)),
+        final retryNotifier = AuthNotifier(
+          storage: retryStorage,
+          repository: AuthRepository(apiClient: ApiClient(client: retryClient)),
         );
-        await authNotifier.checkAuthStatus();
+        await retryNotifier.checkAuthStatus();
 
         final failOnceRepo = _FailOnceDashboardRepository(
-          DashboardRepository(apiClient: ApiClient(client: mockClient)),
+          DashboardRepository(apiClient: ApiClient(client: retryClient)),
         );
 
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
               body: AdminDashboardScreen(
-                authNotifier: authNotifier,
+                key: const ValueKey('dashboard-error-retry'),
+                authNotifier: retryNotifier,
                 repository: failOnceRepo,
                 onNavigateTab: (_) {},
               ),
@@ -307,7 +305,7 @@ void main() {
 
   group('Admin Shell Responsive Viewport Tests', () {
     testWidgets(
-      'Auto-collapses sidebar on narrow screens (< 960px) and maintains expanded on desktop',
+      'TC-UI-ADM-11: Sidebar tự co theo viewport — AdminShell ở 800px rồi nới ra 1440px → bản hẹp chỉ hiện tooltip mở rộng, bản desktop hiện nút thu gọn',
       (tester) async {
         tester.view.physicalSize = const Size(800, 900);
         tester.view.devicePixelRatio = 1.0;

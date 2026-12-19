@@ -102,7 +102,7 @@ class DataSeederIT {
 
 
     @Test
-    @DisplayName("DataSeeder should seed realistic content without synthetic social interactions")
+    @DisplayName("TC-INT-APP-01: DataSeeder should seed realistic content without synthetic social interactions")
     void shouldSeedAllTablesSuccessfully() {
         SeedResult result = dataSeeder.seedData();
         assertNotNull(result);
@@ -209,7 +209,7 @@ class DataSeederIT {
     }
 
     @Test
-    @DisplayName("DataSeeder should be idempotent: running multiple times preserves exact row counts without duplicates")
+    @DisplayName("TC-INT-APP-02: DataSeeder should be idempotent: running multiple times preserves exact row counts without duplicates")
     void shouldBeIdempotentOnRepeatedRuns() {
         // Run 1
         dataSeeder.seedData();
@@ -244,7 +244,7 @@ class DataSeederIT {
     }
 
     @Test
-    @DisplayName("DataSeeder should preserve pre-existing users without overwriting or deleting them")
+    @DisplayName("TC-INT-APP-03: DataSeeder should preserve pre-existing users without overwriting or deleting them")
     void shouldPreservePreExistingUser() {
         User existingUser = userRepository.save(User.builder()
                 .username("custom_preexisting_user")
@@ -264,7 +264,7 @@ class DataSeederIT {
     }
 
     @Test
-    @DisplayName("DataSeeder should handle places with duplicate names safely without NonUniqueResultException")
+    @DisplayName("TC-INT-APP-04: DataSeeder should handle places with duplicate names safely without NonUniqueResultException")
     void shouldHandleDuplicatePlaceNamesSafely() {
         // Pre-create two different branches with the exact same name
         Place branch1 = placeRepository.save(Place.builder()
@@ -292,7 +292,7 @@ class DataSeederIT {
     }
 
     @Test
-    @DisplayName("Case A: Two branches with same name, different addresses at 30 meters distance must NEVER be merged")
+    @DisplayName("TC-INT-APP-05: Case A: Two branches with same name, different addresses at 30 meters distance must NEVER be merged")
     void sameNameDifferentAddressAt30Meters_neverMerged() {
         // Branch A: lat 10.7750000, lon 106.7000000
         Place branchA = placeRepository.save(Place.builder()
@@ -324,7 +324,7 @@ class DataSeederIT {
     }
 
     @Test
-    @DisplayName("Case B & F: Multiple providers for same place are preserved without overwriting or duplicate places")
+    @DisplayName("TC-INT-APP-06: Case B & F: Multiple providers for same place are preserved without overwriting or duplicate places")
     void multipleProvidersForSamePlace_preserved() {
         // Pre-create a place with a third-party provider mapping (LOCATION_IQ)
         Place hoanKiem = placeRepository.save(Place.builder()
@@ -362,7 +362,7 @@ class DataSeederIT {
     }
 
     @Test
-    @DisplayName("Case C & D: Same name with empty address merges if < 50m, but stays separate if > 50m")
+    @DisplayName("TC-INT-APP-07: Case C & D: Same name with empty address merges if < 50m, but stays separate if > 50m")
     void proximityFallbackUnderAndOver50Meters() {
         // Landmark with empty address
         Place existingNear = placeRepository.save(Place.builder()
@@ -390,7 +390,7 @@ class DataSeederIT {
     }
 
     @Test
-    @DisplayName("Case E: Repeated seeding preserves exact provider mapping count without duplicates")
+    @DisplayName("TC-INT-APP-08: Case E: Repeated seeding preserves exact provider mapping count without duplicates")
     void repeatedSeedingPreservesExactMappingCount() {
         dataSeeder.seedData();
         long initialMappingCount = placeProviderMappingRepository.count();

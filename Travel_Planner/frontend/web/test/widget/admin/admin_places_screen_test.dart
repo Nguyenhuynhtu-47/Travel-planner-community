@@ -31,7 +31,8 @@ void main() {
   final jsonHeaders = {'content-type': 'application/json; charset=utf-8'};
 
   group('AdminPlacesScreen Enterprise Tests', () {
-    testWidgets('Renders server-side pagination, status badge, total count, and changes page', (tester) async {
+    testWidgets('TC-UI-ADM-42: Bảng địa điểm phía server — dựng danh sách rồi đổi trang và lọc danh mục/trạng thái → đúng chip tổng, badge, phân trang và query reset về trang đầu', (tester) async {
+      // bước 1: danh sách hai dòng với phân trang server-side
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -133,9 +134,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(requestedPage, equals(1));
-    });
 
-    testWidgets('Filter by category and status sends query parameters and resets page', (tester) async {
+      // bước 2: chọn danh mục Nhà hàng rồi trạng thái Đã ẩn để kiểm tra query
+      {
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -181,6 +182,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: AdminPlacesScreen(
+            key: const ValueKey('places-filters'),
             authNotifier: authNotifier,
             repository: repo,
           ),
@@ -206,9 +208,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(capturedStatus, equals('HIDDEN'));
-    });
+      }
 
-    testWidgets('Opens Place Detail modal and displays technical details and map', (tester) async {
+      // bước 3: mở modal chi tiết địa điểm với metadata kỹ thuật và bản đồ
+      {
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -264,6 +267,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: AdminPlacesScreen(
+            key: const ValueKey('places-detail'),
             authNotifier: authNotifier,
             repository: repo,
           ),
@@ -289,9 +293,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AdminDialog), findsNothing);
+      }
     });
 
-    testWidgets('Create place flow opens PlaceFormDialog and posts payload', (tester) async {
+    testWidgets('TC-UI-ADM-43: CRUD địa điểm chuẩn hóa — mở PlaceFormDialog tạo mới rồi ẩn mềm qua HidePlaceDialog → POST đúng payload và DELETE trúng id đang hiển thị', (tester) async {
+      // bước 1: biểu mẫu thêm địa điểm gửi POST với dữ liệu đã nhập
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -383,9 +389,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(placeCreated, isTrue);
-    });
 
-    testWidgets('Soft-deletes / hides place via HidePlaceDialog', (tester) async {
+      // bước 2: ẩn mềm một địa điểm đang hiển thị trong bảng
+      {
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -441,6 +447,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: AdminPlacesScreen(
+            key: const ValueKey('places-hide'),
             authNotifier: authNotifier,
             repository: repo,
           ),
@@ -460,9 +467,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(deleted, isTrue);
+      }
     });
 
-    testWidgets('Integrates inside AdminShell when selecting places tab', (tester) async {
+    testWidgets('TC-UI-ADM-44: Nhúng AdminPlacesScreen trong AdminShell — mở tab places ở desktop rồi hạ xuống 1366x768 → dữ liệu vẫn render và cột thao tác nằm trong viewport', (tester) async {
+      // bước 1: shell 1920x1080 hiển thị danh sách places
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -512,6 +521,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: AdminShell(
+            key: const ValueKey('shell-places-desktop'),
             authNotifier: authNotifier,
             apiClient: ApiClient(client: mockClient),
             initialTab: AdminTab.places,
@@ -522,9 +532,9 @@ void main() {
 
       expect(find.text('Quản lý Địa điểm Chuẩn hóa (Places)'), findsOneWidget);
       expect(find.text('Địa Điểm Shell Test'), findsOneWidget);
-    });
 
-    testWidgets('Action column remains visible inside viewport with expanded sidebar at 1366x768', (tester) async {
+      // bước 2: viewport 1366x768 giữ nhóm nút thao tác trong màn hình
+      {
       tester.view.physicalSize = const Size(1366, 768);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize);
@@ -575,6 +585,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: AdminShell(
+            key: const ValueKey('shell-places-narrow'),
             authNotifier: authNotifier,
             apiClient: ApiClient(client: mockClient),
             initialTab: AdminTab.places,
@@ -593,6 +604,7 @@ void main() {
       final hideButtonRect = tester.getRect(find.text('Ẩn'));
       expect(hideButtonRect.right, lessThanOrEqualTo(1366.0));
       expect(hideButtonRect.left, greaterThan(252.0));
+      }
     });
   });
 }

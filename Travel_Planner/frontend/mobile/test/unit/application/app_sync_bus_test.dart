@@ -10,143 +10,153 @@ void main() {
       bus.reset();
     });
 
-    test('is singleton', () {
-      expect(identical(AppSyncBus.instance, AppSyncBus()), isTrue);
-    });
+    test(
+      'TC-FE-UNIT-APP-01: Theo dõi trạng thái miền dữ liệu — Miền chưa refresh, quá TTL hoặc bị markStale → isStale trả về true',
+      () {
+        // Bước 1: AppSyncBus chỉ có một thể duy nhất (singleton).
+        expect(identical(AppSyncBus.instance, AppSyncBus()), isTrue);
 
-    test('isStale returns true when domain has never refreshed', () {
-      expect(bus.isStale(SyncDomain.explore), isTrue);
-      expect(bus.isStale(SyncDomain.itineraries), isTrue);
-    });
+        // Bước 2: Miền chưa từng được refresh nên được coi là stale.
+        expect(bus.isStale(SyncDomain.explore), isTrue);
+        expect(bus.isStale(SyncDomain.itineraries), isTrue);
 
-    test('isStale returns false immediately after recording refresh', () {
-      bus.recordRefreshed(SyncDomain.explore);
-      expect(bus.isStale(SyncDomain.explore), isFalse);
-    });
+        // Bước 3: Vừa ghi nhận refresh thì miền còn trong TTL nên chưa stale.
+        bus.recordRefreshed(SyncDomain.explore);
+        expect(bus.isStale(SyncDomain.explore), isFalse);
 
-    test('isStale returns true when domain TTL is exceeded', () {
-      final past = DateTime.now().subtract(const Duration(minutes: 10));
-      bus.recordRefreshed(SyncDomain.itineraries, past);
-      expect(
-        bus.isStale(
-          SyncDomain.itineraries,
-          lastRefreshed: past,
-          ttl: const Duration(minutes: 3),
-        ),
-        isTrue,
-      );
-    });
+        // Bước 4: Bản ghi refresh cũ hơn TTL tùy chỉnh thì miền stale.
+        final past = DateTime.now().subtract(const Duration(minutes: 10));
+        bus.recordRefreshed(SyncDomain.itineraries, past);
+        expect(
+          bus.isStale(
+            SyncDomain.itineraries,
+            lastRefreshed: past,
+            ttl: const Duration(minutes: 3),
+          ),
+          isTrue,
+        );
 
-    test('markStale invalidates domain even if refreshed recently', () {
-      bus.recordRefreshed(SyncDomain.posts);
-      expect(bus.isStale(SyncDomain.posts), isFalse);
+        // Bước 5: markStale vô hiệu hóa miền dù vừa refresh xong.
+        bus.recordRefreshed(SyncDomain.posts);
+        expect(bus.isStale(SyncDomain.posts), isFalse);
 
-      bus.markStale(SyncDomain.posts);
-      expect(bus.isStale(SyncDomain.posts), isTrue);
-    });
+        bus.markStale(SyncDomain.posts);
+        expect(bus.isStale(SyncDomain.posts), isTrue);
+      },
+    );
 
-    test('emit broadcasts SyncEvent on stream and filters by domain', () async {
-      final receivedEvents = <SyncEvent>[];
-      final subscription = bus.on(SyncDomain.posts).listen(receivedEvents.add);
+    test(
+      'TC-FE-UNIT-APP-02: Luồng sự kiện sync — on/onAny chỉ phát đúng domain và payload WebSocket được dịch thành SyncEvent',
+      () async {
+        // Bước 1: on(domain) lọc sự kiện theo từng domain.
+        final receivedEvents = <SyncEvent>[];
+        final subscription = bus.on(SyncDomain.posts).listen(receivedEvents.add);
 
-      bus.emit(SyncEvent(
-        domain: SyncDomain.posts,
-        type: SyncEventType.created,
-        id: 101,
-      ));
+        bus.emit(SyncEvent(
+          domain: SyncDomain.posts,
+          type: SyncEventType.created,
+          id: 101,
+        ));
 
-      bus.emit(SyncEvent(
-        domain: SyncDomain.itineraries,
-        type: SyncEventType.created,
-        id: 202,
-      ));
+        bus.emit(SyncEvent(
+          domain: SyncDomain.itineraries,
+          type: SyncEventType.created,
+          id: 202,
+        ));
 
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-      expect(receivedEvents.length, 1);
-      expect(receivedEvents.first.domain, SyncDomain.posts);
-      expect(receivedEvents.first.id, 101);
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(receivedEvents.length, 1);
+        expect(receivedEvents.first.domain, SyncDomain.posts);
+        expect(receivedEvents.first.id, 101);
 
-      await subscription.cancel();
-    });
+        await subscription.cancel();
 
-    test('onAny receives events for all subscribed domains', () async {
-      final received = <SyncDomain>[];
-      final subscription = bus
-          .onAny({SyncDomain.explore, SyncDomain.collections})
-          .listen((e) => received.add(e.domain));
+        // Bước 2: onAny(nhiều domain) nhận đủ sự kiện của cả hai domain đã đăng ký.
+        final received = <SyncDomain>[];
+        final anySubscription = bus
+            .onAny({SyncDomain.explore, SyncDomain.collections})
+            .listen((e) => received.add(e.domain));
 
-      bus.emit(SyncEvent(domain: SyncDomain.explore, type: SyncEventType.stale));
-      bus.emit(SyncEvent(domain: SyncDomain.posts, type: SyncEventType.stale));
-      bus.emit(SyncEvent(domain: SyncDomain.collections, type: SyncEventType.stale));
+        bus.emit(SyncEvent(domain: SyncDomain.explore, type: SyncEventType.stale));
+        bus.emit(SyncEvent(domain: SyncDomain.posts, type: SyncEventType.stale));
+        bus.emit(
+          SyncEvent(domain: SyncDomain.collections, type: SyncEventType.stale),
+        );
 
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-      expect(received, [SyncDomain.explore, SyncDomain.collections]);
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(received, [SyncDomain.explore, SyncDomain.collections]);
 
-      await subscription.cancel();
-    });
+        await anySubscription.cancel();
 
-    test('emitPostCreated marks profile and posts stale', () {
-      bus.recordRefreshed(SyncDomain.posts);
-      bus.recordRefreshed(SyncDomain.profile);
-      expect(bus.isStale(SyncDomain.posts), isFalse);
-      expect(bus.isStale(SyncDomain.profile), isFalse);
+        // Bước 3: Message WebSocket/STOMP từ server được parse thành SyncEvent.
+        SyncEvent? eventReceived;
+        final eventSubscription = bus.events.listen((e) => eventReceived = e);
 
-      AppSyncBus.emitPostCreated({'id': 1});
-      expect(bus.isStale(SyncDomain.posts), isTrue);
-      expect(bus.isStale(SyncDomain.profile), isTrue);
-    });
+        bus.handleRemoteSyncMessage({
+          'domain': 'posts',
+          'action': 'CREATE',
+          'id': 999,
+          'payload': {'content': 'Remote post from WebSocket'},
+        });
 
-    test('emitItineraryCreated marks itineraries, explore, profile stale', () {
-      bus.recordRefreshed(SyncDomain.itineraries);
-      bus.recordRefreshed(SyncDomain.explore);
-      bus.recordRefreshed(SyncDomain.profile);
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(eventReceived, isNotNull);
+        expect(eventReceived!.domain, SyncDomain.posts);
+        expect(eventReceived!.type, SyncEventType.created);
+        expect(eventReceived!.id, 999);
 
-      AppSyncBus.emitItineraryCreated({'id': 1}, 1);
-      expect(bus.isStale(SyncDomain.itineraries), isTrue);
-      expect(bus.isStale(SyncDomain.explore), isTrue);
-      expect(bus.isStale(SyncDomain.profile), isTrue);
-    });
+        await eventSubscription.cancel();
+      },
+    );
 
-    test('emitItinerarySaved marks collections, explore, itineraries stale', () {
-      bus.recordRefreshed(SyncDomain.collections);
-      bus.recordRefreshed(SyncDomain.explore);
-      bus.recordRefreshed(SyncDomain.itineraries);
+    test(
+      'TC-FE-UNIT-APP-03: Tạo bài viết mới và tạo lịch trình mới — Phát event thành công → các domain liên quan bị đánh dấu stale',
+      () {
+        // Bước 1: emitPostCreated làm stale posts và profile.
+        bus.recordRefreshed(SyncDomain.posts);
+        bus.recordRefreshed(SyncDomain.profile);
+        expect(bus.isStale(SyncDomain.posts), isFalse);
+        expect(bus.isStale(SyncDomain.profile), isFalse);
 
-      AppSyncBus.emitItinerarySaved(42, true);
-      expect(bus.isStale(SyncDomain.collections), isTrue);
-      expect(bus.isStale(SyncDomain.explore), isTrue);
-      expect(bus.isStale(SyncDomain.itineraries), isTrue);
-    });
+        AppSyncBus.emitPostCreated({'id': 1});
+        expect(bus.isStale(SyncDomain.posts), isTrue);
+        expect(bus.isStale(SyncDomain.profile), isTrue);
 
-    test('emitItineraryRatingChanged marks ratings, explore, itineraries stale', () {
-      bus.recordRefreshed(SyncDomain.ratings);
-      bus.recordRefreshed(SyncDomain.explore);
-      bus.recordRefreshed(SyncDomain.itineraries);
+        // Bước 2: emitItineraryCreated làm stale itineraries, explore, profile.
+        bus.recordRefreshed(SyncDomain.itineraries);
+        bus.recordRefreshed(SyncDomain.explore);
+        bus.recordRefreshed(SyncDomain.profile);
 
-      AppSyncBus.emitItineraryRatingChanged(55, 4.8, 12);
-      expect(bus.isStale(SyncDomain.ratings), isTrue);
-      expect(bus.isStale(SyncDomain.explore), isTrue);
-      expect(bus.isStale(SyncDomain.itineraries), isTrue);
-    });
+        AppSyncBus.emitItineraryCreated({'id': 1}, 1);
+        expect(bus.isStale(SyncDomain.itineraries), isTrue);
+        expect(bus.isStale(SyncDomain.explore), isTrue);
+        expect(bus.isStale(SyncDomain.profile), isTrue);
+      },
+    );
 
-    test('handleRemoteSyncMessage parses WebSocket/STOMP payload correctly', () async {
-      SyncEvent? eventReceived;
-      final sub = bus.events.listen((e) => eventReceived = e);
+    test(
+      'TC-FE-UNIT-APP-04: Lưu lịch trình và đổi điểm đánh giá — Sự kiện bộ sưu tập/đánh giá → collections, ratings, explore bị vô hiệu hóa',
+      () {
+        // Bước 1: emitItinerarySaved làm stale collections, explore, itineraries.
+        bus.recordRefreshed(SyncDomain.collections);
+        bus.recordRefreshed(SyncDomain.explore);
+        bus.recordRefreshed(SyncDomain.itineraries);
 
-      bus.handleRemoteSyncMessage({
-        'domain': 'posts',
-        'action': 'CREATE',
-        'id': 999,
-        'payload': {'content': 'Remote post from WebSocket'},
-      });
+        AppSyncBus.emitItinerarySaved(42, true);
+        expect(bus.isStale(SyncDomain.collections), isTrue);
+        expect(bus.isStale(SyncDomain.explore), isTrue);
+        expect(bus.isStale(SyncDomain.itineraries), isTrue);
 
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-      expect(eventReceived, isNotNull);
-      expect(eventReceived!.domain, SyncDomain.posts);
-      expect(eventReceived!.type, SyncEventType.created);
-      expect(eventReceived!.id, 999);
+        // Bước 2: emitItineraryRatingChanged làm stale ratings, explore, itineraries.
+        bus.recordRefreshed(SyncDomain.ratings);
+        bus.recordRefreshed(SyncDomain.explore);
+        bus.recordRefreshed(SyncDomain.itineraries);
 
-      await sub.cancel();
-    });
+        AppSyncBus.emitItineraryRatingChanged(55, 4.8, 12);
+        expect(bus.isStale(SyncDomain.ratings), isTrue);
+        expect(bus.isStale(SyncDomain.explore), isTrue);
+        expect(bus.isStale(SyncDomain.itineraries), isTrue);
+      },
+    );
   });
 }

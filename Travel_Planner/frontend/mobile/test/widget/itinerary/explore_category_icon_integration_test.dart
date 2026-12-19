@@ -12,7 +12,7 @@ import 'package:mobile/features/explore/presentation/screens/explore_screen.dart
 import 'package:mobile/features/explore/presentation/widgets/itinerary_category_card.dart';
 
 void main() {
-  testWidgets('Explore cards render icons from Backend category iconCode', (
+  testWidgets('TC-UI-ITN-53: Explore cards render icons from Backend category iconCode', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1440, 1000);
