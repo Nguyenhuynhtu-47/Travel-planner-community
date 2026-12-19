@@ -6,21 +6,19 @@ import 'package:mobile/features/notifications/data/notification_repository.dart'
 import 'package:mobile/features/notifications/presentation/screens/notifications_screen.dart';
 
 void main() {
-  testWidgets('shows sign-in guidance without requesting personal feed', (
+  testWidgets('TC-UI-NOT-02: [checkpoint] NotificationsScreen hai trang thai — khach thay huong dan dang nhap va khong goi feed; user dang nhap tai item va danh dau DUNG item duoc cham (gom NOT-02, 03)', (
     tester,
   ) async {
-    final repository = _FakeNotificationRepository();
+    // Buoc 1 (ca cu NOT-02): khach
+    final guestRepo = _FakeNotificationRepository();
     await tester.pumpWidget(
-      MaterialApp(home: NotificationsScreen(repository: repository)),
+      MaterialApp(home: NotificationsScreen(repository: guestRepo)),
     );
 
-    expect(find.text('Đăng nhập để xem thông báo'), findsOneWidget);
-    expect(repository.pageCalls, 0);
-  });
+    expect(find.text('Đăng nhập để xem thông báo'), findsOneWidget, reason: 'TC-UI-NOT-02 buoc 1');
+    expect(guestRepo.pageCalls, 0, reason: 'TC-UI-NOT-02 buoc 1');
 
-  testWidgets('loads personal items and marks only the selected item read', (
-    tester,
-  ) async {
+    // Buoc 2 (ca cu NOT-03): user dang nhap
     final authNotifier = _FakeAuthNotifier();
     final repository = _FakeNotificationRepository(
       items: [
@@ -38,6 +36,8 @@ void main() {
     );
     addTearDown(authNotifier.dispose);
 
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
     await tester.pumpWidget(
       MaterialApp(
         home: NotificationsScreen(
@@ -48,17 +48,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Thông báo kiểm thử'), findsOneWidget);
-    expect(find.text('Đọc tất cả'), findsOneWidget);
+    expect(find.text('Thông báo kiểm thử'), findsOneWidget, reason: 'TC-UI-NOT-03 buoc 2');
+    expect(find.text('Đọc tất cả'), findsOneWidget, reason: 'TC-UI-NOT-03 buoc 2');
     await tester.tap(find.text('Thông báo kiểm thử'));
     await tester.pumpAndSettle();
 
-    expect(repository.readIds, [8]);
+    expect(repository.readIds, [8], reason: 'TC-UI-NOT-03 buoc 2');
     expect(
       find.text('Nội dung này chưa có liên kết mở trực tiếp.'),
       findsOneWidget,
+      reason: 'TC-UI-NOT-03 buoc 2',
     );
-    expect(find.text('Đọc tất cả'), findsNothing);
+    expect(find.text('Đọc tất cả'), findsNothing, reason: 'TC-UI-NOT-03 buoc 2');
   });
 }
 

@@ -28,7 +28,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Place Model & Request DTO Tests', () {
-    test('PlaceModel.fromJson parses complete active place with coordinates and category', () {
+    test('TC-UI-ADM-33: PlaceModel.fromJson parses complete active place with coordinates and category', () {
       final json = {
         'placeId': 201,
         'name': 'Hồ Gươm Canonical',
@@ -68,7 +68,7 @@ void main() {
       expect(place.providerMappings.first.provider, equals('TOMTOM'));
     });
 
-    test('PlaceModel handles null coordinates and HIDDEN status', () {
+    test('TC-UI-ADM-34: PlaceModel handles null coordinates and HIDDEN status', () {
       final json = {
         'placeId': 202,
         'name': 'Draft Hidden Place',
@@ -88,7 +88,7 @@ void main() {
       expect(place.categoryDisplay, equals('Nhà hàng'));
     });
 
-    test('CreatePlaceRequest.toJson serializes required and optional fields correctly', () {
+    test('TC-UI-ADM-35: CreatePlaceRequest.toJson serializes required and optional fields correctly', () {
       const req = CreatePlaceRequest(
         name: 'Quán Phở Thìn',
         address: '13 Lò Đúc, Hai Bà Trưng, Hà Nội',
@@ -110,7 +110,7 @@ void main() {
       expect(json['longitude'], equals(105.8567));
     });
 
-    test('UpdatePlaceRequest.toJson serializes status and all fields properly', () {
+    test('TC-UI-ADM-36: UpdatePlaceRequest.toJson serializes status and all fields properly', () {
       const req = UpdatePlaceRequest(
         name: 'Cà Phê Giảng',
         address: '39 Nguyễn Hữu Huân, Hoàn Kiếm, Hà Nội',
@@ -131,7 +131,7 @@ void main() {
   });
 
   group('PlaceRepository API Client Tests', () {
-    test('getAdminPlaces sends keyword, category, status and parses content list', () async {
+    test('TC-UI-ADM-37: getAdminPlaces sends keyword, category, status and parses content list', () async {
       final mockClient = MockClient((request) async {
         expect(request.url.path, equals('/api/admin/places'));
         expect(request.url.queryParameters['keyword'], equals('Hà Nội'));
@@ -177,7 +177,7 @@ void main() {
       expect(result.first.category, equals('ATTRACTION'));
     });
 
-    test('deletePlace sends DELETE request for soft deletion', () async {
+    test('TC-UI-ADM-38: deletePlace sends DELETE request for soft deletion', () async {
       final mockClient = MockClient((request) async {
         expect(request.method, equals('DELETE'));
         expect(request.url.path, equals('/api/admin/places/42'));
@@ -200,7 +200,7 @@ void main() {
       ApiClient.globalOnUnauthorized = null;
     });
 
-    testWidgets('Renders soft-delete warning and handles cancel / confirm', (tester) async {
+    testWidgets('TC-UI-ADM-39: Renders soft-delete warning and handles cancel / confirm', (tester) async {
       SharedPreferences.setMockInitialValues({'auth_token': 'test_admin_jwt'});
       const place = PlaceModel(
         placeId: 99,
@@ -249,7 +249,7 @@ void main() {
   });
 
   group('AdminPlacesScreen Widget & Authorization Tests', () {
-    testWidgets('Non-admin user (role: USER) sees Access Denied screen', (tester) async {
+    testWidgets('TC-UI-ADM-40: Non-admin user (role: USER) sees Access Denied screen', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final validToken = _createMockJwt(expSeconds: DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600);
       final authStorage = AuthStorage();
@@ -281,7 +281,7 @@ void main() {
       expect(find.textContaining('Bạn cần quyền Quản trị viên (ADMIN)'), findsOneWidget);
     });
 
-    testWidgets('Admin user (role: ADMIN) renders place list and details', (tester) async {
+    testWidgets('TC-UI-ADM-41: Admin user (role: ADMIN) renders place list and details', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final validToken = _createMockJwt(expSeconds: DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600);
       final authStorage = AuthStorage();

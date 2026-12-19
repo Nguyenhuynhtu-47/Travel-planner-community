@@ -6,7 +6,11 @@ import 'package:mobile/features/social/presentation/widgets/post_card_widget.dar
 
 void main() {
   group('Post Share Count & UI Tests', () {
-    test('PostModel parses shareCount accurately from backend JSON', () {
+    test(
+    'TC-UI-COMM-43: [checkpoint] PostModel parses shareCount accurately from backend JSON - gom 4 ca (43,44,45,46)',
+    () async {
+    // TC-UI-COMM-43: PostModel parses shareCount accurately from backend JSON
+    await (() async {
       final json = {
         'postId': 123,
         'content': 'Test post content',
@@ -31,9 +35,9 @@ void main() {
       expect(post.likeCount, 10);
       expect(post.commentCount, 4);
       expect(post.shareCount, 7);
-    });
-
-    test('PostModel safely defaults shareCount to 0 when null or missing', () {
+    })();
+    // TC-UI-COMM-44: PostModel safely defaults shareCount to 0 when null or missi
+    await (() async {
       final json = {
         'postId': 124,
         'content': 'Post with null shareCount',
@@ -50,9 +54,9 @@ void main() {
       final post = PostModel.fromJson(json);
 
       expect(post.shareCount, 0);
-    });
-
-    test('PostModel copyWith preserves and updates shareCount', () {
+    })();
+    // TC-UI-COMM-45: PostModel copyWith preserves and updates shareCount
+    await (() async {
       final post = PostModel(
         postId: 1,
         content: 'Content',
@@ -66,9 +70,9 @@ void main() {
       final updated = post.copyWith(shareCount: 5);
       expect(updated.shareCount, 5);
       expect(post.shareCount, 2);
-    });
-
-    test('ShareBatchRequest includes shareBatchId in JSON serialization', () {
+    })();
+    // TC-UI-COMM-46: ShareBatchRequest includes shareBatchId in JSON serializatio
+    await (() async {
       const request = ShareBatchRequest(
         targetType: 'POST',
         targetId: 300,
@@ -83,9 +87,9 @@ void main() {
       expect(json['recipientUserIds'], [2, 3]);
       expect(json['note'], 'Check this out!');
       expect(json['shareBatchId'], 'batch-test-123');
-    });
-
-    testWidgets('5. PostCardWidget displays "Chia sẻ" when shareCount is 0', (tester) async {
+    })();
+    },
+  );testWidgets('TC-UI-COMM-47: 5. PostCardWidget displays "Chia sẻ" when shareCount is 0', (tester) async {
       final post = PostModel(
         postId: 1,
         content: 'Post with 0 shares',
@@ -120,7 +124,7 @@ void main() {
       expect(find.byIcon(Icons.share_outlined), findsOneWidget);
     });
 
-    testWidgets('PostCardWidget displays share count when > 0 and calls onShare', (tester) async {
+    testWidgets('TC-UI-COMM-48: PostCardWidget displays share count when > 0 and calls onShare', (tester) async {
       bool shareTapped = false;
 
       final post = PostModel(

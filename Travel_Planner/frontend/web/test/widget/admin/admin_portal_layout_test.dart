@@ -31,7 +31,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('AdminTab Domain & Grouping Tests', () {
-    test('Verifies tab categories and labels conform to specification', () {
+    test('TC-UI-ADM-45: AdminTab phân nhóm điều hướng — đối chiếu nhãn năm nhóm, tab thuộc nhóm và cờ triển khai → mọi tab đều khớp đặc tả cổng quản trị', () {
+      // bước 1: nhãn nhóm và quan hệ tab -> nhóm
       expect(AdminTabGroup.overview.label, 'TỔNG QUAN');
       expect(AdminTabGroup.community.label, 'QUẢN LÝ CỘNG ĐỒNG');
       expect(AdminTabGroup.travel.label, 'QUẢN LÝ DU LỊCH');
@@ -48,9 +49,8 @@ void main() {
       expect(AdminTab.administrativeAreas.group, AdminTabGroup.content);
       expect(AdminTab.auditLogs.group, AdminTabGroup.system);
       expect(AdminTab.settings.group, AdminTabGroup.system);
-    });
 
-    test('Verifies implementation status of tabs', () {
+      // bước 2: tất cả tab đều đã triển khai, không còn tab placeholder
       expect(AdminTab.dashboard.isImplemented, isTrue);
       expect(AdminTab.posts.isImplemented, isTrue);
       expect(AdminTab.reports.isImplemented, isTrue);
@@ -67,8 +67,9 @@ void main() {
 
   group('DashboardRepository Unit Tests', () {
     test(
-      'fetchDashboardData returns real statistics when APIs succeed',
+      'TC-UI-ADM-46: DashboardRepository gộp số liệu — gọi đủ APIs khi có token rồi gọi lại khi token null → thống kê đầy đủ hoặc fallback health kèm thông báo chưa đăng nhập',
       () async {
+        // bước 1: token hợp lệ trả đủ KPI và danh sách gần đây
         final mockClient = MockClient((request) async {
           if (request.url.path == '/api/health') {
             return http.Response(
@@ -157,12 +158,9 @@ void main() {
         expect(data.mediaAssetsCount, 8);
         expect(data.recentPendingReports.length, 1);
         expect(data.recentPosts.length, 1);
-      },
-    );
 
-    test(
-      'fetchDashboardData handles unauthenticated or null token gracefully',
-      () async {
+        // bước 2: token null vẫn đọc health nhưng bỏ qua các API cần quyền
+        {
         final mockClient = MockClient((request) async {
           if (request.url.path == '/api/auth/me') {
             return http.Response(
@@ -189,12 +187,13 @@ void main() {
         expect(data.healthStatus, 'UP');
         expect(data.errorMessage, contains('Chưa có phiên đăng nhập'));
         expect(data.placesCount, 0);
+        }
       },
     );
   });
 
   group('PlaceholderFeatureView Widget Tests', () {
-    testWidgets('Renders planned features roadmap and back button', (
+    testWidgets('TC-UI-ADM-47: PlaceholderFeatureView cho tab chưa làm — mở view của tab settings → hiện roadmap, nhãn nhóm và nút quay lại Tổng quan kích hoạt callback', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1920, 1080);
@@ -230,9 +229,10 @@ void main() {
   });
 
   group('AdminSidebar Widget Tests', () {
-    testWidgets('Renders all navigation groups and triggers selection', (
+    testWidgets('TC-UI-ADM-48: AdminSidebar điều hướng và badge — dựng sidebar mở rồi thu gọn → đủ nhóm, icon, số báo cáo chờ và callback chọn tab/thu gọn đúng', (
       tester,
     ) async {
+      // bước 1: sidebar mở hiển thị đủ nhãn nhóm và mục điều hướng
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -284,11 +284,9 @@ void main() {
       await tester.tap(find.text('Thu gọn menu'));
       await tester.pump();
       expect(collapsed, isTrue);
-    });
 
-    testWidgets(
-      'Sidebar in collapsed mode renders centered icons with tooltips and badge',
-      (tester) async {
+      // bước 2: sidebar thu gọn chỉ còn icon và badge báo cáo chờ
+      {
         tester.view.physicalSize = const Size(1920, 1080);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
@@ -297,6 +295,7 @@ void main() {
           MaterialApp(
             home: Scaffold(
               body: AdminSidebar(
+                key: const ValueKey('sidebar-collapsed'),
                 currentTab: AdminTab.dashboard,
                 onSelectTab: (_) {},
                 isCollapsed: true,
@@ -314,10 +313,11 @@ void main() {
         expect(find.byIcon(AdminTab.posts.icon), findsOneWidget);
         expect(find.byIcon(AdminTab.places.icon), findsOneWidget);
         expect(find.text('2'), findsOneWidget); // Pending reports badge
-      },
+      }
+    },
     );
 
-    test('AdminTab routePath and fromRoute resolution', () {
+    test('TC-UI-ADM-49: AdminTab routePath and fromRoute resolution', () {
       expect(AdminTab.fromRoute('/reports'), AdminTab.reports);
       expect(AdminTab.fromRoute('/posts'), AdminTab.posts);
       expect(AdminTab.fromRoute('/places'), AdminTab.places);
@@ -337,7 +337,7 @@ void main() {
 
   group('AdminHeader Widget Tests', () {
     testWidgets(
-      'Renders breadcrumbs, title, online status and profile button',
+      'TC-UI-ADM-50: Renders breadcrumbs, title, online status and profile button',
       (tester) async {
         tester.view.physicalSize = const Size(1920, 1080);
         tester.view.devicePixelRatio = 1.0;
@@ -394,7 +394,7 @@ void main() {
   });
 
   group('AdminDashboardScreen Widget Tests', () {
-    testWidgets('Renders metric cards and handles quick navigation', (
+    testWidgets('TC-UI-ADM-51: Renders metric cards and handles quick navigation', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1920, 1080);
@@ -489,7 +489,7 @@ void main() {
   });
 
   group('AdminShell Full Navigation & RBAC Tests', () {
-    testWidgets('Non-admin user (role: USER) sees Access Denied screen', (
+    testWidgets('TC-UI-ADM-52: Non-admin user (role: USER) sees Access Denied screen', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -523,7 +523,7 @@ void main() {
       );
     });
 
-    testWidgets('Admin user mounts AdminShell and switches between tabs', (
+    testWidgets('TC-UI-ADM-53: Admin user mounts AdminShell and switches between tabs', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1920, 1080);

@@ -33,13 +33,18 @@ void main() {
 
   group('Minimalist SplashScreen UI & Wanderlog Style Tests', () {
     testWidgets(
-      'Renders brand logo, greeting lines and enlarged travel landmark vector graphics',
+      'TC-UI-APP-20: SplashScreen dựng lần đầu — giữ đúng animationDuration mặc định và tua tới 2500ms → logo, lời chào, icon danh thắng render đủ và không chồng lấp chữ ở mọi mốc',
       (tester) async {
         final auth = MockAuthNotifier(
           status: AuthStatus.initial,
           isAuthenticated: false,
         );
 
+        // Bước 1: animationDuration mặc định là 4800ms (+2.0s so với 2800ms cũ)
+        final splash = SplashScreen(authNotifier: auth);
+        expect(splash.animationDuration, const Duration(milliseconds: 4800));
+
+        // Bước 2: dựng màn hình và tua trước một phần animation
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.lightTheme,
@@ -49,22 +54,20 @@ void main() {
             ),
           ),
         );
-
-        // Fast-forward animation partially
         await tester.pump(const Duration(milliseconds: 2500));
 
         // Brand Logo & Icon
         expect(find.byIcon(Icons.travel_explore_rounded), findsOneWidget);
 
-        // Minimalist greeting & brand typography
+        // Typography chào mừng và thương hiệu theo phong cách tối giản
         expect(find.text('Xin chào!'), findsOneWidget);
         expect(find.text('Cùng khám phá thế giới với'), findsOneWidget);
         expect(find.text('Travel Planner'), findsOneWidget);
 
-        // Landmark CustomPaint widgets (Eiffel, Airplane, Pisa, Liberty, Balloon, Pin)
+        // Các CustomPaint danh thắng (Eiffel, Airplane, Pisa, Liberty, Balloon, Pin)
         expect(find.byType(CustomPaint), findsWidgets);
 
-        // Check enlarged sizes (25-30% enlarged from previous dimensions)
+        // Bước 3: kiểm tra kích thước đã phóng to 25-30% so với trước
         expect(
           find.byWidgetPredicate(
             (w) => w is SizedBox && w.width == 54 && w.height == 74,
@@ -101,30 +104,12 @@ void main() {
           ),
           findsOneWidget,
         ); // Pin
-      },
-    );
 
-    testWidgets(
-      'Landmark icons never overlap the logo or greeting text throughout animation',
-      (tester) async {
-        final auth = MockAuthNotifier(
-          status: AuthStatus.initial,
-          isAuthenticated: false,
-        );
-
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.lightTheme,
-            home: SplashScreen(
-              authNotifier: auth,
-              animationDuration: const Duration(milliseconds: 4800),
-            ),
-          ),
-        );
-
-        // Check at multiple key frames of the animation (2.5s, 3.5s, 4.2s)
+        // Bước 4-6: ở các mốc 2500ms, 3500ms, 4200ms icon không chồng lấp chữ
         for (final ms in [2500, 3500, 4200]) {
-          await tester.pump(Duration(milliseconds: ms == 2500 ? 2500 : 1000));
+          if (ms != 2500) {
+            await tester.pump(const Duration(milliseconds: 1000));
+          }
 
           final greetingRect = tester.getRect(find.text('Xin chào!'));
           final mottoRect = tester.getRect(
@@ -168,7 +153,7 @@ void main() {
               box.size.height,
             );
 
-            // Verify zero intersection with text and logo
+            // Bảo đảm không giao cắt với chữ và logo
             expect(
               landmarkRect.overlaps(greetingRect),
               isFalse,
@@ -196,110 +181,68 @@ void main() {
     );
 
     testWidgets(
-      'Default animationDuration is 4800ms (+2.0s increase over previous 2800ms)',
+      'TC-UI-APP-21: SplashScreen trên màn hình nhỏ — PopScope chặn quay lại và dựng ở 320x568 → không còn thẻ vé cũ, không nút bấm, không tràn layout',
       (tester) async {
         final auth = MockAuthNotifier(
           status: AuthStatus.initial,
           isAuthenticated: false,
         );
 
-        final splash = SplashScreen(authNotifier: auth);
-        expect(splash.animationDuration, const Duration(milliseconds: 4800));
-      },
-    );
-
-    testWidgets(
-      'Does NOT contain old ticket cards, long paragraph, or interactive buttons',
-      (tester) async {
-        final auth = MockAuthNotifier(
-          status: AuthStatus.initial,
-          isAuthenticated: false,
-        );
-
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.lightTheme,
-            home: SplashScreen(
-              authNotifier: auth,
-              animationDuration: const Duration(milliseconds: 100),
+        Future<void> openSplash() async {
+          // Gỡ cây cũ để animation khởi động lại từ đầu cho bước kế tiếp
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: SplashScreen(
+                authNotifier: auth,
+                animationDuration: const Duration(milliseconds: 100),
+              ),
             ),
-          ),
-        );
-        await tester.pump(const Duration(milliseconds: 80));
+          );
+        }
 
-        // Removed legacy elements
+        // Bước 1: điều hướng ngược bị vô hiệu hóa qua PopScope(canPop: false)
+        await openSplash();
+        final popScopeFinder = find.byWidgetPredicate(
+          (w) => w is PopScope && w.canPop == false,
+        );
+        expect(popScopeFinder, findsOneWidget);
+
+        // Bước 2: không còn thẻ vé cũ, đoạn văn dài hay các nút tương tác
+        await tester.pump(const Duration(milliseconds: 80));
         expect(find.text('Đà Lạt Mộng Mơ'), findsNothing);
         expect(find.text('3 ngày 2 đêm · 8 địa điểm'), findsNothing);
         expect(find.text('Hành trình vạn dặm · Khám phá đam mê'), findsNothing);
         expect(find.textContaining('Lập kế hoạch thông minh'), findsNothing);
 
-        // No interactive buttons
         expect(find.text('Tiếp tục'), findsNothing);
         expect(find.text('Đăng nhập'), findsNothing);
         expect(find.text('Đăng ký'), findsNothing);
         expect(find.byType(ElevatedButton), findsNothing);
         expect(find.byType(FilledButton), findsNothing);
+
+        // Bước 3: thu màn hình về 320x568 rồi dựng lại → vẫn responsive, không lỗi
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await openSplash();
+        await tester.pump(const Duration(milliseconds: 80));
+
+        expect(find.text('Travel Planner'), findsOneWidget);
+        expect(tester.takeException(), isNull);
       },
     );
-
-    testWidgets('Back navigation is disabled via PopScope(canPop: false)', (
-      tester,
-    ) async {
-      final auth = MockAuthNotifier(
-        status: AuthStatus.initial,
-        isAuthenticated: false,
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: SplashScreen(
-            authNotifier: auth,
-            animationDuration: const Duration(milliseconds: 100),
-          ),
-        ),
-      );
-
-      final popScopeFinder = find.byWidgetPredicate(
-        (w) => w is PopScope && w.canPop == false,
-      );
-      expect(popScopeFinder, findsOneWidget);
-    });
-
-    testWidgets('Responsive on small screen (320x568) without overflow', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(320, 568);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-
-      final auth = MockAuthNotifier(
-        status: AuthStatus.initial,
-        isAuthenticated: false,
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: SplashScreen(
-            authNotifier: auth,
-            animationDuration: const Duration(milliseconds: 100),
-          ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 80));
-
-      expect(find.text('Travel Planner'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
   });
 
   group('SplashScreen Synchronization & Navigation Logic', () {
     testWidgets(
-      'Navigates to Home (isAuthenticated = true) when animation completes and auth is ready',
+      'TC-UI-APP-22: Đồng bộ splash và phiên đăng nhập — auth đã sẵn sàng khi animation kết thúc → onNavigate nhận isAuthenticated = true để về Home',
       (tester) async {
         final auth = MockAuthNotifier(
           status: AuthStatus.authenticated,
@@ -332,7 +275,7 @@ void main() {
     );
 
     testWidgets(
-      'Navigates to Login (isAuthenticated = false) when animation completes and unauthenticated',
+      'TC-UI-APP-23: Đồng bộ splash và phiên đăng nhập — chưa xác thực khi animation kết thúc → onNavigate nhận isAuthenticated = false để tới Login',
       (tester) async {
         final auth = MockAuthNotifier(
           status: AuthStatus.unauthenticated,
@@ -360,7 +303,7 @@ void main() {
     );
 
     testWidgets(
-      'Waits for Auth initialization if Auth is slower than animation',
+      'TC-UI-APP-24: Đồng bộ splash và phiên đăng nhập — auth vẫn initial khi animation xong → splash chờ auth resolve rồi điều hướng với true',
       (tester) async {
         final auth = MockAuthNotifier(
           status: AuthStatus.initial,
@@ -394,39 +337,40 @@ void main() {
       },
     );
 
-    testWidgets('Waits for animation if Auth resolves faster than animation', (
-      tester,
-    ) async {
-      final auth = MockAuthNotifier(
-        status: AuthStatus.initial,
-        isAuthenticated: false,
-      );
+    testWidgets(
+      'TC-UI-APP-25: Đồng bộ splash và phiên đăng nhập — auth xác thực sớm hơn animation → splash chờ tới mốc 500ms mới điều hướng',
+      (tester) async {
+        final auth = MockAuthNotifier(
+          status: AuthStatus.initial,
+          isAuthenticated: false,
+        );
 
-      bool? navigatedTarget;
+        bool? navigatedTarget;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: SplashScreen(
-            authNotifier: auth,
-            animationDuration: const Duration(milliseconds: 500),
-            onNavigate: (isAuth) {
-              navigatedTarget = isAuth;
-            },
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: SplashScreen(
+              authNotifier: auth,
+              animationDuration: const Duration(milliseconds: 500),
+              onNavigate: (isAuth) {
+                navigatedTarget = isAuth;
+              },
+            ),
           ),
-        ),
-      );
+        );
 
-      // Auth resolves quickly at 100ms
-      auth.setMockStatus(AuthStatus.authenticated, true);
-      await tester.pump(const Duration(milliseconds: 100));
+        // Auth resolves quickly at 100ms
+        auth.setMockStatus(AuthStatus.authenticated, true);
+        await tester.pump(const Duration(milliseconds: 100));
 
-      // Animation is only at 200ms of 500ms -> MUST NOT navigate yet
-      expect(navigatedTarget, isNull);
+        // Animation is only at 200ms of 500ms -> MUST NOT navigate yet
+        expect(navigatedTarget, isNull);
 
-      // Animation completes at 500ms
-      await tester.pump(const Duration(milliseconds: 450));
-      expect(navigatedTarget, isTrue);
-    });
+        // Animation completes at 500ms
+        await tester.pump(const Duration(milliseconds: 450));
+        expect(navigatedTarget, isTrue);
+      },
+    );
   });
 }

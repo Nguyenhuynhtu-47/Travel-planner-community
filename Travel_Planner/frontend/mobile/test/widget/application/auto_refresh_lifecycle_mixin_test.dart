@@ -52,106 +52,73 @@ void main() {
       bus.reset();
     });
 
-    testWidgets('triggers onRefreshData when domain is stale', (tester) async {
-      int refreshedCount = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: TestAutoRefreshWidget(
-            onRefreshCalled: () => refreshedCount++,
-          ),
-        ),
-      );
+    testWidgets(
+      'TC-UI-APP-06: Màn hình dùng AutoRefreshLifecycleMixin — domain stale, đổi tab, bus emit và app resumed → chỉ làm mới khi hết throttle, force luôn bỏ qua chặn',
+      (tester) async {
+        Future<TestAutoRefreshWidgetState> pumpHarness({
+          Duration throttleInterval = const Duration(seconds: 4),
+        }) async {
+          // Mỗi bước dựng lại màn hình nên phải reset trạng thái sync của bus
+          bus.reset();
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+          await tester.pumpWidget(
+            MaterialApp(
+              home: TestAutoRefreshWidget(
+                onRefreshCalled: () {},
+                throttleInterval: throttleInterval,
+              ),
+            ),
+          );
 
-      final state =
-          tester.state<TestAutoRefreshWidgetState>(find.byType(TestAutoRefreshWidget));
+          final state = tester.state<TestAutoRefreshWidgetState>(
+            find.byType(TestAutoRefreshWidget),
+          );
+          return state;
+        }
 
-      // Domain starts stale
-      await state.refreshIfStale(isBackground: true);
-      await tester.pump();
+        // Bước 1: domain mặc định đang stale thì onRefreshData được gọi một lần
+        final staleState = await pumpHarness(
+          throttleInterval: const Duration(seconds: 5),
+        );
+        await staleState.refreshIfStale(isBackground: true);
+        await tester.pump();
 
-      expect(refreshedCount, 1);
-      expect(find.text('Refresh count: 1'), findsOneWidget);
-    });
+        expect(staleState.refreshCallCount, 1);
+        expect(find.text('Refresh count: 1'), findsOneWidget);
 
-    testWidgets('throttles refresh calls within minRefreshInterval', (tester) async {
-      int refreshedCount = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: TestAutoRefreshWidget(
-            onRefreshCalled: () => refreshedCount++,
-            throttleInterval: const Duration(seconds: 5),
-          ),
-        ),
-      );
+        // Bước 2: invalid lại rồi gọi ngay trong ngưỡng throttle thì bị bỏ qua
+        bus.markStale(SyncDomain.posts);
+        await staleState.refreshIfStale(isBackground: true);
+        expect(staleState.refreshCallCount, 1);
 
-      final state =
-          tester.state<TestAutoRefreshWidgetState>(find.byType(TestAutoRefreshWidget));
+        // Bước 3: force = true luôn vượt qua ngưỡng throttle
+        await staleState.refreshIfStale(isBackground: true, force: true);
+        expect(staleState.refreshCallCount, 2);
 
-      // First call succeeds
-      await state.refreshIfStale(isBackground: true);
-      expect(refreshedCount, 1);
+        // Bước 4: sự kiện AppSyncBus cho domain đăng ký cũng kích hoạt làm mới
+        final busState = await pumpHarness(throttleInterval: Duration.zero);
+        await busState.refreshIfStale(isBackground: true);
+        expect(busState.refreshCallCount, 1);
 
-      // Invalidate domain again
-      bus.markStale(SyncDomain.posts);
+        AppSyncBus.emitPostCreated({'postId': 123});
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(busState.refreshCallCount, 2);
 
-      // Second call immediately within throttle interval should be skipped
-      await state.refreshIfStale(isBackground: true);
-      expect(refreshedCount, 1);
+        // Bước 5: app quay lại foreground với domain stale → background refresh
+        final resumeState = await pumpHarness(throttleInterval: Duration.zero);
+        await resumeState.refreshIfStale(isBackground: true);
+        expect(resumeState.refreshCallCount, 1);
 
-      // Force refresh bypasses throttle
-      await state.refreshIfStale(isBackground: true, force: true);
-      expect(refreshedCount, 2);
-    });
+        bus.markStale(SyncDomain.posts);
 
-    testWidgets('responds to AppSyncBus events and refreshes stale domain',
-        (tester) async {
-      int refreshedCount = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: TestAutoRefreshWidget(
-            onRefreshCalled: () => refreshedCount++,
-            throttleInterval: Duration.zero,
-          ),
-        ),
-      );
-
-      final state =
-          tester.state<TestAutoRefreshWidgetState>(find.byType(TestAutoRefreshWidget));
-      await state.refreshIfStale(isBackground: true);
-      expect(refreshedCount, 1);
-
-      // Emit post event
-      AppSyncBus.emitPostCreated({'postId': 123});
-      await tester.pump(const Duration(milliseconds: 50));
-
-      expect(refreshedCount, 2);
-    });
-
-    testWidgets('handles app resumed lifecycle state by triggering background refresh',
-        (tester) async {
-      int refreshedCount = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: TestAutoRefreshWidget(
-            onRefreshCalled: () => refreshedCount++,
-            throttleInterval: Duration.zero,
-          ),
-        ),
-      );
-
-      final state =
-          tester.state<TestAutoRefreshWidgetState>(find.byType(TestAutoRefreshWidget));
-      await state.refreshIfStale(isBackground: true);
-      expect(refreshedCount, 1);
-
-      // Mark domain stale while in background
-      bus.markStale(SyncDomain.posts);
-
-      // App transitions to resumed
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pump(const Duration(milliseconds: 50));
-
-      expect(refreshedCount, 2);
-    });
+        // App chuyển sang resumed
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(resumeState.refreshCallCount, 2);
+      },
+    );
   });
 }

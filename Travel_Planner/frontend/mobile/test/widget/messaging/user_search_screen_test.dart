@@ -80,7 +80,7 @@ void main() {
   }
 
   testWidgets(
-    'suggestions load independently and a one character query is not sent',
+    'TC-UI-MSG-21: suggestions load independently and a one character query is not sent',
     (tester) async {
       await open(tester);
       expect(find.text('Bạn gợi ý'), findsOneWidget);
@@ -93,7 +93,7 @@ void main() {
   );
 
   testWidgets(
-    'debounce sends one final query and clear returns to suggestions',
+    'TC-UI-MSG-22: debounce sends one final query and clear returns to suggestions',
     (tester) async {
       await open(tester);
       await tester.enterText(find.byType(TextField), 'Ha');
@@ -118,7 +118,7 @@ void main() {
     },
   );
 
-  testWidgets('an old response cannot replace newer search results', (
+  testWidgets('TC-UI-MSG-23: an old response cannot replace newer search results', (
     tester,
   ) async {
     delayed = Completer<http.Response>();
@@ -142,7 +142,7 @@ void main() {
     expect(find.text('Kết quả mới'), findsOneWidget);
   });
 
-  testWidgets('search failure is visible and can retry without losing query', (
+  testWidgets('TC-UI-MSG-24: search failure is visible and can retry without losing query', (
     tester,
   ) async {
     await open(tester);
@@ -162,7 +162,7 @@ void main() {
     );
   });
 
-  testWidgets('suggestion failure does not prevent a subsequent search', (
+  testWidgets('TC-UI-MSG-25: suggestion failure does not prevent a subsequent search', (
     tester,
   ) async {
     suggestionsStatus = 503;

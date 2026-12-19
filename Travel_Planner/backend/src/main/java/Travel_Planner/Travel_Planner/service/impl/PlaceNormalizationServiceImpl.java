@@ -56,7 +56,7 @@ public class PlaceNormalizationServiceImpl implements PlaceNormalizationService 
         norm = norm.replaceAll("(?i)\\b(tp\\.?\\s*hà\\s*nội|thành\\s*phố\\s*hà\\s*nội)\\b", "Hà Nội");
         norm = norm.replaceAll("(?i)\\b(tp\\.?\\s*đà\\s*nẵng|thành\\s*phố\\s*đà\\s*nẵng)\\b", "Đà Nẵng");
         norm = norm.replaceAll("(?i)\\b(tp\\.?\\s*hải\\s*phòng|thành\\s*phố\\s*hải\\s*phòng)\\b", "Hải Phòng");
-        norm = norm.replaceAll("(?i)\\b(tp\\.?\\s*cần\\s*thơ|thành\\s*phố\\s*cần\\s*thơ)\\b", "Cần Thơ");
+        norm = norm.replaceAll("(?iU)\\b(tp\\.?\\s*cần\\s*thơ|thành\\s*phố\\s*cần\\s*thơ)\\b", "Cần Thơ");
 
         // Standardize District / Ward abbreviations (e.g., "Q.1", "Q. 1", "P. Bến Nghé", "Q.Bình Thạnh")
         // Use negative lookahead to avoid re-matching already expanded words ("Quận", "Phường")

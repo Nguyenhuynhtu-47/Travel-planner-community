@@ -110,7 +110,11 @@ class MockLocationRepository extends LocationRepository {
 
 void main() {
   group('LocationSearchResult Type Classification Helpers', () {
-    test('isInternalPlace and internalPlaceId correctly identify internal places', () {
+    test(
+    'TC-UI-ITN-199: [checkpoint] isInternalPlace and internalPlaceId correctly identify inter - gom 4 ca (199,200,201,202)',
+    () async {
+    // TC-UI-ITN-199: isInternalPlace and internalPlaceId correctly identify inter
+    await (() async {
       const internalPlace = LocationSearchResult(
         placeId: 'place_42',
         name: 'Dinh Độc Lập',
@@ -125,9 +129,9 @@ void main() {
       expect(internalPlace.internalPlaceId, 42);
       expect(internalPlace.isAdministrativeArea, isFalse);
       expect(internalPlace.isExternalPoi, isFalse);
-    });
-
-    test('isAdministrativeArea correctly identifies administrative areas', () {
+    })();
+    // TC-UI-ITN-200: isAdministrativeArea correctly identifies administrative are
+    await (() async {
       const adminArea = LocationSearchResult(
         placeId: 'admin_79',
         name: 'Thành phố Hồ Chí Minh',
@@ -144,9 +148,9 @@ void main() {
       expect(adminArea.internalPlaceId, isNull);
       expect(adminArea.isAdministrativeArea, isTrue);
       expect(adminArea.isExternalPoi, isFalse);
-    });
-
-    test('isExternalPoi correctly identifies third-party external POIs', () {
+    })();
+    // TC-UI-ITN-201: isExternalPoi correctly identifies third-party external POIs
+    await (() async {
       const externalPoi = LocationSearchResult(
         placeId: 'tomtom_poi_123',
         name: 'The Coffee House',
@@ -161,9 +165,9 @@ void main() {
       expect(externalPoi.internalPlaceId, isNull);
       expect(externalPoi.isAdministrativeArea, isFalse);
       expect(externalPoi.isExternalPoi, isTrue);
-    });
-
-    test('Manual pin coordinates are neither internal place nor admin area', () {
+    })();
+    // TC-UI-ITN-202: Manual pin coordinates are neither internal place nor admin 
+    await (() async {
       const manualPin = LocationSearchResult(
         placeId: '',
         name: 'Vị trí đã ghim',
@@ -177,8 +181,9 @@ void main() {
       expect(manualPin.internalPlaceId, isNull);
       expect(manualPin.isAdministrativeArea, isFalse);
       expect(manualPin.isExternalPoi, isTrue);
-    });
-  });
+    })();
+    },
+  );});
 
   group('ItineraryPickerBottomSheet Widget Tests', () {
     const samplePlace = LocationSearchResult(
@@ -220,7 +225,7 @@ void main() {
       ),
     ];
 
-    testWidgets('renders active itineraries list successfully', (tester) async {
+    testWidgets('TC-UI-ITN-203: renders active itineraries list successfully', (tester) async {
       final repo = MockItineraryCrudRepository(
         itinerariesToReturn: sampleItineraries,
       );
@@ -250,7 +255,7 @@ void main() {
       expect(find.text('Lưu'), findsNWidgets(2));
     });
 
-    testWidgets('displays empty state when user has no active itineraries', (tester) async {
+    testWidgets('TC-UI-ITN-204: displays empty state when user has no active itineraries', (tester) async {
       final repo = MockItineraryCrudRepository(itinerariesToReturn: []);
 
       await tester.pumpWidget(
@@ -271,7 +276,7 @@ void main() {
       expect(find.text('Tạo lịch trình mới'), findsOneWidget);
     });
 
-    testWidgets('displays error state and allows retry on failure', (tester) async {
+    testWidgets('TC-UI-ITN-205: displays error state and allows retry on failure', (tester) async {
       final repo = MockItineraryCrudRepository(
         throwOnGetItineraries: true,
         getItinerariesException: ApiException(
@@ -308,7 +313,7 @@ void main() {
       expect(find.text('Chuyến đi Đà Lạt 3N2Đ'), findsOneWidget);
     });
 
-    testWidgets('saving place successfully triggers API and shows saved state', (tester) async {
+    testWidgets('TC-UI-ITN-206: saving place successfully triggers API and shows saved state', (tester) async {
       final repo = MockItineraryCrudRepository(
         itinerariesToReturn: sampleItineraries,
       );
@@ -349,7 +354,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('handles 409 Conflict gracefully by notifying user place is already saved', (tester) async {
+    testWidgets('TC-UI-ITN-207: handles 409 Conflict gracefully by notifying user place is already saved', (tester) async {
       final repo = MockItineraryCrudRepository(
         itinerariesToReturn: sampleItineraries,
         saveException: ApiException(
@@ -386,7 +391,7 @@ void main() {
   });
 
   group('LocationPickerSheet Save Place Actions Integration', () {
-    testWidgets('renders active Save to Itinerary button when Internal Place is selected', (tester) async {
+    testWidgets('TC-UI-ITN-208: renders active Save to Itinerary button when Internal Place is selected', (tester) async {
       const internalPlace = LocationSearchResult(
         placeId: 'place_99',
         name: 'Chợ Bến Thành',
@@ -432,7 +437,7 @@ void main() {
       expect(find.text('Lưu vào chuyến đi'), findsOneWidget);
     });
 
-    testWidgets('displays disabled notice for external POI', (tester) async {
+    testWidgets('TC-UI-ITN-209: displays disabled notice for external POI', (tester) async {
       const externalPoi = LocationSearchResult(
         placeId: 'tomtom_99',
         name: 'Quán ăn ngon',
@@ -479,7 +484,7 @@ void main() {
       expect(find.byKey(const Key('save_to_itinerary_button')), findsNothing);
     });
 
-    testWidgets('displays disabled notice for administrative boundary', (tester) async {
+    testWidgets('TC-UI-ITN-210: displays disabled notice for administrative boundary', (tester) async {
       const adminArea = LocationSearchResult(
         placeId: 'admin_79',
         name: 'Quận 1',

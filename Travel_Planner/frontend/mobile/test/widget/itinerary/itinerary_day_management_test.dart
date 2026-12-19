@@ -67,7 +67,11 @@ class FakeItineraryDetailNotifier extends ItineraryDetailNotifier {
 
 void main() {
   group('CreateDayRequest & UpdateDayRequest Serialization Tests', () {
-    test('CreateDayRequest serializes title and formatted date correctly', () {
+    test(
+    'TC-UI-ITN-129: [checkpoint] CreateDayRequest serializes title and formatted date correct - gom 3 ca (129,130,131)',
+    () async {
+    // TC-UI-ITN-129: CreateDayRequest serializes title and formatted date correct
+    await (() async {
       final request = CreateDayRequest(
         title: 'Khám phá Đảo Ngọc',
         date: DateTime(2026, 10, 27),
@@ -77,20 +81,18 @@ void main() {
 
       expect(json['title'], equals('Khám phá Đảo Ngọc'));
       expect(json['date'], equals('2026-10-27'));
-    });
-
-    test('CreateDayRequest omits null or blank fields', () {
+    })();
+    // TC-UI-ITN-130: CreateDayRequest omits null or blank fields
+    await (() async {
       const request = CreateDayRequest(title: '   ', date: null);
 
       final json = request.toJson();
 
       expect(json.containsKey('title'), isFalse);
       expect(json.containsKey('date'), isFalse);
-    });
-
-    test(
-      'UpdateDayRequest serializes title and date and handles null values',
-      () {
+    })();
+    // TC-UI-ITN-131: UpdateDayRequest serializes title and date and handles null 
+    await (() async {
         final request = UpdateDayRequest(
           title: 'Nghỉ dưỡng Sunset Sanato',
           date: DateTime(2026, 10, 28),
@@ -106,14 +108,16 @@ void main() {
         final clearJson = clearRequest.toJson();
         expect(clearJson['title'], isNull);
         expect(clearJson['date'], isNull);
-      },
-    );
-  });
+      })();
+    },
+  );});
 
   group('ItineraryCrudRepository Day CRUD Network Tests', () {
     test(
-      'addDay sends POST to /api/itineraries/{id}/days with Bearer token',
-      () async {
+    'TC-UI-ITN-132: [checkpoint] addDay sends POST to /api/itineraries/{id}/days with Bearer  - gom 4 ca (132,133,134,135)',
+    () async {
+    // TC-UI-ITN-132: addDay sends POST to /api/itineraries/{id}/days with Bearer 
+    await (() async {
         String? requestedMethod;
         String? requestedUrl;
         String? authHeader;
@@ -159,10 +163,9 @@ void main() {
         expect(day.dayId, equals(101));
         expect(day.dayNumber, equals(3));
         expect(day.title, equals('Ngày 3: Khám phá chợ đêm'));
-      },
-    );
-
-    test('updateDay sends PUT to /api/itineraries/{id}/days/{dayId}', () async {
+      })();
+    // TC-UI-ITN-133: updateDay sends PUT to /api/itineraries/{id}/days/{dayId}
+    await (() async {
       String? requestedMethod;
       String? requestedUrl;
       String? authHeader;
@@ -206,11 +209,9 @@ void main() {
       expect(authHeader, equals('Bearer auth-jwt-token'));
       expect(sentBody?['title'], equals('Tiêu đề ngày mới'));
       expect(day.title, equals('Tiêu đề ngày mới'));
-    });
-
-    test(
-      'deleteDay sends DELETE to /api/itineraries/{id}/days/{dayId}',
-      () async {
+    })();
+    // TC-UI-ITN-134: deleteDay sends DELETE to /api/itineraries/{id}/days/{dayId}
+    await (() async {
         String? requestedMethod;
         String? requestedUrl;
         String? authHeader;
@@ -236,12 +237,9 @@ void main() {
         expect(requestedMethod, equals('DELETE'));
         expect(requestedUrl, contains('/api/itineraries/42/days/101'));
         expect(authHeader, equals('Bearer auth-jwt-token'));
-      },
-    );
-
-    test(
-      'deleteDay propagates ApiException when deleting the last remaining day',
-      () async {
+      })();
+    // TC-UI-ITN-135: deleteDay propagates ApiException when deleting the last rem
+    await (() async {
         final mockClient = MockClient((request) async {
           return http.Response(
             jsonEncode({
@@ -268,12 +266,12 @@ void main() {
                 ),
           ),
         );
-      },
-    );
-  });
+      })();
+    },
+  );});
 
   group('DayFormDialog Add and Edit Widget Tests', () {
-    testWidgets('renders DayFormDialog for adding a day with next day number', (
+    testWidgets('TC-UI-ITN-136: renders DayFormDialog for adding a day with next day number', (
       tester,
     ) async {
       final authNotifier = MockAuthNotifier(mockToken: 'valid-token');
@@ -305,7 +303,7 @@ void main() {
       expect(find.widgetWithText(FilledButton, 'Thêm ngày'), findsOneWidget);
     });
 
-    testWidgets('submits add day successfully and pops true', (tester) async {
+    testWidgets('TC-UI-ITN-137: submits add day successfully and pops true', (tester) async {
       final authNotifier = MockAuthNotifier(mockToken: 'valid-token');
 
       final mockClient = MockClient((request) async {
@@ -364,7 +362,7 @@ void main() {
       expect(dialogResult, isTrue);
     });
 
-    testWidgets('renders DayFormDialog for editing prefilled values', (
+    testWidgets('TC-UI-ITN-138: renders DayFormDialog for editing prefilled values', (
       tester,
     ) async {
       final authNotifier = MockAuthNotifier(mockToken: 'valid-token');
@@ -405,7 +403,7 @@ void main() {
 
   group('Delete Day Confirmation Dialog Tests', () {
     testWidgets(
-      'shows confirmation dialog without activity warning when activities empty',
+      'TC-UI-ITN-139: shows confirmation dialog without activity warning when activities empty',
       (tester) async {
         bool? result;
 
@@ -452,7 +450,7 @@ void main() {
       },
     );
 
-    testWidgets('shows activity deletion warning when day has activities', (
+    testWidgets('TC-UI-ITN-140: shows activity deletion warning when day has activities', (
       tester,
     ) async {
       bool? result;
@@ -534,7 +532,7 @@ void main() {
     );
 
     testWidgets(
-      'shows Add Day buttons and Day Card popup menu when viewer is owner',
+      'TC-UI-ITN-141: shows Add Day buttons and Day Card popup menu when viewer is owner',
       (tester) async {
         tester.view.physicalSize = const Size(800, 1400);
         tester.view.devicePixelRatio = 1.0;
@@ -579,7 +577,7 @@ void main() {
     );
 
     testWidgets(
-      'hides Add Day buttons and Day Card popup menu when viewer is NOT owner',
+      'TC-UI-ITN-142: hides Add Day buttons and Day Card popup menu when viewer is NOT owner',
       (tester) async {
         final guestAuth = MockAuthNotifier(
           token: 'guest-token',
@@ -612,7 +610,7 @@ void main() {
     );
 
     testWidgets(
-      'deleting day in ItineraryDetailScreen calls DELETE and reloads detail',
+      'TC-UI-ITN-143: deleting day in ItineraryDetailScreen calls DELETE and reloads detail',
       (tester) async {
         tester.view.physicalSize = const Size(800, 1400);
         tester.view.devicePixelRatio = 1.0;
@@ -684,7 +682,7 @@ void main() {
       },
     );
 
-    testWidgets('prevents deleting day when itinerary only has 1 day', (
+    testWidgets('TC-UI-ITN-144: prevents deleting day when itinerary only has 1 day', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(800, 1400);
@@ -771,7 +769,7 @@ void main() {
     });
 
     testWidgets(
-      'displays empty state with Add First Day action when days list is empty',
+      'TC-UI-ITN-145: displays empty state with Add First Day action when days list is empty',
       (tester) async {
         tester.view.physicalSize = const Size(800, 1400);
         tester.view.devicePixelRatio = 1.0;

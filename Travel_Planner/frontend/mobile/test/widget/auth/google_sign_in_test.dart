@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,7 +40,7 @@ void main() {
   });
 
   group('Google Sign-In Mobile Tests ()', () {
-    test('loginWithGoogle: Successful sign-in authenticates user and saves JWT token', () async {
+    test('TC-UI-AUTH-11: Đăng nhập Google thành công — idToken hợp lệ được chấp nhận → xác thực phiên và lưu JWT vào storage', () async {
       final mockClient = MockClient((request) async {
         if (request.url.path.endsWith('/api/auth/google')) {
           final body = jsonDecode(request.body) as Map<String, dynamic>;
@@ -71,9 +72,13 @@ void main() {
       final storage = AuthStorage();
       final notifier = AuthNotifier(repository: repository, storage: storage);
 
-      final mockGoogleService = MockGoogleSignInService(idTokenToReturn: 'valid-google-id-token');
+      final mockGoogleService = MockGoogleSignInService(
+        idTokenToReturn: 'valid-google-id-token',
+      );
 
-      final success = await notifier.loginWithGoogle(googleSignInService: mockGoogleService);
+      final success = await notifier.loginWithGoogle(
+        googleSignInService: mockGoogleService,
+      );
 
       expect(success, isTrue);
       expect(notifier.isAuthenticated, isTrue);
@@ -86,15 +91,21 @@ void main() {
       expect(savedToken, equals('tp.jwt.token.12345'));
     });
 
-    test('loginWithGoogle: User cancellation returns false and leaves a Guest session without error', () async {
-      final mockClient = MockClient((request) async => http.Response('Not reached', 500));
+    test('TC-UI-AUTH-12: Đăng nhập Google bị người dùng hủy — idToken null → trả false, giữ phiên guest và không ghi lỗi', () async {
+      final mockClient = MockClient(
+        (request) async => http.Response('Not reached', 500),
+      );
       final apiClient = ApiClient(client: mockClient);
       final repository = AuthRepository(apiClient: apiClient);
       final notifier = AuthNotifier(repository: repository);
 
-      final mockGoogleService = MockGoogleSignInService(idTokenToReturn: null); // Cancelled
+      final mockGoogleService = MockGoogleSignInService(
+        idTokenToReturn: null,
+      ); // Cancelled
 
-      final success = await notifier.loginWithGoogle(googleSignInService: mockGoogleService);
+      final success = await notifier.loginWithGoogle(
+        googleSignInService: mockGoogleService,
+      );
 
       expect(success, isFalse);
       expect(notifier.isAuthenticated, isFalse);
@@ -105,7 +116,7 @@ void main() {
       expect(notifier.errorMessage, isNull);
     });
 
-    test('loginWithGoogle: 409 Conflict sets error status and guides user to local account login', () async {
+    test('TC-UI-AUTH-13: Đăng nhập Google gặp 409 Conflict — email đã dùng cho tài khoản khác → trạng thái error và hướng dẫn đăng nhập mật khẩu', () async {
       final mockClient = MockClient((request) async {
         if (request.url.path.endsWith('/api/auth/google')) {
           return http.Response(
@@ -126,9 +137,13 @@ void main() {
       final repository = AuthRepository(apiClient: apiClient);
       final notifier = AuthNotifier(repository: repository);
 
-      final mockGoogleService = MockGoogleSignInService(idTokenToReturn: 'conflict-google-token');
+      final mockGoogleService = MockGoogleSignInService(
+        idTokenToReturn: 'conflict-google-token',
+      );
 
-      final success = await notifier.loginWithGoogle(googleSignInService: mockGoogleService);
+      final success = await notifier.loginWithGoogle(
+        googleSignInService: mockGoogleService,
+      );
 
       expect(success, isFalse);
       expect(notifier.isAuthenticated, isFalse);
@@ -136,43 +151,48 @@ void main() {
       expect(notifier.errorMessage, contains('liên kết'));
     });
 
-    test('loginWithGoogle: SDK exception sets error status with graceful message', () async {
-      final mockClient = MockClient((request) async => http.Response('Not reached', 500));
+    test('TC-UI-AUTH-14: Đăng nhập Google lỗi SDK — signIn ném exception → trạng thái error kèm message thân thiện, không crash', () async {
+      final mockClient = MockClient(
+        (request) async => http.Response('Not reached', 500),
+      );
       final apiClient = ApiClient(client: mockClient);
       final repository = AuthRepository(apiClient: apiClient);
       final notifier = AuthNotifier(repository: repository);
 
       final mockGoogleService = MockGoogleSignInService(shouldThrow: true);
 
-      final success = await notifier.loginWithGoogle(googleSignInService: mockGoogleService);
+      final success = await notifier.loginWithGoogle(
+        googleSignInService: mockGoogleService,
+      );
 
       expect(success, isFalse);
       expect(notifier.status, equals(AuthStatus.error));
       expect(notifier.errorMessage, contains('thất bại'));
     });
 
-    testWidgets('GoogleSignInButton renders on LoginScreen and triggers onPressed', (tester) async {
+    testWidgets(
+      'TC-UI-AUTH-15: Nút Google trên LoginScreen — dựng màn hình đăng nhập → hiển thị nút, nhãn "Đăng nhập bằng Google" và divider "Hoặc"',
+      (tester) async {
+        final notifier = AuthNotifier();
+
+        await tester.pumpWidget(
+          MaterialApp(home: LoginScreen(authNotifier: notifier)),
+        );
+
+        // Verify Google Sign-In button and divider exist
+        expect(find.byType(GoogleSignInButton), findsOneWidget);
+        expect(find.text('Đăng nhập bằng Google'), findsOneWidget);
+        expect(find.text('Hoặc'), findsOneWidget);
+      },
+    );
+
+    testWidgets('TC-UI-AUTH-16: Nút Google trên RegisterScreen — dựng màn hình đăng ký → hiển thị nút, nhãn "Đăng ký bằng Google" và divider "Hoặc"', (
+      tester,
+    ) async {
       final notifier = AuthNotifier();
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: LoginScreen(authNotifier: notifier),
-        ),
-      );
-
-      // Verify Google Sign-In button and divider exist
-      expect(find.byType(GoogleSignInButton), findsOneWidget);
-      expect(find.text('Đăng nhập bằng Google'), findsOneWidget);
-      expect(find.text('Hoặc'), findsOneWidget);
-    });
-
-    testWidgets('GoogleSignInButton renders on RegisterScreen', (tester) async {
-      final notifier = AuthNotifier();
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: RegisterScreen(authNotifier: notifier),
-        ),
+        MaterialApp(home: RegisterScreen(authNotifier: notifier)),
       );
 
       // Verify Google Sign-In button and divider exist

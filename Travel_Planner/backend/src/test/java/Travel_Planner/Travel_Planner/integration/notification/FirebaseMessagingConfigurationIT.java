@@ -1,6 +1,7 @@
 package Travel_Planner.Travel_Planner.integration.notification;
 
 import com.google.firebase.FirebaseApp;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -8,6 +9,7 @@ import static org.mockito.Mockito.*;
 /** Spring bean/executor selection is integration behavior, not a pure unit test. */
 class FirebaseMessagingConfigurationIT {
     @Test
+    @DisplayName("TC-INT-NOT-01: dedicated fcm pools do not replace default async executor used by email")
     void dedicatedFcmPoolsDoNotReplaceDefaultAsyncExecutorUsedByEmail() {
         new org.springframework.boot.test.context.runner.ApplicationContextRunner()
                 .withConfiguration(org.springframework.boot.autoconfigure.AutoConfigurations.of(

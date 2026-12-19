@@ -65,7 +65,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('AuditLogDetailDialog snapshot states', () {
-    testWidgets('shows only the after snapshot without assuming creation', (
+    testWidgets('TC-UI-ADM-75: shows only the after snapshot without assuming creation', (
       tester,
     ) async {
       await _openDialog(
@@ -83,7 +83,7 @@ void main() {
       expect(find.textContaining('tạo mới'), findsNothing);
     });
 
-    testWidgets('shows only the before snapshot', (tester) async {
+    testWidgets('TC-UI-ADM-76: shows only the before snapshot', (tester) async {
       await _openDialog(
         tester,
         _detail(before: jsonEncode({'status': 'ACTIVE'})),
@@ -98,7 +98,7 @@ void main() {
       expect(find.text('Không có snapshot'), findsOneWidget);
     });
 
-    testWidgets('explains when neither snapshot was saved', (tester) async {
+    testWidgets('TC-UI-ADM-77: explains when neither snapshot was saved', (tester) async {
       await _openDialog(tester, _detail());
       addTearDown(tester.view.resetPhysicalSize);
 
@@ -116,7 +116,7 @@ void main() {
       );
     });
 
-    testWidgets('offers invalid JSON in collapsed raw-data details', (
+    testWidgets('TC-UI-ADM-78: offers invalid JSON in collapsed raw-data details', (
       tester,
     ) async {
       const raw = '{bad json';
@@ -134,7 +134,7 @@ void main() {
       expect(find.text(raw), findsOneWidget);
     });
 
-    testWidgets('keeps snapshot comparison columns readable on desktop', (
+    testWidgets('TC-UI-ADM-79: keeps snapshot comparison columns readable on desktop', (
       tester,
     ) async {
       await _openDialog(
@@ -154,7 +154,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('fits a compact viewport without overflowing', (tester) async {
+    testWidgets('TC-UI-ADM-80: fits a compact viewport without overflowing', (tester) async {
       await _openDialog(
         tester,
         _detail(

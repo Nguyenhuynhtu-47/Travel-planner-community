@@ -6,15 +6,19 @@ import 'package:mobile/shared/widgets/app_map_view.dart';
 
 void main() {
   group('CARTO Basemaps API Key - MapConstants Unit Tests', () {
-    test('appendApiKey returns template unchanged when key is empty or null', () {
+    test(
+    'TC-UI-PL-01: [checkpoint] appendApiKey returns template unchanged when key is empty or - gom 8 ca (01,02,03,04,05,06,07,08)',
+    () async {
+    // TC-UI-PL-01: appendApiKey returns template unchanged when key is empty or
+    await (() async {
       const template =
           'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
       expect(MapConstants.appendApiKey(template, apiKey: null), equals(template));
       expect(MapConstants.appendApiKey(template, apiKey: ''), equals(template));
       expect(MapConstants.appendApiKey(template, apiKey: '   '), equals(template));
-    });
-
-    test('appendApiKey appends ?key= when URL has no query parameters', () {
+    })();
+    // TC-UI-PL-02: appendApiKey appends ?key= when URL has no query parameters
+    await (() async {
       const template =
           'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
       final result = MapConstants.appendApiKey(template, apiKey: 'sample-token-123');
@@ -24,18 +28,18 @@ void main() {
           'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=sample-token-123',
         ),
       );
-    });
-
-    test('appendApiKey appends &key= when URL already has query parameters', () {
+    })();
+    // TC-UI-PL-03: appendApiKey appends &key= when URL already has query parame
+    await (() async {
       const template = 'https://example.com/tiles/{z}/{x}/{y}.png?flavor=voyager';
       final result = MapConstants.appendApiKey(template, apiKey: 'token_abc');
       expect(
         result,
         equals('https://example.com/tiles/{z}/{x}/{y}.png?flavor=voyager&key=token_abc'),
       );
-    });
-
-    test('appendApiKey replaces {apiKey} placeholder', () {
+    })();
+    // TC-UI-PL-04: appendApiKey replaces {apiKey} placeholder
+    await (() async {
       const template =
           'https://api.example.com/tiles/{z}/{x}/{y}.png?api_key={apiKey}';
       final result = MapConstants.appendApiKey(template, apiKey: 'my_secret_key');
@@ -43,9 +47,9 @@ void main() {
         result,
         equals('https://api.example.com/tiles/{z}/{x}/{y}.png?api_key=my_secret_key'),
       );
-    });
-
-    test('appendApiKey replaces {key} placeholder', () {
+    })();
+    // TC-UI-PL-05: appendApiKey replaces {key} placeholder
+    await (() async {
       const template =
           'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key={key}';
       final result = MapConstants.appendApiKey(template, apiKey: 'my_carto_key');
@@ -55,36 +59,41 @@ void main() {
           'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=my_carto_key',
         ),
       );
-    });
-
-    test('appendApiKey prevents duplicate key parameter when already present in template', () {
+    })();
+    // TC-UI-PL-06: appendApiKey prevents duplicate key parameter when already p
+    await (() async {
       const templateWithKey =
           'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=existing_key';
       final result =
           MapConstants.appendApiKey(templateWithKey, apiKey: 'new_attempted_key');
       expect(result, equals(templateWithKey));
-    });
-
-    test('appendApiKey correctly URL-encodes special characters in API key', () {
+    })();
+    // TC-UI-PL-07: appendApiKey correctly URL-encodes special characters in API
+    await (() async {
       const template =
           'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
       final result =
           MapConstants.appendApiKey(template, apiKey: 'key+with special/chars=&');
       expect(result, contains('key=key%2Bwith+special%2Fchars%3D%26'));
-    });
-
-    test('isCartoApiKeyMissing reflects hasCartoApiKey', () {
+    })();
+    // TC-UI-PL-08: isCartoApiKeyMissing reflects hasCartoApiKey
+    await (() async {
       if (MapConstants.hasCartoApiKey) {
         expect(MapConstants.isCartoApiKeyMissing, isFalse);
         expect(MapConstants.effectiveTileUrlTemplate, contains('key='));
       } else {
         expect(MapConstants.isCartoApiKeyMissing, isTrue);
       }
-    });
-  });
+    })();
+    },
+  );});
 
   group('CARTO Basemaps API Key - MapTileProviderConfig Tests', () {
-    test('defaultProvider detects missing API key when apiKey is empty', () {
+    test(
+    'TC-UI-PL-09: [checkpoint] defaultProvider detects missing API key when apiKey is empty - gom 4 ca (09,10,11,12)',
+    () async {
+    // TC-UI-PL-09: defaultProvider detects missing API key when apiKey is empty
+    await (() async {
       const emptyConfig = MapTileProviderConfig(
         urlTemplate:
             'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
@@ -95,9 +104,9 @@ void main() {
       expect(emptyConfig.requiresApiKey, isTrue);
       expect(emptyConfig.isApiKeyMissing, isTrue);
       expect(emptyConfig.apiKey, equals(''));
-    });
-
-    test('defaultProvider accepts explicit apiKey and includes it in effectiveUrlTemplate', () {
+    })();
+    // TC-UI-PL-10: defaultProvider accepts explicit apiKey and includes it in e
+    await (() async {
       final config =
           MapTileProviderConfig.defaultProvider(apiKey: 'carto_test_key_999');
       expect(config.requiresApiKey, isTrue);
@@ -107,9 +116,9 @@ void main() {
 
       final layer = config.buildTileLayer();
       expect(layer.urlTemplate, contains('key=carto_test_key_999'));
-    });
-
-    test('carto factory propagates flavor and apiKey', () {
+    })();
+    // TC-UI-PL-11: carto factory propagates flavor and apiKey
+    await (() async {
       final config = MapTileProviderConfig.carto(
         flavor: 'positron',
         apiKey: 'positron_key_456',
@@ -118,19 +127,20 @@ void main() {
       expect(config.isApiKeyMissing, isFalse);
       expect(config.effectiveUrlTemplate, contains('positron'));
       expect(config.effectiveUrlTemplate, contains('key=positron_key_456'));
-    });
-
-    test('openStreetMapDev does not require an API key', () {
+    })();
+    // TC-UI-PL-12: openStreetMapDev does not require an API key
+    await (() async {
       final config = MapTileProviderConfig.openStreetMapDev();
       expect(config.requiresApiKey, isFalse);
       expect(config.isApiKeyMissing, isFalse);
       expect(config.effectiveUrlTemplate, isNot(contains('key=')));
-    });
-  });
+    })();
+    },
+  );});
 
   group('CARTO Basemaps API Key - Widget & Error State Tests', () {
     testWidgets(
-        'AppBaseMap renders MapApiKeyMissingBanner when CARTO API key is missing',
+        'TC-UI-PL-13: AppBaseMap renders MapApiKeyMissingBanner when CARTO API key is missing',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -162,7 +172,7 @@ void main() {
     });
 
     testWidgets(
-        'MapApiKeyMissingBanner can be dismissed by tapping the close button',
+        'TC-UI-PL-14: MapApiKeyMissingBanner can be dismissed by tapping the close button',
         (WidgetTester tester) async {
       var dismissed = false;
 
@@ -192,7 +202,7 @@ void main() {
     });
 
     testWidgets(
-        'AppBaseMap does not render banner when showApiKeyMissingBanner is false',
+        'TC-UI-PL-15: AppBaseMap does not render banner when showApiKeyMissingBanner is false',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -213,7 +223,7 @@ void main() {
     });
 
     testWidgets(
-        'AppBaseMap does not render banner when valid apiKey is configured',
+        'TC-UI-PL-16: AppBaseMap does not render banner when valid apiKey is configured',
         (WidgetTester tester) async {
       final configWithKey =
           MapTileProviderConfig.defaultProvider(apiKey: 'valid-carto-key');
@@ -237,7 +247,7 @@ void main() {
     });
 
     testWidgets(
-        'AppBaseMap does not render banner for OpenStreetMapDev provider',
+        'TC-UI-PL-17: AppBaseMap does not render banner for OpenStreetMapDev provider',
         (WidgetTester tester) async {
       final osmConfig = MapTileProviderConfig.openStreetMapDev();
 
@@ -260,7 +270,7 @@ void main() {
     });
 
     testWidgets(
-        'AppMapView supports apiKeyBannerTopOffset to prevent overlapping controls',
+        'TC-UI-PL-18: AppMapView supports apiKeyBannerTopOffset to prevent overlapping controls',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(

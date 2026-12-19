@@ -13,7 +13,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Enterprise Design Tokens & WCAG Contrast Verification', () {
-    test('AppColors verifies Rausch Primary brand palette tokens', () {
+    test('TC-UI-ADM-13: Tokens thiết kế doanh nghiệp — đối chiếu bảng màu Rausch, hệ số tương phản WCAG và hình học 4px → giá trị cứng khớp đặc tả, chữ trên nền trắng đạt ngưỡng AA', () {
+      // bước 1: bảng màu thương hiệu
       expect(AppColors.primary, const Color(0xFFFF385C)); // Rausch
       expect(AppColors.primaryDark, const Color(0xFFE00B41)); // Primary Active
       expect(AppColors.primaryLight, const Color(0xFFFFF0F2)); // Primary Light tint
@@ -27,9 +28,8 @@ void main() {
       expect(AppColors.textPrimary, const Color(0xFF0F172A));
       expect(AppColors.textSecondary, const Color(0xFF334155));
       expect(AppColors.textMuted, const Color(0xFF64748B));
-    });
 
-    test('WCAG 2.1 AA Contrast calculations for textPrimary and Primary button', () {
+      // bước 2: tương phản WCAG 2.1 AA
       // Relative luminance formula helper
       double luminance(Color c) => c.computeLuminance();
       double contrastRatio(Color c1, Color c2) {
@@ -52,9 +52,8 @@ void main() {
       final primaryAccessibleContrast = contrastRatio(Colors.white, AppColors.primaryAccessible);
       expect(primaryAccessibleContrast >= 4.5, isTrue,
           reason: 'Primary accessible text on white must satisfy 4.5:1 threshold');
-    });
 
-    test('Disciplined Geometry tokens follow Swiss Minimalist 4px grid', () {
+      // bước 3: hình học theo lưới 4px
       expect(AppRadius.none, 0.0);
       expect(AppRadius.xs, 2.0);
       expect(AppRadius.badge, 4.0);
@@ -77,7 +76,7 @@ void main() {
   });
 
   group('AdminPageHeader Widget Tests', () {
-    testWidgets('Renders title, subtitle and action buttons cleanly', (tester) async {
+    testWidgets('TC-UI-ADM-14: AdminPageHeader dựng tiêu đề trang — truyền title, subtitle và action → cả ba vùng render sạch trong header', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -99,7 +98,7 @@ void main() {
   });
 
   group('AdminToolbar Widget Tests', () {
-    testWidgets('Renders search field, dropdown filters and actions in Row', (tester) async {
+    testWidgets('TC-UI-ADM-15: AdminToolbar xếp toolbar desktop — truyền ô tìm kiếm, bộ lọc và action → tất cả nằm trên cùng một Row không tràn', (tester) async {
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -125,7 +124,7 @@ void main() {
   });
 
   group('AdminStatusBadge Widget Tests', () {
-    testWidgets('Renders semantic labels and styles across all status domains', (tester) async {
+    testWidgets('TC-UI-ADM-16: AdminStatusBadge phủ nhãn ngữ nghĩa — dựng badge cho mọi miền trạng thái → mỗi mã trả đúng nhãn tiếng Việt tương ứng', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -153,13 +152,14 @@ void main() {
   });
 
   group('AdminDataTable Widget Tests', () {
-    testWidgets('Renders header, data rows, and pagination bar correctly', (tester) async {
+    testWidgets('TC-UI-ADM-17: AdminDataTable phủ ba trạng thái — dựng bảng có dữ liệu rồi chuyển sang loading và rỗng → hiển thị dòng, phân trang, spinner và thông báo trống đúng', (tester) async {
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
       int changedPage = -1;
 
+      // bước 1: bảng hai dòng với header và thanh phân trang
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -206,9 +206,8 @@ void main() {
       await tester.tap(find.byTooltip('Trang sau'));
       await tester.pump();
       expect(changedPage, 1);
-    });
 
-    testWidgets('Renders loading and empty states cleanly', (tester) async {
+      // bước 3: cùng bảng chuyển sang trạng thái loading rồi danh sách rỗng
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -241,7 +240,7 @@ void main() {
   });
 
   group('AdminDialog Widget Tests', () {
-    testWidgets('Renders 3-part modal layout with title, content and action buttons', (tester) async {
+    testWidgets('TC-UI-ADM-18: AdminDialog chuẩn modal ba phần — mở modal từ nút trigger → title kèm badge, vùng nội dung và nhóm action render đầy đủ', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -280,7 +279,8 @@ void main() {
   });
 
   group('AppPrimaryButton & AppTextField Tests', () {
-    testWidgets('AppPrimaryButton displays text, icon, and handles loading spinner', (tester) async {
+    testWidgets('TC-UI-ADM-19: Cú pháp form dùng chung — dựng AppPrimaryButton có icon/loading rồi đổi sang AppTextField → nhãn, icon, spinner và giá trị text hiển thị đúng', (tester) async {
+      // bước 1: nút chính với icon và trạng thái loading
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -297,9 +297,8 @@ void main() {
       expect(find.text('Lưu thay đổi'), findsOneWidget);
       expect(find.byIcon(Icons.save), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    });
 
-    testWidgets('AppTextField renders stacked label, hint, and text input', (tester) async {
+      // bước 2: ô nhập có nhãn xếp chồng, hint và giá trị từ controller
       final ctrl = TextEditingController(text: 'Khách sạn Caravelle');
       await tester.pumpWidget(
         MaterialApp(

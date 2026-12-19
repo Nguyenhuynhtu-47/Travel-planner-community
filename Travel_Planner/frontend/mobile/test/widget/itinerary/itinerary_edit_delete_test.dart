@@ -60,7 +60,11 @@ class FakeItineraryDetailNotifier extends ItineraryDetailNotifier {
 
 void main() {
   group('UpdateItineraryRequest Serialization Tests', () {
-    test('serializes required and optional fields correctly', () {
+    test(
+    'TC-UI-ITN-160: [checkpoint] serializes required and optional fields correctly - gom 2 ca (160,161)',
+    () async {
+    // TC-UI-ITN-160: serializes required and optional fields correctly
+    await (() async {
       const request = UpdateItineraryRequest(
         title: 'Khám phá Đà Nẵng 3N2Đ',
         description: 'Chuyến đi nghỉ mát',
@@ -80,11 +84,9 @@ void main() {
       expect(json['budget'], equals(5000000.0));
       expect(json['categoryId'], equals(2));
       expect(json['visibility'], equals('PUBLIC'));
-    });
-
-    test(
-      'omits null or blank optional fields and defaults visibility to PRIVATE',
-      () {
+    })();
+    // TC-UI-ITN-161: omits null or blank optional fields and defaults visibility 
+    await (() async {
         const request = UpdateItineraryRequest(
           title: 'Khám phá Sa Pa',
           location: 'Sa Pa, Lào Cai',
@@ -103,14 +105,16 @@ void main() {
         expect(json['description'], isNull);
         expect(json['coverImage'], isNull);
         expect(json['categoryId'], equals(1));
-      },
-    );
-  });
+      })();
+    },
+  );});
 
   group('ItineraryCrudRepository Update and Delete Tests', () {
     test(
-      'updateItinerary sends PUT to /api/itineraries/{id} with token and body',
-      () async {
+    'TC-UI-ITN-162: [checkpoint] updateItinerary sends PUT to /api/itineraries/{id} with toke - gom 4 ca (162,163,164,165)',
+    () async {
+    // TC-UI-ITN-162: updateItinerary sends PUT to /api/itineraries/{id} with toke
+    await (() async {
         String? requestedMethod;
         String? requestedUrl;
         String? authHeader;
@@ -164,10 +168,9 @@ void main() {
         expect(sentBody?['title'], equals('Đà Lạt Mộng Mơ Đã Sửa'));
         expect(result.itineraryId, equals(42));
         expect(result.title, equals('Đà Lạt Mộng Mơ Đã Sửa'));
-      },
-    );
-
-    test('updateItinerary propagates ApiException on error', () async {
+      })();
+    // TC-UI-ITN-163: updateItinerary propagates ApiException on error
+    await (() async {
       final mockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({
@@ -195,11 +198,9 @@ void main() {
           isA<ApiException>().having((e) => e.statusCode, 'statusCode', 403),
         ),
       );
-    });
-
-    test(
-      'deleteItinerary sends DELETE to /api/itineraries/{id} with token',
-      () async {
+    })();
+    // TC-UI-ITN-164: deleteItinerary sends DELETE to /api/itineraries/{id} with t
+    await (() async {
         String? requestedMethod;
         String? requestedUrl;
         String? authHeader;
@@ -225,10 +226,9 @@ void main() {
         expect(requestedMethod, equals('DELETE'));
         expect(requestedUrl, contains('/api/itineraries/42'));
         expect(authHeader, equals('Bearer jwt-auth-token'));
-      },
-    );
-
-    test('deleteItinerary propagates ApiException on 404 not found', () async {
+      })();
+    // TC-UI-ITN-165: deleteItinerary propagates ApiException on 404 not found
+    await (() async {
       final mockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({'message': 'Không tìm thấy lịch trình'}),
@@ -247,11 +247,12 @@ void main() {
           isA<ApiException>().having((e) => e.statusCode, 'statusCode', 404),
         ),
       );
-    });
-  });
+    })();
+    },
+  );});
 
   group('EditItineraryScreen Widget Tests', () {
-    testWidgets('prefills initial values into form fields', (tester) async {
+    testWidgets('TC-UI-ITN-166: prefills initial values into form fields', (tester) async {
       final authNotifier = MockAuthNotifier(mockToken: 'valid-token');
 
       await tester.pumpWidget(
@@ -286,7 +287,7 @@ void main() {
       );
     });
 
-    testWidgets('shows validation errors when clearing required fields', (
+    testWidgets('TC-UI-ITN-167: shows validation errors when clearing required fields', (
       tester,
     ) async {
       final authNotifier = MockAuthNotifier(mockToken: 'valid-token');
@@ -324,7 +325,7 @@ void main() {
       expect(find.text('Điểm đến không được để trống'), findsOneWidget);
     });
 
-    testWidgets('submits updated values and pops result on success', (
+    testWidgets('TC-UI-ITN-168: submits updated values and pops result on success', (
       tester,
     ) async {
       final authNotifier = MockAuthNotifier(mockToken: 'valid-token');
@@ -410,7 +411,7 @@ void main() {
       expect(returnedResult!.title, equals('Hà Giang Cập Nhật'));
     });
 
-    testWidgets('displays error SnackBar when update API fails', (
+    testWidgets('TC-UI-ITN-169: displays error SnackBar when update API fails', (
       tester,
     ) async {
       final authNotifier = MockAuthNotifier(mockToken: 'valid-token');
@@ -462,7 +463,7 @@ void main() {
   });
 
   group('Delete Itinerary Confirmation Dialog Tests', () {
-    testWidgets('shows confirmation dialog and cancels when tapping Hủy', (
+    testWidgets('TC-UI-ITN-170: shows confirmation dialog and cancels when tapping Hủy', (
       tester,
     ) async {
       bool? dialogResult;
@@ -500,7 +501,7 @@ void main() {
       expect(find.text('Xác nhận xóa lịch trình'), findsNothing);
     });
 
-    testWidgets('confirms deletion when tapping Xóa lịch trình', (
+    testWidgets('TC-UI-ITN-171: confirms deletion when tapping Xóa lịch trình', (
       tester,
     ) async {
       bool? dialogResult;
@@ -560,7 +561,7 @@ void main() {
       ],
     );
 
-    testWidgets('shows Edit and Delete buttons when user is the owner', (
+    testWidgets('TC-UI-ITN-172: shows Edit and Delete buttons when user is the owner', (
       tester,
     ) async {
       final ownerAuth = MockAuthNotifier(
@@ -591,7 +592,7 @@ void main() {
       expect(find.text('Xóa lịch trình'), findsOneWidget);
     });
 
-    testWidgets('hides Edit and Delete buttons when user is NOT the owner', (
+    testWidgets('TC-UI-ITN-173: hides Edit and Delete buttons when user is NOT the owner', (
       tester,
     ) async {
       final otherAuth = MockAuthNotifier(
@@ -624,7 +625,7 @@ void main() {
     });
 
     testWidgets(
-      'deletes itinerary from detail screen and pops true on success',
+      'TC-UI-ITN-174: deletes itinerary from detail screen and pops true on success',
       (tester) async {
         final ownerAuth = MockAuthNotifier(
           mockToken: 'owner-jwt',
@@ -699,7 +700,7 @@ void main() {
   });
 
   group('MyItinerariesScreen Edit and Delete Integration Tests', () {
-    testWidgets('deletes itinerary via card popup menu and refreshes list', (
+    testWidgets('TC-UI-ITN-175: deletes itinerary via card popup menu and refreshes list', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(800, 1200);

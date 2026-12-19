@@ -27,7 +27,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final jsonHeaders = {'content-type': 'application/json; charset=utf-8'};
 
-  testWidgets('AppTextField safely handles multiline with TextInputAction.newline without assertion crash', (tester) async {
+  testWidgets('TC-UI-USER-16: Ô nhập nhiều dòng — AppTextField bật maxLines cùng TextInputAction.newline → render nhãn và giá trị hiện có mà không crash assert', (tester) async {
     final controller = TextEditingController(text: 'Dòng 1\nDòng 2');
     addTearDown(controller.dispose);
 
@@ -50,7 +50,7 @@ void main() {
     expect(find.text('Dòng 1\nDòng 2'), findsOneWidget);
   });
 
-  testWidgets('ProfileScreen switches to 2-column Edit Mode without crash and saves updated profile', (tester) async {
+  testWidgets('TC-UI-USER-17: Chế độ sửa hồ sơ — admin bật sửa trên desktop rồi đổi giới thiệu và lưu → bố cục hai cột, payload PUT đúng bio và thông báo cập nhật', (tester) async {
     tester.view.physicalSize = const Size(1440, 960);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);

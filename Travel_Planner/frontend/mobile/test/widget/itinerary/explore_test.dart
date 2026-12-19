@@ -18,7 +18,7 @@ import 'package:mobile/shared/widgets/app_error_state.dart';
 
 void main() {
   group('ApiClient Query Parameters Support Tests', () {
-    test('ApiClient.get encodes query parameters correctly', () async {
+    test('TC-UI-ITN-69: ApiClient.get encodes query parameters correctly', () async {
       String? requestedUrl;
       final mockClient = MockClient((request) async {
         requestedUrl = request.url.toString();
@@ -47,7 +47,11 @@ void main() {
   });
 
   group('Explore Data Models Tests', () {
-    test('ItinerarySummary deserializes valid and nullable JSON fields', () {
+    test(
+    'TC-UI-ITN-70: [checkpoint] ItinerarySummary deserializes valid and nullable JSON fields - gom 3 ca (70,71,72)',
+    () async {
+    // TC-UI-ITN-70: ItinerarySummary deserializes valid and nullable JSON fields
+    await (() async {
       final json = {
         'itineraryId': 42,
         'title': 'Chuyến đi Phú Quốc',
@@ -84,9 +88,9 @@ void main() {
       expect(itinerary.createdAt, isNotNull);
       expect(itinerary.creator, isNotNull);
       expect(itinerary.creator?.displayName, equals('Nguyễn Linh'));
-    });
-
-    test('CreatorSummary displayName prefers fullName, falls back to @handle or Người dùng, never username', () {
+    })();
+    // TC-UI-ITN-71: CreatorSummary displayName prefers fullName, falls back to @
+    await (() async {
       final c1 = CreatorSummary.fromJson({
         'userId': 1,
         'username': 'traveller_bob',
@@ -102,9 +106,9 @@ void main() {
         'fullName': '   ',
       });
       expect(c2.displayName, equals('Người dùng'));
-    });
-
-    test('PageResult parses pageNumber/pageSize and page/size variants', () {
+    })();
+    // TC-UI-ITN-72: PageResult parses pageNumber/pageSize and page/size variants
+    await (() async {
       final json1 = {
         'content': [
           {
@@ -156,12 +160,13 @@ void main() {
       expect(page2.pageNumber, equals(0));
       expect(page2.pageSize, equals(20));
       expect(page2.hasMore, isFalse);
-    });
-  });
+    })();
+    },
+  );});
 
   group('ExploreRepository Tests', () {
     test(
-      'getPublicItineraries sends correct query parameters to backend',
+      'TC-UI-ITN-73: getPublicItineraries sends correct query parameters to backend',
       () async {
         Map<String, String>? capturedParams;
 
@@ -213,7 +218,11 @@ void main() {
   });
 
   group('ExploreNotifier State and Pagination Tests', () {
-    test('fetchItineraries transitions from loading to success', () async {
+    test(
+    'TC-UI-ITN-74: [checkpoint] fetchItineraries transitions from loading to success - gom 6 ca (74,75,76,77,78,79)',
+    () async {
+    // TC-UI-ITN-74: fetchItineraries transitions from loading to success
+    await (() async {
       final mockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({
@@ -262,11 +271,9 @@ void main() {
       expect(notifier.itineraries.first.title, equals('Khám phá Đà Lạt 3N2Đ'));
       expect(notifier.isEmptyResults, isFalse);
       expect(notifier.isLastPage, isTrue);
-    });
-
-    test(
-      'fetchItineraries sets isEmptyResults when content is empty',
-      () async {
+    })();
+    // TC-UI-ITN-75: fetchItineraries sets isEmptyResults when content is empty
+    await (() async {
         final mockClient = MockClient((request) async {
           return http.Response(
             jsonEncode({
@@ -293,10 +300,9 @@ void main() {
         expect(notifier.status, equals(ExploreStatus.success));
         expect(notifier.itineraries.isEmpty, isTrue);
         expect(notifier.isEmptyResults, isTrue);
-      },
-    );
-
-    test('fetchItineraries handles API error gracefully', () async {
+      })();
+    // TC-UI-ITN-76: fetchItineraries handles API error gracefully
+    await (() async {
       final mockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({'message': 'Lỗi kết nối máy chủ'}),
@@ -314,9 +320,9 @@ void main() {
       expect(notifier.status, equals(ExploreStatus.error));
       expect(notifier.errorMessage, isNotNull);
       expect(notifier.isError, isTrue);
-    });
-
-    test('search resets pagination and triggers fetch', () async {
+    })();
+    // TC-UI-ITN-77: search resets pagination and triggers fetch
+    await (() async {
       int requestCount = 0;
       String? capturedKeyword;
 
@@ -347,11 +353,9 @@ void main() {
       expect(requestCount, equals(1));
       expect(capturedKeyword, equals('Sapa'));
       expect(notifier.searchKeyword, equals('Sapa'));
-    });
-
-    test(
-      'loadMore appends items to existing list and increments page',
-      () async {
+    })();
+    // TC-UI-ITN-78: loadMore appends items to existing list and increments page
+    await (() async {
         final mockClient = MockClient((request) async {
           final page = int.parse(request.url.queryParameters['page'] ?? '0');
           return http.Response(
@@ -395,10 +399,9 @@ void main() {
         expect(notifier.itineraries.length, equals(2));
         expect(notifier.currentPage, equals(1));
         expect(notifier.isLastPage, isTrue);
-      },
-    );
-
-    test('older request cannot overwrite results from newer search', () async {
+      })();
+    // TC-UI-ITN-79: older request cannot overwrite results from newer search
+    await (() async {
       final mockClient = MockClient((request) async {
         final keyword = request.url.queryParameters['keyword'];
         if (keyword == 'slow') {
@@ -473,11 +476,12 @@ void main() {
       expect(notifier.itineraries.length, equals(1));
       expect(notifier.itineraries.first.itineraryId, equals(888));
       expect(notifier.itineraries.first.title, equals('Fresh Fast Result'));
-    });
-  });
+    })();
+    },
+  );});
 
   group('ExploreScreen Widget Tests', () {
-    testWidgets('ExploreScreen renders in guest mode with login button', (
+    testWidgets('TC-UI-ITN-80: ExploreScreen renders in guest mode with login button', (
       tester,
     ) async {
       final mockClient = MockClient((request) async {
@@ -534,7 +538,7 @@ void main() {
     });
 
     testWidgets(
-      'ExploreScreen renders AppEmptyState when no itineraries found',
+      'TC-UI-ITN-81: ExploreScreen renders AppEmptyState when no itineraries found',
       (tester) async {
         final mockClient = MockClient((request) async {
           return http.Response(
@@ -577,7 +581,7 @@ void main() {
     );
 
     testWidgets(
-      'ExploreScreen renders AppErrorState with retry button on failure',
+      'TC-UI-ITN-82: ExploreScreen renders AppErrorState with retry button on failure',
       (tester) async {
         final mockClient = MockClient((request) async {
           return http.Response(
@@ -613,7 +617,7 @@ void main() {
   });
 
   group('Explore Category Filter UI and Selection Logic Tests', () {
-    test('ExploreNotifier setQuickTheme selection and clearing logic', () async {
+    test('TC-UI-ITN-83: ExploreNotifier setQuickTheme selection and clearing logic', () async {
       final mockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({
@@ -680,7 +684,7 @@ void main() {
     });
 
     testWidgets(
-      'ExploreScreen has theme filter chips removed from homepage while preserving theme filtering in Explore',
+      'TC-UI-ITN-84: ExploreScreen has theme filter chips removed from homepage while preserving theme filtering in Explore',
       (tester) async {
         final capturedRequests = <Uri>[];
         final mockClient = MockClient((request) async {
@@ -783,7 +787,7 @@ void main() {
     );
 
     testWidgets(
-      'UI Polish: ExploreScreen AppBar removes location search map icon, preserves notifications and auth button',
+      'TC-UI-ITN-85: UI Polish: ExploreScreen AppBar removes location search map icon, preserves notifications and auth button',
       (tester) async {
         final authNotifier = AuthNotifier();
 

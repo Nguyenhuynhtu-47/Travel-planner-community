@@ -43,8 +43,10 @@ Future<void> scrollActivitiesUntilVisible(
 void main() {
   group('My Itineraries Data Layer Tests', () {
     test(
-      'ItinerarySummary deserializes visibility and status fields correctly',
-      () {
+    'TC-UI-ITN-237: [checkpoint] ItinerarySummary deserializes visibility and status fields c - gom 3 ca (237,238,239)',
+    () async {
+    // TC-UI-ITN-237: ItinerarySummary deserializes visibility and status fields c
+    await (() async {
         final json = {
           'itineraryId': 101,
           'title': 'Hành trình bí mật Đà Lạt',
@@ -72,12 +74,9 @@ void main() {
         expect(summary.status, equals('ACTIVE'));
         expect(summary.totalDays, equals(4));
         expect(summary.budget, equals(5000000.0));
-      },
-    );
-
-    test(
-      'ItineraryCrudRepository encodes query parameters and parses PageResult',
-      () async {
+      })();
+    // TC-UI-ITN-238: ItineraryCrudRepository encodes query parameters and parses 
+    await (() async {
         String? requestedUrl;
         String? authHeader;
 
@@ -138,12 +137,9 @@ void main() {
         expect(result.content.first.itineraryId, equals(1));
         expect(result.content.first.visibility, equals('PUBLIC'));
         expect(result.isLast, isTrue);
-      },
-    );
-
-    test(
-      'ItineraryCrudRepository propagates ApiException on failure',
-      () async {
+      })();
+    // TC-UI-ITN-239: ItineraryCrudRepository propagates ApiException on failure
+    await (() async {
         final mockClient = MockClient((request) async {
           return http.Response(
             jsonEncode({'message': 'Phiên đăng nhập đã hết hạn'}),
@@ -162,14 +158,16 @@ void main() {
             isA<ApiException>().having((e) => e.statusCode, 'statusCode', 401),
           ),
         );
-      },
-    );
-  });
+      })();
+    },
+  );});
 
   group('MyItinerariesNotifier State & Logic Tests', () {
     test(
-      'fetchItineraries transitions from initial to loading to success',
-      () async {
+    'TC-UI-ITN-240: [checkpoint] fetchItineraries transitions from initial to loading to succ - gom 3 ca (240,241,242)',
+    () async {
+    // TC-UI-ITN-240: fetchItineraries transitions from initial to loading to succ
+    await (() async {
         final mockClient = MockClient((request) async {
           return http.Response(
             jsonEncode({
@@ -216,10 +214,9 @@ void main() {
         expect(notifier.itineraries.length, equals(1));
         expect(notifier.itineraries.first.title, equals('Chuyến đi Hà Giang'));
         expect(notifier.isEmptyResults, isFalse);
-      },
-    );
-
-    test('fetchItineraries handles error and sets errorMessage', () async {
+      })();
+    // TC-UI-ITN-241: fetchItineraries handles error and sets errorMessage
+    await (() async {
       final mockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({'message': 'Lỗi kết nối máy chủ'}),
@@ -239,11 +236,9 @@ void main() {
       expect(notifier.isError, isTrue);
       expect(notifier.errorMessage, equals('Lỗi kết nối máy chủ'));
       expect(notifier.itineraries, isEmpty);
-    });
-
-    test(
-      'setVisibilityFilter and setStatusFilter reset page and trigger reload',
-      () async {
+    })();
+    // TC-UI-ITN-242: setVisibilityFilter and setStatusFilter reset page and trigg
+    await (() async {
         String? lastUrl;
         final mockClient = MockClient((request) async {
           lastUrl = request.url.toString();
@@ -278,12 +273,12 @@ void main() {
 
         expect(lastUrl, contains('status=DRAFT'));
         expect(notifier.statusFilter, equals('DRAFT'));
-      },
-    );
-  });
+      })();
+    },
+  );});
 
   group('MyItinerariesScreen Widget Tests', () {
-    testWidgets('Renders loading indicator initially', (tester) async {
+    testWidgets('TC-UI-ITN-243: Renders loading indicator initially', (tester) async {
       final mockClient = MockClient((request) async {
         await Future<void>.delayed(const Duration(milliseconds: 50));
         return http.Response(
@@ -312,7 +307,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('Renders AppErrorState with retry button on failure', (
+    testWidgets('TC-UI-ITN-244: Renders AppErrorState with retry button on failure', (
       tester,
     ) async {
       int requestCount = 0;
@@ -352,7 +347,7 @@ void main() {
       expect(requestCount, equals(2));
     });
 
-    testWidgets('Renders AppEmptyState when itinerary list is empty', (
+    testWidgets('TC-UI-ITN-245: Renders AppEmptyState when itinerary list is empty', (
       tester,
     ) async {
       final mockClient = MockClient((request) async {
@@ -392,7 +387,7 @@ void main() {
     });
 
     testWidgets(
-      'Renders MyItineraryCard items with badges and navigates to detail on tap',
+      'TC-UI-ITN-246: Renders MyItineraryCard items with badges and navigates to detail on tap',
       (tester) async {
         final mockClient = MockClient((request) async {
           if (request.url.path.contains('/api/user/itineraries')) {
@@ -507,7 +502,7 @@ void main() {
     );
 
     testWidgets(
-      'Tapping MyItineraryCard immediately renders itinerary details using initialSummary before async load',
+      'TC-UI-ITN-247: Tapping MyItineraryCard immediately renders itinerary details using initialSummary before async load',
       (tester) async {
         final mockClient = MockClient((request) async {
           if (request.url.path.contains('/api/user/itineraries')) {
@@ -590,7 +585,7 @@ void main() {
     );
 
     testWidgets(
-      'Tapping an itinerary with zero activities in My Itineraries renders days section and owner actions',
+      'TC-UI-ITN-248: Tapping an itinerary with zero activities in My Itineraries renders days section and owner actions',
       (tester) async {
         final mockClient = MockClient((request) async {
           if (request.url.path.contains('/api/user/itineraries')) {

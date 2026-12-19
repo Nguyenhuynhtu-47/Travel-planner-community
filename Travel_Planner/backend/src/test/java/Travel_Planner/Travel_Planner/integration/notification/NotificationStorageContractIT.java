@@ -4,12 +4,14 @@ import Travel_Planner.Travel_Planner.model.*;
 import Travel_Planner.Travel_Planner.model.enums.*;
 import Travel_Planner.Travel_Planner.repository.*;
 import Travel_Planner.Travel_Planner.dto.response.NotificationResponse;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class NotificationStorageContractIT {
     @Test
+    @DisplayName("TC-INT-NOT-02: preserves public admin contract with only one persisted type")
     void preservesPublicAdminContractWithOnlyOnePersistedType() {
         for (var action : NotificationActionType.values()) {
             Notification stored = Notification.builder().notificationId(1L)
@@ -23,6 +25,7 @@ class NotificationStorageContractIT {
     }
 
     @Test
+    @DisplayName("TC-INT-NOT-03: compiles forty nine columns composite key and all notification queries without database")
     void compilesFortyNineColumnsCompositeKeyAndAllNotificationQueriesWithoutDatabase() throws Exception {
         var registry = new org.hibernate.boot.registry.StandardServiceRegistryBuilder()
                 .applySetting("hibernate.dialect", "org.hibernate.dialect.MySQLDialect")

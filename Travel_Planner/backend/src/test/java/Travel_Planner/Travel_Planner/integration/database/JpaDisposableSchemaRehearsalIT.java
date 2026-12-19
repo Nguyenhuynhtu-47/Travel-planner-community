@@ -3,6 +3,7 @@ package Travel_Planner.Travel_Planner.integration.database;
 import Travel_Planner.Travel_Planner.TravelPlannerApplication;
 import Travel_Planner.Travel_Planner.support.database.SchemaMetadataTsvWriter;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
@@ -34,6 +35,7 @@ public class JpaDisposableSchemaRehearsalIT {
     private String database;
 
     @Test
+    @DisplayName("TC-INT-DB-01: create then validate does not change disposable metadata")
     void createThenValidateDoesNotChangeDisposableMetadata() throws Exception {
         String runId = require("TP_TEST_RUN_ID");
         assertTrue(runId.matches("[a-z0-9]{12}"));

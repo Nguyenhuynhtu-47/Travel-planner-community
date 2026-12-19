@@ -345,7 +345,7 @@ void main() {
     });
 
     testWidgets(
-      'Screen A: MyItinerariesScreen displays list directly, NO tabs, filter chips, FAB, and navigates to detail on tap',
+      'TC-UI-ITN-221: Screen A: MyItinerariesScreen displays list directly, NO tabs, filter chips, FAB, and navigates to detail on tap',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -402,7 +402,7 @@ void main() {
     );
 
     testWidgets(
-      'Screen B: ItineraryDetailScreen renders 2 tabs (Tổng quan & Hoạt động), saved places in Tab 1, activities in Tab 2',
+      'TC-UI-ITN-222: Screen B: ItineraryDetailScreen renders 2 tabs (Tổng quan & Hoạt động), saved places in Tab 1, activities in Tab 2',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -461,7 +461,7 @@ void main() {
     );
 
     testWidgets(
-      'Screen B: Owner can remove saved place from Itinerary in Tab 1',
+      'TC-UI-ITN-223: Screen B: Owner can remove saved place from Itinerary in Tab 1',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -530,7 +530,7 @@ void main() {
     );
 
     testWidgets(
-      'Save Place from Other Users Itinerary: displays Lưu button and opens SavePlaceToItinerarySheet',
+      'TC-UI-ITN-224: Save Place from Other Users Itinerary: displays Lưu button and opens SavePlaceToItinerarySheet',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -597,7 +597,7 @@ void main() {
     );
 
     testWidgets(
-      'Save Place from Activity Timeline of Other User Itinerary works via Activity bookmark',
+      'TC-UI-ITN-225: Save Place from Activity Timeline of Other User Itinerary works via Activity bookmark',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -665,7 +665,7 @@ void main() {
     );
 
     testWidgets(
-      'Owner opens itinerary with 0 places: displays "Địa điểm đã lưu (0)", empty state, and "Thêm địa điểm" button',
+      'TC-UI-ITN-226: Owner opens itinerary with 0 places: displays "Địa điểm đã lưu (0)", empty state, and "Thêm địa điểm" button',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -725,7 +725,7 @@ void main() {
     );
 
     testWidgets(
-      'Viewer opens PUBLIC itinerary with 0 places: displays "Địa điểm đã lưu (0)", viewer empty state, NO "Thêm địa điểm" button',
+      'TC-UI-ITN-227: Viewer opens PUBLIC itinerary with 0 places: displays "Địa điểm đã lưu (0)", viewer empty state, NO "Thêm địa điểm" button',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -780,7 +780,7 @@ void main() {
     );
 
     testWidgets(
-      'Toggling between Overview and Activities tabs preserves saved places section without data loss',
+      'TC-UI-ITN-228: Toggling between Overview and Activities tabs preserves saved places section without data loss',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -834,7 +834,7 @@ void main() {
     );
 
     testWidgets(
-      'Viewer with saved places sees the list and bookmark button, NO owner management actions',
+      'TC-UI-ITN-229: Viewer with saved places sees the list and bookmark button, NO owner management actions',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -888,7 +888,7 @@ void main() {
     );
 
     testWidgets(
-      'Owner API failure does not hide the entire section: shows header, error card, retry button, and Add Place button',
+      'TC-UI-ITN-230: Owner API failure does not hide the entire section: shows header, error card, retry button, and Add Place button',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -942,7 +942,7 @@ void main() {
     );
 
     testWidgets(
-      'Add Activity and Overview display consistent saved-place data',
+      'TC-UI-ITN-231: Add Activity and Overview display consistent saved-place data',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -995,7 +995,7 @@ void main() {
     );
 
     testWidgets(
-      'Repeated tab switching between Overview and Activities retains all content and never becomes blank',
+      'TC-UI-ITN-232: Repeated tab switching between Overview and Activities retains all content and never becomes blank',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -1044,7 +1044,7 @@ void main() {
     );
 
     testWidgets(
-      'Switching tabs while saved-place loading is in progress does not break layout or lose state',
+      'TC-UI-ITN-233: Switching tabs while saved-place loading is in progress does not break layout or lose state',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -1103,7 +1103,7 @@ void main() {
     );
 
     testWidgets(
-      'ItineraryDetailNotifier.savedPlaces is authoritative: direct notifier updates reflect immediately in Overview without stale state',
+      'TC-UI-ITN-234: ItineraryDetailNotifier.savedPlaces is authoritative: direct notifier updates reflect immediately in Overview without stale state',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -1201,7 +1201,7 @@ void main() {
     );
 
     testWidgets(
-      'UI Polish: ItineraryDetailScreen AppBar removes bookmark-plus header icon, preserves remaining 5 actions, and renders redesigned Add Place button in Overview',
+      'TC-UI-ITN-235: UI Polish: ItineraryDetailScreen AppBar removes bookmark-plus header icon, preserves remaining 5 actions, and renders redesigned Add Place button in Overview',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -1265,7 +1265,7 @@ void main() {
     );
 
     testWidgets(
-      'UI Polish: Redesigned Add Place button and saved places header renders cleanly without overflow',
+      'TC-UI-ITN-236: UI Polish: Redesigned Add Place button and saved places header renders cleanly without overflow',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;

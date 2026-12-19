@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Race condition trên reset-password (MySQL thật) — token chỉ tiêu thụ một lần dưới 10 thread; burn khi quá attempts không đổi mật khẩu. */
 @org.junit.jupiter.api.Tag("mysql-integration")
 @SpringBootTest
 public class PasswordResetConcurrencyIT {
@@ -65,6 +66,7 @@ public class PasswordResetConcurrencyIT {
     private void cleanupTestData() {
         try {
             jdbcTemplate.execute("DELETE FROM password_reset_tokens WHERE user_id IN (SELECT user_id FROM users WHERE email LIKE '" + TEST_EMAIL_PREFIX + "%')");
+            jdbcTemplate.execute("DELETE FROM user_sessions WHERE user_id IN (SELECT user_id FROM users WHERE email LIKE '" + TEST_EMAIL_PREFIX + "%')");
             jdbcTemplate.execute("DELETE FROM users WHERE email LIKE '" + TEST_EMAIL_PREFIX + "%'");
         } catch (Exception e) {
             // ignore if empty
@@ -89,8 +91,9 @@ public class PasswordResetConcurrencyIT {
     }
 
     @Test
-    @DisplayName("Concurrency: 10 threads submit same reset OTP -> Exactly 1 succeeds, 9 fail, token deleted, token_version incremented")
-    void testConcurrentReset_onlyOneSucceeds() throws InterruptedException {
+    @DisplayName("TC-INT-AUTH-01: Đồng thời OTP — 10 thread cùng OTP đúng: đúng 1 winner, token bị xóa, tokenVersion tăng; 5 thread OTP sai khi attempts=4: burn ngay, mật khẩu và version bất biến")
+    void concurrentReset_singleWinnerAndWrongOtpBurn() throws InterruptedException {
+        // Bước 1 (TC cũ 01): 10 thread tranh cùng reset OTP hợp lệ -> duy nhất 1 thành công
         String email = TEST_EMAIL_PREFIX + "reset@example.com";
         User user = createTestUser(email, "concurrent_reset_user");
 
@@ -136,74 +139,62 @@ public class PasswordResetConcurrencyIT {
         boolean finished = doneLatch.await(10, TimeUnit.SECONDS);
         executor.shutdown();
 
-        assertTrue(finished, "All threads must finish within 10 seconds");
+        assertTrue(finished, "TC-INT-AUTH-01 bước 1: All threads must finish within 10 seconds");
         assertEquals(1, successCount.get(), "Exactly 1 thread must succeed in resetting the password");
         assertEquals(threadCount - 1, failureCount.get(), "All other threads must fail");
 
-        // Verify database state: password changed and token_version incremented
         User updatedUser = userRepository.findByEmail(email).orElseThrow();
         assertTrue(passwordEncoder.matches(newPassword, updatedUser.getPassword()), "User password must match new password");
         assertEquals(2, updatedUser.getTokenVersion(), "User token_version must be incremented from 1 to 2");
-
-        // Verify token deleted
         Optional<PasswordResetToken> remainingToken = tokenRepository.findTopByUser_UserIdOrderByCreatedAtDesc(updatedUser.getUserId());
         assertTrue(remainingToken.isEmpty(), "Reset token must be deleted after consumption");
-    }
 
-    @Test
-    @DisplayName("Concurrency: 5 threads with attempts=4 submit wrong OTP -> Token burned immediately, password and token_version unaltered")
-    void testConcurrentWrongOtp_burnsToken() throws InterruptedException {
-        String email = TEST_EMAIL_PREFIX + "burn@example.com";
-        User user = createTestUser(email, "concurrent_burn_user");
+        // Bước 2 (TC cũ 02): attempts=4 (còn 1 lượt) + 5 thread OTP sai -> burn tức thì, không thread nào đổi được mật khẩu
+        String burnEmail = TEST_EMAIL_PREFIX + "burn@example.com";
+        User burnUser = createTestUser(burnEmail, "concurrent_burn_user");
 
         String validOtp = "123456";
-        String tokenHash = PasswordResetServiceImpl.hashOtp(validOtp, pepper);
-
-        PasswordResetToken token = PasswordResetToken.builder()
-                .user(user)
-                .tokenHash(tokenHash)
+        PasswordResetToken burnToken = PasswordResetToken.builder()
+                .user(burnUser)
+                .tokenHash(PasswordResetServiceImpl.hashOtp(validOtp, pepper))
                 .attempts(4) // 1 attempt remaining before burn
                 .expiresAt(LocalDateTime.now().plusMinutes(15))
                 .build();
-        tokenRepository.save(token);
+        tokenRepository.save(burnToken);
 
-        int threadCount = 5;
-        ExecutorService executor = Executors.newFixedThreadPool(threadCount);
-        CountDownLatch startLatch = new CountDownLatch(1);
-        CountDownLatch doneLatch = new CountDownLatch(threadCount);
+        int burnThreads = 5;
+        ExecutorService burnExecutor = Executors.newFixedThreadPool(burnThreads);
+        CountDownLatch burnStart = new CountDownLatch(1);
+        CountDownLatch burnDone = new CountDownLatch(burnThreads);
+        AtomicInteger burnFailures = new AtomicInteger(0);
 
-        AtomicInteger failureCount = new AtomicInteger(0);
-
-        for (int i = 0; i < threadCount; i++) {
-            executor.submit(() -> {
+        for (int i = 0; i < burnThreads; i++) {
+            burnExecutor.submit(() -> {
                 try {
-                    startLatch.await();
-                    ResetPasswordRequest request = new ResetPasswordRequest(email, "000000", "NewValidPassword@123", "NewValidPassword@123");
+                    burnStart.await();
+                    ResetPasswordRequest request = new ResetPasswordRequest(burnEmail, "000000", "NewValidPassword@123", "NewValidPassword@123");
                     passwordResetService.resetPassword(request);
                 } catch (BadRequestException e) {
-                    failureCount.incrementAndGet();
+                    burnFailures.incrementAndGet();
                 } catch (Exception e) {
-                    failureCount.incrementAndGet();
+                    burnFailures.incrementAndGet();
                 } finally {
-                    doneLatch.countDown();
+                    burnDone.countDown();
                 }
             });
         }
 
-        startLatch.countDown();
-        boolean finished = doneLatch.await(10, TimeUnit.SECONDS);
-        executor.shutdown();
+        burnStart.countDown();
+        boolean burnFinished = burnDone.await(10, TimeUnit.SECONDS);
+        burnExecutor.shutdown();
 
-        assertTrue(finished);
-        assertEquals(threadCount, failureCount.get(), "All threads submitting wrong OTP must fail");
+        assertTrue(burnFinished, "TC-INT-AUTH-01 bước 2: All threads must finish within 10 seconds");
+        assertEquals(burnThreads, burnFailures.get(), "All threads submitting wrong OTP must fail");
 
-        // Password and token_version must remain unaltered
-        User updatedUser = userRepository.findByEmail(email).orElseThrow();
-        assertTrue(passwordEncoder.matches("InitialPassword@123", updatedUser.getPassword()));
-        assertEquals(1, updatedUser.getTokenVersion());
-
-        // Token must be burned (deleted)
-        Optional<PasswordResetToken> remainingToken = tokenRepository.findTopByUser_UserIdOrderByCreatedAtDesc(updatedUser.getUserId());
-        assertTrue(remainingToken.isEmpty(), "Token must be burned and removed from database");
+        User afterBurn = userRepository.findByEmail(burnEmail).orElseThrow();
+        assertTrue(passwordEncoder.matches("InitialPassword@123", afterBurn.getPassword()));
+        assertEquals(1, afterBurn.getTokenVersion());
+        assertTrue(tokenRepository.findTopByUser_UserIdOrderByCreatedAtDesc(afterBurn.getUserId()).isEmpty(),
+                "Token must be burned and removed from database");
     }
 }

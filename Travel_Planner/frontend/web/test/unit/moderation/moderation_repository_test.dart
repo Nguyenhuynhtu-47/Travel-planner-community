@@ -9,7 +9,7 @@ import 'package:travel_planner_web/features/moderation/data/moderation_repositor
 
 void main() {
   test(
-    'resolving a report sends moderation reason and preserves report result',
+    'TC-FE-UNIT-ADM-03: Xử lý báo cáo cộng đồng — gửi lý do kiểm duyệt kèm trạng thái → dựng đúng request PATCH và giữ kết quả báo cáo trả về',
     () async {
       late http.Request sentRequest;
       final repository = ModerationRepository(
@@ -54,7 +54,7 @@ void main() {
   );
 
   test(
-    'admin post model parses author, media and attached itinerary details',
+    'TC-FE-UNIT-ADM-04: Đọc DTO bài viết quản trị — payload có tác giả, media và lịch trình đính kèm → mô hình parse đủ liên kết và không báo lịch trình thiếu',
     () {
       final post = AdminPostModel.fromJson({
         'postId': 91,

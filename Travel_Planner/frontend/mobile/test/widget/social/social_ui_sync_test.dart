@@ -123,137 +123,102 @@ ItinerarySummary makeSummary({
 
 void main() {
   group('ItineraryCard - Saved & Favorite UI State', () {
-    testWidgets('Renders heart icon with white border when isFavorited is false', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
+    testWidgets(
+      'TC-UI-SOC-01: [checkpoint] ItineraryCard heart UI — chua tim vien trang, da tim do tuong, cham tim gay onFavoriteTap (gom SOC-01, 02, 03)',
+      (tester) async {
+        Widget card({required bool fav, void Function()? onTap}) => MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
               child: ItineraryCard(
                 itinerary: makeSummary(id: 10),
-                isFavorited: false,
-                onFavoriteTap: () {},
+                isFavorited: fav,
+                onFavoriteTap: onTap ?? () {},
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      final iconFinder = find.byIcon(Icons.favorite_border_rounded);
-      expect(iconFinder, findsOneWidget);
-      final icon = tester.widget<Icon>(iconFinder);
-      expect(icon.color, Colors.white);
-    });
+        // Buoc 1 (ca cu SOC-01): chua tim -> vien trang
+        await tester.pumpWidget(card(fav: false));
+        await tester.pump();
+        final borderIcon = find.byIcon(Icons.favorite_border_rounded);
+        expect(borderIcon, findsOneWidget, reason: 'TC-UI-SOC-01 buoc 1');
+        expect(tester.widget<Icon>(borderIcon).color, Colors.white, reason: 'TC-UI-SOC-01 buoc 1');
 
-    testWidgets('Renders filled red heart icon when isFavorited is true', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: ItineraryCard(
-                itinerary: makeSummary(id: 10),
-                isFavorited: true,
-                onFavoriteTap: () {},
-              ),
-            ),
-          ),
-        ),
-      );
+        // Buoc 2 (ca cu SOC-02): da tim -> do tuong
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        await tester.pumpWidget(card(fav: true));
+        await tester.pump();
+        final filledIcon = find.byIcon(Icons.favorite_rounded);
+        expect(filledIcon, findsOneWidget, reason: 'TC-UI-SOC-02 buoc 2');
+        expect(tester.widget<Icon>(filledIcon).color, Colors.redAccent, reason: 'TC-UI-SOC-02 buoc 2');
 
-      final iconFinder = find.byIcon(Icons.favorite_rounded);
-      expect(iconFinder, findsOneWidget);
-      final icon = tester.widget<Icon>(iconFinder);
-      expect(icon.color, Colors.redAccent);
-    });
-
-    testWidgets('Tapping favorite heart button triggers onFavoriteTap callback', (tester) async {
-      var tapped = false;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: ItineraryCard(
-                itinerary: makeSummary(id: 10),
-                isFavorited: false,
-                onFavoriteTap: () {
-                  tapped = true;
-                },
-              ),
-            ),
-          ),
-        ),
-      );
-
-      await tester.tap(find.byIcon(Icons.favorite_border_rounded));
-      expect(tapped, isTrue);
-    });
+        // Buoc 3 (ca cu SOC-03): cham tim -> callback
+        var tapped = false;
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        await tester.pumpWidget(card(fav: false, onTap: () => tapped = true));
+        await tester.pump();
+        await tester.tap(find.byIcon(Icons.favorite_border_rounded));
+        expect(tapped, isTrue, reason: 'TC-UI-SOC-03 buoc 3');
+      },
+    );
   });
 
   group('ItineraryDetailScreen - Initial State & Active Action Tint', () {
-    testWidgets('Renders the active bookmark tint when initially saved', (tester) async {
-      final mockCrud = MockCrudRepository();
-      final mockSocial = MockSocialRepository();
-      final summary = makeSummary(id: 42);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: ItineraryDetailScreen(
-            itineraryId: 42,
-            initialSummary: summary,
-            initialIsSaved: true,
-            initialIsFavorited: false,
-            crudRepository: mockCrud,
-            socialRepository: mockSocial,
-            authNotifier: MockAuthNotifier(),
+    testWidgets(
+      'TC-UI-SOC-04: [checkpoint] ItineraryDetailScreen tint dang hoat dong — bookmark khi saved va heart khi favorited cung mau 0xFFFA3E62 dung tooltip (gom SOC-04, 05)',
+      (tester) async {
+        // Buoc 1 (ca cu SOC-04): initialIsSaved = true
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: ItineraryDetailScreen(
+              itineraryId: 42,
+              initialSummary: makeSummary(id: 42),
+              initialIsSaved: true,
+              initialIsFavorited: false,
+              crudRepository: MockCrudRepository(),
+              socialRepository: MockSocialRepository(),
+              authNotifier: MockAuthNotifier(),
+            ),
           ),
-        ),
-      );
+        );
+        await tester.drag(find.byType(NestedScrollView).first, const Offset(0, -500));
+        await tester.pumpAndSettle();
+        final bookmarkFinder = find.byIcon(Icons.bookmark);
+        expect(bookmarkFinder, findsOneWidget, reason: 'TC-UI-SOC-04 buoc 1');
+        expect(tester.widget<Icon>(bookmarkFinder).color, const Color(0xFFFA3E62), reason: 'TC-UI-SOC-04 buoc 1');
+        expect(find.byTooltip('Bỏ lưu'), findsOneWidget, reason: 'TC-UI-SOC-04 buoc 1');
 
-      await tester.drag(
-        find.byType(NestedScrollView).first,
-        const Offset(0, -500),
-      );
-      await tester.pumpAndSettle();
-      final bookmarkFinder = find.byIcon(Icons.bookmark);
-      expect(bookmarkFinder, findsOneWidget);
-      final iconWidget = tester.widget<Icon>(bookmarkFinder);
-      expect(iconWidget.color, const Color(0xFFFA3E62));
-      expect(find.byTooltip('Bỏ lưu'), findsOneWidget);
-    });
-
-    testWidgets('Renders the active heart tint when initially favorited', (tester) async {
-      final mockCrud = MockCrudRepository();
-      final mockSocial = MockSocialRepository();
-      final summary = makeSummary(id: 42);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: ItineraryDetailScreen(
-            itineraryId: 42,
-            initialSummary: summary,
-            initialIsSaved: false,
-            initialIsFavorited: true,
-            crudRepository: mockCrud,
-            socialRepository: mockSocial,
-            authNotifier: MockAuthNotifier(),
+        // Buoc 2 (ca cu SOC-05): initialIsFavorited = true
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: ItineraryDetailScreen(
+              itineraryId: 42,
+              initialSummary: makeSummary(id: 42),
+              initialIsSaved: false,
+              initialIsFavorited: true,
+              crudRepository: MockCrudRepository(),
+              socialRepository: MockSocialRepository(),
+              authNotifier: MockAuthNotifier(),
+            ),
           ),
-        ),
-      );
+        );
+        await tester.drag(find.byType(NestedScrollView).first, const Offset(0, -500));
+        await tester.pumpAndSettle();
+        final heartFinder = find.byIcon(Icons.favorite);
+        expect(heartFinder, findsOneWidget, reason: 'TC-UI-SOC-05 buoc 2');
+        expect(tester.widget<Icon>(heartFinder).color, const Color(0xFFFA3E62), reason: 'TC-UI-SOC-05 buoc 2');
+        expect(find.byTooltip('Bỏ yêu thích'), findsOneWidget, reason: 'TC-UI-SOC-05 buoc 2');
+      },
+    );
 
-      await tester.drag(
-        find.byType(NestedScrollView).first,
-        const Offset(0, -500),
-      );
-      await tester.pumpAndSettle();
-      final heartFinder = find.byIcon(Icons.favorite);
-      expect(heartFinder, findsOneWidget);
-      final iconWidget = tester.widget<Icon>(heartFinder);
-      expect(iconWidget.color, const Color(0xFFFA3E62));
-      expect(find.byTooltip('Bỏ yêu thích'), findsOneWidget);
-    });
-
-    test('ItineraryDetailNotifier preserves initialIsFavorited and initialIsSaved', () {
+    test('TC-UI-SOC-06: ItineraryDetailNotifier preserves initialIsFavorited and initialIsSaved', () {
       final summary = makeSummary(id: 55);
       final notifier = ItineraryDetailNotifier(
         itineraryId: 55,
@@ -269,7 +234,11 @@ void main() {
   });
 
   group('ExploreNotifier - Favorite State & Optimistic Toggle', () {
-    test('Optimistically flips favorite and updates favoriteCount', () async {
+    test(
+    'TC-UI-SOC-07: [checkpoint] Optimistically flips favorite and updates favoriteCount - gom 3 ca (07,08,09)',
+    () async {
+    // TC-UI-SOC-07: Optimistically flips favorite and updates favoriteCount
+    await (() async {
       final mockSocial = MockSocialRepository();
       final notifier = ExploreNotifier();
 
@@ -311,9 +280,9 @@ void main() {
       expect(nextFavOff, isFalse);
       expect(notifier.isFavorited(100), isFalse);
       expect(mockSocial.removeFavoriteCalls, 1);
-    });
-
-    test('Rolls back favorite state when API call fails', () async {
+    })();
+    // TC-UI-SOC-08: Rolls back favorite state when API call fails
+    await (() async {
       final mockSocial = MockSocialRepository()..shouldThrow = true;
       final notifier = ExploreNotifier();
 
@@ -330,9 +299,9 @@ void main() {
 
       // Rolled back to false
       expect(notifier.isFavorited(200), isFalse);
-    });
-
-    test('Loads user favorites from CollectionRepository', () async {
+    })();
+    // TC-UI-SOC-09: Loads user favorites from CollectionRepository
+    await (() async {
       final mockCollection = MockCollectionRepository();
       mockCollection.favorites = [
         makeSummary(id: 301),
@@ -348,6 +317,7 @@ void main() {
       expect(notifier.isFavorited(301), isTrue);
       expect(notifier.isFavorited(302), isTrue);
       expect(notifier.isFavorited(303), isFalse);
-    });
-  });
+    })();
+    },
+  );});
 }

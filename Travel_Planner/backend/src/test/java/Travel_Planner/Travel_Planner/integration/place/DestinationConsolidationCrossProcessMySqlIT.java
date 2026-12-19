@@ -3,6 +3,7 @@ package Travel_Planner.Travel_Planner.integration.place;
 import Travel_Planner.Travel_Planner.support.database.DestinationConsolidationRunnerJvmProcess;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.Tag;
@@ -73,6 +74,7 @@ class DestinationConsolidationCrossProcessMySqlIT {
     }
 
     @Test
+    @DisplayName("TC-INT-PL-01: independent processes serialize then rerun idempotently")
     void independentProcessesSerializeThenRerunIdempotently() throws Exception {
         Process first = null;
         Process second = null;
@@ -112,6 +114,7 @@ class DestinationConsolidationCrossProcessMySqlIT {
     }
 
     @Test
+    @DisplayName("TC-INT-PL-02: abrupt jvm termination releases lock and failed transaction rolls back for retry")
     void abruptJvmTerminationReleasesLockAndFailedTransactionRollsBackForRetry() throws Exception {
         Process holder = null;
         try {

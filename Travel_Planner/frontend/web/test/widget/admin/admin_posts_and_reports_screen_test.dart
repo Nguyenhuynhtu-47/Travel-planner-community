@@ -33,8 +33,9 @@ void main() {
 
   group('AdminPostsScreen Enterprise Tests', () {
     testWidgets(
-      'Renders server-side pagination, status badge, and changes page',
+      'TC-UI-ADM-54: Kiểm duyệt bài viết phía server — dựng bảng có phân trang, lọc HIDDEN rồi khôi phục, cuối cùng mô phỏng lỗi API → query status đúng, PATCH restore và banner retry hoạt động',
       (tester) async {
+        // bước 1: bảng bài viết với phân trang
         tester.view.physicalSize = const Size(1920, 1080);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(() => tester.view.resetPhysicalSize());
@@ -159,12 +160,9 @@ void main() {
         await tester.tap(find.byTooltip('Trang sau'));
         await tester.pumpAndSettle();
         expect(requestedPage, 1);
-      },
-    );
 
-    testWidgets('Filters posts by status and restores a HIDDEN post', (
-      tester,
-    ) async {
+        // bước 2: lọc trạng thái HIDDEN rồi khôi phục bài viết
+        {
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -247,6 +245,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: AdminPostsScreen(
+              key: const ValueKey('posts-restore'),
               authNotifier: authNotifier,
               repository: repo,
             ),
@@ -273,11 +272,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(restoreCalled, isTrue);
-    });
+      }
 
-    testWidgets('Shows error banner and retries on API failure', (
-      tester,
-    ) async {
+      // bước 3: API lỗi thì hiện banner cùng Thử lại, retry gọi lại endpoints
+      {
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -340,6 +338,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: AdminPostsScreen(
+              key: const ValueKey('posts-error'),
               authNotifier: authNotifier,
               repository: repo,
             ),
@@ -354,12 +353,13 @@ void main() {
       await tester.tap(find.text('Thử lại'));
       await tester.pumpAndSettle();
       expect(callCount, 2);
+      }
     });
   });
 
   group('AdminReportsScreen Enterprise Tests', () {
     testWidgets(
-      'Renders server-side pagination, details, and resolves/dismisses report',
+      'TC-UI-ADM-55: Quản lý báo cáo vi phạm — dựng danh sách phân trang rồi bỏ qua báo cáo → chip tổng, bảng rộng, dialog xác nhận và PATCH DISMISSED đúng id',
       (tester) async {
         tester.view.physicalSize = const Size(1920, 1080);
         tester.view.devicePixelRatio = 1.0;
@@ -514,7 +514,7 @@ void main() {
 
   group('Independent Navigation & Route Mapping Tests', () {
     testWidgets(
-      'AdminShell renders Posts and Reports as independent tabs without nested tabs',
+      'TC-UI-ADM-56: Điều hướng độc lập posts/reports — mount AdminShell ở tab posts rồi bấm sidebar sang báo cáo → chỉ một màn active, không lồng tab con',
       (tester) async {
         tester.view.physicalSize = const Size(1920, 1080);
         tester.view.devicePixelRatio = 1.0;

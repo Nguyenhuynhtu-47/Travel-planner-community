@@ -301,7 +301,7 @@ void main() {
   );
 
   group('E2E Integration: Flow A (Save Place to Itinerary)', () {
-    testWidgets('successfully saves internal place to itinerary and handles UI feedback', (tester) async {
+    testWidgets('TC-UI-ITN-211: successfully saves internal place to itinerary and handles UI feedback', (tester) async {
       final crudRepo = E2ECrudRepository(itineraries: [sampleSummary]);
       final auth = E2EAuthNotifier();
 
@@ -359,7 +359,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('handles 409 Conflict gracefully by displaying already-saved notice without crash', (tester) async {
+    testWidgets('TC-UI-ITN-212: handles 409 Conflict gracefully by displaying already-saved notice without crash', (tester) async {
       final crudRepo = E2ECrudRepository(
         itineraries: [sampleSummary],
         throwOnSavePlace: true,
@@ -406,7 +406,7 @@ void main() {
       expect(find.text('Đã lưu'), findsOneWidget);
     });
 
-    testWidgets('prevents double submission when saving to an itinerary', (tester) async {
+    testWidgets('TC-UI-ITN-213: prevents double submission when saving to an itinerary', (tester) async {
       final crudRepo = E2ECrudRepository(itineraries: [sampleSummary]);
       final auth = E2EAuthNotifier();
 
@@ -446,7 +446,7 @@ void main() {
   });
 
   group('E2E Integration: Flow B (Schedule as Activity)', () {
-    testWidgets('schedules Internal Place: sets canonicalPlaceId and forces null coordinates', (tester) async {
+    testWidgets('TC-UI-ITN-214: schedules Internal Place: sets canonicalPlaceId and forces null coordinates', (tester) async {
       final crudRepo = E2ECrudRepository(itineraries: [sampleSummary]);
       final itinRepo = E2EItineraryRepository();
       itinRepo.detailsMap[101] = sampleDetail;
@@ -491,7 +491,7 @@ void main() {
       expect(req.locationProvider, 'PLACE_CATALOG');
     });
 
-    testWidgets('schedules External POI: sets coordinates, provider and leaves canonicalPlaceId null', (tester) async {
+    testWidgets('TC-UI-ITN-215: schedules External POI: sets coordinates, provider and leaves canonicalPlaceId null', (tester) async {
       final crudRepo = E2ECrudRepository(itineraries: [sampleSummary]);
       final auth = E2EAuthNotifier();
 
@@ -535,7 +535,7 @@ void main() {
       expect(req.placeId, 'tomtom_999');
     });
 
-    testWidgets('blocks scheduling on itinerary with 0 days and displays notice', (tester) async {
+    testWidgets('TC-UI-ITN-216: blocks scheduling on itinerary with 0 days and displays notice', (tester) async {
       final crudRepo = E2ECrudRepository(itineraries: [zeroDaysSummary]);
       final auth = E2EAuthNotifier();
 
@@ -576,7 +576,7 @@ void main() {
   });
 
   group('E2E Integration: LocationPickerSheet Integration & Lifecycle', () {
-    testWidgets('LocationPickerSheet integrates both Flow A and Flow B for Internal Place', (tester) async {
+    testWidgets('TC-UI-ITN-217: LocationPickerSheet integrates both Flow A and Flow B for Internal Place', (tester) async {
       final locationRepo = E2ELocationRepository(searchResults: [sampleInternalPlace]);
       final crudRepo = E2ECrudRepository(itineraries: [sampleSummary]);
       final auth = E2EAuthNotifier();
@@ -610,7 +610,7 @@ void main() {
       expect(find.byKey(const Key('schedule_activity_button')), findsOneWidget);
     });
 
-    testWidgets('LocationPickerSheet disables both Flow A and Flow B for Administrative Boundary', (tester) async {
+    testWidgets('TC-UI-ITN-218: LocationPickerSheet disables both Flow A and Flow B for Administrative Boundary', (tester) async {
       final locationRepo = E2ELocationRepository(searchResults: [sampleAdminBoundary]);
       final crudRepo = E2ECrudRepository(itineraries: [sampleSummary]);
       final auth = E2EAuthNotifier();
@@ -646,7 +646,7 @@ void main() {
       );
     });
 
-    test('LocationMapper enforces boundary exclusion with ArgumentError', () {
+    test('TC-UI-ITN-219: LocationMapper enforces boundary exclusion with ArgumentError', () {
       expect(
         () => LocationActivityMapper.toCreateRequest(
           location: sampleAdminBoundary,
@@ -658,7 +658,7 @@ void main() {
   });
 
   group('E2E Integration: Coexistence and Independence', () {
-    testWidgets('Flow A and Flow B do not produce cross-side effects', (tester) async {
+    testWidgets('TC-UI-ITN-220: Flow A and Flow B do not produce cross-side effects', (tester) async {
       final crudRepo = E2ECrudRepository(itineraries: [sampleSummary]);
       final auth = E2EAuthNotifier();
 

@@ -49,27 +49,23 @@ class _MyItineraryRepository extends ItineraryCrudRepository {
 
 void main() {
   test(
-    'clearForAccount invalidates and removes the previous user itinerary list',
+    'TC-FE-UNIT-ITN-07: Cách ly tài khoản trong MyItinerariesNotifier — clearForAccount xóa danh sách cũ và phản hồi muộn của tài khoản trước bị bỏ qua sau khi đăng nhập lại',
     () async {
-      final notifier = MyItinerariesNotifier(
-        repository: _MyItineraryRepository(),
-      );
-      addTearDown(notifier.dispose);
-      await notifier.loadInitialItineraries(token: 'account-token');
-      expect(notifier.itineraries, hasLength(1));
+      // Bước 1: Clear tài khoản trả về trạng thái initial, không còn item/loading/error.
+      final clearRepository = _MyItineraryRepository();
+      final clearNotifier = MyItinerariesNotifier(repository: clearRepository);
+      addTearDown(clearNotifier.dispose);
+      await clearNotifier.loadInitialItineraries(token: 'account-token');
+      expect(clearNotifier.itineraries, hasLength(1));
 
-      notifier.clearForAccount();
+      clearNotifier.clearForAccount();
 
-      expect(notifier.itineraries, isEmpty);
-      expect(notifier.status, MyItinerariesStatus.initial);
-      expect(notifier.isLoadingMore, isFalse);
-      expect(notifier.errorMessage, isNull);
-    },
-  );
+      expect(clearNotifier.itineraries, isEmpty);
+      expect(clearNotifier.status, MyItinerariesStatus.initial);
+      expect(clearNotifier.isLoadingMore, isFalse);
+      expect(clearNotifier.errorMessage, isNull);
 
-  test(
-    'late prior-account itinerary response is ignored after logout and relogin',
-    () async {
+      // Bước 2: Trang của tài khoản cũ về muộn bị bỏ qua, tài khoản mới nạp dữ liệu riêng.
       final repository = _MyItineraryRepository();
       final notifier = MyItinerariesNotifier(repository: repository);
       addTearDown(notifier.dispose);
@@ -105,6 +101,7 @@ void main() {
       expect(notifier.itineraries, isEmpty);
       expect(notifier.status, MyItinerariesStatus.initial);
 
+      // Bước 3: Đăng nhập lại thì tài khoản mới nạp được danh sách của chính mình.
       repository.items = [
         ItinerarySummary(
           itineraryId: 99,

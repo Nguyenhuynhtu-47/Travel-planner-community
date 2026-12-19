@@ -208,7 +208,7 @@ class FakeTestAuthNotifier extends AuthNotifier {
 
 void main() {
   group('PostModel serialization', () {
-    test('parses post with media and active attached itinerary correctly', () {
+    test('TC-UI-COMM-06: parses post with media and active attached itinerary correctly', () {
       final json = {
         'postId': 1,
         'content': 'Khám phá Đà Lạt tuyệt đẹp!',
@@ -255,7 +255,7 @@ void main() {
       expect(post.itineraryUnavailable, false);
     });
 
-    test('parses moderation state and rejection reason for an owned post', () {
+    test('TC-UI-COMM-07: parses moderation state and rejection reason for an owned post', () {
       final post = PostModel.fromJson({
         'postId': 3,
         'content': 'Bài viết cần chỉnh sửa',
@@ -269,7 +269,7 @@ void main() {
       expect(post.moderationReason, 'Thiếu nguồn ảnh');
     });
 
-    test('parses post with fallback unavailable itinerary correctly', () {
+    test('TC-UI-COMM-08: parses post with fallback unavailable itinerary correctly', () {
       final json = {
         'postId': 2,
         'content': 'Bài viết với lịch trình bị ẩn',
@@ -300,7 +300,7 @@ void main() {
       expect(post.itineraryUnavailableReason, 'UNAVAILABLE');
     });
 
-    test('parses PostCommentModel correctly', () {
+    test('TC-UI-COMM-09: parses PostCommentModel correctly', () {
       final json = {
         'commentId': 77,
         'postId': 1,
@@ -338,7 +338,7 @@ void main() {
       );
     });
 
-    test('loadPublic populates posts and deduplicates', () async {
+    test('TC-UI-COMM-10: loadPublic populates posts and deduplicates', () async {
       final sample = PostModel(
         postId: 101,
         content: 'Post 101',
@@ -367,7 +367,7 @@ void main() {
       expect(notifier.isLoading, false);
     });
 
-    test('fetchBadges keeps unread messages, friend requests, and stranger requests separate', () async {
+    test('TC-UI-COMM-11: fetchBadges keeps unread messages, friend requests, and stranger requests separate', () async {
       messagingRepo.friendRequests = 4;
       messagingRepo.pendingRequestsCount = 2;
       messagingRepo.unreadStrangerMessages = 5;
@@ -383,7 +383,7 @@ void main() {
     });
 
     test(
-      'read stranger requests do not keep the community message badge active',
+      'TC-UI-COMM-12: read stranger requests do not keep the community message badge active',
       () async {
         repo.unreadCount = 0;
         messagingRepo.friendRequests = 0;
@@ -399,7 +399,7 @@ void main() {
     );
 
     test(
-      'toggleLike optimistically increments and rollbacks on failure',
+      'TC-UI-COMM-13: toggleLike optimistically increments and rollbacks on failure',
       () async {
         final post = PostModel(
           postId: 102,
@@ -438,7 +438,7 @@ void main() {
       },
     );
 
-    test('updateCommentCount and removePost modify list dynamically', () async {
+    test('TC-UI-COMM-14: updateCommentCount and removePost modify list dynamically', () async {
       final post = PostModel(
         postId: 103,
         content: 'Post 103',
@@ -473,7 +473,7 @@ void main() {
   });
 
   group('PostCardWidget', () {
-    testWidgets('renders author, content, and attached itinerary card', (
+    testWidgets('TC-UI-COMM-15: renders author, content, and attached itinerary card', (
       tester,
     ) async {
       final post = PostModel(
@@ -540,7 +540,7 @@ void main() {
       expect(tappedItineraryId, 301);
     });
 
-    testWidgets('renders fallback banner when itineraryUnavailable is true', (
+    testWidgets('TC-UI-COMM-16: renders fallback banner when itineraryUnavailable is true', (
       tester,
     ) async {
       final post = PostModel(
@@ -577,7 +577,7 @@ void main() {
   });
 
   group('ReportPostDialog', () {
-    testWidgets('allows selecting a reason and submitting report', (
+    testWidgets('TC-UI-COMM-17: allows selecting a reason and submitting report', (
       tester,
     ) async {
       final repo = MockCommunityPostRepository();
@@ -623,7 +623,7 @@ void main() {
   });
 
   group('CommunityFeedScreen', () {
-    testWidgets('renders TabBar with 2 tabs and AppBar shortcuts', (
+    testWidgets('TC-UI-COMM-18: renders TabBar with 2 tabs and AppBar shortcuts', (
       tester,
     ) async {
       final repo = MockCommunityPostRepository();
@@ -659,7 +659,7 @@ void main() {
   });
 
   group('PostCommentsSheet', () {
-    testWidgets('renders flat comments list and submits new comment', (
+    testWidgets('TC-UI-COMM-19: renders flat comments list and submits new comment', (
       tester,
     ) async {
       final repo = MockCommunityPostRepository();
@@ -715,7 +715,7 @@ void main() {
   });
 
   group('CreatePostScreen', () {
-    testWidgets('renders input fields, visibility selector, and submits post', (
+    testWidgets('TC-UI-COMM-20: renders input fields, visibility selector, and submits post', (
       tester,
     ) async {
       final repo = MockCommunityPostRepository();

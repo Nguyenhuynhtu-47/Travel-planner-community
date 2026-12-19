@@ -110,7 +110,7 @@ ItineraryDetail buildTestDetail({
 
 void main() {
   group('Rating Dialog - Layout & RenderFlex Overflow Prevention', () {
-    testWidgets('Dialog renders cleanly without RenderFlex overflow on standard 360x640 screen', (
+    testWidgets('TC-UI-ITN-249: Dialog renders cleanly without RenderFlex overflow on standard 360x640 screen', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(360, 640);
@@ -164,7 +164,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-        testWidgets('Dialog renders without overflow on ultra-narrow 320x480 screen with 5 stars selection', (
+        testWidgets('TC-UI-ITN-250: Dialog renders without overflow on ultra-narrow 320x480 screen with 5 stars selection', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(320, 480);
@@ -231,7 +231,7 @@ void main() {
   });
 
   group('Section Order - Comments Section precedes Rating Section', () {
-    testWidgets('CommentsSection is rendered BEFORE RatingSection in the scroll tree', (
+    testWidgets('TC-UI-ITN-251: CommentsSection is rendered BEFORE RatingSection in the scroll tree', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -284,7 +284,7 @@ void main() {
       );
     });
 
-    testWidgets('Empty state: when comments and ratings are empty, both render cleanly in order', (
+    testWidgets('TC-UI-ITN-252: Empty state: when comments and ratings are empty, both render cleanly in order', (
       tester,
     ) async {
       final detail = buildTestDetail(
@@ -322,7 +322,7 @@ void main() {
       expect(find.text('Bạn đã trải nghiệm lịch trình này chưa?'), findsOneWidget);
     });
 
-    testWidgets('Owner viewing itinerary: shows notice that owner cannot rate', (
+    testWidgets('TC-UI-ITN-253: Owner viewing itinerary: shows notice that owner cannot rate', (
       tester,
     ) async {
       // Viewer userId matches creator userId (10)

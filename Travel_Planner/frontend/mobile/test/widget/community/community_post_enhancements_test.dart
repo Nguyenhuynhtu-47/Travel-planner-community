@@ -386,7 +386,7 @@ void main() {
 
   group('Item 1: Hoàn thiện chỉnh sửa bài viết (Edit Post)', () {
     testWidgets(
-      'hiển thị đúng dữ liệu cũ, cho phép gỡ lịch trình và gửi updatePost',
+      'TC-UI-COMM-21: hiển thị đúng dữ liệu cũ, cho phép gỡ lịch trình và gửi updatePost',
       (tester) async {
         final existingPost = PostModel(
           postId: 42,
@@ -463,7 +463,7 @@ void main() {
     );
 
     testWidgets(
-      'Edit Post: giữ ảnh cũ và thêm ảnh mới thành công, upload Cloudinary và gửi đầy đủ mediaAssetIds cũ + mới',
+      'TC-UI-COMM-22: Edit Post: giữ ảnh cũ và thêm ảnh mới thành công, upload Cloudinary và gửi đầy đủ mediaAssetIds cũ + mới',
       (tester) async {
         final fakePicker = _FakeImagePicker();
         fakePicker.multiImagesToReturn = [
@@ -537,7 +537,7 @@ void main() {
     );
 
     testWidgets(
-      'Edit Post: tự động phục hồi mediaAssetIds qua getPostById khi dữ liệu cũ bị thiếu',
+      'TC-UI-COMM-23: Edit Post: tự động phục hồi mediaAssetIds qua getPostById khi dữ liệu cũ bị thiếu',
       (tester) async {
         final fakePicker = _FakeImagePicker();
         fakePicker.multiImagesToReturn = [
@@ -620,7 +620,7 @@ void main() {
       },
     );
 
-    testWidgets('Edit Post: cho phép thay thế (replace) và xóa (remove) ảnh', (
+    testWidgets('TC-UI-COMM-24: Edit Post: cho phép thay thế (replace) và xóa (remove) ảnh', (
       tester,
     ) async {
       final fakePicker = _FakeImagePicker();
@@ -698,7 +698,7 @@ void main() {
   group(
     'Item 2: Xem ảnh toàn màn hình như Facebook (FullscreenImageViewer)',
     () {
-      testWidgets('hiển thị nền tối, số trang, hỗ trợ swipe và nút đóng', (
+      testWidgets('TC-UI-COMM-25: hiển thị nền tối, số trang, hỗ trợ swipe và nút đóng', (
         tester,
       ) async {
         await tester.pumpWidget(
@@ -739,7 +739,7 @@ void main() {
 
   group('Item 3: Trả lời bình luận bài viết (Reply to Post Comments)', () {
     testWidgets(
-      'hiển thị reply lồng nhau, ngữ cảnh đang trả lời và gửi parentCommentId',
+      'TC-UI-COMM-26: hiển thị reply lồng nhau, ngữ cảnh đang trả lời và gửi parentCommentId',
       (tester) async {
         final now = DateTime.now();
         postRepo.commentsToReturn = [
@@ -822,7 +822,7 @@ void main() {
     'Item 4: Thay tab Thông tin tài khoản bằng Bài viết của tôi trong Profile',
     () {
       testWidgets(
-        'chuyển tab Bài viết, tải danh sách bài viết của tôi và hiển thị đúng',
+        'TC-UI-COMM-27: chuyển tab Bài viết, tải danh sách bài viết của tôi và hiển thị đúng',
         (tester) async {
           postRepo.myPostsToReturn = [
             PostModel(

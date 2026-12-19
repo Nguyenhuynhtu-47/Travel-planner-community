@@ -219,7 +219,7 @@ void main() {
   );
 
   group('DayPickerBottomSheet Widget Tests', () {
-    testWidgets('renders days list with day titles and activity counts successfully', (tester) async {
+    testWidgets('TC-UI-ITN-43: renders days list with day titles and activity counts successfully', (tester) async {
       final mockRepo = MockItineraryRepository(detailToReturn: sampleDetail);
 
       await tester.pumpWidget(
@@ -248,7 +248,7 @@ void main() {
       expect(find.text('Chọn'), findsNWidgets(2));
     });
 
-    testWidgets('displays empty state when itinerary has 0 days', (tester) async {
+    testWidgets('TC-UI-ITN-44: displays empty state when itinerary has 0 days', (tester) async {
       final mockRepo = MockItineraryRepository(
         detailToReturn: ItineraryDetail(
           itineraryId: 102,
@@ -289,7 +289,7 @@ void main() {
       expect(find.text('Quay lại'), findsOneWidget);
     });
 
-    testWidgets('displays error state and allows retry on network failure', (tester) async {
+    testWidgets('TC-UI-ITN-45: displays error state and allows retry on network failure', (tester) async {
       final mockRepo = MockItineraryRepository(
         throwException: true,
         exceptionToThrow: ApiException(
@@ -327,7 +327,7 @@ void main() {
       expect(find.text('Ngày 1: Khởi hành & Nhận phòng'), findsOneWidget);
     });
 
-    testWidgets('selecting a day pops sheet and returns chosen ItineraryDayDetail', (tester) async {
+    testWidgets('TC-UI-ITN-46: selecting a day pops sheet and returns chosen ItineraryDayDetail', (tester) async {
       final mockRepo = MockItineraryRepository(detailToReturn: sampleDetail);
       ItineraryDayDetail? selectedResult;
 
@@ -369,7 +369,7 @@ void main() {
   });
 
   group('ItineraryPickerBottomSheet Schedule Mode Tests', () {
-    testWidgets('renders schedule title and allows selecting itinerary', (tester) async {
+    testWidgets('TC-UI-ITN-47: renders schedule title and allows selecting itinerary', (tester) async {
       final mockCrud = MockCrudRepository(
         itinerariesToReturn: [sampleSummary, zeroDaysSummary],
       );
@@ -423,7 +423,7 @@ void main() {
   });
 
   group('LocationPickerSheet Schedule as Activity Integration', () {
-    testWidgets('renders active Schedule Activity button for Internal Place', (tester) async {
+    testWidgets('TC-UI-ITN-48: renders active Schedule Activity button for Internal Place', (tester) async {
       final fakeLocationRepo = MockLocationRepo(
         searchResultsToReturn: [samplePlace],
       );
@@ -455,7 +455,7 @@ void main() {
       expect(find.text('Lên lịch vào ngày'), findsOneWidget);
     });
 
-    testWidgets('renders active Schedule Activity button for External POI', (tester) async {
+    testWidgets('TC-UI-ITN-49: renders active Schedule Activity button for External POI', (tester) async {
       const externalPoi = LocationSearchResult(
         placeId: 'tomtom_123',
         name: 'Nhà hàng Ngon',
@@ -500,7 +500,7 @@ void main() {
       );
     });
 
-    testWidgets('does NOT render Schedule Activity button for Administrative Boundary', (tester) async {
+    testWidgets('TC-UI-ITN-50: does NOT render Schedule Activity button for Administrative Boundary', (tester) async {
       const adminArea = LocationSearchResult(
         placeId: 'admin_79',
         name: 'Quận 1',
@@ -548,7 +548,7 @@ void main() {
   });
 
   group('ActivityFormBottomSheet Location Prefill Tests', () {
-    testWidgets('prefills name and sets canonicalPlaceId with null coordinates for Internal Place', (tester) async {
+    testWidgets('TC-UI-ITN-51: prefills name and sets canonicalPlaceId with null coordinates for Internal Place', (tester) async {
       final mockCrud = MockCrudRepository();
       final fakeAuth = MockAuthNotifier();
 
@@ -591,7 +591,7 @@ void main() {
       expect(req.locationName, 'Bảo tàng Chứng tích Chiến tranh');
     });
 
-    testWidgets('prefills name and sets coordinates with null canonicalPlaceId for External POI', (tester) async {
+    testWidgets('TC-UI-ITN-52: prefills name and sets coordinates with null canonicalPlaceId for External POI', (tester) async {
       const externalPoi = LocationSearchResult(
         placeId: 'tomtom_123',
         name: 'Nhà hàng Ngon',

@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +20,7 @@ void main() {
   });
 
   group('Email Verification Mobile Tests ()', () {
-    test('Register returns requiresVerification and keeps user unauthenticated until OTP verified', () async {
+    test('TC-UI-AUTH-06: Đăng ký theo email — server trả requiresVerification → đăng ký thành công nhưng ở lại unauthenticated tới khi xác minh OTP', () async {
       final mockClient = MockClient((request) async {
         if (request.url.path.endsWith('/api/auth/register')) {
           return http.Response(
@@ -51,7 +52,7 @@ void main() {
       expect(notifier.status, equals(AuthStatus.unauthenticated));
     });
 
-    test('VerifyEmail succeeds with valid OTP and authenticates user with token', () async {
+    test('TC-UI-AUTH-07: Xác minh email với OTP hợp lệ — API trả token → phiên được kích hoạt, lưu JWT và đánh dấu emailVerified', () async {
       final mockClient = MockClient((request) async {
         if (request.url.path.endsWith('/api/auth/verify-email')) {
           final body = jsonDecode(request.body) as Map<String, dynamic>;
@@ -102,7 +103,7 @@ void main() {
       expect(notifier.currentUser?['emailVerified'], isTrue);
     });
 
-    test('VerifyEmail fails with invalid OTP and records error message', () async {
+    test('TC-UI-AUTH-08: Xác minh email với OTP sai — API trả 400 → thất bại, vẫn unauthenticated và ghi rõ message lỗi', () async {
       final mockClient = MockClient((request) async {
         if (request.url.path.endsWith('/api/auth/verify-email')) {
           return http.Response(
@@ -131,7 +132,7 @@ void main() {
       expect(notifier.errorMessage, contains('Mã xác thực không chính xác'));
     });
 
-    test('ResendVerification calls endpoint and returns success message', () async {
+    test('TC-UI-AUTH-09: Gửi lại mã xác thực — gọi endpoint resend-verification → trả message mã mới đã được gửi', () async {
       final mockClient = MockClient((request) async {
         if (request.url.path.endsWith('/api/auth/resend-verification')) {
           return http.Response(
@@ -157,26 +158,33 @@ void main() {
       expect(message, contains('Mã xác thực mới'));
     });
 
-    testWidgets('EmailVerificationScreen renders email and 6-digit input correctly', (tester) async {
-      final notifier = AuthNotifier();
+    testWidgets(
+      'TC-UI-AUTH-10: Màn hình xác thực email — dựng với email cụ thể → tiêu đề, gợi nhắc email, nút kích hoạt và khối OTP 6 ô',
+      (tester) async {
+        final notifier = AuthNotifier();
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: EmailVerificationScreen(
-            authNotifier: notifier,
-            email: 'test@example.com',
+        await tester.pumpWidget(
+          MaterialApp(
+            home: EmailVerificationScreen(
+              authNotifier: notifier,
+              email: 'test@example.com',
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Xác thực tài khoản'), findsOneWidget);
-      expect(
-        find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().contains('test@example.com')),
-        findsOneWidget,
-      );
-      expect(find.text('Kích hoạt tài khoản'), findsOneWidget);
-      expect(find.byType(AppOtpInput), findsOneWidget);
-      expect(find.byType(TextField), findsNWidgets(6));
-    });
+        expect(find.text('Xác thực tài khoản'), findsOneWidget);
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is RichText &&
+                w.text.toPlainText().contains('test@example.com'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Kích hoạt tài khoản'), findsOneWidget);
+        expect(find.byType(AppOtpInput), findsOneWidget);
+        expect(find.byType(TextField), findsNWidgets(6));
+      },
+    );
   });
 }

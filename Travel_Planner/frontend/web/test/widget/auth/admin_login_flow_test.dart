@@ -185,7 +185,7 @@ void main() {
     expSeconds: DateTime.now().millisecondsSinceEpoch ~/ 1000 + 86400,
   );
 
-  testWidgets('Empty submission shows validation errors', (tester) async {
+  testWidgets('TC-UI-AUTH-35: Biểu mẫu đăng nhập cổng quản trị — gửi trống rồi gửi sai thông mật khẩu → hiện lỗi validate, sau đó báo lỗi đăng nhập và vẫn ở LoginScreen', (tester) async {
     tester.view.physicalSize = const Size(1920, 1080);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -199,48 +199,30 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MyApp(authNotifier: notifier, apiClient: apiClient),
+      MyApp(
+        key: const ValueKey('validation-flow'),
+        authNotifier: notifier,
+        apiClient: apiClient,
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('Travel Planner Portal'), findsOneWidget);
 
-    // Tap "Đăng nhập" button without filling inputs
+    // bước 2: Tap "Đăng nhập" button without filling inputs
     await tester.tap(find.text('Đăng nhập'));
     await tester.pump();
 
     expect(find.text('Vui lòng nhập tên đăng nhập hoặc email'), findsOneWidget);
     expect(find.text('Vui lòng nhập mật khẩu'), findsOneWidget);
-  });
 
-  testWidgets('Invalid credentials show error SnackBar without crash', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1920, 1080);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() => tester.view.resetPhysicalSize());
-
-    final storage = MockInMemoryStorage();
-    final mockClient = createMockHttpClient(validAdminJwt);
-    final apiClient = ApiClient(client: mockClient);
-    final notifier = AuthNotifier(
-      repository: AuthRepository(apiClient: apiClient),
-      storage: storage,
-    );
-
-    await tester.pumpWidget(
-      MyApp(authNotifier: notifier, apiClient: apiClient),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-
-    // Fill wrong credentials
+    // bước 3: Fill wrong credentials
     await tester.enterText(find.byType(TextFormField).first, 'admin');
     await tester.enterText(find.byType(TextFormField).last, 'wrongpwd');
     await tester.pump();
 
-    // Tap "Đăng nhập"
+    // bước 4: Tap "Đăng nhập"
     await tester.tap(find.text('Đăng nhập'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -253,23 +235,26 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
   });
 
-  testWidgets('ADMIN login transitions to AdminShell with active sidebar', (
-    tester,
-  ) async {
+  testWidgets('TC-UI-AUTH-36: Cổng RBAC lúc đăng nhập — phiên ADMIN so với phiên USER → ADMIN vào AdminShell, USER bị chặn và giữ nguyên trạng thái chưa đăng nhập', (tester) async {
     tester.view.physicalSize = const Size(1920, 1080);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
 
-    final storage = MockInMemoryStorage();
-    final mockClient = createMockHttpClient(validAdminJwt);
-    final apiClient = ApiClient(client: mockClient);
-    final notifier = AuthNotifier(
-      repository: AuthRepository(apiClient: apiClient),
-      storage: storage,
+    // bước 1: tài khoản ADMIN đăng nhập thành công, chuyển sang AdminShell
+    final adminStorage = MockInMemoryStorage();
+    final adminClient = createMockHttpClient(validAdminJwt);
+    final adminApiClient = ApiClient(client: adminClient);
+    final adminNotifier = AuthNotifier(
+      repository: AuthRepository(apiClient: adminApiClient),
+      storage: adminStorage,
     );
 
     await tester.pumpWidget(
-      MyApp(authNotifier: notifier, apiClient: apiClient),
+      MyApp(
+        key: const ValueKey('admin-login'),
+        authNotifier: adminNotifier,
+        apiClient: adminApiClient,
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -284,57 +269,53 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(notifier.isAuthenticated, isTrue);
-    expect(notifier.currentUser?['role'], 'ADMIN');
+    expect(adminNotifier.isAuthenticated, isTrue);
+    expect(adminNotifier.currentUser?['role'], 'ADMIN');
     expect(find.byType(AdminShell), findsOneWidget);
     expect(find.text('Cổng quản trị'), findsOneWidget);
     expect(find.text('Tổng quan'), findsWidgets);
     expect(find.text('Travel Planner'), findsOneWidget);
+
+    // bước 2: tài khoản USER bị từ chối quyền truy cập trang quản trị
+    final userStorage = MockInMemoryStorage();
+    final userClient = createMockHttpClient(validAdminJwt);
+    final userApiClient = ApiClient(client: userClient);
+    final userNotifier = AuthNotifier(
+      repository: AuthRepository(apiClient: userApiClient),
+      storage: userStorage,
+    );
+
+    await tester.pumpWidget(
+      MyApp(
+        key: const ValueKey('user-login'),
+        authNotifier: userNotifier,
+        apiClient: userApiClient,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Fill USER credentials
+    await tester.enterText(find.byType(TextFormField).first, 'user');
+    await tester.enterText(find.byType(TextFormField).last, '123456');
+    await tester.pump();
+
+    // Tap "Đăng nhập"
+    await tester.tap(find.text('Đăng nhập'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // RBAC: login rejects non-ADMIN with error
+    expect(userNotifier.isAuthenticated, isFalse);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(
+      find.text('Tài khoản không có quyền truy cập trang quản trị'),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
-    'Non-ADMIN user is rejected with permission error and remains unauthenticated',
-    (tester) async {
-      tester.view.physicalSize = const Size(1920, 1080);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      final storage = MockInMemoryStorage();
-      final mockClient = createMockHttpClient(validAdminJwt);
-      final apiClient = ApiClient(client: mockClient);
-      final notifier = AuthNotifier(
-        repository: AuthRepository(apiClient: apiClient),
-        storage: storage,
-      );
-
-      await tester.pumpWidget(
-        MyApp(authNotifier: notifier, apiClient: apiClient),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      // Fill USER credentials
-      await tester.enterText(find.byType(TextFormField).first, 'user');
-      await tester.enterText(find.byType(TextFormField).last, '123456');
-      await tester.pump();
-
-      // Tap "Đăng nhập"
-      await tester.tap(find.text('Đăng nhập'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-
-      // RBAC: login rejects non-ADMIN with error
-      expect(notifier.isAuthenticated, isFalse);
-      expect(find.byType(LoginScreen), findsOneWidget);
-      expect(
-        find.text('Tài khoản không có quyền truy cập trang quản trị'),
-        findsOneWidget,
-      );
-    },
-  );
-
-  testWidgets(
-    'Session restore on app launch preserves authenticated ADMIN state',
+    'TC-UI-AUTH-37: Khôi phục phiên khi mở cổng — storage đã lưu token ADMIN còn hạn → app vào thẳng AdminShell với sidebar tổng quan mà không cần đăng nhập lại',
     (tester) async {
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
@@ -356,7 +337,11 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MyApp(authNotifier: notifier, apiClient: apiClient),
+        MyApp(
+          key: const ValueKey('session-restore'),
+          authNotifier: notifier,
+          apiClient: apiClient,
+        ),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
