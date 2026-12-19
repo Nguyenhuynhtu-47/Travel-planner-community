@@ -54,7 +54,7 @@ class _SignedInNotifier extends AuthNotifier {
 
 void main() {
   testWidgets(
-    'hồ sơ công khai chỉ hiển thị dữ liệu công khai và trạng thái rỗng',
+    'TC-UI-USER-07: hồ sơ công khai chỉ hiển thị dữ liệu công khai và trạng thái rỗng',
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -73,7 +73,7 @@ void main() {
     },
   );
 
-  testWidgets('hồ sơ chỉ hiển thị một nút nhắn tin', (tester) async {
+  testWidgets('TC-UI-USER-08: hồ sơ chỉ hiển thị một nút nhắn tin', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: PublicProfileScreen(

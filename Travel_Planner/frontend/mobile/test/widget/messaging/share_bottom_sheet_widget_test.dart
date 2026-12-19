@@ -101,7 +101,7 @@ void main() {
   }
 
   group('ShareBottomSheet In-App Messaging UI Tests', () {
-    testWidgets('Renders all required in-app messaging sharing elements and NO OS share shortcuts',
+    testWidgets('TC-UI-MSG-18: Renders all required in-app messaging sharing elements and NO OS share shortcuts',
         (tester) async {
       final repo = MockMessagingRepository(mockFriends: mockFriendsList);
       final auth = FakeAuthNotifier();
@@ -141,7 +141,7 @@ void main() {
       expect(find.text('Tìm bạn'), findsNothing);
     });
 
-    testWidgets('Selects recipients, updates counter to Gửi (N), and shows selected chips',
+    testWidgets('TC-UI-MSG-19: Selects recipients, updates counter to Gửi (N), and shows selected chips',
         (tester) async {
       final repo = MockMessagingRepository(mockFriends: mockFriendsList);
       final auth = FakeAuthNotifier();
@@ -183,7 +183,7 @@ void main() {
       expect(repo.lastShareRequest!.note, 'Hãy cùng xem nhé!');
     });
 
-    testWidgets('Removes recipient via selected chip', (tester) async {
+    testWidgets('TC-UI-MSG-20: Removes recipient via selected chip', (tester) async {
       final repo = MockMessagingRepository(mockFriends: mockFriendsList);
       final auth = FakeAuthNotifier();
 

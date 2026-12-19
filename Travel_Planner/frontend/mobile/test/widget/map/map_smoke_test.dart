@@ -9,8 +9,10 @@ import 'package:mobile/shared/widgets/app_base_map.dart';
 void main() {
   group('Map Constants Verification', () {
     test(
-        'MapConstants has neutral national geographic centroid fallback coordinates',
-        () {
+    'TC-UI-PL-19: [checkpoint] MapConstants has neutral national geographic centroid fallba - gom 2 ca (19,20)',
+    () async {
+    // TC-UI-PL-19: MapConstants has neutral national geographic centroid fallba
+    await (() async {
       // Confirms default coordinates point to the neutral national geographic centroid
       // of Vietnam (14.0583, 108.2772) rather than assuming any single fixed city (e.g. Da Nang 16.0544).
       expect(
@@ -28,9 +30,9 @@ void main() {
       final coords = MapConstants.fallbackCoordinates;
       expect(coords.latitude, equals(14.0583));
       expect(coords.longitude, equals(108.2772));
-    });
-
-    test('MapConstants has valid tile endpoint and attribution defaults', () {
+    })();
+    // TC-UI-PL-20: MapConstants has valid tile endpoint and attribution default
+    await (() async {
       expect(MapConstants.tileUrlTemplate, contains('{z}'));
       expect(MapConstants.tileUrlTemplate, contains('{x}'));
       expect(MapConstants.tileUrlTemplate, contains('{y}'));
@@ -40,11 +42,16 @@ void main() {
       expect(MapConstants.defaultSubdomains, equals(['a', 'b', 'c', 'd']));
       expect(
           MapConstants.userAgentPackageName, equals('com.travelplanner.mobile'));
-    });
-  });
+    })();
+    },
+  );});
 
   group('Tile Provider Configuration Separation & Attribution Metadata', () {
-    test('MapTileProviderConfig.defaultProvider loads from MapConstants with mandatory attribution', () {
+    test(
+    'TC-UI-PL-21: [checkpoint] MapTileProviderConfig.defaultProvider loads from MapConstant - gom 3 ca (21,22,23)',
+    () async {
+    // TC-UI-PL-21: MapTileProviderConfig.defaultProvider loads from MapConstant
+    await (() async {
       final config = MapTileProviderConfig.defaultProvider();
       expect(config.urlTemplate, equals(MapConstants.tileUrlTemplate));
       expect(config.attribution, equals(MapConstants.tileAttribution));
@@ -52,11 +59,9 @@ void main() {
       expect(config.subdomains, equals(MapConstants.defaultSubdomains));
       expect(config.userAgentPackageName,
           equals(MapConstants.userAgentPackageName));
-    });
-
-    test(
-        'MapTileProviderConfig allows switching providers without modifying map UI',
-        () {
+    })();
+    // TC-UI-PL-22: MapTileProviderConfig allows switching providers without mod
+    await (() async {
       final osmConfig = MapTileProviderConfig.openStreetMapDev();
       expect(osmConfig.urlTemplate, contains('tile.openstreetmap.org'));
       expect(osmConfig.attribution, equals('© OpenStreetMap contributors'));
@@ -74,10 +79,9 @@ void main() {
         subdomains: ['x', 'y'],
       );
       expect(customSelfHosted.requiresAttribution, isFalse);
-    });
-
-    test('MapTileProviderConfig builds valid TileLayer and Attribution widgets',
-        () {
+    })();
+    // TC-UI-PL-23: MapTileProviderConfig builds valid TileLayer and Attribution
+    await (() async {
       final config = MapTileProviderConfig.defaultProvider();
       final tileLayer = config.buildTileLayer();
       expect(tileLayer.urlTemplate, equals(MapConstants.tileUrlTemplate));
@@ -92,47 +96,29 @@ void main() {
         requiresAttribution: false,
       );
       expect(emptyConfig.buildAttributionWidget(), isA<SizedBox>());
-    });
-  });
+    })();
+    },
+  );});
 
   group('Camera Centering Priority Hierarchy', () {
     testWidgets(
-        'Priority 3: AppBaseMap falls back to neutral national centroid when no coordinates provided',
+        'TC-UI-PL-24: [checkpoint] AppBaseMap thứ tự ưu tiên camera — centroid quốc gia mặc định, tọa độ caller thắng, initialCameraFit thắng tiếp (gom ca 24,25,26)',
         (WidgetTester tester) async {
+      // bước 1 (ca 24): không truyền gì -> centroid 14.0583/108.2772 zoom 6
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: SizedBox(
-              width: 400,
-              height: 600,
-              child: AppBaseMap(),
-            ),
+            body: SizedBox(width: 400, height: 600, child: AppBaseMap()),
           ),
         ),
       );
+      expect(find.byType(FlutterMap), findsOneWidget, reason: 'TC-UI-PL-24 bước 1');
+      var m1 = tester.widget<FlutterMap>(find.byType(FlutterMap));
+      expect(m1.options.initialCenter.latitude, equals(14.0583), reason: 'TC-UI-PL-24 bước 1 centroid lat');
+      expect(m1.options.initialCenter.longitude, equals(108.2772), reason: 'TC-UI-PL-24 bước 1 centroid lon');
+      expect(m1.options.initialZoom, equals(6.0), reason: 'TC-UI-PL-24 bước 1 zoom');
 
-      expect(find.byType(FlutterMap), findsOneWidget);
-      final flutterMap = tester.widget<FlutterMap>(find.byType(FlutterMap));
-      expect(
-        flutterMap.options.initialCenter.latitude,
-        equals(14.0583), // Vietnam national geographic centroid, not Da Nang (16.0544)
-      );
-      expect(
-        flutterMap.options.initialCenter.longitude,
-        equals(108.2772),
-      );
-      expect(
-        flutterMap.options.initialZoom,
-        equals(6.0),
-      );
-    });
-
-    testWidgets(
-        'Priority 1: AppBaseMap centers on caller-supplied coordinates (e.g. GPS or explicit location)',
-        (WidgetTester tester) async {
-      const explicitCoords = LatLng(10.8231, 106.6297); // Ho Chi Minh City
-      const streetZoom = 14.0;
-
+      // bước 2 (ca 25): caller-supplied coordinates thắng mặc định
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -140,51 +126,41 @@ void main() {
               width: 400,
               height: 600,
               child: AppBaseMap(
-                initialCenter: explicitCoords,
-                initialZoom: streetZoom,
+                initialCenter: const LatLng(10.8231, 106.6297),
+                initialZoom: 14.0,
               ),
             ),
           ),
         ),
       );
+      var m2 = tester.widget<FlutterMap>(find.byType(FlutterMap));
+      expect(m2.options.initialCenter.latitude, equals(10.8231), reason: 'TC-UI-PL-25 bước 2');
+      expect(m2.options.initialCenter.longitude, equals(106.6297), reason: 'TC-UI-PL-25 bước 2');
+      expect(m2.options.initialZoom, equals(14.0), reason: 'TC-UI-PL-25 bước 2 zoom');
 
-      final flutterMap = tester.widget<FlutterMap>(find.byType(FlutterMap));
-      expect(flutterMap.options.initialCenter.latitude, equals(10.8231));
-      expect(flutterMap.options.initialCenter.longitude, equals(106.6297));
-      expect(flutterMap.options.initialZoom, equals(14.0));
-    });
-
-    testWidgets(
-        'Priority 2: AppBaseMap accepts initialCameraFit for contextual itinerary bounds framing',
-        (WidgetTester tester) async {
-      final bounds = LatLngBounds(
-        const LatLng(10.0, 105.0),
-        const LatLng(11.0, 106.0),
+      // bước 3 (ca 26): initialCameraFit được nhận nguyên bản
+      final cameraFit = CameraFit.bounds(
+        bounds: LatLngBounds(const LatLng(10.0, 105.0), const LatLng(11.0, 106.0)),
       );
-      final cameraFit = CameraFit.bounds(bounds: bounds);
-
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: SizedBox(
               width: 400,
               height: 600,
-              child: AppBaseMap(
-                initialCameraFit: cameraFit,
-              ),
+              child: AppBaseMap(initialCameraFit: cameraFit),
             ),
           ),
         ),
       );
-
-      final flutterMap = tester.widget<FlutterMap>(find.byType(FlutterMap));
-      expect(flutterMap.options.initialCameraFit, equals(cameraFit));
+      var m3 = tester.widget<FlutterMap>(find.byType(FlutterMap));
+      expect(m3.options.initialCameraFit, equals(cameraFit), reason: 'TC-UI-PL-26 bước 3');
     });
   });
 
   group('Mandatory Map Attribution Safety', () {
     testWidgets(
-        'Safe Design: showAttribution=false does NOT hide attribution when provider mandates it (CARTO/OSM)',
+        'TC-UI-PL-27: Safe Design: showAttribution=false does NOT hide attribution when provider mandates it (CARTO/OSM)',
         (WidgetTester tester) async {
       // Verify that calling showAttribution = false during normal screen development
       // cannot accidentally hide legally required attribution on free providers.
@@ -207,7 +183,7 @@ void main() {
     });
 
     testWidgets(
-        'Safe Design: showAttribution=false works when provider does NOT mandate attribution',
+        'TC-UI-PL-28: Safe Design: showAttribution=false works when provider does NOT mandate attribution',
         (WidgetTester tester) async {
       const privateConfig = MapTileProviderConfig(
         urlTemplate: 'https://private-tiles.example.com/{z}/{x}/{y}.png',
@@ -234,7 +210,7 @@ void main() {
     });
 
     testWidgets(
-        'Safe Design: customAttributionWidget replaces default badge when screen renders custom UI',
+        'TC-UI-PL-29: Safe Design: customAttributionWidget replaces default badge when screen renders custom UI',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -258,7 +234,7 @@ void main() {
     });
 
     testWidgets(
-        'AttributionAlignment allows repositioning attribution badge to bottomLeft',
+        'TC-UI-PL-30: AttributionAlignment allows repositioning attribution badge to bottomLeft',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -281,7 +257,7 @@ void main() {
   });
 
   group('Non-Blocking Behavior & Extensibility', () {
-    testWidgets('AppBaseMap renders additional children layers above tiles',
+    testWidgets('TC-UI-PL-31: AppBaseMap renders additional children layers above tiles',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -307,7 +283,7 @@ void main() {
     });
 
     testWidgets(
-        'AppBaseMap operates without location permission or GPS prompts',
+        'TC-UI-PL-32: AppBaseMap operates without location permission or GPS prompts',
         (WidgetTester tester) async {
       // Confirms map canvas renders without triggering any permission dialogs or platform channels
       await tester.pumpWidget(

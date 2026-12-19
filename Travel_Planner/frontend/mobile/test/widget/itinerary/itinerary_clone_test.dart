@@ -14,8 +14,10 @@ import 'package:mobile/core/theme/app_theme.dart';
 void main() {
   group('Itinerary Clone Model & Serialization Tests', () {
     test(
-      'ItineraryDetail parses reuseCount and originalItineraryId correctly',
-      () {
+    'TC-UI-ITN-121: [checkpoint] ItineraryDetail parses reuseCount and originalItineraryId co - gom 3 ca (121,122,123)',
+    () async {
+    // TC-UI-ITN-121: ItineraryDetail parses reuseCount and originalItineraryId co
+    await (() async {
         final json = {
           'itineraryId': 260,
           'originalItineraryId': 259,
@@ -46,10 +48,9 @@ void main() {
         expect(detail.status, 'ACTIVE');
         expect(detail.viewCount, 0);
         expect(detail.favoriteCount, 0);
-      },
-    );
-
-    test('ItineraryDetail defaults reuseCount to 0 and originalItineraryId to null when omitted', () {
+      })();
+    // TC-UI-ITN-122: ItineraryDetail defaults reuseCount to 0 and originalItinera
+    await (() async {
       final json = {
         'itineraryId': 100,
         'title': 'Tour Hà Nội',
@@ -66,9 +67,9 @@ void main() {
       expect(detail.itineraryId, 100);
       expect(detail.originalItineraryId, isNull);
       expect(detail.reuseCount, 0);
-    });
-
-    test('ItineraryDetail.copyWith preserves and updates reuseCount and originalItineraryId', () {
+    })();
+    // TC-UI-ITN-123: ItineraryDetail.copyWith preserves and updates reuseCount an
+    await (() async {
       const initial = ItineraryDetail(
         itineraryId: 10,
         title: 'Chuyến đi gốc',
@@ -93,11 +94,16 @@ void main() {
       final copy2 = initial.copyWith(reuseCount: 10, originalItineraryId: 99);
       expect(copy2.reuseCount, 10);
       expect(copy2.originalItineraryId, 99);
-    });
-  });
+    })();
+    },
+  );});
 
   group('ItineraryCrudRepository.cloneItinerary Tests', () {
-    test('sends POST to /api/itineraries/{id}/clone with Bearer token and parses response', () async {
+    test(
+    'TC-UI-ITN-124: [checkpoint] sends POST to /api/itineraries/{id}/clone with Bearer token  - gom 2 ca (124,125)',
+    () async {
+    // TC-UI-ITN-124: sends POST to /api/itineraries/{id}/clone with Bearer token 
+    await (() async {
       String? capturedMethod;
       String? capturedUrl;
       String? capturedAuthHeader;
@@ -148,11 +154,9 @@ void main() {
       expect(cloned.title, 'Khám phá Sa Pa (Bản sao)');
       expect(cloned.visibility, 'PRIVATE');
       expect(cloned.status, 'ACTIVE');
-    });
-
-    test(
-      'propagates ApiException when backend rejects with 403 Forbidden',
-      () async {
+    })();
+    // TC-UI-ITN-125: propagates ApiException when backend rejects with 403 Forbid
+    await (() async {
         final mockClient = MockClient((request) async {
           return http.Response(
             jsonEncode({
@@ -178,12 +182,12 @@ void main() {
             ),
           ),
         );
-      },
-    );
-  });
+      })();
+    },
+  );});
 
   group('ItineraryDetailScreen Clone UI Widget Tests', () {
-    testWidgets('displays clone action button in AppBar', (tester) async {
+    testWidgets('TC-UI-ITN-126: displays clone action button in AppBar', (tester) async {
       const sampleItinerary = ItineraryDetail(
         itineraryId: 300,
         title: 'Hành trình Đà Lạt',
@@ -218,7 +222,7 @@ void main() {
       expect(find.text('Sao chép lịch trình này'), findsOneWidget);
     });
 
-    testWidgets('displays reuseCount in metadata badge when reuseCount > 0', (
+    testWidgets('TC-UI-ITN-127: displays reuseCount in metadata badge when reuseCount > 0', (
       tester,
     ) async {
       const sampleWithReuse = ItineraryDetail(
@@ -252,7 +256,7 @@ void main() {
       expect(find.text('7 lượt sao chép'), findsOneWidget);
     });
 
-    testWidgets('unauthenticated user tapping clone button prompts to login', (
+    testWidgets('TC-UI-ITN-128: unauthenticated user tapping clone button prompts to login', (
       tester,
     ) async {
       const sampleItinerary = ItineraryDetail(

@@ -5,51 +5,57 @@ import 'package:mobile/features/itinerary/data/models/itinerary_category.dart';
 
 void main() {
   group('ItineraryCategoryIconRegistry', () {
-    test('resolves different stable codes to different Material icons', () {
-      expect(
-        ItineraryCategoryIconRegistry.resolve('restaurant'),
-        Icons.restaurant_outlined,
-      );
-      expect(
-        ItineraryCategoryIconRegistry.resolve('mountain'),
-        Icons.landscape_outlined,
-      );
-      expect(
-        ItineraryCategoryIconRegistry.resolve('restaurant'),
-        isNot(ItineraryCategoryIconRegistry.resolve('mountain')),
-      );
-    });
+    test(
+      'TC-FE-UNIT-ITN-05: Phân giải icon danh mục — Mã ổn định cho icon khác nhau, null hoặc mã lạ dùng icon fallback',
+      () {
+        // Bước 1: Mỗi mã ổn định ánh xạ tới một Material icon riêng biệt.
+        expect(
+          ItineraryCategoryIconRegistry.resolve('restaurant'),
+          Icons.restaurant_outlined,
+        );
+        expect(
+          ItineraryCategoryIconRegistry.resolve('mountain'),
+          Icons.landscape_outlined,
+        );
+        expect(
+          ItineraryCategoryIconRegistry.resolve('restaurant'),
+          isNot(ItineraryCategoryIconRegistry.resolve('mountain')),
+        );
 
-    test('uses category fallback for null and unknown codes', () {
-      expect(
-        ItineraryCategoryIconRegistry.resolve(null),
-        Icons.category_outlined,
-      );
-      expect(
-        ItineraryCategoryIconRegistry.resolve('unregistered'),
-        Icons.category_outlined,
-      );
-    });
+        // Bước 2: Mã null hoặc chưa đăng ký dùng icon danh mục mặc định.
+        expect(
+          ItineraryCategoryIconRegistry.resolve(null),
+          Icons.category_outlined,
+        );
+        expect(
+          ItineraryCategoryIconRegistry.resolve('unregistered'),
+          Icons.category_outlined,
+        );
+      },
+    );
   });
 
   group('ItineraryCategory JSON iconCode', () {
-    test('parses the Backend iconCode', () {
-      final category = ItineraryCategory.fromJson({
-        'categoryId': 1,
-        'name': 'Food',
-        'iconCode': 'restaurant',
-      });
+    test(
+      'TC-FE-UNIT-ITN-06: Đọc iconCode từ payload Backend — Có iconCode thì giữ nguyên, response cũ thiếu trường thì dùng mã mặc định',
+      () {
+        // Bước 1: Response có iconCode được parse đúng giá trị.
+        final category = ItineraryCategory.fromJson({
+          'categoryId': 1,
+          'name': 'Food',
+          'iconCode': 'restaurant',
+        });
 
-      expect(category.iconCode, 'restaurant');
-    });
+        expect(category.iconCode, 'restaurant');
 
-    test('uses the default icon code for legacy responses', () {
-      final category = ItineraryCategory.fromJson({
-        'categoryId': 2,
-        'name': 'Legacy category',
-      });
+        // Bước 2: Response legacy thiếu iconCode rơi về mã 'category'.
+        final legacyCategory = ItineraryCategory.fromJson({
+          'categoryId': 2,
+          'name': 'Legacy category',
+        });
 
-      expect(category.iconCode, 'category');
-    });
+        expect(legacyCategory.iconCode, 'category');
+      },
+    );
   });
 }

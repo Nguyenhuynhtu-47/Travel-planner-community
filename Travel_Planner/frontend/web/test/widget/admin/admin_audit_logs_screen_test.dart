@@ -52,8 +52,9 @@ void main() {
 
   group('Audit Logs UI Tests', () {
     testWidgets(
-      'Renders audit logs table, preserves filters across pagination, and displays masked detail modal',
+      'TC-UI-ADM-08: Nhật ký kiểm toán — lọc hành động/đối tượng/kết quả, giữ từ khóa qua phân trang rồi mở modal chi tiết → query đúng, che dữ liệu kỹ thuật và retry/empty/chặn non-ADMIN',
       (tester) async {
+        // bước 1: bảng nhật ký với bộ lọc và modal masked
         tester.view.physicalSize = const Size(1440, 960);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
@@ -291,19 +292,15 @@ void main() {
 
         await tester.tap(find.text('Đóng'));
         await tester.pumpAndSettle();
-      },
-    );
 
-    testWidgets(
-      'Handles error + retry, empty state, and blocks non-ADMIN users',
-      (tester) async {
+        // bước 2: màn hẹp hơn với lỗi server -> Thử lại rồi empty state
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
         bool failOnce = true;
 
-        final mockClient = MockClient((request) async {
+        final errorClient = MockClient((request) async {
           if (request.url.path == '/api/auth/me') {
             return http.Response(
               jsonEncode({
@@ -359,14 +356,15 @@ void main() {
           return http.Response('Not Found', 404);
         });
 
-        final apiClient = ApiClient(client: mockClient);
-        final adminNotifier = await _buildNotifier(mockClient);
+        final errorApiClient = ApiClient(client: errorClient);
+        final errorNotifier = await _buildNotifier(errorClient);
 
         await tester.pumpWidget(
           MaterialApp(
             home: AdminAuditLogsScreen(
-              authNotifier: adminNotifier,
-              repository: AuditLogRepository(apiClient: apiClient),
+              key: const ValueKey('audit-error'),
+              authNotifier: errorNotifier,
+              repository: AuditLogRepository(apiClient: errorApiClient),
             ),
           ),
         );
@@ -381,7 +379,7 @@ void main() {
           findsOneWidget,
         );
 
-        // Non-ADMIN block
+        // bước 3: tài khoản USER bị chặn truy cập nhật ký
         final userMockClient = MockClient((request) async {
           if (request.url.path == '/api/auth/me') {
             return http.Response(

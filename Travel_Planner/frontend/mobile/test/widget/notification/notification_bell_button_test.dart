@@ -8,7 +8,7 @@ import 'package:mobile/features/notifications/presentation/widgets/notification_
 
 void main() {
   testWidgets(
-    'shows the unread total and refreshes on navigation invalidation',
+    'TC-UI-NOT-01: shows the unread total and refreshes on navigation invalidation',
     (tester) async {
       final repository = _SequenceNotificationRepository([2, 5]);
       final countNotifier = NotificationUnreadCountNotifier(

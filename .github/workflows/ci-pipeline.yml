@@ -113,6 +113,9 @@ jobs:
           test -s target/jacoco-mysql.exec
           test -s target/jacoco-e2e.exec
           ./mvnw -B -ntp org.jacoco:jacoco-maven-plugin:0.8.16:merge@merge-executed org.jacoco:jacoco-maven-plugin:0.8.16:report@report-combined
+      - name: Coverage summary in job log (report-only, never fails)
+        if: ${{ !cancelled() }}
+        run: node scripts/coverage-summary.mjs
       - name: Remove any remaining containers owned by this CI run
         if: always()
         run: |

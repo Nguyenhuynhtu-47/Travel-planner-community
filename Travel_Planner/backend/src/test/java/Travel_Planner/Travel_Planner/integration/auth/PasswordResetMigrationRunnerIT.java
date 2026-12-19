@@ -14,6 +14,7 @@ import java.sql.ResultSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** PasswordResetMigrationRunner (MySQL thật) — schema đủ, runner idempotent, advisory lock loại trừ kết nối song song. */
 @org.junit.jupiter.api.Tag("mysql-integration")
 @SpringBootTest
 public class PasswordResetMigrationRunnerIT {
@@ -25,30 +26,24 @@ public class PasswordResetMigrationRunnerIT {
     private PasswordResetMigrationRunner runner;
 
     @Test
-    @DisplayName("PasswordResetMigrationRunner: Schema verification should confirm password_reset_tokens table exists")
-    void testSchemaCompleteness() throws Exception {
+    @DisplayName("TC-INT-AUTH-02: Migration runner — schema password_reset_tokens hoàn chỉnh; chạy nhiều lần idempotent; GET_LOCK giữ cô lập giữa hai kết nối (giữ/thả/lấy lại)")
+    void schemaIdempotencyAndAdvisoryLockIsolation() throws Exception {
+        // Bước 1 (TC cũ 03): isSchemaComplete = true khi bảng đã tồn tại
         try (Connection conn = dataSource.getConnection()) {
-            boolean complete = runner.isSchemaComplete(conn);
-            assertTrue(complete, "Schema must be verified complete (password_reset_tokens table exists)");
+            assertTrue(runner.isSchemaComplete(conn),
+                    "TC-INT-AUTH-02 bước 1: Schema must be verified complete (password_reset_tokens table exists)");
         }
-    }
 
-    @Test
-    @DisplayName("PasswordResetMigrationRunner: Runner must be idempotent when invoked multiple times")
-    void testIdempotency() {
+        // Bước 2 (TC cũ 04): gọi run() hai lần liên tiếp không ném lỗi (idempotent)
         assertDoesNotThrow(() -> {
             runner.run(new DefaultApplicationArguments(new String[0]));
             runner.run(new DefaultApplicationArguments(new String[0]));
         }, "Running migration runner multiple times must be completely idempotent");
-    }
 
-    @Test
-    @DisplayName("PasswordResetMigrationRunner: MySQL Advisory Lock functions correctly on single connection and excludes concurrent connections")
-    void testAdvisoryLockIsolation() throws Exception {
+        // Bước 3 (TC cũ 05): advisory lock — conn1 giữ thì conn2 timeout 0 phải trượt; sau khi thả, conn2 lấy được
         try (Connection conn1 = dataSource.getConnection();
              Connection conn2 = dataSource.getConnection()) {
 
-            // Acquire lock on conn1
             try (PreparedStatement ps1 = conn1.prepareStatement("SELECT GET_LOCK('test_pwd_reset_lock', 2)")) {
                 try (ResultSet rs1 = ps1.executeQuery()) {
                     assertTrue(rs1.next());
@@ -56,7 +51,6 @@ public class PasswordResetMigrationRunnerIT {
                 }
             }
 
-            // conn2 attempts to acquire same lock with 0 timeout -> must fail (return 0)
             try (PreparedStatement ps2 = conn2.prepareStatement("SELECT GET_LOCK('test_pwd_reset_lock', 0)")) {
                 try (ResultSet rs2 = ps2.executeQuery()) {
                     assertTrue(rs2.next());
@@ -64,7 +58,6 @@ public class PasswordResetMigrationRunnerIT {
                 }
             }
 
-            // Release lock on conn1
             try (PreparedStatement psRel = conn1.prepareStatement("SELECT RELEASE_LOCK('test_pwd_reset_lock')")) {
                 try (ResultSet rsRel = psRel.executeQuery()) {
                     assertTrue(rsRel.next());
@@ -72,7 +65,6 @@ public class PasswordResetMigrationRunnerIT {
                 }
             }
 
-            // conn2 now can acquire the lock
             try (PreparedStatement ps2 = conn2.prepareStatement("SELECT GET_LOCK('test_pwd_reset_lock', 2)")) {
                 try (ResultSet rs2 = ps2.executeQuery()) {
                     assertTrue(rs2.next());
@@ -80,7 +72,6 @@ public class PasswordResetMigrationRunnerIT {
                 }
             }
 
-            // Clean up conn2 lock
             try (PreparedStatement psRel2 = conn2.prepareStatement("SELECT RELEASE_LOCK('test_pwd_reset_lock')")) {
                 psRel2.execute();
             }

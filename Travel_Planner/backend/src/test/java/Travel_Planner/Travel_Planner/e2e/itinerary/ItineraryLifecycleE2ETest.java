@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -67,6 +68,7 @@ class ItineraryLifecycleE2ETest {
     }
 
     @Test
+    @DisplayName("TC-E2E-ITN-01: login create activity budget ownership and soft deletion")
     void loginCreateActivityBudgetOwnershipAndSoftDeletion() throws Exception {
         String owner = login("e2e_owner");
         String visitor = login("e2e_visitor");
@@ -127,6 +129,7 @@ class ItineraryLifecycleE2ETest {
     }
 
     @Test
+    @DisplayName("TC-E2E-ITN-02: deleting activity then day preserves stored discussion but hides it from http")
     void deletingActivityThenDayPreservesStoredDiscussionButHidesItFromHttp() throws Exception {
         String owner = login("e2e_owner");
         var created = request("POST", "/api/itineraries", owner, Map.of(

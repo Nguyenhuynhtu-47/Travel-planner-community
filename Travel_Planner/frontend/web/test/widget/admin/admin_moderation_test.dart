@@ -28,7 +28,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Moderation Models Serialization', () {
-    test('AdminPostModel.fromJson parses standard backend DTO with mediaUrls', () {
+    test(
+    'TC-UI-ADM-25: [checkpoint] AdminPostModel đọc DTO - gom 2 ca (25,26)',
+    () async {
+    // TC-UI-ADM-25: AdminPostModel đọc DTO
+    await (() async {
+      // bước 1: DTO chuẩn với mediaUrls
       final json = {
         'postId': 10,
         'content': 'Bài viết vi phạm cần kiểm duyệt',
@@ -59,9 +64,9 @@ void main() {
       expect(post.status, 'ACTIVE');
       expect(post.likeCount, 3);
       expect(post.moderationReason, 'Vi phạm điều khoản');
-    });
 
-    test('AdminPostModel.fromJson parses legacy media list format', () {
+      // bước 2: DTO legacy dùng mảng media vẫn suy ra được url và asset id
+      {
       final json = {
         'postId': 11,
         'content': 'Legacy post format',
@@ -77,9 +82,11 @@ void main() {
       expect(post.postId, 11);
       expect(post.mediaUrls.first, 'https://example.com/leg.jpg');
       expect(post.mediaAssetIds.first, 200);
-    });
-
-    test('AdminPostReportModel.fromJson parses report correctly', () {
+      }
+    })();
+    // TC-UI-ADM-26: Model báo cáo và tài nguyên media đọc DTO
+    await (() async {
+      // bước 1: báo cáo vi phạm kèm người gửi
       final json = {
         'reportId': 50,
         'postId': 10,
@@ -101,9 +108,9 @@ void main() {
       expect(report.reporter?.displayName, 'Good Citizen');
       expect(report.reason, 'Spam hoặc quảng cáo sai sự thật');
       expect(report.status, 'PENDING');
-    });
 
-    test('AdminMediaAssetModel.fromJson parses media asset correctly', () {
+      // bước 2: media asset đang xóa và đã dead-letter
+      {
       final json = {
         'mediaAssetId': 88,
         'uploadedByUserId': 5,
@@ -125,11 +132,18 @@ void main() {
       expect(asset.retryCount, 3);
       expect(asset.isDeadLettered, true);
       expect(asset.lastError, 'Cloudinary HTTP 500 error');
-    });
-  });
+      }
+    })();
+    },
+  );});
 
   group('ModerationRepository API Client Tests', () {
-    test('getPosts sends status param and parses page content', () async {
+    test(
+    'TC-UI-ADM-27: [checkpoint] ModerationRepository đọc dữ liệu - gom 3 ca (27,28,29)',
+    () async {
+    // TC-UI-ADM-27: ModerationRepository đọc dữ liệu
+    await (() async {
+      // bước 1: GET /api/admin/community/posts theo status
       final mockClient = MockClient((request) async {
         expect(request.method, 'GET');
         expect(request.url.path, '/api/admin/community/posts');
@@ -168,9 +182,9 @@ void main() {
       expect(posts.first.postId, 1);
       expect(posts.first.status, 'ACTIVE');
       expect(posts.first.mediaUrls.first, 'https://example.com/p1.jpg');
-    });
 
-    test('getPostById sends GET request and parses post detail', () async {
+      // bước 2: GET /api/admin/community/posts/1 cho chi tiết
+      {
       final mockClient = MockClient((request) async {
         expect(request.method, 'GET');
         expect(request.url.path, '/api/admin/community/posts/1');
@@ -195,9 +209,11 @@ void main() {
 
       expect(post.postId, 1);
       expect(post.content, 'Detail post 1');
-    });
-
-    test('moderatePost sends PATCH request to /moderate with moderationReason', () async {
+      }
+    })();
+    // TC-UI-ADM-28: ModerationRepository mutate bài viết và báo cáo
+    await (() async {
+      // bước 1: PATCH /moderate với lý do kiểm duyệt
       final mockClient = MockClient((request) async {
         expect(request.method, 'PATCH');
         expect(request.url.path, '/api/admin/community/posts/1/moderate');
@@ -226,9 +242,9 @@ void main() {
 
       expect(post.status, 'HIDDEN');
       expect(post.moderationReason, 'Spam violation');
-    });
 
-    test('purgePost sends DELETE request to purge endpoint', () async {
+      // bước 2: DELETE /purge cho bài cần xóa vĩnh viễn
+      {
       bool purged = false;
       final mockClient = MockClient((request) async {
         expect(request.method, 'DELETE');
@@ -242,10 +258,9 @@ void main() {
       await repo.purgePost(1, token: 'admin-token');
 
       expect(purged, true);
-    });
 
-    test('resolveReport sends PATCH request to /resolve with resolution query param and body', () async {
-      final mockClient = MockClient((request) async {
+      // bước 3: PATCH /resolve gửi resolution cả ở query lẫn body
+      final reportClient = MockClient((request) async {
         expect(request.method, 'PATCH');
         expect(request.url.path, '/api/admin/community/reports/50/resolve');
         expect(request.url.queryParameters['resolution'], 'RESOLVED');
@@ -263,15 +278,17 @@ void main() {
             headers: {'content-type': 'application/json'});
       });
 
-      final repo =
-          ModerationRepository(apiClient: ApiClient(client: mockClient));
+      final reportRepo =
+          ModerationRepository(apiClient: ApiClient(client: reportClient));
       final report =
-          await repo.resolveReport(50, status: 'RESOLVED', token: 'admin-token');
+          await reportRepo.resolveReport(50, status: 'RESOLVED', token: 'admin-token');
 
       expect(report.status, 'RESOLVED');
-    });
-
-    test('getMediaAssets sends GET request to /api/admin/media-assets', () async {
+      }
+    })();
+    // TC-UI-ADM-29: ModerationRepository làm việc với media
+    await (() async {
+      // bước 1: GET /api/admin/media-assets parse trang nội dung
       final mockClient = MockClient((request) async {
         expect(request.method, 'GET');
         expect(request.url.path, '/api/admin/media-assets');
@@ -300,9 +317,9 @@ void main() {
 
       expect(assets.length, 1);
       expect(assets.first.mediaAssetId, 88);
-    });
 
-    test('retryMediaAsset sends POST request to /api/admin/media-assets/{id}/retry', () async {
+      // bước 2: POST /api/admin/media-assets/88/retry khi phục hồi xóa thất bại
+      {
       bool retryCalled = false;
       final mockClient = MockClient((request) async {
         expect(request.method, 'POST');
@@ -316,11 +333,13 @@ void main() {
       await repo.retryMediaAsset(88, token: 'admin-token');
 
       expect(retryCalled, true);
-    });
-  });
+      }
+    })();
+    },
+  );});
 
   group('AdminModerationScreen Widget Tests', () {
-    testWidgets('Non-admin user (role: USER) sees Access Denied screen',
+    testWidgets('TC-UI-ADM-30: AdminModerationScreen chặn người dùng thường — đăng nhập bằng role USER rồi mở màn kiểm duyệt → chỉ hiện cảnh báo quyền ADMIN, không tải dữ liệu',
         (tester) async {
       SharedPreferences.setMockInitialValues({});
       final validToken = _createMockJwt(
@@ -358,8 +377,9 @@ void main() {
           findsOneWidget);
     });
 
-    testWidgets('Admin user renders 3 tabs, post row, and handles hide post action',
+    testWidgets('TC-UI-ADM-31: AdminModerationScreen xử lý bài viết — ADMIN ẩn bài, mở dialog chi tiết rồi xem cảnh báo xóa vĩnh viễn → 3 tab, validate lý do và gọi đúng moderate/purge',
         (tester) async {
+      // bước 1: ẩn bài viết vi phạm qua dialog xác nhận
       tester.view.physicalSize = const Size(2560, 1440);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -481,10 +501,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(hideCalled, true);
-    });
 
-    testWidgets('Admin user opens Post Detail dialog and closes it',
-        (tester) async {
+      // bước 2: mở rồi đóng dialog chi tiết bài viết
+      {
       tester.view.physicalSize = const Size(2560, 1440);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -556,6 +575,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: AdminModerationScreen(
+            key: const ValueKey('moderation-detail'),
             authNotifier: authNotifier,
             repository: repo,
           ),
@@ -577,9 +597,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Chi tiết bài viết #202'), findsNothing);
-    });
+      }
 
-    testWidgets('Admin user opens Hard Purge warning dialog', (tester) async {
+      // bước 3: dialog cảnh báo xóa vĩnh viễn cần xác nhận lần hai
+      {
       tester.view.physicalSize = const Size(2560, 1440);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -653,6 +674,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: AdminModerationScreen(
+            key: const ValueKey('moderation-purge'),
             authNotifier: authNotifier,
             repository: repo,
           ),
@@ -675,10 +697,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(purgeCalled, true);
+      }
     });
 
-    testWidgets('Admin user switches to Reports tab, views report and resolves it',
+    testWidgets('TC-UI-ADM-32: AdminModerationScreen đổi tab nghiệp vụ — ADMIN lọc và xử lý báo cáo rồi sang tab media retry xóa → query status đúng, PATCH resolve và POST retry',
         (tester) async {
+      // bước 1: tab Báo cáo với bộ lọc trạng thái và xử lý vi phạm
       tester.view.physicalSize = const Size(2560, 1440);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -806,10 +830,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(resolvedCalled, true);
-    });
 
-    testWidgets('Admin user switches to Media tab and triggers retry',
-        (tester) async {
+      // bước 2: tab Tài nguyên Media gọi retry xóa
+      {
       tester.view.physicalSize = const Size(2560, 1440);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -882,6 +905,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: AdminModerationScreen(
+            key: const ValueKey('moderation-media-tab'),
             authNotifier: authNotifier,
             repository: repo,
           ),
@@ -902,6 +926,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(retryCalled, true);
+      }
     });
   });
 }

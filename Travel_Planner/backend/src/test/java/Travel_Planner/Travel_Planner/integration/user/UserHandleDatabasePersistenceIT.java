@@ -89,7 +89,7 @@ public class UserHandleDatabasePersistenceIT {
     }
 
     @Test
-    @DisplayName("Lưu quyền riêng tư lần đầu tạo row @MapsId mà không lỗi Hibernate merge")
+    @DisplayName("TC-INT-USER-01: Lưu quyền riêng tư lần đầu tạo row @MapsId mà không lỗi Hibernate merge")
     void testFirstMessagingSettingsUpdatePersistsWithMapsId() {
         authService.register(RegisterRequest.builder()
                 .username(testUsername1)
@@ -111,7 +111,7 @@ public class UserHandleDatabasePersistenceIT {
     }
 
     @Test
-    @DisplayName("Đăng ký tài khoản mới và xác minh handle được lưu trực tiếp trong MySQL")
+    @DisplayName("TC-INT-USER-02: Đăng ký tài khoản mới và xác minh handle được lưu trực tiếp trong MySQL")
     void testRegistrationPersistsHandleInMySQL() {
         RegisterRequest registerRequest = RegisterRequest.builder()
                 .username(testUsername1)
@@ -135,7 +135,7 @@ public class UserHandleDatabasePersistenceIT {
     }
 
     @Test
-    @DisplayName("2 & 3. Đăng xuất rồi đăng nhập lại, handle vẫn tồn tại và không thay đổi")
+    @DisplayName("TC-INT-USER-03: 2 & 3. Đăng xuất rồi đăng nhập lại, handle vẫn tồn tại và không thay đổi")
     void testLoginRetrievesPersistedHandle() {
         RegisterRequest registerRequest = RegisterRequest.builder()
                 .username(testUsername1)
@@ -159,7 +159,7 @@ public class UserHandleDatabasePersistenceIT {
     }
 
     @Test
-    @DisplayName("Tìm tên tiếng Việt theo tiền tố không dấu dùng collation MySQL hiện tại")
+    @DisplayName("TC-INT-USER-04: Tìm tên tiếng Việt theo tiền tố không dấu dùng collation MySQL hiện tại")
     void testSearchMatchesVietnameseNameWithoutDiacritics() {
         User user = User.builder()
                 .username(testUsername1)
@@ -178,7 +178,7 @@ public class UserHandleDatabasePersistenceIT {
     }
 
     @Test
-    @DisplayName("Thay đổi handle và xác minh giá trị mới thực sự được cập nhật trong MySQL")
+    @DisplayName("TC-INT-USER-05: Thay đổi handle và xác minh giá trị mới thực sự được cập nhật trong MySQL")
     void testUpdateProfileUpdatesHandleInMySQL() {
         RegisterRequest registerRequest = RegisterRequest.builder()
                 .username(testUsername1)
@@ -226,7 +226,7 @@ public class UserHandleDatabasePersistenceIT {
     }
 
     @Test
-    @DisplayName("Hai tài khoản không thể sử dụng cùng một handle (Database & Service constraint)")
+    @DisplayName("TC-INT-USER-06: Hai tài khoản không thể sử dụng cùng một handle (Database & Service constraint)")
     void testDuplicateHandleRejected() {
         RegisterRequest user1 = RegisterRequest.builder()
                 .username(testUsername1)
@@ -250,7 +250,7 @@ public class UserHandleDatabasePersistenceIT {
     }
 
     @Test
-    @DisplayName("7 & 8. Xem Profile người khác đọc handle từ MySQL và KHÔNG trả username đăng nhập")
+    @DisplayName("TC-INT-USER-07: 7 & 8. Xem Profile người khác đọc handle từ MySQL và KHÔNG trả username đăng nhập")
     void testPublicProfileReadsHandleFromDatabaseAndHidesUsername() {
         RegisterRequest registerRequest = RegisterRequest.builder()
                 .username(testUsername1)

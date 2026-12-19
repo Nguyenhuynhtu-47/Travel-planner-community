@@ -38,7 +38,7 @@ void main() {
     );
   }
 
-  testWidgets('CollectionScreen renders AppBar and both tabs', (tester) async {
+  testWidgets('TC-UI-ITN-26: CollectionScreen renders AppBar and both tabs', (tester) async {
     await tester.pumpWidget(buildTestScreen());
     await tester.pumpAndSettle();
 
@@ -48,7 +48,7 @@ void main() {
     expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
   });
 
-  testWidgets('Shows empty state when no saved or favorite itineraries', (tester) async {
+  testWidgets('TC-UI-ITN-27: Shows empty state when no saved or favorite itineraries', (tester) async {
     fakeRepo.savedResponse = [];
     fakeRepo.favoriteResponse = [];
 
@@ -64,7 +64,7 @@ void main() {
     expect(find.text('Chưa có lịch trình yêu thích'), findsOneWidget);
   });
 
-  testWidgets('Renders items and allows removing saved item without Undo', (tester) async {
+  testWidgets('TC-UI-ITN-28: Renders items and allows removing saved item without Undo', (tester) async {
     fakeRepo.savedResponse = [
       createSummary(id: 101, title: 'Lịch trình Đà Nẵng'),
     ];
@@ -87,7 +87,7 @@ void main() {
     expect(find.text('Undo'), findsNothing);
   });
 
-  testWidgets('Renders items and allows removing favorite item without Undo', (tester) async {
+  testWidgets('TC-UI-ITN-29: Renders items and allows removing favorite item without Undo', (tester) async {
     fakeRepo.savedResponse = [];
     fakeRepo.favoriteResponse = [
       createSummary(id: 202, title: 'Lịch trình Phú Quốc'),

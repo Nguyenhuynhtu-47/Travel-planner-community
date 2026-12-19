@@ -38,7 +38,7 @@ void main() {
       );
     }
 
-    testWidgets('Selected filter chips do not show leading checkmark icon', (
+    testWidgets('TC-UI-ITN-86: Selected filter chips do not show leading checkmark icon', (
       WidgetTester tester,
     ) async {
       tester.view.physicalSize = const Size(1080, 2340);
@@ -89,7 +89,7 @@ void main() {
     });
 
     testWidgets(
-      'Selecting and deselecting filter options works properly without checkmarks',
+      'TC-UI-ITN-87: Selecting and deselecting filter options works properly without checkmarks',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(1080, 2340);
         tester.view.devicePixelRatio = 2.75;
@@ -164,7 +164,7 @@ void main() {
       },
     );
 
-    testWidgets('Reset button clears selections back to defaults', (
+    testWidgets('TC-UI-ITN-88: Reset button clears selections back to defaults', (
       WidgetTester tester,
     ) async {
       tester.view.physicalSize = const Size(1080, 2340);

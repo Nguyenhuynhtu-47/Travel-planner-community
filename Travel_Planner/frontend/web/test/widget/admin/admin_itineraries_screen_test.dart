@@ -47,7 +47,7 @@ void main() {
   final jsonHeaders = {'content-type': 'application/json; charset=utf-8'};
 
   group('Admin Itineraries Screen & Dialogs Tests', () {
-    testWidgets('Loads server-side paged itineraries, filters, opens read-only detail, and hides/restores', (tester) async {
+    testWidgets('TC-UI-ADM-20: Quản lý lịch trình — lọc từ khóa, mở detail chỉ đọc rồi ẩn có lý do → query đúng, validate 3-255 ký tự và phân trang server-side vẫn giữ', (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -237,7 +237,8 @@ void main() {
       expect(find.text('Hành trình Trang 2'), findsOneWidget);
     });
 
-    testWidgets('Supports PRIVATE inspection workflow with reportId and renders Strict Audit banner', (tester) async {
+    testWidgets('TC-UI-ADM-21: Thanh tra lịch trình PRIVATE và trạng thái danh sách — gửi khai báo reportId rồi dựng lại khi API lỗi → banner strict audit, retry/empty và chặn non-ADMIN đúng', (tester) async {
+      // bước 1: mở form thanh tra PRIVATE kèm reportId và lý do
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -307,15 +308,10 @@ void main() {
       expect(capturedReason, contains('báo cáo #42'));
       expect(find.text('Lịch trình PRIVATE cần kiểm tra'), findsOneWidget);
       expect(find.textContaining('Chế độ thanh tra lịch trình PRIVATE • Báo cáo #42'), findsOneWidget);
-    });
 
-    testWidgets('Displays error banner with retry, empty state, and blocks non-ADMIN users', (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
+      // bước 3: danh sách lỗi thì hiện banner retry, thử lại báo empty state và chặn người dùng non-ADMIN
       bool shouldFail = true;
-      final mockClient = MockClient((request) async {
+      final errorClient = MockClient((request) async {
         if (request.url.path == '/api/auth/me') {
           return http.Response(jsonEncode({'userId': 1, 'username': 'admin_root', 'role': 'ADMIN'}), 200, headers: jsonHeaders);
         }
@@ -335,12 +331,16 @@ void main() {
         return http.Response('Not found', 404);
       });
 
-      final notifier = await _buildAdminNotifier(mockClient);
-      final repo = ItineraryAdminRepository(apiClient: ApiClient(client: mockClient));
+      final errorNotifier = await _buildAdminNotifier(errorClient);
+      final errorRepo = ItineraryAdminRepository(apiClient: ApiClient(client: errorClient));
 
       await tester.pumpWidget(
         MaterialApp(
-          home: AdminItinerariesScreen(authNotifier: notifier, repository: repo),
+          home: AdminItinerariesScreen(
+            key: const ValueKey('itineraries-error'),
+            authNotifier: errorNotifier,
+            repository: errorRepo,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -354,6 +354,7 @@ void main() {
 
       expect(find.text('Không tìm thấy lịch trình nào phù hợp.'), findsOneWidget);
 
+      // bước 4: cùng màn với tài khoản USER bị chặn quyền
       final nonAdminClient = MockClient((request) async {
         if (request.url.path == '/api/auth/me') {
           return http.Response(jsonEncode({'userId': 99, 'username': 'user_normal', 'role': 'USER'}), 200, headers: jsonHeaders);
@@ -366,7 +367,7 @@ void main() {
           home: AdminItinerariesScreen(
             key: const ValueKey('non-admin-itineraries'),
             authNotifier: userNotifier,
-            repository: repo,
+            repository: errorRepo,
           ),
         ),
       );

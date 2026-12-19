@@ -51,7 +51,7 @@ public class PlaceAdministrativeAreaMigrationRunnerIT {
     }
 
     @Test
-    @DisplayName("Migration runner should ensure places.administrative_area_id column and foreign key exist")
+    @DisplayName("TC-INT-PL-03: Migration runner should ensure places.administrative_area_id column and foreign key exist")
     void testEnsureSchemaExists() throws Exception {
         try (Connection conn = dataSource.getConnection()) {
             DatabaseMetaData meta = conn.getMetaData();
@@ -68,7 +68,7 @@ public class PlaceAdministrativeAreaMigrationRunnerIT {
     }
 
     @Test
-    @DisplayName("Migration runner should populate trust_classification across all administrative areas")
+    @DisplayName("TC-INT-PL-04: Migration runner should populate trust_classification across all administrative areas")
     void testTrustClassificationPopulated() throws Exception {
         try (Connection conn = dataSource.getConnection()) {
             runner.ensureSchemaExists(conn, conn.getMetaData(), conn.getCatalog());
@@ -93,7 +93,7 @@ public class PlaceAdministrativeAreaMigrationRunnerIT {
     }
 
     @Test
-    @DisplayName("Advisory lock acquisition and release should function cleanly")
+    @DisplayName("TC-INT-PL-05: Advisory lock acquisition and release should function cleanly")
     void testAdvisoryLockAcquisitionAndRelease() throws Exception {
         try (Connection conn = dataSource.getConnection()) {
             boolean acquired = runner.acquireAdvisoryLock(conn);
@@ -104,7 +104,7 @@ public class PlaceAdministrativeAreaMigrationRunnerIT {
     }
 
     @Test
-    @DisplayName("Migration runner run() should be idempotent and safely link places")
+    @DisplayName("TC-INT-PL-06: Migration runner run() should be idempotent and safely link places")
     void testRun_Idempotency() throws Exception {
         Place place = placeRepository.save(Place.builder()
                 .name("Chùa Trấn Quốc Test")

@@ -167,7 +167,7 @@ void main() {
       await authNotifier.checkAuthStatus();
     });
 
-    test('Verified Micro-radius Design Tokens', () {
+    test('TC-UI-ADM-57: Verified Micro-radius Design Tokens', () {
       expect(AppRadius.input, 6.0, reason: 'Inputs / selects must have 6px micro-radius');
       expect(AppRadius.button, 6.0, reason: 'Buttons must have 6px micro-radius');
       expect(AppRadius.sidebarItem, 6.0, reason: 'Sidebar items must have 6px micro-radius');
@@ -177,7 +177,7 @@ void main() {
       expect(AppRadius.badge, 4.0, reason: 'Status badges must have 4px micro-radius');
     });
 
-    testWidgets('Header Eliminates Duplicate Page Title', (tester) async {
+    testWidgets('TC-UI-ADM-58: Header Eliminates Duplicate Page Title', (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -207,7 +207,7 @@ void main() {
     });
 
     for (final vp in targetViewports) {
-      testWidgets('Places Management has ZERO RenderFlex overflow at ${vp.width.toInt()}x${vp.height.toInt()} with 20 rows', (tester) async {
+      testWidgets('TC-UI-ADM-59: Places Management has ZERO RenderFlex overflow at ${vp.width.toInt()}x${vp.height.toInt()} with 20 rows', (tester) async {
         tester.view.physicalSize = vp;
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
@@ -240,7 +240,7 @@ void main() {
         expect(find.text('#20'), findsOneWidget);
       });
 
-      testWidgets('Media Management has ZERO RenderFlex overflow at ${vp.width.toInt()}x${vp.height.toInt()} with 20 rows', (tester) async {
+      testWidgets('TC-UI-ADM-60: Media Management has ZERO RenderFlex overflow at ${vp.width.toInt()}x${vp.height.toInt()} with 20 rows', (tester) async {
         tester.view.physicalSize = vp;
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
@@ -266,7 +266,7 @@ void main() {
         expect(find.text('#200'), findsOneWidget);
       });
 
-      testWidgets('Post Moderation has ZERO RenderFlex overflow at ${vp.width.toInt()}x${vp.height.toInt()} with 20 rows', (tester) async {
+      testWidgets('TC-UI-ADM-61: Post Moderation has ZERO RenderFlex overflow at ${vp.width.toInt()}x${vp.height.toInt()} with 20 rows', (tester) async {
         tester.view.physicalSize = vp;
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
@@ -292,7 +292,7 @@ void main() {
         expect(find.text('#100'), findsOneWidget);
       });
 
-      testWidgets('Dashboard has ZERO RenderFlex overflow at ${vp.width.toInt()}x${vp.height.toInt()}', (tester) async {
+      testWidgets('TC-UI-ADM-62: Dashboard has ZERO RenderFlex overflow at ${vp.width.toInt()}x${vp.height.toInt()}', (tester) async {
         tester.view.physicalSize = vp;
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
@@ -314,7 +314,7 @@ void main() {
       });
     }
 
-    testWidgets('AdminShell mounts smoothly across viewports without duplicate headers', (tester) async {
+    testWidgets('TC-UI-ADM-63: AdminShell mounts smoothly across viewports without duplicate headers', (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);

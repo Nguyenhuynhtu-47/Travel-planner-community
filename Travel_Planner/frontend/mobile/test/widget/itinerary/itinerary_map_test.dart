@@ -142,27 +142,31 @@ void main() {
   );
 
   group('ItineraryMapHelper Coordinate Validation Tests', () {
-    test('isValidCoordinate accepts standard valid coordinates', () {
+    test(
+    'TC-UI-ITN-176: [checkpoint] isValidCoordinate accepts standard valid coordinates - gom 4 ca (176,177,178,179)',
+    () async {
+    // TC-UI-ITN-176: isValidCoordinate accepts standard valid coordinates
+    await (() async {
       expect(ItineraryMapHelper.isValidCoordinate(11.9431, 108.4382), isTrue);
       expect(ItineraryMapHelper.isValidCoordinate(0.0, 0.0), isTrue);
       expect(ItineraryMapHelper.isValidCoordinate(-90.0, -180.0), isTrue);
       expect(ItineraryMapHelper.isValidCoordinate(90.0, 180.0), isTrue);
-    });
-
-    test('isValidCoordinate rejects null or incomplete pairs', () {
+    })();
+    // TC-UI-ITN-177: isValidCoordinate rejects null or incomplete pairs
+    await (() async {
       expect(ItineraryMapHelper.isValidCoordinate(null, 108.4382), isFalse);
       expect(ItineraryMapHelper.isValidCoordinate(11.9431, null), isFalse);
       expect(ItineraryMapHelper.isValidCoordinate(null, null), isFalse);
-    });
-
-    test('isValidCoordinate rejects out-of-range coordinates', () {
+    })();
+    // TC-UI-ITN-178: isValidCoordinate rejects out-of-range coordinates
+    await (() async {
       expect(ItineraryMapHelper.isValidCoordinate(90.0001, 108.0), isFalse);
       expect(ItineraryMapHelper.isValidCoordinate(-90.0001, 108.0), isFalse);
       expect(ItineraryMapHelper.isValidCoordinate(11.0, 180.0001), isFalse);
       expect(ItineraryMapHelper.isValidCoordinate(11.0, -180.0001), isFalse);
-    });
-
-    test('isValidCoordinate rejects NaN and Infinite values', () {
+    })();
+    // TC-UI-ITN-179: isValidCoordinate rejects NaN and Infinite values
+    await (() async {
       expect(ItineraryMapHelper.isValidCoordinate(double.nan, 108.0), isFalse);
       expect(
         ItineraryMapHelper.isValidCoordinate(11.0, double.infinity),
@@ -172,13 +176,16 @@ void main() {
         ItineraryMapHelper.isValidCoordinate(double.negativeInfinity, 108.0),
         isFalse,
       );
-    });
-  });
+    })();
+    },
+  );});
 
   group('Marker Generation & Sequence Logic Tests', () {
     test(
-      'extractMappedStops extracts only activities with valid coordinates',
-      () {
+    'TC-UI-ITN-180: [checkpoint] extractMappedStops extracts only activities with valid coord - gom 6 ca (180,181,182,183,184,185)',
+    () async {
+    // TC-UI-ITN-180: extractMappedStops extracts only activities with valid coord
+    await (() async {
         final day1Stops = ItineraryMapHelper.extractMappedStops(
           testItinerary,
           selectedDayNumber: 1,
@@ -198,10 +205,9 @@ void main() {
         expect(day1Stops[1].sequence, equals(3)); // 3rd activity in Day 1 list
         expect(day1Stops[1].point.latitude, equals(11.9404));
         expect(day1Stops[1].point.longitude, equals(108.4385));
-      },
-    );
-
-    test('extractMappedStops extracts stops across all days when dayNumber is null', () {
+      })();
+    // TC-UI-ITN-181: extractMappedStops extracts stops across all days when dayNu
+    await (() async {
       final allStops = ItineraryMapHelper.extractMappedStops(
         testItinerary,
         selectedDayNumber: null,
@@ -211,30 +217,27 @@ void main() {
       expect(allStops.length, equals(2));
       expect(allStops[0].day.dayNumber, equals(1));
       expect(allStops[1].day.dayNumber, equals(1));
-    });
-
-    test(
-      'extractMappedStops returns empty list for day with no coordinates',
-      () {
+    })();
+    // TC-UI-ITN-182: extractMappedStops returns empty list for day with no coordi
+    await (() async {
         final day2Stops = ItineraryMapHelper.extractMappedStops(
           testItinerary,
           selectedDayNumber: 2,
         );
 
         expect(day2Stops, isEmpty);
-      },
-    );
-
-    test('extractMappedStops returns empty list for empty day', () {
+      })();
+    // TC-UI-ITN-183: extractMappedStops returns empty list for empty day
+    await (() async {
       final day3Stops = ItineraryMapHelper.extractMappedStops(
         testItinerary,
         selectedDayNumber: 3,
       );
 
       expect(day3Stops, isEmpty);
-    });
-
-    test('buildActivityMarkers generates MapMarkerBuilder stop markers with day badges', () {
+    })();
+    // TC-UI-ITN-184: buildActivityMarkers generates MapMarkerBuilder stop markers
+    await (() async {
       final day1Stops = ItineraryMapHelper.extractMappedStops(
         testItinerary,
         selectedDayNumber: 1,
@@ -248,9 +251,9 @@ void main() {
       expect(markers.length, equals(2));
       expect(markers[0].point.latitude, equals(11.9431));
       expect(markers[1].point.latitude, equals(11.9404));
-    });
-
-    test('buildActivityMarkers applies radial offset when multiple stops have identical coordinates', () {
+    })();
+    // TC-UI-ITN-185: buildActivityMarkers applies radial offset when multiple sto
+    await (() async {
       final stop1 = MappedActivityStop(
         activity: testItinerary.days[0].activities[0],
         day: testItinerary.days[0],
@@ -275,11 +278,16 @@ void main() {
       // Both markers should remain in the immediate vicinity (~25 meters)
       expect((markers[0].point.latitude - 16.0).abs(), lessThan(0.0003));
       expect((markers[1].point.latitude - 16.0).abs(), lessThan(0.0003));
-    });
-  });
+    })();
+    },
+  );});
 
   group('Missing-Coordinate Calculation Tests', () {
-    test('Calculates missing coordinates count correctly for Day 1', () {
+    test(
+    'TC-UI-ITN-186: [checkpoint] Calculates missing coordinates count correctly for Day 1 - gom 3 ca (186,187,188)',
+    () async {
+    // TC-UI-ITN-186: Calculates missing coordinates count correctly for Day 1
+    await (() async {
       final missing = ItineraryMapHelper.countMissingCoordinates(
         testItinerary,
         selectedDayNumber: 1,
@@ -292,11 +300,9 @@ void main() {
         selectedDayNumber: 1,
       );
       expect(notice, equals('1 hoạt động chưa có vị trí trên bản đồ'));
-    });
-
-    test(
-      'Reports all activities missing when none have coordinates in Day 2',
-      () {
+    })();
+    // TC-UI-ITN-187: Reports all activities missing when none have coordinates in
+    await (() async {
         final missing = ItineraryMapHelper.countMissingCoordinates(
           testItinerary,
           selectedDayNumber: 2,
@@ -309,10 +315,9 @@ void main() {
           selectedDayNumber: 2,
         );
         expect(notice, equals('Chưa có hoạt động nào có vị trí trên bản đồ'));
-      },
-    );
-
-    test('Returns null notice when day has zero activities in Day 3', () {
+      })();
+    // TC-UI-ITN-188: Returns null notice when day has zero activities in Day 3
+    await (() async {
       final missing = ItineraryMapHelper.countMissingCoordinates(
         testItinerary,
         selectedDayNumber: 3,
@@ -324,12 +329,13 @@ void main() {
         selectedDayNumber: 3,
       );
       expect(notice, isNull);
-    });
-  });
+    })();
+    },
+  );});
 
   group('ItineraryMapPreviewCard Widget Tests', () {
     testWidgets(
-      'Renders preview card with title, map, points count, and missing warning',
+      'TC-UI-ITN-189: Renders preview card with title, map, points count, and missing warning',
       (tester) async {
         tester.view.physicalSize = const Size(400, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -358,7 +364,7 @@ void main() {
     );
 
     testWidgets(
-      'Tapping Toàn màn hình button invokes onOpenFullScreen callback',
+      'TC-UI-ITN-190: Tapping Toàn màn hình button invokes onOpenFullScreen callback',
       (tester) async {
         var fullScreenOpened = false;
 
@@ -382,7 +388,7 @@ void main() {
       },
     );
 
-    testWidgets('Renders empty day overlay when day has zero activities', (
+    testWidgets('TC-UI-ITN-191: Renders empty day overlay when day has zero activities', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -401,7 +407,7 @@ void main() {
     });
 
     testWidgets(
-      'Renders no-coordinates overlay when activities exist but lack coordinates',
+      'TC-UI-ITN-192: Renders no-coordinates overlay when activities exist but lack coordinates',
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
@@ -423,7 +429,7 @@ void main() {
     );
 
     testWidgets(
-      'Updating selectedDayNumber dynamically clears stale activity selection',
+      'TC-UI-ITN-193: Updating selectedDayNumber dynamically clears stale activity selection',
       (tester) async {
         final cardKey = GlobalKey();
 
@@ -465,7 +471,7 @@ void main() {
 
   group('ItineraryMapScreen Full-Screen Widget Tests', () {
     testWidgets(
-      'Renders full-screen map, app bar, day chips, and recenter action',
+      'TC-UI-ITN-194: Renders full-screen map, app bar, day chips, and recenter action',
       (tester) async {
         tester.view.physicalSize = const Size(400, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -504,7 +510,7 @@ void main() {
     );
 
     testWidgets(
-      'Switching day chips updates day selection and missing notice',
+      'TC-UI-ITN-195: Switching day chips updates day selection and missing notice',
       (tester) async {
         tester.view.physicalSize = const Size(800, 1200);
         tester.view.devicePixelRatio = 1.0;
@@ -549,7 +555,7 @@ void main() {
     );
 
     testWidgets(
-      'Single coordinate day centers camera on marker without bounds error',
+      'TC-UI-ITN-196: Single coordinate day centers camera on marker without bounds error',
       (tester) async {
         final singleLocationItinerary = ItineraryDetail(
           itineraryId: 99,
@@ -596,7 +602,7 @@ void main() {
     );
 
     testWidgets(
-      'Tapping marker in full-screen map shows bottom activity card with details',
+      'TC-UI-ITN-197: Tapping marker in full-screen map shows bottom activity card with details',
       (tester) async {
         tester.view.physicalSize = const Size(800, 1200);
         tester.view.devicePixelRatio = 1.0;
@@ -641,7 +647,7 @@ void main() {
 
   group('ItineraryDetailScreen Map Integration Tests', () {
     testWidgets(
-      'ItineraryDetailScreen embeds ItineraryMapPreviewCard with day markers',
+      'TC-UI-ITN-198: ItineraryDetailScreen embeds ItineraryMapPreviewCard with day markers',
       (tester) async {
         tester.view.physicalSize = const Size(800, 1600);
         tester.view.devicePixelRatio = 1.0;

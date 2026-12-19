@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/auth/data/auth_repository.dart';
@@ -107,10 +108,7 @@ class MockAuthRepository extends AuthRepository {
   }) async {
     verifyEmailChangeCalled = true;
     verifiedOtp = otp;
-    return {
-      'message': 'Đổi địa chỉ email thành công.',
-      'newEmail': newEmail,
-    };
+    return {'message': 'Đổi địa chỉ email thành công.', 'newEmail': newEmail};
   }
 }
 
@@ -168,70 +166,54 @@ void main() {
       );
     });
 
-    testWidgets('DeviceSessionsScreen renders sessions and highlights current device', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: DeviceSessionsScreen(authNotifier: authNotifier),
-        ),
-      );
+    testWidgets(
+      'TC-UI-AUTH-32: Màn hình phiên thiết bị — render danh sách rồi thu hồi từng thiết bị và thu hồi tất cả → dialog xác nhận hiển thị và API được gọi đúng tham số',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(home: DeviceSessionsScreen(authNotifier: authNotifier)),
+        );
 
-      // Initially loading, pump until sessions load
-      await tester.pumpAndSettle();
+        // Bước 1: đang tải thì bơm tới khi danh sách phiên hiển thị
+        await tester.pumpAndSettle();
 
-      // Verify sessions rendered
-      expect(find.text('Pixel 8 Pro (Android)'), findsOneWidget);
-      expect(find.text('Chrome on Windows'), findsOneWidget);
-      expect(find.text('Thiết bị này'), findsOneWidget);
-      expect(find.text('Đăng xuất thiết bị này'), findsOneWidget);
-      expect(find.text('Đăng xuất tất cả thiết bị khác'), findsOneWidget);
-    });
+        expect(find.text('Pixel 8 Pro (Android)'), findsOneWidget);
+        expect(find.text('Chrome on Windows'), findsOneWidget);
+        expect(find.text('Thiết bị này'), findsOneWidget);
+        expect(find.text('Đăng xuất thiết bị này'), findsOneWidget);
+        expect(find.text('Đăng xuất tất cả thiết bị khác'), findsOneWidget);
 
-    testWidgets('DeviceSessionsScreen revoking single device prompts dialog and calls API', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: DeviceSessionsScreen(authNotifier: authNotifier),
-        ),
-      );
-      await tester.pumpAndSettle();
+        // Bước 2: thu hồi một thiết bị → hỏi xác nhận rồi gọi revokeSession
+        await tester.tap(find.text('Đăng xuất thiết bị này'));
+        await tester.pumpAndSettle();
 
-      // Tap "Đăng xuất thiết bị này" on session 2
-      await tester.tap(find.text('Đăng xuất thiết bị này'));
-      await tester.pumpAndSettle();
+        expect(find.text('Đăng xuất thiết bị'), findsOneWidget);
+        expect(
+          find.text(
+            'Bạn có chắc chắn muốn đăng xuất khỏi thiết bị "Chrome on Windows"?',
+          ),
+          findsOneWidget,
+        );
 
-      // Confirmation dialog shows
-      expect(find.text('Đăng xuất thiết bị'), findsOneWidget);
-      expect(find.text('Bạn có chắc chắn muốn đăng xuất khỏi thiết bị "Chrome on Windows"?'), findsOneWidget);
+        await tester.tap(find.widgetWithText(FilledButton, 'Đăng xuất'));
+        await tester.pumpAndSettle();
 
-      // Confirm
-      await tester.tap(find.widgetWithText(FilledButton, 'Đăng xuất'));
-      await tester.pumpAndSettle();
+        expect(mockRepository.revokeSessionCalled, isTrue);
+        expect(mockRepository.revokedSessionId, equals('session-2'));
 
-      expect(mockRepository.revokeSessionCalled, isTrue);
-      expect(mockRepository.revokedSessionId, equals('session-2'));
-    });
+        // Bước 3: thu hồi mọi thiết bị khác → hỏi xác nhận rồi gọi revokeOtherSessions
+        await tester.tap(find.text('Đăng xuất tất cả thiết bị khác'));
+        await tester.pumpAndSettle();
 
-    testWidgets('DeviceSessionsScreen revoking all other devices prompts dialog and calls API', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: DeviceSessionsScreen(authNotifier: authNotifier),
-        ),
-      );
-      await tester.pumpAndSettle();
+        expect(find.text('Đăng xuất tất cả thiết bị khác'), findsWidgets);
 
-      // Tap "Đăng xuất tất cả thiết bị khác"
-      await tester.tap(find.text('Đăng xuất tất cả thiết bị khác'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Đăng xuất tất cả'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Đăng xuất tất cả thiết bị khác'), findsWidgets);
+        expect(mockRepository.revokeOtherSessionsCalled, isTrue);
+      },
+    );
 
-      // Confirm
-      await tester.tap(find.widgetWithText(FilledButton, 'Đăng xuất tất cả'));
-      await tester.pumpAndSettle();
-
-      expect(mockRepository.revokeOtherSessionsCalled, isTrue);
-    });
-
-    test('AuthNotifier logout calls server-side endpoint before clearing local storage', () async {
+    test('TC-UI-AUTH-33: AuthNotifier logout gọi endpoint phía server trước khi xóa storage cục bộ', () async {
       await authNotifier.checkAuthStatus();
       expect(authNotifier.token, equals(testJwt));
 
@@ -267,64 +249,61 @@ void main() {
       );
     });
 
-    testWidgets('ChangeEmailScreen Step 1 validates inputs and transitions to Step 2 on success', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ChangeEmailScreen(authNotifier: authNotifier),
-        ),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      'TC-UI-AUTH-34: Đổi email hai bước — bỏ trống rồi nhập hợp lệ ở Bước 1, dán OTP ở Bước 2 → validate chặn dữ liệu trống, đổi email thành công và cập nhật currentUser',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(home: ChangeEmailScreen(authNotifier: authNotifier)),
+        );
+        await tester.pumpAndSettle();
 
-      // Verify Step 1 fields
-      expect(find.text('Mật khẩu hiện tại *'), findsOneWidget);
-      expect(find.text('Địa chỉ email mới *'), findsOneWidget);
+        // Bước 1: Bước 1 render đủ hai trường mật khẩu hiện tại và email mới
+        expect(find.text('Mật khẩu hiện tại *'), findsOneWidget);
+        expect(find.text('Địa chỉ email mới *'), findsOneWidget);
 
-      // Try submitting empty
-      await tester.tap(find.text('Tiếp tục'));
-      await tester.pumpAndSettle();
+        // Bước 2: gửi khi còn trống → hiện message validate, vẫn ở Bước 1
+        await tester.tap(find.text('Tiếp tục'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Vui lòng nhập mật khẩu hiện tại'), findsOneWidget);
-      expect(find.text('Email mới không được để trống'), findsOneWidget);
+        expect(find.text('Vui lòng nhập mật khẩu hiện tại'), findsOneWidget);
+        expect(find.text('Email mới không được để trống'), findsOneWidget);
 
-      // Fill valid inputs
-      await tester.enterText(find.byType(TextFormField).first, 'Password123!');
-      await tester.enterText(find.byType(TextFormField).last, 'newemail@example.com');
-      await tester.tap(find.text('Tiếp tục'));
-      await tester.pumpAndSettle();
+        // Bước 3: nhập dữ liệu hợp lệ → gọi requestEmailChange và sang Bước 2
+        await tester.enterText(
+          find.byType(TextFormField).first,
+          'Password123!',
+        );
+        await tester.enterText(
+          find.byType(TextFormField).last,
+          'newemail@example.com',
+        );
+        await tester.tap(find.text('Tiếp tục'));
+        await tester.pumpAndSettle();
 
-      expect(mockRepository.requestEmailChangeCalled, isTrue);
-      expect(mockRepository.requestedNewEmail, equals('newemail@example.com'));
+        expect(mockRepository.requestEmailChangeCalled, isTrue);
+        expect(
+          mockRepository.requestedNewEmail,
+          equals('newemail@example.com'),
+        );
 
-      // Now on Step 2
-      expect(find.text('newemail@example.com'), findsOneWidget);
-      expect(find.text('Xác nhận đổi email'), findsOneWidget);
-    });
+        expect(find.text('newemail@example.com'), findsOneWidget);
+        expect(find.text('Xác nhận đổi email'), findsOneWidget);
 
-    testWidgets('ChangeEmailScreen Step 2 submits OTP and updates currentUser email', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ChangeEmailScreen(authNotifier: authNotifier),
-        ),
-      );
-      await tester.pumpAndSettle();
+        // Bước 4: nhập đủ 6 số OTP → tự submit, verifyEmailChange và cập nhật email
+        final otpFields = find.byType(TextField);
+        expect(otpFields, findsNWidgets(6));
+        for (int i = 0; i < 6; i++) {
+          await tester.enterText(otpFields.at(i), '${i + 1}');
+        }
+        await tester.pumpAndSettle();
 
-      // Complete Step 1
-      await tester.enterText(find.byType(TextFormField).first, 'Password123!');
-      await tester.enterText(find.byType(TextFormField).last, 'newemail@example.com');
-      await tester.tap(find.text('Tiếp tục'));
-      await tester.pumpAndSettle();
-
-      // Step 2: enter 6 digit OTP (triggers auto-submit when all 6 digits entered)
-      final otpFields = find.byType(TextField);
-      expect(otpFields, findsNWidgets(6));
-      for (int i = 0; i < 6; i++) {
-        await tester.enterText(otpFields.at(i), '${i + 1}');
-      }
-      await tester.pumpAndSettle();
-
-      expect(mockRepository.verifyEmailChangeCalled, isTrue);
-      expect(mockRepository.verifiedOtp, equals('123456'));
-      expect(authNotifier.currentUser?['email'], equals('newemail@example.com'));
-    });
+        expect(mockRepository.verifyEmailChangeCalled, isTrue);
+        expect(mockRepository.verifiedOtp, equals('123456'));
+        expect(
+          authNotifier.currentUser?['email'],
+          equals('newemail@example.com'),
+        );
+      },
+    );
   });
 }

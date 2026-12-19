@@ -73,7 +73,7 @@ class _ThreadRepository extends CommentsRepository {
 }
 
 void main() {
-  testWidgets('mở và thu gọn reply ngay dưới comment gốc', (tester) async {
+  testWidgets('TC-UI-COMM-01: mở và thu gọn reply ngay dưới comment gốc', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -95,7 +95,7 @@ void main() {
   });
 
   testWidgets(
-    'reply trực tiếp hiện ngay nhưng giữ các reply cũ thu gọn đến khi bấm xem',
+    'TC-UI-COMM-02: reply trực tiếp hiện ngay nhưng giữ các reply cũ thu gọn đến khi bấm xem',
     (tester) async {
       final repository = _ThreadRepository();
       await tester.pumpWidget(
@@ -134,7 +134,7 @@ void main() {
     },
   );
 
-  testWidgets('activity comment giữ reply cũ thu gọn sau khi gửi reply gốc', (
+  testWidgets('TC-UI-COMM-03: activity comment giữ reply cũ thu gọn sau khi gửi reply gốc', (
     tester,
   ) async {
     final repository = _ThreadRepository();
@@ -168,7 +168,7 @@ void main() {
     expect(find.text('Xem 1 câu trả lời khác'), findsOneWidget);
   });
 
-  testWidgets('composer hoạt động nằm dưới thread và hiện ngữ cảnh trả lời', (
+  testWidgets('TC-UI-COMM-04: composer hoạt động nằm dưới thread và hiện ngữ cảnh trả lời', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -199,7 +199,7 @@ void main() {
   });
 
   testWidgets(
-    'gửi khi trả lời một reply vẫn dùng commentId của reply làm parent',
+    'TC-UI-COMM-05: gửi khi trả lời một reply vẫn dùng commentId của reply làm parent',
     (tester) async {
       final repository = _ThreadRepository();
       await tester.pumpWidget(

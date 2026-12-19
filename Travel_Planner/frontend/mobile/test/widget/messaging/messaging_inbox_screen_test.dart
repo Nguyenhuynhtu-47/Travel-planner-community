@@ -85,7 +85,7 @@ class _InboxRepository extends MessagingRepository {
 }
 
 void main() {
-  testWidgets('Inbox menu keeps profile and block, with row click separate', (
+  testWidgets('TC-UI-MSG-16: Inbox menu keeps profile and block, with row click separate', (
     tester,
   ) async {
     final repository = _InboxRepository();
@@ -126,7 +126,7 @@ void main() {
   });
 
   testWidgets(
-    'Stranger Inbox menu keeps row actions separate and confirms block',
+    'TC-UI-MSG-17: Stranger Inbox menu keeps row actions separate and confirms block',
     (tester) async {
       final repository = _InboxRepository();
       await tester.pumpWidget(

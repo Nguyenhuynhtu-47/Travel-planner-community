@@ -5,7 +5,8 @@ import 'package:travel_planner_web/shared/widgets/hover_movement.dart';
 
 void main() {
   group('HoverMovement Widget & Subtle Motion Tests', () {
-    testWidgets('HoverMovement.button translates upward by -1.5px on hover', (tester) async {
+    testWidgets('TC-UI-APP-26: HoverMovement nhún theo con trỏ — rê chuột vào rồi rời khỏi variant button/slide/card → AnimatedContainer translate đúng dx,dy của từng biến thể rồi trở về 0', (tester) async {
+      // bước 1: HoverMovement.button nâng -1.5px theo trục tung
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -34,9 +35,12 @@ void main() {
       expect(transform.getTranslation().x, equals(0.0));
 
       // Simulate mouse hover enter
-      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await gesture.addPointer(location: Offset.zero);
-      await gesture.moveTo(tester.getCenter(find.byKey(const ValueKey('test-button'))));
+      final buttonGesture =
+          await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await buttonGesture.addPointer(location: Offset.zero);
+      await buttonGesture.moveTo(
+        tester.getCenter(find.byKey(const ValueKey('test-button'))),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 150));
 
@@ -46,7 +50,7 @@ void main() {
       expect(transform.getTranslation().x, equals(0.0));
 
       // Simulate mouse exit
-      await gesture.moveTo(const Offset(500, 500));
+      await buttonGesture.moveTo(const Offset(500, 500));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 150));
 
@@ -54,9 +58,10 @@ void main() {
       transform = container.transform ?? Matrix4.identity();
       expect(transform.getTranslation().y, equals(0.0));
       expect(transform.getTranslation().x, equals(0.0));
-    });
 
-    testWidgets('HoverMovement.slide translates horizontally by 2.0px on hover', (tester) async {
+      await buttonGesture.removePointer();
+
+      // bước 2: HoverMovement.slide trượt +2.0px theo trục hoành
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -74,22 +79,25 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final animContainerFinder = find.byType(AnimatedContainer);
       expect(animContainerFinder, findsOneWidget);
 
-      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await gesture.addPointer(location: Offset.zero);
-      await gesture.moveTo(tester.getCenter(find.byKey(const ValueKey('test-slide'))));
+      final slideGesture = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await slideGesture.addPointer(location: Offset.zero);
+      await slideGesture.moveTo(
+        tester.getCenter(find.byKey(const ValueKey('test-slide'))),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 150));
 
-      AnimatedContainer container = tester.widget(animContainerFinder);
-      Matrix4 transform = container.transform ?? Matrix4.identity();
+      container = tester.widget(animContainerFinder);
+      transform = container.transform ?? Matrix4.identity();
       expect(transform.getTranslation().x, equals(2.0));
       expect(transform.getTranslation().y, equals(0.0));
 
       // Exit
-      await gesture.moveTo(const Offset(500, 500));
+      await slideGesture.moveTo(const Offset(500, 500));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 150));
 
@@ -97,9 +105,10 @@ void main() {
       transform = container.transform ?? Matrix4.identity();
       expect(transform.getTranslation().x, equals(0.0));
       expect(transform.getTranslation().y, equals(0.0));
-    });
 
-    testWidgets('HoverMovement.card translates upward by -2.0px on hover', (tester) async {
+      await slideGesture.removePointer();
+
+      // bước 3: HoverMovement.card nâng -2.0px khi rê vào
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -117,16 +126,22 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await gesture.addPointer(location: Offset.zero);
-      await gesture.moveTo(tester.getCenter(find.byKey(const ValueKey('test-card'))));
+      final cardGesture = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await cardGesture.addPointer(location: Offset.zero);
+      await cardGesture.moveTo(
+        tester.getCenter(find.byKey(const ValueKey('test-card'))),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 150));
 
-      AnimatedContainer container = tester.widget(find.byType(AnimatedContainer));
-      Matrix4 transform = container.transform ?? Matrix4.identity();
+      container = tester.widget(find.byType(AnimatedContainer));
+      transform = container.transform ?? Matrix4.identity();
       expect(transform.getTranslation().y, equals(-2.0));
       expect(transform.getTranslation().x, equals(0.0));
+
+      await cardGesture.removePointer();
     });
   });
 }

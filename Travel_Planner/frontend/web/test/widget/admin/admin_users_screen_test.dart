@@ -49,7 +49,7 @@ void main() {
   final jsonHeaders = {'content-type': 'application/json; charset=utf-8'};
 
   group('Admin Users Screen & Dialogs Tests', () {
-    testWidgets('Loads user list with server-side pagination, self-protection, and handles page switch', (tester) async {
+    testWidgets('TC-UI-ADM-70: Loads user list with server-side pagination, self-protection, and handles page switch', (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -155,7 +155,7 @@ void main() {
       expect(capturedPaths.any((p) => p.contains('page=1')), isTrue);
     });
 
-    testWidgets('Search, role/status filtering, detail dialog, revoke sessions, ban and role change work cleanly', (tester) async {
+    testWidgets('TC-UI-ADM-71: Search, role/status filtering, detail dialog, revoke sessions, ban and role change work cleanly', (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -315,7 +315,7 @@ void main() {
       expect(lastPatchBody, contains('ADMIN'));
     });
 
-    testWidgets('Displays empty state, error banner with retry, and restricts non-ADMIN user', (tester) async {
+    testWidgets('TC-UI-ADM-72: Displays empty state, error banner with retry, and restricts non-ADMIN user', (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -382,7 +382,7 @@ void main() {
       expect(find.text('Bạn không có quyền truy cập chức năng Quản lý người dùng.'), findsOneWidget);
     });
 
-    test('UserAvatar.resolveValidUrl validates HTTP(S) and relative paths strictly', () {
+    test('TC-UI-ADM-73: UserAvatar.resolveValidUrl validates HTTP(S) and relative paths strictly', () {
       expect(
         UserAvatar.resolveValidUrl('https://images.unsplash.com/photo-1.jpg'),
         'https://images.unsplash.com/photo-1.jpg',
@@ -404,7 +404,7 @@ void main() {
       expect(UserAvatar.resolveValidUrl('javascript:alert(1)'), isNull);
     });
 
-    testWidgets('Renders real avatar URL when valid, falls back cleanly on missing/invalid/error, and avoids overflow on long text', (tester) async {
+    testWidgets('TC-UI-ADM-74: Renders real avatar URL when valid, falls back cleanly on missing/invalid/error, and avoids overflow on long text', (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);

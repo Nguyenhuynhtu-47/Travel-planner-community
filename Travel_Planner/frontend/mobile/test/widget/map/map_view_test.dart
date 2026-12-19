@@ -7,106 +7,44 @@ import 'package:mobile/shared/widgets/app_map_view.dart';
 
 void main() {
   group('AppMapView Widget Rendering & Camera Configuration', () {
-    testWidgets('AppMapView renders FlutterMap with neutral country centroid fallback',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 375,
-              height: 600,
-              child: AppMapView(),
-            ),
-          ),
-        ),
-      );
+    testWidgets('TC-UI-PL-33: [checkpoint] AppMapView cấu hình camera — centroid mặc định, center/zoom tùy chỉnh, initialCameraFit, interactionOptions (gom ca 33,34,35,36)', (WidgetTester tester) async {
+      Future<FlutterMap> pump(Widget map) async {
+        await tester.pumpWidget(MaterialApp(home: Scaffold(body: SizedBox(width: 375, height: 600, child: map))));
+        return tester.widget<FlutterMap>(find.byType(FlutterMap));
+      }
 
-      expect(find.byType(FlutterMap), findsOneWidget);
-      final flutterMap = tester.widget<FlutterMap>(find.byType(FlutterMap));
-      expect(flutterMap.options.initialCenter.latitude,
-          equals(MapConstants.neutralCountryCentroidLatitude));
-      expect(flutterMap.options.initialCenter.longitude,
-          equals(MapConstants.neutralCountryCentroidLongitude));
-      expect(flutterMap.options.initialZoom, equals(MapConstants.fallbackZoom));
-    });
+      // bước 1 (ca 33)
+      var m1 = await pump(AppMapView());
+      expect(find.byType(FlutterMap), findsOneWidget, reason: 'TC-UI-PL-33 bước 1');
+      expect(m1.options.initialCenter.latitude, equals(MapConstants.neutralCountryCentroidLatitude), reason: 'TC-UI-PL-33 bước 1 lat');
+      expect(m1.options.initialCenter.longitude, equals(MapConstants.neutralCountryCentroidLongitude), reason: 'TC-UI-PL-33 bước 1 lon');
+      expect(m1.options.initialZoom, equals(MapConstants.fallbackZoom), reason: 'TC-UI-PL-33 bước 1 zoom');
 
-    testWidgets('AppMapView accepts custom initialCenter and initialZoom',
-        (WidgetTester tester) async {
+      // bước 2 (ca 34)
       const hanoi = LatLng(21.0285, 105.8544);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 375,
-              height: 600,
-              child: AppMapView(
-                initialCenter: hanoi,
-                initialZoom: 15.0,
-              ),
-            ),
-          ),
-        ),
+      var m2 = await pump(AppMapView(initialCenter: hanoi, initialZoom: 15.0));
+      expect(m2.options.initialCenter, equals(hanoi), reason: 'TC-UI-PL-34 bước 2');
+      expect(m2.options.initialZoom, equals(15.0), reason: 'TC-UI-PL-34 bước 2 zoom');
+
+      // bước 3 (ca 35)
+      final cameraFit = CameraFit.bounds(
+        bounds: LatLngBounds(const LatLng(11.90, 108.40), const LatLng(11.98, 108.48)),
       );
+      var m3 = await pump(AppMapView(initialCameraFit: cameraFit));
+      expect(m3.options.initialCameraFit, equals(cameraFit), reason: 'TC-UI-PL-35 bước 3');
 
-      final flutterMap = tester.widget<FlutterMap>(find.byType(FlutterMap));
-      expect(flutterMap.options.initialCenter, equals(hanoi));
-      expect(flutterMap.options.initialZoom, equals(15.0));
-    });
-
-    testWidgets('AppMapView accepts initialCameraFit for contextual framing',
-        (WidgetTester tester) async {
-      final bounds = LatLngBounds(
-        const LatLng(11.90, 108.40),
-        const LatLng(11.98, 108.48),
-      );
-      final cameraFit = CameraFit.bounds(bounds: bounds);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 375,
-              height: 600,
-              child: AppMapView(
-                initialCameraFit: cameraFit,
-              ),
-            ),
-          ),
-        ),
-      );
-
-      final flutterMap = tester.widget<FlutterMap>(find.byType(FlutterMap));
-      expect(flutterMap.options.initialCameraFit, equals(cameraFit));
-    });
-
-    testWidgets('AppMapView respects configurable interactionOptions',
-        (WidgetTester tester) async {
+      // bước 4 (ca 36)
       const customInteractions = InteractionOptions(
         flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag,
       );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 375,
-              height: 600,
-              child: AppMapView(
-                interactionOptions: customInteractions,
-              ),
-            ),
-          ),
-        ),
-      );
-
-      final flutterMap = tester.widget<FlutterMap>(find.byType(FlutterMap));
-      expect(flutterMap.options.interactionOptions.flags,
-          equals(InteractiveFlag.pinchZoom | InteractiveFlag.drag));
+      var m4 = await pump(AppMapView(interactionOptions: customInteractions));
+      expect(m4.options.interactionOptions.flags,
+          equals(InteractiveFlag.pinchZoom | InteractiveFlag.drag), reason: 'TC-UI-PL-36 bước 4');
     });
   });
 
   group('AppMapView Layer Composition & Overlays', () {
-    testWidgets('AppMapView renders MarkerLayer when markers are provided',
+    testWidgets('TC-UI-PL-37: AppMapView renders MarkerLayer when markers are provided',
         (WidgetTester tester) async {
       final markers = [
         MapMarkerBuilder.buildStopMarker(
@@ -139,7 +77,7 @@ void main() {
       expect(find.byIcon(Icons.place), findsOneWidget);
     });
 
-    testWidgets('AppMapView renders PolylineLayer when polylines are provided',
+    testWidgets('TC-UI-PL-38: AppMapView renders PolylineLayer when polylines are provided',
         (WidgetTester tester) async {
       final polylines = [
         Polyline<Object>(
@@ -169,7 +107,7 @@ void main() {
       expect(find.byType(PolylineLayer<Object>), findsOneWidget);
     });
 
-    testWidgets('AppMapView composes layers in correct order (Tile -> Polyline -> Marker -> Children)',
+    testWidgets('TC-UI-PL-39: AppMapView composes layers in correct order (Tile -> Polyline -> Marker -> Children)',
         (WidgetTester tester) async {
       final polylines = [
         Polyline<Object>(
@@ -215,7 +153,7 @@ void main() {
   });
 
   group('Mandatory Attribution Compliance', () {
-    testWidgets('RichAttributionWidget is present and cannot be accidentally hidden on CARTO',
+    testWidgets('TC-UI-PL-40: RichAttributionWidget is present and cannot be accidentally hidden on CARTO',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -235,7 +173,7 @@ void main() {
       expect(find.byType(RichAttributionWidget), findsOneWidget);
     });
 
-    testWidgets('Attribution alignment can be configured to bottomLeft to avoid FAB overlap',
+    testWidgets('TC-UI-PL-41: Attribution alignment can be configured to bottomLeft to avoid FAB overlap',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -256,7 +194,7 @@ void main() {
       expect(attribution.alignment, equals(AttributionAlignment.bottomLeft));
     });
 
-    testWidgets('Custom attribution widget replaces default when supplied',
+    testWidgets('TC-UI-PL-42: Custom attribution widget replaces default when supplied',
         (WidgetTester tester) async {
       const customWidget = Text('Custom Attribution Notice', key: Key('custom_attr'));
 
@@ -280,7 +218,7 @@ void main() {
   });
 
   group('MapMarkerBuilder Unit & Widget Tests', () {
-    testWidgets('buildStopMarker builds marker with correct dimensions and alignment',
+    testWidgets('TC-UI-PL-43: buildStopMarker builds marker with correct dimensions and alignment',
         (WidgetTester tester) async {
       const point = LatLng(10.7721, 106.6983);
       var tapped = false;
@@ -320,7 +258,7 @@ void main() {
       expect(tapped, isTrue);
     });
 
-    testWidgets('buildStopMarker with icon renders icon when sequence is omitted',
+    testWidgets('TC-UI-PL-44: buildStopMarker with icon renders icon when sequence is omitted',
         (WidgetTester tester) async {
       final marker = MapMarkerBuilder.buildStopMarker(
         point: const LatLng(10.0, 106.0),
@@ -345,7 +283,7 @@ void main() {
       expect(find.text('1'), findsNothing);
     });
 
-    testWidgets('buildPinMarker creates pin with Alignment.topCenter',
+    testWidgets('TC-UI-PL-45: buildPinMarker creates pin with Alignment.topCenter',
         (WidgetTester tester) async {
       const point = LatLng(16.0544, 108.2022);
       var tapped = false;
@@ -378,7 +316,7 @@ void main() {
       expect(tapped, isTrue);
     });
 
-    testWidgets('buildGpsMarker creates centered circular marker with Alignment.center',
+    testWidgets('TC-UI-PL-46: buildGpsMarker creates centered circular marker with Alignment.center',
         (WidgetTester tester) async {
       const point = LatLng(21.0285, 105.8544);
       final marker = MapMarkerBuilder.buildGpsMarker(
@@ -408,7 +346,7 @@ void main() {
       expect(find.bySemanticsLabel('Vị trí hiện tại của bạn'), findsOneWidget);
     });
 
-    testWidgets('buildNumberedMarker creates centered badge with number',
+    testWidgets('TC-UI-PL-47: buildNumberedMarker creates centered badge with number',
         (WidgetTester tester) async {
       const point = LatLng(12.2388, 109.1967);
       var tapped = false;
@@ -442,7 +380,7 @@ void main() {
       expect(tapped, isTrue);
     });
 
-    testWidgets('buildCustomMarker renders arbitrary widget cleanly',
+    testWidgets('TC-UI-PL-48: buildCustomMarker renders arbitrary widget cleanly',
         (WidgetTester tester) async {
       const point = LatLng(10.0, 105.0);
       var tapped = false;
@@ -474,7 +412,7 @@ void main() {
   });
 
   group('Lifecycle, Memory Safety & Layout Constraints', () {
-    testWidgets('AppMapView renders without layout overflow on compact mobile screen (320x480)',
+    testWidgets('TC-UI-PL-49: AppMapView renders without layout overflow on compact mobile screen (320x480)',
         (WidgetTester tester) async {
       final markers = [
         MapMarkerBuilder.buildStopMarker(
@@ -503,7 +441,7 @@ void main() {
       expect(find.byType(AppMapView), findsOneWidget);
     });
 
-    testWidgets('AppMapView widget lifecycle: mount, rebuild with new markers, and unmount cleanly',
+    testWidgets('TC-UI-PL-50: AppMapView widget lifecycle: mount, rebuild with new markers, and unmount cleanly',
         (WidgetTester tester) async {
       final controller = MapController();
 

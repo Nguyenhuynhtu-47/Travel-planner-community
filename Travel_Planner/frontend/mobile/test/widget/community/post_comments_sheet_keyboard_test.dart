@@ -136,7 +136,7 @@ void main() {
   }
 
   testWidgets(
-    'PostCommentsSheet: adjusts height, keeps input visible above keyboard, preserves text and submits accurately',
+    'TC-UI-COMM-28: PostCommentsSheet: adjusts height, keeps input visible above keyboard, preserves text and submits accurately',
     (tester) async {
       mockRepo.comments = [
         PostCommentModel(
@@ -287,7 +287,7 @@ void main() {
   );
 
   testWidgets(
-    'PostCommentsSheet: adapts cleanly on ultra-narrow/small screen with large keyboard without overflow',
+    'TC-UI-COMM-29: PostCommentsSheet: adapts cleanly on ultra-narrow/small screen with large keyboard without overflow',
     (tester) async {
       const smallScreen = Size(320, 480);
       const largeKeyboardHeight = 260.0;
@@ -313,7 +313,7 @@ void main() {
     },
   );
 
-  testWidgets('reply branches load only when opened and expand independently', (
+  testWidgets('TC-UI-COMM-30: reply branches load only when opened and expand independently', (
     tester,
   ) async {
     final rootA = PostCommentModel(
@@ -401,7 +401,7 @@ void main() {
   });
 
   testWidgets(
-    'replying to a post root previews the sent reply and keeps older replies collapsed',
+    'TC-UI-COMM-31: replying to a post root previews the sent reply and keeps older replies collapsed',
     (tester) async {
       mockRepo.comments = [
         PostCommentModel(
@@ -464,7 +464,7 @@ void main() {
   );
 
   testWidgets(
-    'replying to a nested community comment keeps the exact parent id',
+    'TC-UI-COMM-32: replying to a nested community comment keeps the exact parent id',
     (tester) async {
       final root = PostCommentModel(
         commentId: 1,
@@ -513,7 +513,7 @@ void main() {
   );
 
   testWidgets(
-    'root comments and each reply thread paginate independently without duplicates',
+    'TC-UI-COMM-33: root comments and each reply thread paginate independently without duplicates',
     (tester) async {
       mockRepo.comments = List.generate(
         21,

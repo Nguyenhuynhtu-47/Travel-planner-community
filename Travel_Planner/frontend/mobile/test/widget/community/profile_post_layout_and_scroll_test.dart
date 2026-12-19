@@ -135,7 +135,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Requirement 1: PostCardWidget Layout and Aspect Ratios', () {
-    testWidgets('Single photo has 4/3 AspectRatio', (tester) async {
+    testWidgets('TC-UI-COMM-49: Single photo has 4/3 AspectRatio', (tester) async {
       final post = makeTestPost(
         id: 1,
         authorId: 100,
@@ -158,7 +158,7 @@ void main() {
     });
 
     testWidgets(
-      '2 photos have 3/2 AspectRatio and 3 photos have 4/3 AspectRatio',
+      'TC-UI-COMM-50: 2 photos have 3/2 AspectRatio and 3 photos have 4/3 AspectRatio',
       (tester) async {
         final post2 = makeTestPost(
           id: 2,
@@ -209,7 +209,7 @@ void main() {
       },
     );
 
-    testWidgets('PostCardWidget default margin is horizontal 12, vertical 6', (
+    testWidgets('TC-UI-COMM-51: PostCardWidget default margin is horizontal 12, vertical 6', (
       tester,
     ) async {
       final post = makeTestPost(id: 1, authorId: 100);
@@ -236,7 +236,7 @@ void main() {
 
   group('Requirement 2: ProfileScreen Scroll Architecture', () {
     testWidgets(
-      'ProfileScreen uses NestedScrollView with ProfileTabBarDelegate pinned header',
+      'TC-UI-COMM-52: ProfileScreen uses NestedScrollView with ProfileTabBarDelegate pinned header',
       (tester) async {
         final auth = MockAuthNotifier(
           user: {'userId': 100, 'username': 'testuser'},
@@ -299,7 +299,7 @@ void main() {
 
   group('Requirement 3: PublicProfileScreen Tabs and Posts', () {
     testWidgets(
-      'PublicProfileScreen renders NestedScrollView, TabBar, and both tabs',
+      'TC-UI-COMM-53: PublicProfileScreen renders NestedScrollView, TabBar, and both tabs',
       (tester) async {
         final auth = MockAuthNotifier(
           user: {'userId': 999, 'username': 'current_user'},
@@ -371,7 +371,7 @@ void main() {
     );
 
     testWidgets(
-      'Viewer cannot edit or delete another user post on PublicProfileScreen',
+      'TC-UI-COMM-54: Viewer cannot edit or delete another user post on PublicProfileScreen',
       (tester) async {
         final auth = MockAuthNotifier(
           user: {'userId': 999, 'username': 'current_user'},
@@ -435,7 +435,7 @@ void main() {
     );
 
     testWidgets(
-      'Three action buttons appear on a single row with correct styles and labels',
+      'TC-UI-COMM-55: Three action buttons appear on a single row with correct styles and labels',
       (tester) async {
         final auth = MockAuthNotifier(
           user: {'userId': 999, 'username': 'current_user'},
@@ -489,7 +489,7 @@ void main() {
     );
 
     testWidgets(
-      'Action buttons reflect following and friendship states correctly',
+      'TC-UI-COMM-56: Action buttons reflect following and friendship states correctly',
       (tester) async {
         final auth = MockAuthNotifier(
           user: {'userId': 999, 'username': 'current_user'},
@@ -596,7 +596,7 @@ void main() {
     );
 
     testWidgets(
-      'Three action buttons fit on narrow screen (320px) without overflow',
+      'TC-UI-COMM-57: Three action buttons fit on narrow screen (320px) without overflow',
       (tester) async {
         tester.view.physicalSize = const Size(320, 600);
         tester.view.devicePixelRatio = 1.0;
@@ -645,7 +645,7 @@ void main() {
 
   group('Requirement 4: MyItinerariesScreen Draft Filter Removed', () {
     testWidgets(
-      'Draft filter is removed and remaining filters function properly',
+      'TC-UI-COMM-58: Draft filter is removed and remaining filters function properly',
       (tester) async {
         final auth = MockAuthNotifier(
           user: {'userId': 100, 'username': 'testuser'},

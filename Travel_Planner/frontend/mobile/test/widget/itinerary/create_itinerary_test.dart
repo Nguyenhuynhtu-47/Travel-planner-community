@@ -29,7 +29,11 @@ class MockAuthNotifier extends AuthNotifier {
 
 void main() {
   group('CreateItineraryRequest Serialization Tests', () {
-    test('serializes required and optional fields correctly', () {
+    test(
+    'TC-UI-ITN-30: [checkpoint] serializes required and optional fields correctly - gom 2 ca (30,31)',
+    () async {
+    // TC-UI-ITN-30: serializes required and optional fields correctly
+    await (() async {
       const request = CreateItineraryRequest(
         title: 'Chuyến đi Quy Nhơn 4N3Đ',
         description: 'Biển xanh cát trắng',
@@ -51,11 +55,9 @@ void main() {
       expect(json['budget'], equals(4500000.0));
       expect(json['categoryId'], equals(2));
       expect(json['visibility'], equals('PUBLIC'));
-    });
-
-    test(
-      'omits null or blank optional fields and defaults visibility to PRIVATE',
-      () {
+    })();
+    // TC-UI-ITN-31: omits null or blank optional fields and defaults visibility 
+    await (() async {
         const request = CreateItineraryRequest(
           title: 'Đi cắm trại hồ Trị An',
           location: 'Đồng Nai',
@@ -73,14 +75,16 @@ void main() {
         expect(json.containsKey('description'), isFalse);
         expect(json.containsKey('coverImage'), isFalse);
         expect(json['categoryId'], equals(1));
-      },
-    );
-  });
+      })();
+    },
+  );});
 
   group('ItineraryCrudRepository.createItinerary Tests', () {
     test(
-      'sends POST to /api/itineraries and parses ItineraryDetail response',
-      () async {
+    'TC-UI-ITN-32: [checkpoint] sends POST to /api/itineraries and parses ItineraryDetail re - gom 2 ca (32,33)',
+    () async {
+    // TC-UI-ITN-32: sends POST to /api/itineraries and parses ItineraryDetail re
+    await (() async {
         String? requestedMethod;
         String? requestedUrl;
         String? authHeader;
@@ -162,10 +166,9 @@ void main() {
         expect(detail.itineraryId, equals(99));
         expect(detail.title, equals('Chuyến đi Quy Nhơn 4N3Đ'));
         expect(detail.days.length, equals(4));
-      },
-    );
-
-    test('propagates ApiException on 400 validation error', () async {
+      })();
+    // TC-UI-ITN-33: propagates ApiException on 400 validation error
+    await (() async {
       final mockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({
@@ -195,12 +198,13 @@ void main() {
           isA<ApiException>().having((e) => e.statusCode, 'statusCode', 400),
         ),
       );
-    });
-  });
+    })();
+    },
+  );});
 
   group('CreateItineraryScreen Form & Validation Widget Tests', () {
     testWidgets(
-      'renders intro screen with heading, supporting text, visual, and CTA button',
+      'TC-UI-ITN-34: renders intro screen with heading, supporting text, visual, and CTA button',
       (tester) async {
         final authNotifier = AuthNotifier();
 
@@ -242,7 +246,7 @@ void main() {
       },
     );
 
-    testWidgets('renders all form input fields across the 3 steps', (
+    testWidgets('TC-UI-ITN-35: renders all form input fields across the 3 steps', (
       tester,
     ) async {
       final authNotifier = AuthNotifier();
@@ -301,7 +305,7 @@ void main() {
     });
 
     testWidgets(
-      'shows validation errors when submitting empty required fields in Step 1 and Step 2',
+      'TC-UI-ITN-36: shows validation errors when submitting empty required fields in Step 1 and Step 2',
       (tester) async {
         final authNotifier = AuthNotifier();
 
@@ -343,7 +347,7 @@ void main() {
       },
     );
 
-    testWidgets('validates day bounds in Step 2', (tester) async {
+    testWidgets('TC-UI-ITN-37: validates day bounds in Step 2', (tester) async {
       final authNotifier = AuthNotifier();
 
       await tester.pumpWidget(
@@ -377,7 +381,7 @@ void main() {
     });
 
     testWidgets(
-      'Private and Public visibility options have identical widths and heights in Step 3',
+      'TC-UI-ITN-38: Private and Public visibility options have identical widths and heights in Step 3',
       (tester) async {
         // Test on standard mobile screen
         tester.view.physicalSize = const Size(390, 844);
@@ -445,7 +449,7 @@ void main() {
       },
     );
 
-    testWidgets('submits form successfully and navigates to detail screen', (
+    testWidgets('TC-UI-ITN-39: submits form successfully and navigates to detail screen', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(800, 1400);
@@ -577,7 +581,7 @@ void main() {
       expect(find.text('Thêm ngày'), findsOneWidget);
     });
 
-    testWidgets('handles API error on creation failure', (tester) async {
+    testWidgets('TC-UI-ITN-40: handles API error on creation failure', (tester) async {
       final mockClient = MockClient((request) async {
         if (request.method == 'GET' &&
             request.url.path == '/api/itinerary-categories') {
@@ -649,7 +653,7 @@ void main() {
       expect(find.byType(CreateItineraryScreen), findsOneWidget);
     });
 
-    testWidgets('navigates back and forward across steps with back buttons', (
+    testWidgets('TC-UI-ITN-41: navigates back and forward across steps with back buttons', (
       tester,
     ) async {
       final authNotifier = AuthNotifier();
@@ -723,7 +727,7 @@ void main() {
 
   group('MyItinerariesScreen Create Entry Point Tests', () {
     testWidgets(
-      'MyItinerariesScreen renders FAB and empty state button for creation',
+      'TC-UI-ITN-42: MyItinerariesScreen renders FAB and empty state button for creation',
       (tester) async {
         final mockClient = MockClient((request) async {
           return http.Response(

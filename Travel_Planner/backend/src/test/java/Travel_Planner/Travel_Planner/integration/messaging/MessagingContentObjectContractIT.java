@@ -6,6 +6,7 @@ import Travel_Planner.Travel_Planner.model.enums.*;
 import Travel_Planner.Travel_Planner.repository.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -36,6 +37,7 @@ class MessagingContentObjectContractIT {
     }
 
     @Test
+    @DisplayName("TC-INT-MSG-01: derives recipient in both directions and rejects foreign requester")
     void derivesRecipientInBothDirectionsAndRejectsForeignRequester() {
         User low = User.builder().userId(5).build();
         User high = User.builder().userId(9).build();
@@ -53,6 +55,7 @@ class MessagingContentObjectContractIT {
     }
 
     @Test
+    @DisplayName("TC-INT-MSG-02: repeated shares resolve current preview once per content and keep business id")
     void repeatedSharesResolveCurrentPreviewOncePerContentAndKeepBusinessId() throws Exception {
         ContentObject object = object(501L, ContentObjectType.POST);
         User author = User.builder().userId(1).fullName("Author").status(UserStatus.ACTIVE).build();
@@ -73,6 +76,7 @@ class MessagingContentObjectContractIT {
     }
 
     @Test
+    @DisplayName("TC-INT-MSG-03: revoked hidden or private content returns no sensitive preview or navigation id")
     void revokedHiddenOrPrivateContentReturnsNoSensitivePreviewOrNavigationId() throws Exception {
         ContentObject object = object(502L, ContentObjectType.ITINERARY);
         when(itineraries.findSharedItinerariesVisibleTo(Set.of(502L), 2)).thenReturn(List.of());
@@ -89,6 +93,7 @@ class MessagingContentObjectContractIT {
     }
 
     @Test
+    @DisplayName("TC-INT-MSG-04: itinerary preview uses current title and original itinerary id")
     void itineraryPreviewUsesCurrentTitleAndOriginalItineraryId() throws Exception {
         ContentObject object = object(502L, ContentObjectType.ITINERARY);
         Itinerary trip = Itinerary.builder().itineraryId(30).contentObject(object).title("Renamed trip")
@@ -104,12 +109,14 @@ class MessagingContentObjectContractIT {
     }
 
     @Test
+    @DisplayName("TC-INT-MSG-05: text does not load or create any content")
     void textDoesNotLoadOrCreateAnyContent() {
         assertNull(previews(List.of(new Message()), 2).getFirst().getShareMetadata());
         verifyNoInteractions(posts, itineraries, media);
     }
 
     @Test
+    @DisplayName("TC-INT-MSG-06: validates existing share object without cascading persistence or deletion")
     void validatesExistingShareObjectWithoutCascadingPersistenceOrDeletion() throws Exception {
         var validate = Message.class.getDeclaredMethod("validateShare");
         validate.setAccessible(true);
@@ -127,6 +134,7 @@ class MessagingContentObjectContractIT {
     }
 
     @Test
+    @DisplayName("TC-INT-MSG-07: hibernate compiles mappings and messaging queries without opening adatabase")
     void hibernateCompilesMappingsAndMessagingQueriesWithoutOpeningADatabase() throws Exception {
         var registry = new org.hibernate.boot.registry.StandardServiceRegistryBuilder()
                 .applySetting("hibernate.dialect", "org.hibernate.dialect.MySQLDialect")

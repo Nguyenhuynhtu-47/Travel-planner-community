@@ -8,6 +8,7 @@ import Travel_Planner.Travel_Planner.service.MessagingService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -48,6 +49,7 @@ class MessagingStorageIT {
     }
 
     @Test
+    @DisplayName("TC-INT-MSG-08: fresh schema has only requested columns")
     void freshSchemaHasOnlyRequestedColumns() {
         assertEquals(12, columnCount("conversations"));
         assertEquals(11, columnCount("messages"));
@@ -55,6 +57,7 @@ class MessagingStorageIT {
     }
 
     @Test
+    @DisplayName("TC-INT-MSG-09: share keeps object identity distinct batch count and business ids")
     void shareKeepsObjectIdentityDistinctBatchCountAndBusinessIds() {
         long objectCount = jdbc.queryForObject("select count(*) from content_objects", Long.class);
         var result = messaging.shareContent(request("first-batch"), sender.getUsername());
@@ -78,6 +81,7 @@ class MessagingStorageIT {
     }
 
     @Test
+    @DisplayName("TC-INT-MSG-10: soft deletion redacts history without deleting message or object")
     void softDeletionRedactsHistoryWithoutDeletingMessageOrObject() {
         var result = messaging.shareContent(request("soft-delete"), sender.getUsername());
         Long threadId = result.getResults().getFirst().getConversationId();
@@ -93,6 +97,7 @@ class MessagingStorageIT {
     }
 
     @Test
+    @DisplayName("TC-INT-MSG-11: revoking private itinerary grant redacts preview but keeps share history")
     void revokingPrivateItineraryGrantRedactsPreviewButKeepsShareHistory() {
         var category = categories.saveAndFlush(ItineraryCategory.builder()
                 .name("Messaging " + UUID.randomUUID()).active(true).build());
@@ -117,6 +122,7 @@ class MessagingStorageIT {
     }
 
     @Test
+    @DisplayName("TC-INT-MSG-12: existing purge cascade is blocked by new share foreign key instead of deleting history")
     void existingPurgeCascadeIsBlockedByNewShareForeignKeyInsteadOfDeletingHistory() {
         var result = messaging.shareContent(request("purge-conflict"), sender.getUsername());
         Long messageId = result.getResults().getFirst().getMessageId();

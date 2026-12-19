@@ -116,7 +116,11 @@ void main() {
   );
 
   group('Route Models Tests', () {
-    test('RouteResponse parses successful ACTUAL_ROAD JSON and inverts coordinates to LatLng', () {
+    test(
+    'TC-UI-PL-54: [checkpoint] RouteResponse parses successful ACTUAL_ROAD JSON and inverts - gom 4 ca (54,55,56,57)',
+    () async {
+    // TC-UI-PL-54: RouteResponse parses successful ACTUAL_ROAD JSON and inverts
+    await (() async {
       final json = {
         'itineraryId': 10,
         'dayId': 101,
@@ -173,9 +177,9 @@ void main() {
       expect(response.formattedRoadDistance, '4.2 km');
       expect(response.formattedDirectDistance, '3.1 km');
       expect(response.formattedDuration, '8 phút');
-    });
-
-    test('RouteResponse parses ESTIMATED_INDICATIVE fallback JSON with null road metrics and empty geometry', () {
+    })();
+    // TC-UI-PL-55: RouteResponse parses ESTIMATED_INDICATIVE fallback JSON with
+    await (() async {
       final json = {
         'itineraryId': 10,
         'dayId': 101,
@@ -201,9 +205,9 @@ void main() {
       expect(response.formattedRoadDistance, '');
       expect(response.formattedDuration, '');
       expect(response.formattedDirectDistance, '850 m');
-    });
-
-    test('RouteResponse parses INSUFFICIENT_WAYPOINTS JSON with null distances', () {
+    })();
+    // TC-UI-PL-56: RouteResponse parses INSUFFICIENT_WAYPOINTS JSON with null d
+    await (() async {
       final json = {
         'itineraryId': 10,
         'dayId': 102,
@@ -226,9 +230,9 @@ void main() {
       expect(response.directDistanceMeters, isNull);
       expect(response.formattedDirectDistance, '');
       expect(response.polylinePoints, isEmpty);
-    });
-
-    test('Duration formatter formats hours and minutes correctly', () {
+    })();
+    // TC-UI-PL-57: Duration formatter formats hours and minutes correctly
+    await (() async {
       const resp1 = RouteResponse(
         itineraryId: 1,
         dayId: 1,
@@ -261,16 +265,21 @@ void main() {
         totalDurationSeconds: 20, // < 1 min -> < 1 phút
       );
       expect(resp3.formattedDuration, '< 1 phút');
-    });
-  });
+    })();
+    },
+  );});
 
   group('NavigationLauncherHelper Deep Links Tests', () {
-    test('buildGoogleMapsUri returns null for empty waypoints', () {
+    test(
+    'TC-UI-PL-58: [checkpoint] buildGoogleMapsUri returns null for empty waypoints - gom 13 ca (58,59,60,61,62,63,64,65,66,67,68,69,70)',
+    () async {
+    // TC-UI-PL-58: buildGoogleMapsUri returns null for empty waypoints
+    await (() async {
       final uri = NavigationLauncherHelper.buildGoogleMapsUri(waypoints: []);
       expect(uri, isNull);
-    });
-
-    test('buildGoogleMapsUri builds search query for single stop', () {
+    })();
+    // TC-UI-PL-59: buildGoogleMapsUri builds search query for single stop
+    await (() async {
       final uri = NavigationLauncherHelper.buildGoogleMapsUri(
         waypoints: const [LatLng(11.9431, 108.4382)],
       );
@@ -281,9 +290,9 @@ void main() {
       expect(uri.path, '/maps/search/');
       expect(uri.queryParameters['api'], '1');
       expect(uri.queryParameters['query'], '11.9431,108.4382');
-    });
-
-    test('buildGoogleMapsUri builds directions for two stops', () {
+    })();
+    // TC-UI-PL-60: buildGoogleMapsUri builds directions for two stops
+    await (() async {
       final uri = NavigationLauncherHelper.buildGoogleMapsUri(
         waypoints: const [
           LatLng(11.9431, 108.4382),
@@ -299,9 +308,9 @@ void main() {
       expect(uri.queryParameters['destination'], '11.9404,108.4385');
       expect(uri.queryParameters['travelmode'], 'driving');
       expect(uri.queryParameters.containsKey('waypoints'), isFalse);
-    });
-
-    test('buildGoogleMapsUri builds directions with intermediate waypoints and maps travelmode', () {
+    })();
+    // TC-UI-PL-61: buildGoogleMapsUri builds directions with intermediate waypo
+    await (() async {
       final uri = NavigationLauncherHelper.buildGoogleMapsUri(
         waypoints: const [
           LatLng(11.9431, 108.4382), // Origin
@@ -317,9 +326,9 @@ void main() {
       expect(uri.queryParameters['destination'], '11.9404,108.4385');
       expect(uri.queryParameters['travelmode'], 'walking');
       expect(uri.queryParameters['waypoints'], '11.941,108.4383|11.942,108.4384');
-    });
-
-    test('buildGoogleMapsUri falls back to driving for unsupported cycling mode', () {
+    })();
+    // TC-UI-PL-62: buildGoogleMapsUri falls back to driving for unsupported cyc
+    await (() async {
       final uri = NavigationLauncherHelper.buildGoogleMapsUri(
         waypoints: const [
           LatLng(11.9431, 108.4382),
@@ -329,9 +338,9 @@ void main() {
       );
 
       expect(uri!.queryParameters['travelmode'], 'driving');
-    });
-
-    test('buildGoogleMapsUri maps motorcycle mode to Google two-wheeler', () {
+    })();
+    // TC-UI-PL-63: buildGoogleMapsUri maps motorcycle mode to Google two-wheele
+    await (() async {
       final uri = NavigationLauncherHelper.buildGoogleMapsUri(
         waypoints: const [
           LatLng(11.9431, 108.4382),
@@ -342,9 +351,9 @@ void main() {
 
       expect(uri, isNotNull);
       expect(uri!.queryParameters['travelmode'], 'two-wheeler');
-    });
-
-    test('buildGoogleMapsUri caps intermediate waypoints at 9 stops', () {
+    })();
+    // TC-UI-PL-64: buildGoogleMapsUri caps intermediate waypoints at 9 stops
+    await (() async {
       final List<LatLng> waypoints = [
         const LatLng(10.0, 100.0), // Origin
         for (int i = 1; i <= 15; i++) LatLng(10.0 + i * 0.01, 100.0 + i * 0.01),
@@ -355,9 +364,9 @@ void main() {
       expect(uri, isNotNull);
       final intermediateSegments = uri!.queryParameters['waypoints']!.split('|');
       expect(intermediateSegments.length, 9);
-    });
-
-    test('buildGoogleMapsUri with NavigationStop includes Vietnamese display name for single stop', () {
+    })();
+    // TC-UI-PL-65: buildGoogleMapsUri with NavigationStop includes Vietnamese d
+    await (() async {
       final uri = NavigationLauncherHelper.buildGoogleMapsUri(
         stops: const [
           NavigationStop(
@@ -376,9 +385,9 @@ void main() {
       );
       // Verify raw URI is properly percent-encoded once without double-encoding
       expect(uri.toString(), contains('H%E1%BB%93+Xu%C3%A2n+H%C6%B0%C6%A1ng'));
-    });
-
-    test('buildGoogleMapsUri with NavigationStop builds two stops with origin and destination labels', () {
+    })();
+    // TC-UI-PL-66: buildGoogleMapsUri with NavigationStop builds two stops with
+    await (() async {
       final uri = NavigationLauncherHelper.buildGoogleMapsUri(
         stops: const [
           NavigationStop(
@@ -399,9 +408,9 @@ void main() {
       expect(uri.queryParameters['destination'], 'Hồ Xuân Hương & Quảng Trường Lâm Viên');
       expect(uri.queryParameters['travelmode'], 'driving');
       expect(uri.queryParameters.containsKey('waypoints'), isFalse);
-    });
-
-    test('buildGoogleMapsUri with NavigationStop builds three or more stops with waypoint labels and preserves order', () {
+    })();
+    // TC-UI-PL-67: buildGoogleMapsUri with NavigationStop builds three or more 
+    await (() async {
       final uri = NavigationLauncherHelper.buildGoogleMapsUri(
         stops: const [
           NavigationStop(
@@ -432,9 +441,9 @@ void main() {
         'Điểm 2: Cà phê ven hồ|Điểm 3: Chợ đêm Đà Lạt',
       );
       expect(uri.queryParameters['travelmode'], 'walking');
-    });
-
-    test('buildGoogleMapsUri sanitizes nested parentheses and handles special characters', () {
+    })();
+    // TC-UI-PL-68: buildGoogleMapsUri sanitizes nested parentheses and handles 
+    await (() async {
       final uri = NavigationLauncherHelper.buildGoogleMapsUri(
         stops: const [
           NavigationStop(
@@ -458,9 +467,9 @@ void main() {
         uri.queryParameters['destination'],
         'Bảo tàng (Khu A - Tầng 2)',
       );
-    });
-
-    test('buildGoogleMapsUri falls back to coordinates when labels are null or whitespace', () {
+    })();
+    // TC-UI-PL-69: buildGoogleMapsUri falls back to coordinates when labels are
+    await (() async {
       final uri = NavigationLauncherHelper.buildGoogleMapsUri(
         stops: const [
           NavigationStop(point: LatLng(11.11, 108.11), label: null),
@@ -471,9 +480,9 @@ void main() {
       expect(uri, isNotNull);
       expect(uri!.queryParameters['origin'], '11.11,108.11');
       expect(uri.queryParameters['destination'], '11.22,108.22');
-    });
-
-    test('ActivityDetail navigationDisplayName priority: place.name > effectiveLocationName > name', () {
+    })();
+    // TC-UI-PL-70: ActivityDetail navigationDisplayName priority: place.name > 
+    await (() async {
       // 1. Linked place name takes highest priority
       const actWithPlace = ActivityDetail(
         activityId: 1,
@@ -503,9 +512,9 @@ void main() {
         displayOrder: 1,
       );
       expect(actFallback.navigationDisplayName, 'Hoạt động ăn uống chợ đêm');
-    });
-
-    testWidgets('launchNavigation calls launcher with externalApplication mode', (tester) async {
+    })();
+    },
+  );testWidgets('TC-UI-PL-71: launchNavigation calls launcher with externalApplication mode', (tester) async {
       Uri? capturedUri;
       LaunchMode? capturedMode;
 
@@ -546,7 +555,7 @@ void main() {
       expect(capturedMode, LaunchMode.externalApplication);
     });
 
-    testWidgets('launchNavigation warns transparently when intermediate waypoints exceed 9', (tester) async {
+    testWidgets('TC-UI-PL-72: launchNavigation warns transparently when intermediate waypoints exceed 9', (tester) async {
       Future<bool> fakeLauncher(Uri uri, {LaunchMode mode = LaunchMode.platformDefault}) async {
         return true;
       }
@@ -588,7 +597,11 @@ void main() {
   });
 
   group('RouteRepository Tests', () {
-    test('getDayRoute makes authenticated GET request and returns RouteResponse', () async {
+    test(
+    'TC-UI-PL-73: [checkpoint] getDayRoute makes authenticated GET request and returns Rout - gom 2 ca (73,74)',
+    () async {
+    // TC-UI-PL-73: getDayRoute makes authenticated GET request and returns Rout
+    await (() async {
       String? requestedUrl;
       String? authHeader;
 
@@ -632,9 +645,9 @@ void main() {
       expect(result.status, 'SUCCESS');
       expect(result.routeType, 'ACTUAL_ROAD');
       expect(result.totalDistanceMeters, 2500.0);
-    });
-
-    test('getDayRoute throws exception on HTTP 400', () async {
+    })();
+    // TC-UI-PL-74: getDayRoute throws exception on HTTP 400
+    await (() async {
       final mockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({'message': 'Day does not belong to itinerary'}),
@@ -650,11 +663,12 @@ void main() {
         () => repo.getDayRoute(itineraryId: 10, dayId: 999),
         throwsA(isA<Exception>()),
       );
-    });
-  });
+    })();
+    },
+  );});
 
   group('ItineraryMapScreen Route Widget Tests', () {
-    testWidgets('Renders ACTUAL_ROAD route info card with distance, duration, and Chỉ đường button', (tester) async {
+    testWidgets('TC-UI-PL-75: Renders ACTUAL_ROAD route info card with distance, duration, and Chỉ đường button', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -710,7 +724,7 @@ void main() {
       expect(polylineLayer.polylines.first.color, const Color(0xFF2563EB));
     });
 
-    testWidgets('Renders fallback warning without misleading straight-line route', (tester) async {
+    testWidgets('TC-UI-PL-76: Renders fallback warning without misleading straight-line route', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -765,7 +779,7 @@ void main() {
       expect(find.byTooltip('Xe máy'), findsOneWidget);
     });
 
-    testWidgets('Renders single stop badge and Mở Google Maps button without misleading zero distance', (tester) async {
+    testWidgets('TC-UI-PL-77: Renders single stop badge and Mở Google Maps button without misleading zero distance', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -787,7 +801,7 @@ void main() {
       expect(find.textContaining('0 m'), findsNothing);
     });
 
-    testWidgets('Tapping Chỉ đường launches native navigation intent with waypoints', (tester) async {
+    testWidgets('TC-UI-PL-78: Tapping Chỉ đường launches native navigation intent with waypoints', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -847,7 +861,7 @@ void main() {
       expect(launchedUri!.queryParameters['destination'], 'Quán Cà Phê Tùng, 06 Khu Hòa Bình, Đà Lạt');
     });
 
-    testWidgets('Switching travel mode requests new route with updated mode', (tester) async {
+    testWidgets('TC-UI-PL-79: Switching travel mode requests new route with updated mode', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -910,7 +924,7 @@ void main() {
       expect(requestedModes, contains('motorcycle'));
     });
 
-    testWidgets('Switching day chips clears previous route and fetches new day route', (tester) async {
+    testWidgets('TC-UI-PL-80: Switching day chips clears previous route and fetches new day route', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -1035,7 +1049,7 @@ void main() {
       ],
     );
 
-    testWidgets('All-days mode fetches routes for all days and renders separate polylines with day colors', (tester) async {
+    testWidgets('TC-UI-PL-81: All-days mode fetches routes for all days and renders separate polylines with day colors', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -1117,7 +1131,7 @@ void main() {
       expect(find.text('N2'), findsNWidgets(2));
     });
 
-    testWidgets('Switching from All-Days mode to Day 2 displays only Day 2 markers and polyline with cache hit', (tester) async {
+    testWidgets('TC-UI-PL-82: Switching from All-Days mode to Day 2 displays only Day 2 markers and polyline with cache hit', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -1198,7 +1212,7 @@ void main() {
       expect(find.textContaining('Khoảng cách đường bộ: 7.0 km'), findsOneWidget);
     });
 
-    testWidgets('Partial route error: Day 1 fails with HTTP 500, Day 2 succeeds -> Day 2 polyline still renders', (tester) async {
+    testWidgets('TC-UI-PL-83: Partial route error: Day 1 fails with HTTP 500, Day 2 succeeds -> Day 2 polyline still renders', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -1265,7 +1279,7 @@ void main() {
       expect(find.textContaining('Khoảng cách đường bộ: 4.0 km'), findsOneWidget);
     });
 
-    testWidgets('Mode switching in All-Days mode clears cache and re-requests both days in new mode', (tester) async {
+    testWidgets('TC-UI-PL-84: Mode switching in All-Days mode clears cache and re-requests both days in new mode', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -1323,7 +1337,7 @@ void main() {
       expect(requestedModes.where((m) => m == 'walking').length, 2);
     });
 
-    testWidgets('All-days mode handles fallback routes across all days without throwing or crashing', (tester) async {
+    testWidgets('TC-UI-PL-85: All-days mode handles fallback routes across all days without throwing or crashing', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());

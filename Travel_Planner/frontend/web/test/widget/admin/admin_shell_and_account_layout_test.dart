@@ -32,7 +32,7 @@ void main() {
   final jsonHeaders = {'content-type': 'application/json; charset=utf-8'};
 
   group('Admin Design System Final Consistency & Remaining Pages Tests', () {
-    testWidgets('LoginScreen adheres to Swiss minimalism: no shadows, 4px radius, clean layout', (tester) async {
+    testWidgets('TC-UI-ADM-65: LoginScreen adheres to Swiss minimalism: no shadows, 4px radius, clean layout', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final authStorage = AuthStorage();
       final mockClient = MockClient((request) async => http.Response('Not found', 404));
@@ -62,7 +62,7 @@ void main() {
       }
     });
 
-    testWidgets('LoginScreen does not expose self-registration flow on Admin Portal', (tester) async {
+    testWidgets('TC-UI-ADM-66: LoginScreen does not expose self-registration flow on Admin Portal', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final authStorage = AuthStorage();
       final mockClient = MockClient((request) async => http.Response('Not found', 404));
@@ -82,7 +82,7 @@ void main() {
       expect(find.text('Tạo tài khoản mới'), findsNothing);
     });
 
-    testWidgets('ProfileScreen renders enterprise design system card and WCAG status badges', (tester) async {
+    testWidgets('TC-UI-ADM-67: ProfileScreen renders enterprise design system card and WCAG status badges', (tester) async {
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -150,7 +150,7 @@ void main() {
       }
     });
 
-    testWidgets('PlaceholderFeatureView renders enterprise design tokens and returns to dashboard', (tester) async {
+    testWidgets('TC-UI-ADM-68: PlaceholderFeatureView renders enterprise design tokens and returns to dashboard', (tester) async {
       bool returned = false;
 
       await tester.pumpWidget(
@@ -176,7 +176,7 @@ void main() {
       expect(returned, isTrue);
     });
 
-    testWidgets('AdminShell renders all remaining tabs with consistent Swiss style layout', (tester) async {
+    testWidgets('TC-UI-ADM-69: AdminShell renders all remaining tabs with consistent Swiss style layout', (tester) async {
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());

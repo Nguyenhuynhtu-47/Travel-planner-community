@@ -45,7 +45,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('ActivityDetailScreen - Static Helpers', () {
-    test('calculateDuration handles various time formats', () {
+    test('TC-UI-ITN-01: calculateDuration handles various time formats', () {
       expect(
         ActivityDetailScreen.calculateDuration('08:00', '10:30'),
         '2 giờ 30 phút',
@@ -69,7 +69,7 @@ void main() {
       );
     });
 
-    test('formatCost handles zero, negative, and positive amounts', () {
+    test('TC-UI-ITN-02: formatCost handles zero, negative, and positive amounts', () {
       expect(ActivityDetailScreen.formatCost(0), 'Miễn phí');
       expect(ActivityDetailScreen.formatCost(-50), 'Miễn phí');
       expect(ActivityDetailScreen.formatCost(150000), '150.000 ₫');
@@ -78,7 +78,7 @@ void main() {
   });
 
   group('ActivityDetailScreen - UI Rendering & Cases', () {
-    testWidgets('Case 1: Renders activity with full information', (
+    testWidgets('TC-UI-ITN-03: Case 1: Renders activity with full information', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -136,7 +136,7 @@ void main() {
       expect(find.text('Chế độ xem chi tiết (chỉ đọc)'), findsOneWidget);
     });
 
-    testWidgets('Case 2: Renders activity without image cleanly', (
+    testWidgets('TC-UI-ITN-04: Case 2: Renders activity without image cleanly', (
       tester,
     ) async {
       const activity = ActivityDetail(
@@ -164,7 +164,7 @@ void main() {
       expect(find.text('Quán Cơm Tấm Ba Ghiền'), findsOneWidget);
     });
 
-    testWidgets('Case 3: Renders activity without location or coordinates', (
+    testWidgets('TC-UI-ITN-05: Case 3: Renders activity without location or coordinates', (
       tester,
     ) async {
       const activity = ActivityDetail(
@@ -192,7 +192,7 @@ void main() {
     });
 
     testWidgets(
-      'Case 4: Renders activity with long description without overflow',
+      'TC-UI-ITN-06: Case 4: Renders activity with long description without overflow',
       (tester) async {
         tester.view.physicalSize = const Size(360, 640);
         tester.view.devicePixelRatio = 1.0;
@@ -226,7 +226,7 @@ void main() {
     );
 
     testWidgets(
-      'Case 5 & 6: Back button returns to caller without modifying data',
+      'TC-UI-ITN-07: Case 5 & 6: Back button returns to caller without modifying data',
       (tester) async {
         const activity = ActivityDetail(
           activityId: 105,
@@ -275,7 +275,7 @@ void main() {
       },
     );
 
-    testWidgets('Renders empty state when activity is null or empty', (
+    testWidgets('TC-UI-ITN-08: Renders empty state when activity is null or empty', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -289,7 +289,7 @@ void main() {
   });
 
   group('ActivityTimelineItem - Tap Interactions & Popup Menu', () {
-    testWidgets('shows the activity-specific comment count on its button', (
+    testWidgets('TC-UI-ITN-09: shows the activity-specific comment count on its button', (
       tester,
     ) async {
       var openedComments = false;
@@ -322,7 +322,7 @@ void main() {
       expect(openedComments, isTrue);
     });
 
-    testWidgets('Tapping activity information area invokes onTap callback', (
+    testWidgets('TC-UI-ITN-10: Tapping activity information area invokes onTap callback', (
       tester,
     ) async {
       bool tapped = false;
@@ -355,7 +355,7 @@ void main() {
     });
 
     testWidgets(
-      'Selecting "Xem chi tiết địa điểm" from options sheet invokes onTap without edit/delete conflict',
+      'TC-UI-ITN-11: Selecting "Xem chi tiết địa điểm" from options sheet invokes onTap without edit/delete conflict',
       (tester) async {
         bool tapped = false;
         bool edited = false;
@@ -435,7 +435,7 @@ void main() {
     );
 
     testWidgets(
-      'Owner viewing itinerary: comments section is rendered in Overview tab, not in Activities tab',
+      'TC-UI-ITN-12: Owner viewing itinerary: comments section is rendered in Overview tab, not in Activities tab',
       (tester) async {
         final notifier = _FakeItineraryDetailNotifier(publicActiveItinerary);
         final authNotifier = _FakeAuthNotifier(
@@ -475,7 +475,7 @@ void main() {
     );
 
     testWidgets(
-      'Non-owner viewing public itinerary: comments in Overview tab and activity comments button in Activities tab',
+      'TC-UI-ITN-13: Non-owner viewing public itinerary: comments in Overview tab and activity comments button in Activities tab',
       (tester) async {
         final notifier = _FakeItineraryDetailNotifier(publicActiveItinerary);
         final authNotifier = _FakeAuthNotifier(
@@ -518,7 +518,7 @@ void main() {
     );
 
     testWidgets(
-      'Tapping activity in personal itinerary navigates to ActivityDetailScreen',
+      'TC-UI-ITN-14: Tapping activity in personal itinerary navigates to ActivityDetailScreen',
       (tester) async {
         final notifier = _FakeItineraryDetailNotifier(publicActiveItinerary);
         final authNotifier = _FakeAuthNotifier(

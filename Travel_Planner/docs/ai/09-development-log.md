@@ -50,7 +50,7 @@
 1. **Domain Data Models (Backend JPA Entities)**
    - Entities defined: `Itinerary`, `ItineraryDay`, `Activity`, `Destination`, `Comment`, `Rating`, `Favorite`, `Follow`, `SavedItinerary`, `ItineraryShare`, `OfflineDownload`.
    - Enums defined: `Role`, `UserStatus`, `Visibility`, `ItineraryStatus`, `DestinationStatus`, `CommentStatus`.
-   - *Current reality:* Entities are mapped to MySQL tables, but **no** repositories, services, or controllers exist yet for these entities (only `User` has `UserRepository`).
+   - _Current reality:_ Entities are mapped to MySQL tables, but **no** repositories, services, or controllers exist yet for these entities (only `User` has `UserRepository`).
 
 2. **Frontend Placeholders**
    - Mobile: `PlaceholderHomeScreen` displayed upon successful authentication with a greeting, role badge, profile shortcut, and logout button.
@@ -74,14 +74,14 @@
 
 Executed and verified on local environment (2026-10-19):
 
-| Component | Check / Command | Result | Notes |
-| :--- | :--- | :--- | :--- |
-| **Backend** | `./mvnw.cmd test-compile` | **SUCCESS** | 43 main sources + 3 test sources compiled |
-| **Backend** | `./mvnw.cmd test` | **SUCCESS** | 15/15 tests passed (13 Auth, 1 Health, 1 App context) |
-| **Frontend Mobile** | `flutter analyze` | **SUCCESS** | No issues found (24.8s) |
-| **Frontend Mobile** | `flutter test` | **SUCCESS** | 1/1 widget test passed (`LoginScreen`) |
-| **Frontend Web** | `flutter analyze` | **SUCCESS** | No issues found (2.3s) |
-| **Frontend Web** | `flutter test` | **SUCCESS** | 1/1 widget test passed (`Web LoginScreen`) |
+| Component           | Check / Command           | Result      | Notes                                                 |
+| :------------------ | :------------------------ | :---------- | :---------------------------------------------------- |
+| **Backend**         | `./mvnw.cmd test-compile` | **SUCCESS** | 43 main sources + 3 test sources compiled             |
+| **Backend**         | `./mvnw.cmd test`         | **SUCCESS** | 15/15 tests passed (13 Auth, 1 Health, 1 App context) |
+| **Frontend Mobile** | `flutter analyze`         | **SUCCESS** | No issues found (24.8s)                               |
+| **Frontend Mobile** | `flutter test`            | **SUCCESS** | 1/1 widget test passed (`LoginScreen`)                |
+| **Frontend Web**    | `flutter analyze`         | **SUCCESS** | No issues found (2.3s)                                |
+| **Frontend Web**    | `flutter test`            | **SUCCESS** | 1/1 widget test passed (`Web LoginScreen`)            |
 
 ---
 
@@ -130,6 +130,7 @@ Executed and verified on local environment (2026-10-19):
 > **Activity Type:** Technical Review & Security Assessment (Audit) — NO APPLICATION SOURCE CODE MODIFIED.
 
 ### 7.1. Summary of Audit Findings
+
 - **Backend:** Basic registration, login, and JWT security functioned correctly; passwords hashed with BCrypt without exposing sensitive attributes. However, Role-Based Access Control (RBAC) was not activated (`@EnableMethodSecurity` was missing), and there was no token verification endpoint on the server.
 - **Frontend (Mobile & Web):** UI flows were synchronized with solid double-submission prevention. Gaps existed in session restoration (only checking local `exp` expiration without server validation), lack of centralized HTTP 401 handling for automatic logout, and the Android default IP address hardcoded a specific LAN IP.
 - **Testing:** 13/13 existing baseline tests passed, but advanced security test cases were missing (expired token, tampered signature, token revocation after account suspension).
@@ -143,6 +144,7 @@ A comprehensive findings matrix and prioritized remediation roadmap (P0 -> P2) w
 > **Activity Type:** Bug Fix & Security Hardening — Priority P0.
 
 ### 8.1. Changes Implemented
+
 1. **Role-Based Access Control (RBAC) Enforcement on Backend:**
    - Activated `@EnableMethodSecurity` in [SecurityConfig.java](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/security/SecurityConfig.java).
    - Configured prefix-based role protection for admin routes: `.requestMatchers("/api/admin/**").hasRole("ADMIN")`.
@@ -156,19 +158,21 @@ A comprehensive findings matrix and prioritized remediation roadmap (P0 -> P2) w
    - Created [auth_401_test.dart](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/frontend/mobile/test/auth_401_test.dart) on Mobile and Web verifying: 401 callback triggering, non-triggering for other HTTP status codes, throttle mechanism, and `AuthNotifier` session cleanup.
 
 ### 8.2. Files Created / Modified
+
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/security/SecurityConfig.java`
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/exception/GlobalExceptionHandler.java`
 - `Travel_Planner/backend/src/test/java/Travel_Planner/Travel_Planner/AuthControllerTest.java`
 - `Travel_Planner/frontend/mobile/lib/core/network/api_client.dart`
 - `Travel_Planner/frontend/mobile/lib/features/auth/presentation/auth_notifier.dart`
 - `Travel_Planner/frontend/mobile/lib/main.dart`
-- `Travel_Planner/frontend/mobile/test/auth_401_test.dart` *(Created)*
+- `Travel_Planner/frontend/mobile/test/auth_401_test.dart` _(Created)_
 - `Travel_Planner/frontend/web/lib/core/network/api_client.dart`
 - `Travel_Planner/frontend/web/lib/features/auth/presentation/auth_notifier.dart`
 - `Travel_Planner/frontend/web/lib/main.dart`
-- `Travel_Planner/frontend/web/test/auth_401_test.dart` *(Created)*
+- `Travel_Planner/frontend/web/test/auth_401_test.dart` _(Created)_
 
 ### 8.3. Verified Test Results
+
 - **Backend Spring Boot:** `./mvnw.cmd test` -> **18/18 tests PASS** (16 AuthControllerTest, 1 HealthControllerTest, 1 ContextLoads).
 - **Frontend Mobile (Flutter):**
   - `flutter analyze` -> **No issues found** (1.8s).
@@ -178,6 +182,7 @@ A comprehensive findings matrix and prioritized remediation roadmap (P0 -> P2) w
   - `flutter test` -> **6/6 tests PASS** (5 auth_401_test, 1 widget_test).
 
 ### 8.4. Remaining Issues Post-P0
+
 - Missing `/api/auth/me` endpoint for cold-start session verification on the server. (Resolved in Section 9)
 - Android default IP address in `api_constants.dart` hardcoded LAN IP. (Resolved in Section 9)
 - Frontend username validation missing regex `^[a-zA-Z0-9_.]+$`. (P2 - Resolved in Section 10)
@@ -190,6 +195,7 @@ A comprehensive findings matrix and prioritized remediation roadmap (P0 -> P2) w
 > **Activity Type:** Feature Enhancement & Session Integrity — Priority P1.
 
 ### 9.1. Changes Implemented
+
 1. **Endpoint `GET /api/auth/me` on Backend:**
    - **Service Layer:** Added `getCurrentUser(String username)` in `AuthService` and `AuthServiceImpl`. Validated that the user exists and status is neither `BANNED` nor `INACTIVE` (throws `UnauthorizedException` if invalid).
    - **Controller Layer:** Added endpoint `GET /api/auth/me` in `AuthController`, extracting `UserDetails` from `@AuthenticationPrincipal` and returning `UserResponse` (contains only id, username, email, fullName, avatarUrl, role, status, createdAt, updatedAt; strictly no passwords or sensitive data).
@@ -223,6 +229,7 @@ A comprehensive findings matrix and prioritized remediation roadmap (P0 -> P2) w
      - Locally expired token is cleared without sending backend requests.
 
 ### 9.2. Files Modified
+
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/service/AuthService.java`
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/service/impl/AuthServiceImpl.java`
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/controller/AuthController.java`
@@ -238,6 +245,7 @@ A comprehensive findings matrix and prioritized remediation roadmap (P0 -> P2) w
 - `Travel_Planner/frontend/web/test/auth_401_test.dart`
 
 ### 9.3. Verified Test Results
+
 - **Backend Spring Boot:**
   - Command: `.\mvnw.cmd test`
   - Result: **23/23 tests PASS (BUILD SUCCESS)** (21 AuthControllerTest, 1 HealthControllerTest, 1 TravelPlannerApplicationTests).
@@ -249,6 +257,7 @@ A comprehensive findings matrix and prioritized remediation roadmap (P0 -> P2) w
   - Command `flutter analyze`: **No issues found!** (0 errors, 0 warnings).
 
 ### 9.4. Remaining Issues Post-P1
+
 - Frontend username validation missing regex rule (Resolved in Section 10).
 - CORS configuration hardcoded (Resolved in Section 10).
 - JWT Secret production safety (Resolved in Section 10).
@@ -261,6 +270,7 @@ A comprehensive findings matrix and prioritized remediation roadmap (P0 -> P2) w
 > **Activity Type:** Production Hardening, Environment Configuration & Input Validation Synchronization — Priority P2.
 
 ### 10.1. Changes Implemented
+
 1. **JWT Secret Production Hardening:**
    - **Code Layer (`JwtTokenProvider.java`):**
      - Declared `DEFAULT_DEV_SECRET` constant.
@@ -291,10 +301,10 @@ A comprehensive findings matrix and prioritized remediation roadmap (P0 -> P2) w
    - **Frontend Mobile & Web (`register_screen.dart`):**
      - Added `static String? validateUsername(String? value)` synchronized 100% with backend `RegisterRequest` rules: `@Pattern(regexp = "^[a-zA-Z0-9_.]+$")` and `@Size(min = 3, max = 50)`.
      - Clear, user-friendly error messages:
-       - Empty or whitespace only: *"Vui lòng nhập tên đăng nhập"*
-       - Contains spaces: *"Tên đăng nhập không được chứa khoảng trắng"*
-       - Length outside [3, 50]: *"Tên đăng nhập phải từ 3 đến 50 ký tự"*
-       - Invalid characters: *"Tên đăng nhập chỉ được chứa chữ cái, số, dấu gạch dưới và dấu chấm"*
+       - Empty or whitespace only: _"Vui lòng nhập tên đăng nhập"_
+       - Contains spaces: _"Tên đăng nhập không được chứa khoảng trắng"_
+       - Length outside [3, 50]: _"Tên đăng nhập phải từ 3 đến 50 ký tự"_
+       - Invalid characters: _"Tên đăng nhập chỉ được chứa chữ cái, số, dấu gạch dưới và dấu chấm"_
    - **Frontend Unit Tests:**
      - Created [username_validation_test.dart](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/frontend/mobile/test/username_validation_test.dart) (Mobile) and `username_validation_test.dart` (Web) testing all 5 scenarios: empty, spaces, length boundary, special characters, and valid usernames.
    - **Backend Integration Tests (`AuthControllerTest.java`):**
@@ -303,26 +313,28 @@ A comprehensive findings matrix and prioritized remediation roadmap (P0 -> P2) w
 4. **Test Database Isolation Evaluation:**
    - **Current State:** Test suite uses `@SpringBootTest` connecting directly to local MySQL at `localhost:3306/travel_planner`.
    - **H2 In-Memory Evaluation (`jdbc:h2:mem:...;MODE=MySQL`):**
-     - *Compatibility:* All 12 current JPA entities (`User`, `Itinerary`, `Activity`, `Destination`, ...) use standard JPA mappings (`GenerationType.IDENTITY`, `EnumType.STRING`, `TEXT`) without MySQL-specific functions (like native JSON or Spatial/GIS). H2 is already present in `.m2/repository`.
-     - *Risks & Trade-offs:* H2 MySQL mode is a dialect simulation. As the travel planner evolves to include location/map features (spatial index, `ST_Distance_Sphere`) or migration scripts (Flyway/Liquibase), behavioral discrepancies with MySQL 8 will emerge.
+     - _Compatibility:_ All 12 current JPA entities (`User`, `Itinerary`, `Activity`, `Destination`, ...) use standard JPA mappings (`GenerationType.IDENTITY`, `EnumType.STRING`, `TEXT`) without MySQL-specific functions (like native JSON or Spatial/GIS). H2 is already present in `.m2/repository`.
+     - _Risks & Trade-offs:_ H2 MySQL mode is a dialect simulation. As the travel planner evolves to include location/map features (spatial index, `ST_Distance_Sphere`) or migration scripts (Flyway/Liquibase), behavioral discrepancies with MySQL 8 will emerge.
    - **Testcontainers Evaluation (MySQL 8 Docker):**
-     - *Pros:* 100% fidelity with production MySQL.
-     - *Cons:* Strictly requires a running Docker daemon. Tests fail on developer environments without Docker Desktop or non-privileged CI containers.
+     - _Pros:_ 100% fidelity with production MySQL.
+     - _Cons:_ Strictly requires a running Docker daemon. Tests fail on developer environments without Docker Desktop or non-privileged CI containers.
    - **Decision:** Do not modify production database configuration. Recommend establishing a dedicated `test` profile with a `travel_planner_test` schema locally, or enabling H2 in-memory via `src/test/resources/application.properties` when configuring automated CI/CD runners.
 
 ### 10.2. Files Created / Modified
+
 - `Travel_Planner/backend/src/main/resources/application.properties`
-- `Travel_Planner/backend/src/main/resources/application-prod.properties` *(Created)*
+- `Travel_Planner/backend/src/main/resources/application-prod.properties` _(Created)_
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/security/JwtTokenProvider.java`
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/security/SecurityConfig.java`
-- `Travel_Planner/backend/src/test/java/Travel_Planner/Travel_Planner/security/JwtTokenProviderTest.java` *(Created)*
+- `Travel_Planner/backend/src/test/java/Travel_Planner/Travel_Planner/security/JwtTokenProviderTest.java` _(Created)_
 - `Travel_Planner/backend/src/test/java/Travel_Planner/Travel_Planner/AuthControllerTest.java`
 - `Travel_Planner/frontend/mobile/lib/features/auth/presentation/screens/register_screen.dart`
-- `Travel_Planner/frontend/mobile/test/username_validation_test.dart` *(Created)*
+- `Travel_Planner/frontend/mobile/test/username_validation_test.dart` _(Created)_
 - `Travel_Planner/frontend/web/lib/features/auth/presentation/screens/register_screen.dart`
-- `Travel_Planner/frontend/web/test/username_validation_test.dart` *(Created)*
+- `Travel_Planner/frontend/web/test/username_validation_test.dart` _(Created)_
 
 ### 10.3. Verified Test Results
+
 - **Backend Spring Boot:**
   - Command: `.\mvnw.cmd test`
   - Result: **32/32 tests PASS (BUILD SUCCESS)**:
@@ -338,6 +350,7 @@ A comprehensive findings matrix and prioritized remediation roadmap (P0 -> P2) w
   - Command `flutter analyze`: **No issues found!** (0 errors, 0 warnings).
 
 ### 10.4. Verification Status Categorization
+
 1. **Resolved and Verified with Automated Tests:**
    - JWT fail-fast validation in production profile & minimum 32-byte secret key length.
    - CORS externalized origins, multi-port localhost origin patterns, and rejection of arbitrary wildcards.
@@ -352,11 +365,13 @@ A comprehensive findings matrix and prioritized remediation roadmap (P0 -> P2) w
 ## 11. Session Entry: UI Documentation Synchronization with DESIGN.md (2026-10-23)
 
 ### 11.1. Context and Objective
+
 Synchronized the project documentation with the newly introduced root-level `DESIGN.md` (Airbnb-inspired design system) to establish a unified, canonical UI/UX design standard across Flutter Mobile and Flutter Web. This task is strictly a documentation synchronization effort; no application source code, API contracts, backend logic, or dependencies were altered.
 
 ### 11.2. Documents Reviewed and Modified
 
 #### Documents Modified:
+
 1. `docs/ai/04-ui-design-system.md`: Primary update. Established as the canonical project-specific implementation guide translating `DESIGN.md` into concrete Flutter design tokens, color palettes, typographic hierarchy, 4px spacing scale, component specifications (buttons, pill search bar, photo cards, action rail), single-tier elevation, and responsive breakpoints.
 2. `docs/ai/05-ux-guidelines.md`: Aligned end-to-end user journeys (discovery feed, pill search/filter, photo-led itinerary details, creation/editing, saving vs. reusing, community ratings in ink `#222222`, and profile management) with the new design reference and mobile/web ergonomic adaptations.
 3. `docs/ai/00-project-context.md`: Updated product & design principles and the Sources of Truth inventory to reference `DESIGN.md` as the root visual reference and `04-ui-design-system.md` as the canonical implementation guide.
@@ -367,6 +382,7 @@ Synchronized the project documentation with the newly introduced root-level `DES
 8. `docs/ai/09-development-log.md`: Appended this session record.
 
 #### Documents Reviewed and Intentionally Left Unchanged:
+
 - `AGENTS.md`: Mandatory instructions and constraints already consistent.
 - `DESIGN.md`: Root visual reference; remains untracked source reference as installed.
 - `docs/ai/01-architecture.md`: Confirmed system architecture, platform roles, and folder structures remain consistent; no changes required.
@@ -375,6 +391,7 @@ Synchronized the project documentation with the newly introduced root-level `DES
 - `docs/requirements/Travel_Planner_Function_Specification.md`: Functional business specification remains the authoritative source of truth for business scope and permissions; left unchanged.
 
 ### 11.3. Key Design-System Decisions Synchronized
+
 1. **Visual Direction & Canvas:**
    - Warm, generous, photo-first consumer travel marketplace anchored on pure white canvas (`#FFFFFF`) with generous section breathing room (64px padding) and dense card grids (16px gap).
 2. **Color Palette:**
@@ -404,6 +421,7 @@ Synchronized the project documentation with the newly introduced root-level `DES
    - Wide: `> 1440px` (max width ~1280px–1440px centered).
 
 ### 11.4. Conflicts, Decisions, and Unresolved Follow-Ups
+
 1. **Frontend Codebase Theme Migration (Follow-up Task):**
    - The existing code in `frontend/mobile/lib/core/theme/app_colors.dart` and `frontend/web/lib/core/theme/app_colors.dart` continues to hold legacy Teal (`#0D9488`) / Orange (`#F97316`) tokens.
    - Updating the actual Dart theme files and UI components was explicitly excluded from this task scope and is recommended for a dedicated frontend migration task.
@@ -413,6 +431,7 @@ Synchronized the project documentation with the newly introduced root-level `DES
    - Custom map marker and tile tinting tokens are not fully specified in `DESIGN.md` and will require map SDK integration specs during map feature implementation.
 
 ### 11.5. Verification and Execution Results
+
 - **Documentation Relative Links & References Check:** Verified that all document cross-references (`DESIGN.md`, `04-ui-design-system.md`, `05-ux-guidelines.md`, etc.) resolve to valid existing files.
 - **Git Whitespace & Diff Check:** `git diff --check` executed with clean exit (code 0, no trailing whitespace or formatting conflicts).
 - **Git Status Review:** `git status` confirmed only documentation files (`docs/ai/*.md`) were modified alongside untracked `DESIGN.md`.
@@ -423,30 +442,32 @@ Synchronized the project documentation with the newly introduced root-level `DES
 ## 12. Session Entry: UI Documentation Audit and Finalization (2026-10-23)
 
 ### 12.1. Context and Objective
+
 Audited the documentation changes from the previous `DESIGN.md` synchronization task. The audit focused on eliminating unsupported assumptions, correcting domain-specific component terminology, refining accessibility contrast standards, clarifying font fallback realities, and verifying cross-document consistency.
 
 ### 12.2. Verified Problems Found and Corrected
 
 1. **Font Strategy & Unbundled Font Assumption:**
-   - *Problem:* `04-ui-design-system.md` previously described `Inter` as the "designated open-source font for Flutter Mobile and Flutter Web", implying it was already configured. Inspection of `frontend/mobile/pubspec.yaml` and `frontend/web/pubspec.yaml` revealed neither `Airbnb Cereal VF` nor `Inter` is installed or bundled; both projects currently configure `fontFamily: 'Roboto'` (or system defaults) in `app_theme.dart`.
-   - *Correction:* Updated `04-ui-design-system.md` Section 3.1 to establish a formal fallback chain: `Airbnb Cereal VF` (unbundled upstream reference) -> `Inter` (recommended open-source substitute, requiring future approval) -> `Roboto` / Platform System Default (current active codebase fallback). Explicitly noted that no font assets or packages were introduced in this documentation task.
+   - _Problem:_ `04-ui-design-system.md` previously described `Inter` as the "designated open-source font for Flutter Mobile and Flutter Web", implying it was already configured. Inspection of `frontend/mobile/pubspec.yaml` and `frontend/web/pubspec.yaml` revealed neither `Airbnb Cereal VF` nor `Inter` is installed or bundled; both projects currently configure `fontFamily: 'Roboto'` (or system defaults) in `app_theme.dart`.
+   - _Correction:_ Updated `04-ui-design-system.md` Section 3.1 to establish a formal fallback chain: `Airbnb Cereal VF` (unbundled upstream reference) -> `Inter` (recommended open-source substitute, requiring future approval) -> `Roboto` / Platform System Default (current active codebase fallback). Explicitly noted that no font assets or packages were introduced in this documentation task.
 2. **Accommodation-Booking Terminology vs. Travel Itinerary Domain:**
-   - *Problem:* Previous documentation retained Airbnb-specific accommodation terminology (`reservation-card`, `host-card`, nightly rates), which contradicts the Travel Planner platform domain (itinerary sharing, planning, discovery, saving, and reuse).
-   - *Correction:* Replaced accommodation booking terminology with travel planner component equivalents across `04-ui-design-system.md` and `05-ux-guidelines.md`:
+   - _Problem:_ Previous documentation retained Airbnb-specific accommodation terminology (`reservation-card`, `host-card`, nightly rates), which contradicts the Travel Planner platform domain (itinerary sharing, planning, discovery, saving, and reuse).
+   - _Correction:_ Replaced accommodation booking terminology with travel planner component equivalents across `04-ui-design-system.md` and `05-ux-guidelines.md`:
      - `property-card` -> `itinerary-card`: Photo-first card summarizing community travel itineraries (cover photo, title, duration, budget, season, rating, favorite heart).
      - `host-card` -> `author-card`: Creator profile card presenting the itinerary author's avatar, name, verification badge, and published trips count.
      - `reservation-card` -> `itinerary-action-card` (Sticky Action Rail / Bottom Bar): Container displaying estimated total trip budget, duration, date details, and primary community CTAs ("Lưu vào chuyến đi của tôi" and "Sao chép lịch trình").
 3. **Accessibility Contrast Guidance Imprecision:**
-   - *Problem:* Previous documentation stated that "all text must maintain minimum 4.5:1 contrast against light canvas/surfaces". Rausch (`#FF385C`) with white text (`#FFFFFF`) produces a contrast ratio of ~3.52:1, which satisfies WCAG AA for **large text** (>= 18.5px bold or >= 24px regular) and UI component boundaries (minimum 3.0:1), but does not reach 4.5:1 for small running text.
-   - *Correction:* Refined contrast rules in `04-ui-design-system.md`, `05-ux-guidelines.md`, and `07-testing-quality.md`:
+   - _Problem:_ Previous documentation stated that "all text must maintain minimum 4.5:1 contrast against light canvas/surfaces". Rausch (`#FF385C`) with white text (`#FFFFFF`) produces a contrast ratio of ~3.52:1, which satisfies WCAG AA for **large text** (>= 18.5px bold or >= 24px regular) and UI component boundaries (minimum 3.0:1), but does not reach 4.5:1 for small running text.
+   - _Correction:_ Refined contrast rules in `04-ui-design-system.md`, `05-ux-guidelines.md`, and `07-testing-quality.md`:
      - Normal text (< 24px non-bold): minimum 4.5:1 contrast (achieved by `ink` `#222222` at ~16:1 and `body` `#3F3F3F` at ~10.5:1 on `#FFFFFF`).
      - Large text and primary button labels (`button-md` on Rausch `#FF385C` at ~3.52:1): minimum 3.0:1 contrast under WCAG AA large text/component rules.
      - Framed contrast rules as implementation evaluation targets, explicitly avoiding unverified claims of tested compliance.
 4. **Web Layouts & Administrative Workflow Clarity:**
-   - *Problem:* Documentation required clearer distinction between mobile consumer layouts and desktop administrative workflows.
-   - *Correction:* Added Section 7.2 to `04-ui-design-system.md` clarifying that `frontend/web` leverages the shared design tokens (white canvas, 1px hairlines, 8px input radius, 14px card radius, Rausch primary CTA accents) within administrative patterns (persistent side navigation rail, data tables with pagination, and moderation queue split views).
+   - _Problem:_ Documentation required clearer distinction between mobile consumer layouts and desktop administrative workflows.
+   - _Correction:_ Added Section 7.2 to `04-ui-design-system.md` clarifying that `frontend/web` leverages the shared design tokens (white canvas, 1px hairlines, 8px input radius, 14px card radius, Rausch primary CTA accents) within administrative patterns (persistent side navigation rail, data tables with pagination, and moderation queue split views).
 
 ### 12.3. Documents Inspected and Status
+
 - **Modified in Audit:**
   - `docs/ai/04-ui-design-system.md` (font fallback chain, travel itinerary component domain, WCAG AA contrast distinction, web admin layout section).
   - `docs/ai/05-ux-guidelines.md` (component naming and accessibility targets).
@@ -465,12 +486,14 @@ Audited the documentation changes from the previous `DESIGN.md` synchronization 
   - `docs/requirements/Travel_Planner_Function_Specification.md`
 
 ### 12.4. Remaining Decisions Requiring Project Owner Approval
+
 1. **Font Substitute Integration:** Explicit decision whether to adopt `Inter` (via asset bundling or `google_fonts`) or continue with `Roboto` / platform system defaults.
 2. **Codebase Theme Migration Task:** Scheduling a dedicated frontend implementation task to update `lib/core/theme/` Dart files from legacy Teal (`#0D9488`) to canonical Rausch (`#FF385C`) tokens.
 3. **Dark Mode Roadmap:** Finalizing whether dark mode will be planned for future phases or omitted as in public Airbnb.
 4. **Map Tile and Marker Specs:** Defining custom map tile tinting and marker icon styling for destination exploration.
 
 ### 12.5. Actual Verification Results
+
 - `git diff --check`: Exit code 0 (clean, no trailing whitespace or conflict markers).
 - **Source Code Integrity:** Confirmed 0 application source code files (`.dart`, `.java`), configuration files, or database schemas were modified.
 
@@ -479,27 +502,30 @@ Audited the documentation changes from the previous `DESIGN.md` synchronization 
 ## 13. Session Entry: Final UI Documentation Review — WCAG and Readiness (2026-10-23)
 
 ### 13.1. Context and Objective
+
 Executed a final audit and review of UI documentation focusing on WCAG 2.1 AA accessibility contrast rules, font configuration realities, feature scope boundaries, and implementation readiness.
 
 ### 13.2. Audited Corrections Made
 
 1. **WCAG Contrast Ratios & Sizing Precision:**
-   - *Issue:* Typical 16px button labels (`button-md`) were previously loosely grouped with large text under the 3.0:1 criterion. Under WCAG 2.1 AA (SC 1.4.3), large text is strictly defined as text that is at least 18pt (~24px) regular or at least 14pt (~18.66px) bold (w700+). Standard 14px (`button-sm`) and 16px (`button-md`) button labels are normal text and must target at least **4.5:1**.
-   - *Verification of `#FF385C` against `#FFFFFF`:* Calculated exact relative luminance of Rausch `#FF385C` (~0.2486) against `#FFFFFF` (1.0). The resulting contrast ratio is **~3.52:1**.
-   - *Outcome:* Documented that white text on `#FF385C` meets the 3.0:1 requirement for non-text UI components (SC 1.4.11) and large text headings, but does not achieve the 4.5:1 requirement for normal text.
-   - *Documented Adjustments:* Specified concrete adjustments in `docs/ai/04-ui-design-system.md` and `docs/ai/05-ux-guidelines.md` for strict 4.5:1 compliance:
+   - _Issue:_ Typical 16px button labels (`button-md`) were previously loosely grouped with large text under the 3.0:1 criterion. Under WCAG 2.1 AA (SC 1.4.3), large text is strictly defined as text that is at least 18pt (~24px) regular or at least 14pt (~18.66px) bold (w700+). Standard 14px (`button-sm`) and 16px (`button-md`) button labels are normal text and must target at least **4.5:1**.
+   - _Verification of `#FF385C` against `#FFFFFF`:_ Calculated exact relative luminance of Rausch `#FF385C` (~0.2486) against `#FFFFFF` (1.0). The resulting contrast ratio is **~3.52:1**.
+   - _Outcome:_ Documented that white text on `#FF385C` meets the 3.0:1 requirement for non-text UI components (SC 1.4.11) and large text headings, but does not achieve the 4.5:1 requirement for normal text.
+   - _Documented Adjustments:_ Specified concrete adjustments in `docs/ai/04-ui-design-system.md` and `docs/ai/05-ux-guidelines.md` for strict 4.5:1 compliance:
      - Primary button background adjustment: use an accessible darkened variant such as `#E00B41` (`primary-active`, 4.89:1 contrast vs `#FFFFFF`) or `#D90740` (`primary-accessible`, 5.18:1 contrast vs `#FFFFFF`).
      - Text adjustment: pair `#FF385C` with dark `ink` (`#222222`, 4.52:1 contrast) where appropriate.
      - Prohibition of Rausch for running body copy or plain text links on white canvas.
-   - *Testing Framing:* Clarified across `04-ui-design-system.md`, `05-ux-guidelines.md`, and `07-testing-quality.md` that these standards represent design criteria and testing benchmarks, not evidence that the application has already passed accessibility verification.
+   - _Testing Framing:_ Clarified across `04-ui-design-system.md`, `05-ux-guidelines.md`, and `07-testing-quality.md` that these standards represent design criteria and testing benchmarks, not evidence that the application has already passed accessibility verification.
 
 ### 13.3. Final Consistency Verification
+
 1. **Font Strategy:** Confirmed documentation accurately reflects that `Airbnb Cereal VF` is an unbundled reference font, `Inter` is a proposed substitute requiring future integration, and `Roboto` / platform system default is the active configuration in `app_theme.dart`.
 2. **Feature Domain:** Confirmed no accommodation-booking features (hotel reservations, nightly pricing) exist in documentation; all components reflect travel itinerary sharing, planning, saving, and reuse.
 3. **Platform Adaptation:** Confirmed Mobile and Web share unified visual tokens (white canvas, 1px hairlines, 8px/14px radii, Rausch accents) while supporting platform-appropriate layouts (sticky bottom bar and thumb targets on mobile; persistent side navigation and data tables on web).
 4. **Implementation Separation:** Confirmed code migration of `lib/core/theme/` from Teal to Rausch remains a separate, dedicated frontend task.
 
 ### 13.4. Actual Verification Results
+
 - `git diff --check`: Exit code 0 (clean, no trailing whitespace or conflict markers).
 - `git status --short`: Only 8 documentation files modified under `Travel_Planner/docs/ai/`, alongside untracked `DESIGN.md`.
 - Source Code Integrity: Zero `.dart`, `.java`, `.xml`, `.properties`, or `.yaml` files modified.
@@ -509,25 +535,28 @@ Executed a final audit and review of UI documentation focusing on WCAG 2.1 AA ac
 ## 14. Session Entry: Mathematical WCAG Contrast Recalculation & Finalization (2026-10-23)
 
 ### 14.1. Context and Objective
+
 Audited and recalculated all numerical relative luminance values and WCAG 2.1 AA contrast ratios from actual hexadecimal color codes using the official W3C formulas:
+
 - Linearization: $c = sRGB / 12.92$ if $sRGB \le 0.04045$, else $c = ((sRGB + 0.055) / 1.055)^{2.4}$.
 - Relative Luminance: $L = 0.2126 \times R + 0.7152 \times G + 0.0722 \times B$.
 - Contrast Ratio: $CR = (L_1 + 0.05) / (L_2 + 0.05)$, where $L_1 > L_2$.
 
 ### 14.2. Recalculated Numerical Results and Documented Corrections
 
-| Hex Code | Token / Role | Relative Luminance ($L$) | Contrast vs `#FFFFFF` ($L=1.0$) | Contrast vs `#222222` ($L=0.016$) | WCAG AA Normal Text (>= 4.5:1) |
-|---|---|---|---|---|---|
-| `#FFFFFF` | Canvas / White text | 1.00000 | 1.00:1 | 15.91:1 | N/A |
-| `#FF385C` | `primary` (Rausch, brand reference) | 0.24861 | **3.52:1** | **4.52:1** | Fails on white (3.52 < 4.5); Passes with ink (4.52 >= 4.5) |
-| `#E00B41` | `primary-active` (press state in DESIGN.md) | 0.16468 | **4.89:1** | 3.25:1 | **Passes on white** (4.89 >= 4.5) |
-| `#D90740` | `primary-accessible` (proposed accessible token) | 0.15274 | **5.18:1** | 3.07:1 | **Passes on white** (5.18 >= 4.5) |
-| `#C13515` | `primary-error-text` (inline error) | 0.13938 | **5.54:1** | 2.87:1 | **Passes on white** (5.54 >= 4.5) |
-| `#222222` | `ink` (headline / body title) | 0.01600 | **15.91:1** | 1.00:1 | **Passes on white** (15.91 >= 4.5) |
-| `#3F3F3F` | `body` (secondary running text) | 0.04971 | **10.53:1** | 1.51:1 | **Passes on white** (10.53 >= 4.5) |
-| `#6A6A6A` | `muted` (sub-labels / inactive tabs) | 0.14413 | **5.41:1** | 2.94:1 | **Passes on white** (5.41 >= 4.5) |
+| Hex Code  | Token / Role                                     | Relative Luminance ($L$) | Contrast vs `#FFFFFF` ($L=1.0$) | Contrast vs `#222222` ($L=0.016$) | WCAG AA Normal Text (>= 4.5:1)                             |
+| --------- | ------------------------------------------------ | ------------------------ | ------------------------------- | --------------------------------- | ---------------------------------------------------------- |
+| `#FFFFFF` | Canvas / White text                              | 1.00000                  | 1.00:1                          | 15.91:1                           | N/A                                                        |
+| `#FF385C` | `primary` (Rausch, brand reference)              | 0.24861                  | **3.52:1**                      | **4.52:1**                        | Fails on white (3.52 < 4.5); Passes with ink (4.52 >= 4.5) |
+| `#E00B41` | `primary-active` (press state in DESIGN.md)      | 0.16468                  | **4.89:1**                      | 3.25:1                            | **Passes on white** (4.89 >= 4.5)                          |
+| `#D90740` | `primary-accessible` (proposed accessible token) | 0.15274                  | **5.18:1**                      | 3.07:1                            | **Passes on white** (5.18 >= 4.5)                          |
+| `#C13515` | `primary-error-text` (inline error)              | 0.13938                  | **5.54:1**                      | 2.87:1                            | **Passes on white** (5.54 >= 4.5)                          |
+| `#222222` | `ink` (headline / body title)                    | 0.01600                  | **15.91:1**                     | 1.00:1                            | **Passes on white** (15.91 >= 4.5)                         |
+| `#3F3F3F` | `body` (secondary running text)                  | 0.04971                  | **10.53:1**                     | 1.51:1                            | **Passes on white** (10.53 >= 4.5)                         |
+| `#6A6A6A` | `muted` (sub-labels / inactive tabs)             | 0.14413                  | **5.41:1**                      | 2.94:1                            | **Passes on white** (5.41 >= 4.5)                          |
 
 ### 14.3. Verified Corrections Applied Across Documentation
+
 1. **Token Role Distinctions Clarified:**
    - **`primary` (`#FF385C`):** Canonical brand reference token from `DESIGN.md`. Used as default resting background for `button-primary`, search orb, and heart active save indicators. White text on `#FF385C` yields **3.52:1** (satisfies 3.0:1 for large text and non-text components, but fails 4.5:1 for normal text).
    - **`primary-active` (`#E00B41`):** Canonical active/press state token from `DESIGN.md` for `button-primary-active`. Its relative luminance is $L \approx 0.16468$, producing a contrast ratio of **4.89:1** against `#FFFFFF`. Documented strictly as the active press state, not a default resting CTA replacement.
@@ -545,6 +574,7 @@ Audited and recalculated all numerical relative luminance values and WCAG 2.1 AA
    - Clarified across `04-ui-design-system.md`, `05-ux-guidelines.md`, and `07-testing-quality.md` that non-text contrast criteria (3.0:1 under WCAG SC 1.4.11) apply to visual information necessary to identify user interface components and states (such as active control boundaries, search orb bounds, and focus indicators) against adjacent backgrounds, where applicable.
 
 ### 14.4. Actual Verification Results
+
 - `git diff --check`: Exit code 0 (clean, no trailing whitespace or formatting conflicts).
 - `git status --short`: Exactly 8 documentation files modified under `Travel_Planner/docs/ai/`, alongside untracked `DESIGN.md`.
 - Source Code Integrity: Zero `.dart`, `.java`, `.xml`, `.properties`, or `.yaml` files modified.
@@ -554,9 +584,11 @@ Audited and recalculated all numerical relative luminance values and WCAG 2.1 AA
 ## 15. Session Entry: Final WCAG Pair Specification & Token Boundary Audit (2026-10-23)
 
 ### 15.1. Context and Objective
+
 Conducted a final review of all WCAG documentation changes to ensure complete mathematical precision, explicit foreground/background pair declarations, faithful alignment with token definitions in `DESIGN.md`, and strict scope control.
 
 ### 15.2. Audited Corrections and Finalizations
+
 1. **Kept Verified `#D90740` Numerical Values:**
    - Relative Luminance: $L \approx 0.15274$.
    - Contrast Ratio vs `#FFFFFF`: **5.18:1** (satisfies WCAG 2.1 AA 4.5:1 requirement for normal text).
@@ -583,6 +615,7 @@ Conducted a final review of all WCAG documentation changes to ensure complete ma
    - Modifications remained strictly within documentation files under `Travel_Planner/docs/ai/`. Zero application source code (`.dart`, `.java`), configuration files, or database schemas were touched.
 
 ### 15.3. Actual Verification Results
+
 - `git diff --check`: Exit code 0 (clean, no trailing whitespace or formatting conflicts).
 - `git status --short`: Exactly 8 documentation files modified under `Travel_Planner/docs/ai/`, alongside untracked `DESIGN.md`.
 - Source Code Integrity: Zero `.dart`, `.java`, `.xml`, `.properties`, or `.yaml` files modified.
@@ -592,29 +625,32 @@ Conducted a final review of all WCAG documentation changes to ensure complete ma
 ## 16. Session Entry: Authentication and Profile UI Design System Alignment (Phase 1) (2026-10-23)
 
 ### 16.1. Context and Objective
+
 Executed Phase 1 implementation to refactor and align all existing authentication (Login, Register) and user profile (View, Edit) screens, along with their shared UI components and theme definitions, across both Flutter Mobile (`frontend/mobile`) and Flutter Web (`frontend/web`). The implementation aligns existing code with the canonical design tokens in `DESIGN.md` and `docs/ai/04-ui-design-system.md` while preserving all existing business logic, validation algorithms, state management, and API integration contracts.
 
 ### 16.2. Concrete UI Inconsistencies Identified and Resolved
+
 1. **Design Tokens & Theme Definitions:**
-   - *Previous state:* Legacy Teal (`#0D9488`), Orange (`#F97316`), Slate backgrounds (`#F8FAFC`), Slate borders (`#E2E8F0`), and Red 500 (`#EF4444`) were configured in `app_colors.dart`.
-   - *Aligned state:* Replaced with canonical Rausch (`#FF385C`), active press state `primaryActive` (`#E00B41`), disabled button fill `primaryDisabled` (`#FFD1DA`), canvas pure white (`#FFFFFF`), hairline borders (`#DDDDDD`), ink text (`#222222`), muted text (`#6A6A6A`), and inline error text (`#C13515`).
-   - *Theme styling:* Updated `app_theme.dart` on both mobile and web to support `WidgetStateProperty` button background transitions (`#FF385C` default, `#E00B41` pressed, `#FFD1DA` disabled), 8px corner radii (`rounded.sm`), 48px height, 2px solid ink focused input borders, and 2px error borders.
+   - _Previous state:_ Legacy Teal (`#0D9488`), Orange (`#F97316`), Slate backgrounds (`#F8FAFC`), Slate borders (`#E2E8F0`), and Red 500 (`#EF4444`) were configured in `app_colors.dart`.
+   - _Aligned state:_ Replaced with canonical Rausch (`#FF385C`), active press state `primaryActive` (`#E00B41`), disabled button fill `primaryDisabled` (`#FFD1DA`), canvas pure white (`#FFFFFF`), hairline borders (`#DDDDDD`), ink text (`#222222`), muted text (`#6A6A6A`), and inline error text (`#C13515`).
+   - _Theme styling:_ Updated `app_theme.dart` on both mobile and web to support `WidgetStateProperty` button background transitions (`#FF385C` default, `#E00B41` pressed, `#FFD1DA` disabled), 8px corner radii (`rounded.sm`), 48px height, 2px solid ink focused input borders, and 2px error borders.
 
 2. **Shared UI Components:**
-   - *`AppPrimaryButton`:* Enforced 48px standard CTA height, 8px radius, 16px/w500 label styling, and smooth disabled state during `isLoading` to prevent duplicate submissions while retaining `#FF385C` background with an embedded 18x18dp white progress indicator.
-   - *`AppTextField`:* Updated stacked label to 14px w500 `#6A6A6A` (`caption`), input text to 16px `#222222` (`body-md`), added accessible password visibility toggle with tooltips ("Hiện mật khẩu" / "Ẩn mật khẩu") and 48x48dp hit targets, integrated `textInputAction` and `onFieldSubmitted` callback support.
+   - _`AppPrimaryButton`:_ Enforced 48px standard CTA height, 8px radius, 16px/w500 label styling, and smooth disabled state during `isLoading` to prevent duplicate submissions while retaining `#FF385C` background with an embedded 18x18dp white progress indicator.
+   - _`AppTextField`:_ Updated stacked label to 14px w500 `#6A6A6A` (`caption`), input text to 16px `#222222` (`body-md`), added accessible password visibility toggle with tooltips ("Hiện mật khẩu" / "Ẩn mật khẩu") and 48x48dp hit targets, integrated `textInputAction` and `onFieldSubmitted` callback support.
 
 3. **Authentication Screens (Login & Register):**
-   - *Mobile Login & Register:* Replaced legacy icons with 56px `#FF385C` brand iconography, applied responsive `maxWidth: 480` container constraints to prevent wide stretching on tablets and landscape orientations, ensured smooth keyboard avoidance with `SingleChildScrollView`, integrated sequential keyboard actions (`next` / `done`), and aligned inline error messaging. Preserved the static `validateUsername` validation method required by testing contracts.
-   - *Web Login & Register:* Standardized both screens into clean 480px centered cards with 14px corner radii (`rounded.md`), 1px `#DDDDDD` hairline borders, and subtle elevation shadow (`Color(0x0A000000)`, blur 10, offset (0, 4)), eliminating visual discrepancy between login and register.
+   - _Mobile Login & Register:_ Replaced legacy icons with 56px `#FF385C` brand iconography, applied responsive `maxWidth: 480` container constraints to prevent wide stretching on tablets and landscape orientations, ensured smooth keyboard avoidance with `SingleChildScrollView`, integrated sequential keyboard actions (`next` / `done`), and aligned inline error messaging. Preserved the static `validateUsername` validation method required by testing contracts.
+   - _Web Login & Register:_ Standardized both screens into clean 480px centered cards with 14px corner radii (`rounded.md`), 1px `#DDDDDD` hairline borders, and subtle elevation shadow (`Color(0x0A000000)`, blur 10, offset (0, 4)), eliminating visual discrepancy between login and register.
 
 4. **Profile UI (View & Edit):**
-   - *Visual Hierarchy & Grouping:* Transformed raw unstyled detail lists into structured semantic sections ("Thông tin cá nhân", "Thông tin tài khoản") enclosed in rounded cards with `#DDDDDD` borders and `#EBEBEB` dividing hairlines.
-   - *Avatar Display:* Enhanced avatar rendering with `ClipOval` and `errorBuilder` fallback support to prevent broken image UI on invalid image URLs, paired with clean neutral fallback avatars (`AppColors.surfaceStrong` with `#6A6A6A` person icon).
-   - *Text Overflow & Badges:* Added `softWrap: true` and responsive layouts to handle long names, email addresses, and bios gracefully without horizontal clipping. Added styled pill badges for user role and account status.
-   - *Edit Mode:* Provided clean form fields, a 48px primary "Lưu thay đổi" button with loading feedback, and a clear secondary "Hủy" button for safe cancellation. Aligned success and error feedback SnackBar colors (`#10B981` for success, `#C13515` for errors).
+   - _Visual Hierarchy & Grouping:_ Transformed raw unstyled detail lists into structured semantic sections ("Thông tin cá nhân", "Thông tin tài khoản") enclosed in rounded cards with `#DDDDDD` borders and `#EBEBEB` dividing hairlines.
+   - _Avatar Display:_ Enhanced avatar rendering with `ClipOval` and `errorBuilder` fallback support to prevent broken image UI on invalid image URLs, paired with clean neutral fallback avatars (`AppColors.surfaceStrong` with `#6A6A6A` person icon).
+   - _Text Overflow & Badges:_ Added `softWrap: true` and responsive layouts to handle long names, email addresses, and bios gracefully without horizontal clipping. Added styled pill badges for user role and account status.
+   - _Edit Mode:_ Provided clean form fields, a 48px primary "Lưu thay đổi" button with loading feedback, and a clear secondary "Hủy" button for safe cancellation. Aligned success and error feedback SnackBar colors (`#10B981` for success, `#C13515` for errors).
 
 ### 16.3. Modified Files
+
 - `frontend/mobile/lib/core/theme/app_colors.dart`
 - `frontend/mobile/lib/core/theme/app_theme.dart`
 - `frontend/mobile/lib/shared/widgets/app_primary_button.dart`
@@ -631,6 +667,7 @@ Executed Phase 1 implementation to refactor and align all existing authenticatio
 - `frontend/web/lib/features/profile/presentation/screens/profile_screen.dart`
 
 ### 16.4. Verification Results
+
 - `git diff --check`: Exit code 0 (clean, no trailing whitespace, no merge conflict markers).
 - `dart format`: Executed and verified across all 14 modified Dart files.
 - `flutter analyze` (`frontend/mobile`): Exit code 0, 0 issues found.
@@ -640,6 +677,7 @@ Executed Phase 1 implementation to refactor and align all existing authenticatio
 - `flutter build web --no-pub`: Succeeded, bundle compiled cleanly into `build/web`.
 
 ### 16.5. Limitations and Next Steps
+
 - Android APK / iOS builds require native SDK / Xcode toolchains not available in this environment.
 - Backend API runtime testing requires active Spring Boot service and MySQL instance.
 
@@ -648,20 +686,23 @@ Executed Phase 1 implementation to refactor and align all existing authenticatio
 ## 17. Session Entry: Authentication & Profile UI Consistency Review (Phase 2) (2026-10-23)
 
 ### 17.1. Context and Objective
+
 Conducted a Phase 2 final consistency review across Login, Registration, and Profile screens in `frontend/mobile` and `frontend/web`. The review verified cross-screen harmony, platform adaptation, WCAG contrast compliance, form keyboard interactions, and regression immunity against existing tests and backend contracts.
 
 ### 17.2. Concrete Inconsistencies Identified and Resolved
+
 1. **Premature Form Submission on Web Login:**
-   - *Issue:* In `frontend/web/lib/features/auth/presentation/screens/login_screen.dart`, the `usernameOrEmail` text field had `onFieldSubmitted: (_) => _submit()` despite having `textInputAction: TextInputAction.next`. Pressing Enter while entering username or email triggered premature form submission and validation errors instead of navigating focus to the password field.
-   - *Fix:* Removed `onFieldSubmitted` from the username field so pressing Enter/Next advances focus as expected; Enter on the password field triggers form submission.
+   - _Issue:_ In `frontend/web/lib/features/auth/presentation/screens/login_screen.dart`, the `usernameOrEmail` text field had `onFieldSubmitted: (_) => _submit()` despite having `textInputAction: TextInputAction.next`. Pressing Enter while entering username or email triggered premature form submission and validation errors instead of navigating focus to the password field.
+   - _Fix:_ Removed `onFieldSubmitted` from the username field so pressing Enter/Next advances focus as expected; Enter on the password field triggers form submission.
 2. **Account Status Semantic Color Discrepancy:**
-   - *Issue:* In both `frontend/mobile` and `frontend/web` `profile_screen.dart`, the status badge unconditionally applied emerald green styling (`Color(0xFFECFDF5)`, `Color(0xFF047857)`) regardless of whether the account was `ACTIVE`, `INACTIVE`, or `BANNED`. A banned account was rendered with a green positive badge.
-   - *Fix:* Introduced a type-safe `_statusBadge(dynamic rawStatus, String statusText)` helper mapping `ACTIVE` to emerald (`#ECFDF5` / `#047857`), `BANNED` to semantic red (`#FEF2F2` / `#C13515`), and `INACTIVE` to amber (`#FFFBEB` / `#B45309`), all exceeding WCAG 2.1 AA 4.5:1 contrast requirements.
+   - _Issue:_ In both `frontend/mobile` and `frontend/web` `profile_screen.dart`, the status badge unconditionally applied emerald green styling (`Color(0xFFECFDF5)`, `Color(0xFF047857)`) regardless of whether the account was `ACTIVE`, `INACTIVE`, or `BANNED`. A banned account was rendered with a green positive badge.
+   - _Fix:_ Introduced a type-safe `_statusBadge(dynamic rawStatus, String statusText)` helper mapping `ACTIVE` to emerald (`#ECFDF5` / `#047857`), `BANNED` to semantic red (`#FEF2F2` / `#C13515`), and `INACTIVE` to amber (`#FFFBEB` / `#B45309`), all exceeding WCAG 2.1 AA 4.5:1 contrast requirements.
 3. **Multi-Line Biography Field Support:**
-   - *Issue:* In `app_text_field.dart`, `TextFormField` was constrained to single-line input. When editing long travel biographies in `profile_screen.dart`, text clipped horizontally inside a single-line box.
-   - *Fix:* Extended `AppTextField` with `maxLines` (default 1) and optional `minLines`. In both mobile and web `profile_screen.dart`, configured `_bioController` with `maxLines: 3`, `minLines: 2`, and `textInputAction: TextInputAction.newline`.
+   - _Issue:_ In `app_text_field.dart`, `TextFormField` was constrained to single-line input. When editing long travel biographies in `profile_screen.dart`, text clipped horizontally inside a single-line box.
+   - _Fix:_ Extended `AppTextField` with `maxLines` (default 1) and optional `minLines`. In both mobile and web `profile_screen.dart`, configured `_bioController` with `maxLines: 3`, `minLines: 2`, and `textInputAction: TextInputAction.newline`.
 
 ### 17.3. Files Changed
+
 - `frontend/mobile/lib/shared/widgets/app_text_field.dart`
 - `frontend/mobile/lib/features/profile/presentation/screens/profile_screen.dart`
 - `frontend/web/lib/shared/widgets/app_text_field.dart`
@@ -670,6 +711,7 @@ Conducted a Phase 2 final consistency review across Login, Registration, and Pro
 - `docs/ai/09-development-log.md`
 
 ### 17.4. Verification Results
+
 - `git diff --check`: Exit code 0 (clean, no whitespace or conflict issues).
 - `dart format`: 0 changed across all modified files (100% compliant).
 - `flutter analyze` (`frontend/mobile`): Exit code 0, 0 issues found.
@@ -678,6 +720,7 @@ Conducted a Phase 2 final consistency review across Login, Registration, and Pro
 - `flutter test` (`frontend/web`): 15/15 tests passed.
 
 ### 17.5. Remaining Issues and Limitations
+
 - Visual rendering of web card shadows, font anti-aliasing, and mobile keyboard animations require physical device or browser observation.
 - Full end-to-end integration requires running Spring Boot and MySQL services.
 
@@ -686,9 +729,11 @@ Conducted a Phase 2 final consistency review across Login, Registration, and Pro
 ## 18. Session Entry: Backend Spring Boot Version Review and Migration to Verified Stable Release (2026-10-23)
 
 ### 18.1. Context and Objective
+
 Evaluated the backend Spring Boot parent version in `Travel_Planner/backend/pom.xml` (`4.1.2-SNAPSHOT`) to determine whether it should be replaced with an officially announced, stable GA release. Migrated to the appropriate verified stable release while maintaining zero regressions across database schemas, API contracts, security rules, and test suites.
 
 ### 18.2. Technical Assessment, Verification of Official Release Status, and Candidate Evaluation
+
 1. **Current Version Status:**
    - Previous configuration: `org.springframework.boot:spring-boot-starter-parent:4.1.2-SNAPSHOT`.
    - The project depended on unstable development snapshots from `https://repo.spring.io/snapshot`, posing serious reliability risks for academic defense, automated CI/CD, and repeatable deployments.
@@ -703,16 +748,19 @@ Evaluated the backend Spring Boot parent version in `Travel_Planner/backend/pom.
    - Rely strictly on verified GA dependencies from Maven Central.
 
 ### 18.3. Implementation Details
+
 - **`Travel_Planner/backend/pom.xml`**:
   - Updated `<parent><version>` from `4.1.2-SNAPSHOT` to `4.1.1`.
   - Removed obsolete `spring-snapshots` repository and plugin repository configurations.
   - Kept Java 22 baseline (`<java.version>22</java.version>`), Lombok 1.18.x, JJWT 0.12.6, Springdoc 3.1.0, and MySQL Connector/J intact.
 
 ### 18.4. Modified Files
+
 - `Travel_Planner/backend/pom.xml`
 - `Travel_Planner/docs/ai/09-development-log.md`
 
 ### 18.5. Verification and Test Results
+
 - `.\mvnw.cmd clean verify`: Executed full clean, compilation, test suite, and repackaging on Spring Boot `4.1.1`:
   - **Exit Code:** 0 (BUILD SUCCESS).
   - **Database Connection:** Verified live connection to MySQL 8.0.37 via HikariDataSource (`jdbc:mysql://localhost:3306/travel_planner`) with Hibernate ORM 7.4.5.Final executing DDL checks and live transactions.
@@ -726,6 +774,7 @@ Evaluated the backend Spring Boot parent version in `Travel_Planner/backend/pom.
 - `git diff --check`: Exit code 0 (clean).
 
 ### 18.6. Remaining Issues and Environmental Limitations
+
 - Live application deployment requires setting environment variables (`JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`) in production environments as defined in `application-prod.properties`.
 
 ---
@@ -733,9 +782,11 @@ Evaluated the backend Spring Boot parent version in `Travel_Planner/backend/pom.
 ## 19. Session Entry: Explore Feature — Phase 1: Backend API & Data Foundation (2026-10-23)
 
 ### 19.1. Context and Objective
+
 Implemented Phase 1 of the Explore (Discover & Search Itineraries) feature focusing strictly on the backend REST API, data access layer, dynamic search specification, sorting/pagination, security access rules, and automated integration test coverage in compliance with `docs/requirements/Travel_Planner_Function_Specification.md` and `docs/ai/03-api-contract.md`.
 
 ### 19.2. Architecture, Data Model, and Security Decisions
+
 1. **Public Discovery Endpoint (`GET /api/itineraries`):**
    - Configured `SecurityConfig` to grant public read access (`permitAll()`) for `HttpMethod.GET` requests to `/api/itineraries` and `/api/itineraries/**`.
    - All state-mutating requests (`POST`, `PUT`, `DELETE`) remain strictly authenticated (`authenticated()`), and `/api/admin/**` remains restricted to role `ADMIN`.
@@ -756,6 +807,7 @@ Implemented Phase 1 of the Explore (Discover & Search Itineraries) feature focus
    - Added nullable `coverImage` column (`cover_image VARCHAR(500)`) on `Itinerary` to support UI photo card presentation while maintaining backward compatibility.
 
 ### 19.3. Modified and Created Files
+
 - **Entity & DTOs:**
   - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/model/Itinerary.java` (added `coverImage`)
   - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/dto/response/CreatorSummaryResponse.java` (created)
@@ -776,6 +828,7 @@ Implemented Phase 1 of the Explore (Discover & Search Itineraries) feature focus
   - `Travel_Planner/docs/ai/09-development-log.md` (updated)
 
 ### 19.4. Verification and Test Results
+
 - `.\mvnw.cmd test -Dtest=ItineraryControllerTest`:
   - **Results:** 15/15 tests passed, 0 failures, 0 errors. Verified guest access, authenticated access, private/hidden/deleted exclusion, banned user exclusion, keyword search, individual and combined filters, input validation, sorting directions and fallbacks, pagination clamping, DTO privacy, rating calculation, and mutating operation security.
 - `.\mvnw.cmd test`:
@@ -788,6 +841,7 @@ Implemented Phase 1 of the Explore (Discover & Search Itineraries) feature focus
 - `git diff --check`: Exit code 0 (clean, no trailing whitespace or conflict markers).
 
 ### 19.5. Remaining Limitations and Next Steps
+
 - Flutter Mobile Explore UI implementation (Phase 2): Create `ApiClient` query parameter support, `ItineraryCard`, `SearchBarPill`, `AppEmptyState`, `AppErrorState`, and `ExploreScreen`.
 - Database Seed Data: Create an optional dev seed runner or SQL fixture for local multi-city itinerary demonstrations.
 
@@ -796,30 +850,33 @@ Implemented Phase 1 of the Explore (Discover & Search Itineraries) feature focus
 ## 20. Session Entry: Explore Feature — Phase 1 Verification and Hardening Before Phase 2 (2026-10-23)
 
 ### 20.1. Context and Objective
+
 Conducted a comprehensive, pre-Phase 2 verification of the Explore backend implementation against `docs/requirements/Travel_Planner_Function_Specification.md`, `docs/ai/03-api-contract.md`, and security guidelines. Hardened edge cases, ensured stable pagination, verified SQL LIKE wildcard escaping and Vietnamese search behavior, and expanded integration tests to guarantee 100% backend readiness before Flutter UI implementation.
 
 ### 20.2. Identified Gaps and Hardened Implementations
+
 1. **`minRating` Filter Specification & Subquery Execution:**
-   - *Issue:* While the specification allowed filtering itineraries by rating quality, `minRating` was missing from the endpoint parameters.
-   - *Fix:* Added `minRating` query parameter to `ItineraryController` and `ItineraryService` with strict range validation (`1.0 <= minRating <= 5.0`). Implemented dynamic rating filtering in `ItinerarySpecification` using a JPA Criteria subquery calculating `COALESCE(subquery(AVG(r.score)), 0.0) >= minRating` against the `ratings` table, avoiding persistent denormalized columns.
+   - _Issue:_ While the specification allowed filtering itineraries by rating quality, `minRating` was missing from the endpoint parameters.
+   - _Fix:_ Added `minRating` query parameter to `ItineraryController` and `ItineraryService` with strict range validation (`1.0 <= minRating <= 5.0`). Implemented dynamic rating filtering in `ItinerarySpecification` using a JPA Criteria subquery calculating `COALESCE(subquery(AVG(r.score)), 0.0) >= minRating` against the `ratings` table, avoiding persistent denormalized columns.
 2. **SQL LIKE Wildcard Escaping:**
-   - *Issue:* Raw keyword search strings containing SQL wildcards (`%`, `_`, or `\`) acted as operators instead of literal text, potentially matching unintended records.
-   - *Fix:* Added `escapeLike()` helper in `ItinerarySpecification` escaping `\`, `%`, and `_` with backslash escaping (`cb.like(..., pattern, '\\')`).
+   - _Issue:_ Raw keyword search strings containing SQL wildcards (`%`, `_`, or `\`) acted as operators instead of literal text, potentially matching unintended records.
+   - _Fix:_ Added `escapeLike()` helper in `ItinerarySpecification` escaping `\`, `%`, and `_` with backslash escaping (`cb.like(..., pattern, '\\')`).
 3. **Stable Pagination Tie-Breaker:**
-   - *Issue:* When sorting by non-unique fields (e.g., `budget`, `totalDays`, `createdAt`), MySQL/Hibernate pagination can produce unstable order across pages when values are identical.
-   - *Fix:* Appended a deterministic secondary sort on `itineraryId` (`.and(Sort.by(direction, "itineraryId"))`) across all sort specifications in `ItineraryServiceImpl`. Supported `rating` as a valid sort alias.
+   - _Issue:_ When sorting by non-unique fields (e.g., `budget`, `totalDays`, `createdAt`), MySQL/Hibernate pagination can produce unstable order across pages when values are identical.
+   - _Fix:_ Appended a deterministic secondary sort on `itineraryId` (`.and(Sort.by(direction, "itineraryId"))`) across all sort specifications in `ItineraryServiceImpl`. Supported `rating` as a valid sort alias.
 4. **API Contract Alignment (`PageResponse`):**
-   - *Issue:* `03-api-contract.md` specifies pagination response field names as `pageNumber` and `pageSize`, whereas some client implementations expect standard `page` and `size`.
-   - *Fix:* Maintained canonical field names `pageNumber` and `pageSize` in `PageResponse` while adding `@JsonAlias({"page", "pageNumber"})` and `@JsonAlias({"size", "pageSize"})` for flexible bidirectional deserialization.
+   - _Issue:_ `03-api-contract.md` specifies pagination response field names as `pageNumber` and `pageSize`, whereas some client implementations expect standard `page` and `size`.
+   - _Fix:_ Maintained canonical field names `pageNumber` and `pageSize` in `PageResponse` while adding `@JsonAlias({"page", "pageNumber"})` and `@JsonAlias({"size", "pageSize"})` for flexible bidirectional deserialization.
 5. **SecurityConfig Scoping for Future Endpoints:**
-   - *Issue:* Permitting `HttpMethod.GET` on `/api/itineraries/**` risked accidentally exposing future private sub-endpoints (e.g., `/api/itineraries/my-drafts`).
-   - *Fix:* Narrowed the public GET matcher strictly to exact `/api/itineraries`. Future sub-endpoints fall through to `.anyRequest().authenticated()`.
+   - _Issue:_ Permitting `HttpMethod.GET` on `/api/itineraries/**` risked accidentally exposing future private sub-endpoints (e.g., `/api/itineraries/my-drafts`).
+   - _Fix:_ Narrowed the public GET matcher strictly to exact `/api/itineraries`. Future sub-endpoints fall through to `.anyRequest().authenticated()`.
 6. **Vietnamese Collation & Search Verification:**
    - Verified that diacritic searches (e.g., `Đà Lạt`, `bánh tráng`) work accurately under MySQL collation with case-insensitivity (`đà lạt` matching `Đà Lạt`).
 7. **Nullable `coverImage` Consistency:**
    - Verified that `coverImage` is uniformly handled as nullable across `Itinerary` entity, `ItinerarySummaryResponse` DTO, and repository operations.
 
 ### 20.3. Modified and Created Files
+
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/controller/ItineraryController.java` (added `minRating` parameter)
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/service/ItineraryService.java` (added `minRating` parameter)
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/service/impl/ItineraryServiceImpl.java` (added `minRating` range validation, stable pagination tie-breaker, `rating` sort alias)
@@ -830,6 +887,7 @@ Conducted a comprehensive, pre-Phase 2 verification of the Explore backend imple
 - `Travel_Planner/docs/ai/09-development-log.md` (appended Session 20 log)
 
 ### 20.4. Verification and Test Results
+
 - `.\mvnw.cmd test -Dtest=ItineraryControllerTest`:
   - **Results:** 21/21 tests passed (0 failures, 0 errors). Tested guest access, invalid Bearer token guest fallback, private/hidden exclusion, banned user exclusion, keyword search, LIKE wildcard escaping (`%`), Vietnamese accent search, individual & combined filters, `minRating` filter & validation, sort options, stable multi-page pagination, subpath security restriction, and mutating method protection.
 - `.\mvnw.cmd test`:
@@ -842,6 +900,7 @@ Conducted a comprehensive, pre-Phase 2 verification of the Explore backend imple
 - `git diff --check`: Exit code 0 (clean, no trailing whitespace or formatting conflicts).
 
 ### 20.5. Conclusion & Readiness Decision
+
 - **Status:** READY FOR PHASE 2 (Flutter Mobile Explore UI Implementation).
 - All API contracts, query stability, edge-case escaping, and security rules are verified and locked with automated tests.
 
@@ -850,9 +909,11 @@ Conducted a comprehensive, pre-Phase 2 verification of the Explore backend imple
 ## 21. Session Entry: Explore Feature — Phase 2: Flutter Mobile Implementation (2026-10-23)
 
 ### 21.1. Context and Objective
+
 Implemented Phase 2 of the Explore (Discover & Search Itineraries) feature on Flutter Mobile (`frontend/mobile`) based on the approved specifications in `docs/requirements/Travel_Planner_Function_Specification.md`, `DESIGN.md`, `docs/ai/04-ui-design-system.md`, and `docs/ai/05-ux-guidelines.md`. Enabled public discovery for both guest and authenticated users, server-side keyword search, multi-criteria filtering, sorting, infinite scrolling, resilient fallback states, and full test suite verification.
 
 ### 21.2. Architecture, Data Model, and UI Decisions
+
 1. **API Client & Networking:**
    - Extended `ApiClient.get()` to support optional `Map<String, dynamic>? queryParameters` with automatic sanitization and URL parameter encoding without altering existing method signatures.
    - Added `itinerariesEndpoint = '/api/itineraries'` constant to `ApiConstants`.
@@ -877,6 +938,7 @@ Implemented Phase 2 of the Explore (Discover & Search Itineraries) feature on Fl
    - Added polite feedback notices for card tap and favorite tap indicating that detailed itinerary view and favorite persistence will arrive in upcoming phases.
 
 ### 21.3. Modified and Created Files
+
 - **Core Network & Constants:**
   - `Travel_Planner/frontend/mobile/lib/core/constants/api_constants.dart` (added `itinerariesEndpoint`)
   - `Travel_Planner/frontend/mobile/lib/core/network/api_client.dart` (extended `get()` with `queryParameters`)
@@ -903,6 +965,7 @@ Implemented Phase 2 of the Explore (Discover & Search Itineraries) feature on Fl
   - `Travel_Planner/docs/ai/09-development-log.md` (appended Session 21 entry)
 
 ### 21.4. Verification and Test Results
+
 - `flutter analyze`:
   - **Result:** No issues found! (ran in 2.2s, 0 errors, 0 warnings).
 - `flutter test`:
@@ -917,6 +980,7 @@ Implemented Phase 2 of the Explore (Discover & Search Itineraries) feature on Fl
   - **Result:** Exit code 0 (clean, no trailing whitespace or conflict markers).
 
 ### 21.5. Remaining Limitations and Next Steps
+
 - Itinerary Details Screen (Phase 3): Implement itinerary detail screen (`features/itinerary`) displaying the day-by-day activity timeline, photos, author bio card, and sticky action rail.
 - Itinerary Favorite / Bookmark: Implement saving favorite itineraries when the backend favorites API is available.
 - Flutter Web Explore (Phase 4): Implement responsive multi-column card grid for web desktop.
@@ -926,13 +990,15 @@ Implemented Phase 2 of the Explore (Discover & Search Itineraries) feature on Fl
 ## 22. Session Entry: Explore Feature — Phase 2 Final Targeted Verification & Race-Condition Hardening (2026-10-23)
 
 ### 22.1. Context and Objective
+
 Executed a final targeted verification of the completed Flutter Mobile Explore implementation before advancing to Phase 3. Focused on verifying guest navigation boundaries, token session restoration, API contract alignment, query sorting metrics, async race condition resilience, error/empty UI states, and mobile debug build compilation.
 
 ### 22.2. Confirmed Findings and Hardened Items
+
 1. **Async Race-Condition Protection in `ExploreNotifier`:**
-   - *Defect Identified:* Rapid search submissions could previously allow an earlier, slower HTTP response to overwrite the results of a later, faster search. Additionally, `_isFetching` could cause rapid subsequent searches to be ignored.
-   - *Fix Implemented:* Introduced monotonic request sequence ID (`_requestId`) in `ExploreNotifier`. Each new search increments `_requestId`. Incoming responses verify `currentRequestId == _requestId` before committing state, silently discarding stale responses. Also added check during `loadMore()` to discard appended items if a search/filter reset occurred while `loadMore` was in flight.
-   - *Automated Test:* Added automated unit test in `explore_test.dart` ("older request cannot overwrite results from newer search") simulating slow (100ms) followed by fast (10ms) responses, proving only the newer result is retained.
+   - _Defect Identified:_ Rapid search submissions could previously allow an earlier, slower HTTP response to overwrite the results of a later, faster search. Additionally, `_isFetching` could cause rapid subsequent searches to be ignored.
+   - _Fix Implemented:_ Introduced monotonic request sequence ID (`_requestId`) in `ExploreNotifier`. Each new search increments `_requestId`. Incoming responses verify `currentRequestId == _requestId` before committing state, silently discarding stale responses. Also added check during `loadMore()` to discard appended items if a search/filter reset occurred while `loadMore` was in flight.
+   - _Automated Test:_ Added automated unit test in `explore_test.dart` ("older request cannot overwrite results from newer search") simulating slow (100ms) followed by fast (10ms) responses, proving only the newer result is retained.
 2. **API Contract & Sort Metric Alignment:**
    - Verified that `PageResult.fromJson` safely parses both `pageNumber`/`pageSize` and `page`/`size` variants.
    - Verified that all 6 exposed sort options in `FilterBottomSheet` (`createdAt,desc`, `rating,desc`, `budget,asc`, `budget,desc`, `totalDays,asc`, `viewCount,desc`) strictly map to the verified backend whitelist in `ItineraryServiceImpl.java`.
@@ -948,11 +1014,13 @@ Executed a final targeted verification of the completed Flutter Mobile Explore i
    - Verified `LoginScreen` back button navigates back without disrupting navigation state.
 
 ### 22.3. Modified Files
+
 - `Travel_Planner/frontend/mobile/lib/features/explore/presentation/explore_notifier.dart` (implemented `_requestId` request sequencing and race condition guard)
 - `Travel_Planner/frontend/mobile/test/explore_test.dart` (added race-condition test; total 14 tests in file)
 - `Travel_Planner/docs/ai/09-development-log.md` (appended Session 22 entry)
 
 ### 22.4. Actual Verification and Build Results
+
 - `flutter analyze`:
   - **Result:** No issues found! (ran in 2.5s, 0 errors, 0 warnings).
 - `flutter test`:
@@ -964,9 +1032,10 @@ Executed a final targeted verification of the completed Flutter Mobile Explore i
 - `flutter build apk --debug`:
   - **Result:** **BUILD SUCCESS** (`√ Built build\app\outputs\flutter-apk\app-debug.apk` in 91.6s).
 - `git diff --check`: Exit code 0 (clean, no trailing whitespace or formatting conflicts).
-- *Manual Device Testing Note:* No manual physical device or emulator execution was performed in this terminal session; verification was conducted via automated widget/unit tests and full Gradle APK compilation.
+- _Manual Device Testing Note:_ No manual physical device or emulator execution was performed in this terminal session; verification was conducted via automated widget/unit tests and full Gradle APK compilation.
 
 ### 22.5. Conclusion & Readiness Decision
+
 - **Status:** READY FOR PHASE 3 (Flutter Mobile Itinerary Detail Screen Implementation).
 - All items verified, race conditions resolved, and mobile build verified.
 
@@ -975,9 +1044,11 @@ Executed a final targeted verification of the completed Flutter Mobile Explore i
 ## 23. Session Entry: Realistic Seed Data Generation & Database Integrity Verification (2026-10-23)
 
 ### 23.1. Context and Objective
+
 Implemented an idempotent, non-destructive development seed data generator (`DataSeeder`) to populate realistic and internally consistent sample data for the Travel Planner platform. The dataset covers all 12 existing database entities (`users`, `destinations`, `itineraries`, `itinerary_days`, `activities`, `comments`, `ratings`, `favorites`, `saved_itineraries`, `follows`, `itinerary_shares`, `offline_downloads`), enabling manual testing, frontend integration testing (Explore feed, search/filter, sorting, privacy, personalizing derived itineraries, and social interactions), and test account authentication.
 
 ### 23.2. Architecture, Domain Model, and Safety Implementation
+
 1. **Idempotency and Non-Destructive Design:**
    - Designed `DataSeeder` to check existing unique keys (`username`/`email` for users, `name` for destinations, `title` + `userId` for itineraries, `(dayId, displayOrder)` for activities, `(userId, itineraryId)` for ratings/favorites/saves, `(followerId, followingId)` for follows, and `shareToken` for shares) before inserting.
    - Pre-existing developer accounts (e.g., `minhdanh`) and custom records are strictly preserved without deletion or truncation.
@@ -1002,6 +1073,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
    - Added derived query methods to `ItineraryRepository`, `ItineraryDayRepository`, `ActivityRepository`, and `RatingRepository`.
 
 ### 23.3. Modified and Created Files
+
 - **Backend Seeder & Domain:**
   - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/seeder/DataSeeder.java` (created)
   - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/seeder/SeedResult.java` (created)
@@ -1029,6 +1101,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
   - `Travel_Planner/docs/ai/09-development-log.md` (appended Session 23 entry)
 
 ### 23.4. Actual Verification and Build Results
+
 - `.\mvnw.cmd test -Dtest=DataSeederTest`:
   - **Result:** **3/3 tests passed** (0 failures, 0 errors, BUILD SUCCESS). Verified table row counts, foreign key integrity, unique constraints, zero self-follows, BCrypt password verification, and repeated run idempotency.
 - `.\mvnw.cmd test`:
@@ -1070,18 +1143,21 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - `git diff --check`: Exit code 0 (clean, no conflict markers or trailing whitespace).
 
 ### 23.5. Conclusion & Operational Status
+
 - **Status:** COMPLETED AND VERIFIED.
 - All seed data is live in local MySQL database `travel_planner`. Pre-existing data was preserved, test credentials documented, and zero regressions detected across backend and frontend test suites.
 
 ## Session 24 — Mobile Itinerary Detail Screen
 
 ### 24.1. Summary
+
 - Connected Explore itinerary cards to the itinerary detail screen using the selected card's `itineraryId` and the existing `GET /api/itineraries/{id}` endpoint.
 - Added the mobile detail screen under the existing `features/itinerary/presentation/screens/` structure. It displays the itinerary cover, title, location, duration, rating, creator, description, budget, ordered days, activities, destination details, and available destination images.
 - Reused the existing detail notifier, repository, API client, day/activity widgets, design tokens, and shared loading/error/empty-state widgets. No backend, API contract, database, or dependency changes were required.
 - Corrected mobile activity cost mapping to accept the backend response field `cost`. Added parsing and display support for itinerary-day dates and destination descriptions.
 
 ### 24.2. Files Changed
+
 - `frontend/mobile/lib/features/explore/presentation/screens/explore_screen.dart`
 - `frontend/mobile/lib/features/itinerary/presentation/screens/itinerary_detail_screen.dart` (created)
 - `frontend/mobile/lib/features/itinerary/data/models/activity_detail.dart`
@@ -1093,6 +1169,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - `docs/ai/09-development-log.md`
 
 ### 24.3. Verification
+
 - `dart format` on changed Dart files: completed.
 - `flutter test` in `frontend/mobile`: all 32 tests passed, including card navigation with the selected ID, detail response rendering, backend cost mapping, and retry after an API failure.
 - `flutter analyze` in `frontend/mobile`: no issues found.
@@ -1101,6 +1178,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 ## Session 25 — Backend Itinerary CRUD — Phase 1
 
 ### 25.1. Summary
+
 - Implemented the complete backend REST API foundation for Itinerary CRUD operations for authenticated users.
 - Supported operations:
   - User itinerary listing (`GET /api/user/itineraries`) with pagination and status/visibility filtering.
@@ -1114,6 +1192,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - Maintained day count (`totalDays`) and display order contiguity transactionally without violating database unique constraints.
 
 ### 25.2. Files Changed
+
 - `backend/src/main/java/Travel_Planner/Travel_Planner/model/Activity.java` (updated `@JoinColumn(name = "destination_id", nullable = true)`)
 - `backend/src/main/java/Travel_Planner/Travel_Planner/repository/ItineraryDayRepository.java` (added query and count methods)
 - `backend/src/main/java/Travel_Planner/Travel_Planner/repository/ActivityRepository.java` (added child lookup, delete, and ordering methods)
@@ -1133,6 +1212,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - `docs/ai/09-development-log.md` (appended Session 25)
 
 ### 25.3. Database Schema Changes
+
 - Altered column nullability in MySQL schemas (`travel_planner` and `travel_planner_test`):
   ```sql
   ALTER TABLE activities MODIFY COLUMN destination_id INT NULL;
@@ -1140,6 +1220,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - Seed data and existing foreign keys remained fully valid.
 
 ### 25.4. Verification & Automated Tests
+
 - **Backend Test Suite (`.\mvnw.cmd test`):**
   - **Results:** 67 / 67 tests passed (0 failures, 0 errors, 0 skipped).
   - Breakdown:
@@ -1159,12 +1240,14 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
   - Preserved existing user changes; zero destructive Git commands executed.
 
 ### 25.5. Deferred Work
+
 - Flutter Mobile Itinerary CRUD screens (creation wizard, day manager, activity editor).
 - Map integration & geocoding / GIS features (OpenStreetMap, Leaflet/FlutterMap).
 
 ## Session 26 — Flutter Mobile Itinerary CRUD — Phase 2A: Data Layer and My Itineraries Screen
 
 ### 26.1. Summary
+
 - Implemented the Mobile data layer and the "My Itineraries" screen consuming the authenticated backend API `GET /api/user/itineraries`.
 - Added `ItineraryCrudRepository` supporting pagination (`page`, `size`, `sort`) and optional filters (`status`, `visibility`).
 - Extended `ItinerarySummary` model with optional `visibility` and `status` fields while preserving 100% backward compatibility with Explore and Detail modules.
@@ -1175,6 +1258,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - Strictly preserved backend and Flutter Web codebase without unintended modifications.
 
 ### 26.2. Files Changed
+
 - `frontend/mobile/lib/core/constants/api_constants.dart` (added `userItinerariesEndpoint = '/api/user/itineraries'`)
 - `frontend/mobile/lib/features/explore/data/models/itinerary_summary.dart` (added `visibility` and `status` fields)
 - `frontend/mobile/lib/features/itinerary/data/itinerary_crud_repository.dart` (created)
@@ -1187,6 +1271,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - `docs/ai/09-development-log.md` (appended Session 26)
 
 ### 26.3. Verification & Automated Tests
+
 - **Flutter Mobile Test Suite (`flutter test` in `frontend/mobile`):**
   - **Results:** 42 / 42 tests passed (0 failures, 0 errors).
   - Breakdown:
@@ -1204,6 +1289,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
   - Zero backend code or web frontend code modified.
 
 ### 26.4. Deferred Work
+
 - Itinerary creation wizard and form (`CreateItineraryScreen`) — completed in Session 27.
 - Itinerary day and activity management editors (`ItineraryEditorScreen`, day manager, activity form) — deferred to Phase 2C.
 - Map integration, geocoding, and polyline visualization — deferred to subsequent phases.
@@ -1211,6 +1297,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 ## Session 27 — Flutter Mobile Itinerary CRUD — Phase 2B: Create Itinerary Screen
 
 ### 27.1. Summary
+
 - Implemented the complete itinerary creation flow in Flutter Mobile consuming the existing backend API `POST /api/itineraries`.
 - Added `CreateItineraryRequest` model handling JSON serialization, field sanitization, and `visibility` selection (`PUBLIC` or `PRIVATE`).
 - Extended `ItineraryCrudRepository` with `createItinerary` method submitting authenticated requests with Bearer token and deserializing `ItineraryDetail`.
@@ -1226,6 +1313,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - Maintained strict scope: zero modifications to Backend or Flutter Web code.
 
 ### 27.2. Files Changed
+
 - `frontend/mobile/lib/features/itinerary/data/models/create_itinerary_request.dart` (created)
 - `frontend/mobile/lib/features/itinerary/data/itinerary_crud_repository.dart` (added `createItinerary` method)
 - `frontend/mobile/lib/features/itinerary/presentation/screens/create_itinerary_screen.dart` (created)
@@ -1234,6 +1322,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - `docs/ai/09-development-log.md` (appended Session 27)
 
 ### 27.3. Verification & Automated Tests
+
 - **Flutter Mobile Test Suite (`flutter test` in `frontend/mobile`):**
   - **Results:** 52 / 52 tests passed (0 failures, 0 errors).
   - Breakdown:
@@ -1252,12 +1341,14 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
   - Verified intact (67 / 67 passed previously; backend code untouched).
 
 ### 27.4. Deferred Work
+
 - Day and activity management editor (`ItineraryEditorScreen`, day add/edit/delete, activity form, two-pass reordering UI) — deferred to subsequent phases.
 - Map integration, geocoding, and polyline visualization — deferred to subsequent phases.
 
 ## Session 28 — Flutter Mobile Itinerary CRUD — Phase 2C: Edit and Soft-Delete Itinerary
 
 ### 28.1. Summary
+
 - Implemented editing of itinerary basic information and soft-deletion of the owner's itinerary in Flutter Mobile consuming the existing backend APIs (`PUT /api/itineraries/{id}` and `DELETE /api/itineraries/{id}`).
 - Verified backend contracts:
   - `PUT /api/itineraries/{id}`: accepts `UpdateItineraryRequest` (`title` [3..150], `location` [1..150], `budget` [>= 0], `description`, `coverImage` [<= 500], `theme` [<= 100], `visibility` [`PUBLIC`/`PRIVATE`]). Note: `totalDays` is not part of this request because days are managed separately.
@@ -1287,6 +1378,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - Maintained strict scope: zero modifications to Backend entities or Flutter Web UI.
 
 ### 28.2. Files Changed
+
 - `frontend/mobile/lib/core/network/api_client.dart` (added authenticated `delete` method)
 - `frontend/mobile/lib/features/itinerary/data/itinerary_crud_repository.dart` (added `updateItinerary` and `deleteItinerary`)
 - `frontend/mobile/lib/features/itinerary/data/models/update_itinerary_request.dart` (created)
@@ -1301,6 +1393,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - `docs/ai/09-development-log.md` (appended Session 28)
 
 ### 28.3. Verification & Automated Tests
+
 - **Flutter Mobile Test Suite (`flutter test` in `frontend/mobile`):**
   - **Results:** 68 / 68 tests passed (0 failures, 0 errors).
   - Breakdown:
@@ -1320,6 +1413,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
   - Verified intact (67 / 67 passed previously; backend code untouched).
 
 ### 28.4. Known Limitations & Deferred Work
+
 - Individual day management (creating, editing, deleting days) — deferred to Phase 2D / subsequent phases.
 - Activity management (creating, editing, deleting, reordering activities) — deferred to subsequent phases.
 - Map integration, destination autocomplete, geocoding, and polyline visualization — deferred to subsequent phases.
@@ -1328,6 +1422,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 ## Session 29 — Flutter Mobile Itinerary CRUD — Phase 2D: Day Management
 
 ### 29.1. Summary
+
 - Implemented Day Management for itineraries in Flutter Mobile consuming the existing backend APIs:
   - Add day: `POST /api/itineraries/{id}/days`
   - Edit day: `PUT /api/itineraries/{id}/days/{dayId}`
@@ -1352,6 +1447,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - Maintained strict scope: Zero modifications to Activity CRUD, Day Reordering, Maps/Geocoding, or Flutter Web UI.
 
 ### 29.2. Files Changed & Created
+
 - `frontend/mobile/lib/features/itinerary/data/models/create_day_request.dart` (created)
 - `frontend/mobile/lib/features/itinerary/data/models/update_day_request.dart` (created)
 - `frontend/mobile/lib/features/itinerary/data/models/itinerary_day_detail.dart` (enhanced `displayTitle`)
@@ -1364,6 +1460,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - `docs/ai/09-development-log.md` (appended Session 29)
 
 ### 29.3. Verification & Automated Tests
+
 - **Targeted Day Management Tests (`flutter test test/itinerary_day_management_test.dart`):**
   - **Results:** 17 / 17 tests passed (0 failures, 0 errors).
   - Covered: serialization, optional fields, network endpoints with Bearer tokens, error propagation, dialog rendering & form submission, prefilling values, activity deletion warnings, owner-only action visibility, unauthorized access hiding, delete flow & reload, 1-day deletion prevention, and empty days state.
@@ -1377,6 +1474,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
   - Backend code untouched; verified intact against verified contracts.
 
 ### 29.4. Known Limitations & Deferred Work
+
 - Activity CRUD (creating, editing, deleting, two-pass reordering of activities within a day) — deferred to Phase 2E.
 - Day reordering (moving days up or down) — not supported by current backend contract (day numbering is derived/sequential based on order of creation/deletion).
 - Map integration, destination search, geocoding, and polyline visualization — deferred to Phase 3.
@@ -1385,6 +1483,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 ## Session 30 — Flutter Mobile Itinerary CRUD — Phase 2E: Activity Management
 
 ### 30.1. Summary
+
 - Implemented Activity Management for itinerary days in Flutter Mobile consuming the existing Spring Boot APIs:
   - Add activity: `POST /api/itineraries/{id}/days/{dayId}/activities`
   - Update activity: `PUT /api/itineraries/{id}/days/{dayId}/activities/{activityId}`
@@ -1420,6 +1519,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
     - Automatically reloads detail data and displays success SnackBars on all operations.
 
 ### 30.2. Files Changed & Created
+
 - `frontend/mobile/lib/core/network/api_client.dart` (updated `put` body parameter to `dynamic`)
 - `frontend/mobile/lib/features/itinerary/data/models/create_activity_request.dart` (created)
 - `frontend/mobile/lib/features/itinerary/data/models/update_activity_request.dart` (created)
@@ -1435,6 +1535,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - `docs/ai/09-development-log.md` (appended Session 30)
 
 ### 30.3. Verification & Automated Tests
+
 - **Targeted Activity Management Tests (`flutter test test/itinerary_activity_management_test.dart`):**
   - **Results:** 19 / 19 tests passed (0 failures, 0 errors).
   - Covered: serialization, optional fields, network calls with Bearer tokens, error propagation, dialog rendering & validation, time range validation, prefilling values, delete confirmation, reorder list saving, owner-only UI visibility, hiding actions from non-owners, and detail reloading.
@@ -1448,6 +1549,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
   - Backend code untouched; verified intact against verified contracts.
 
 ### 30.4. Known Limitations & Deferred Work
+
 - Destination lookup / POI selection: The backend does not yet provide a destination search/autocomplete endpoint (`/api/destinations`), so activities are created with `destinationId = null` (fully supported by backend schema) or preserve existing destinations. Destination search will be implemented in Phase 3 (Map Integration).
 - Day reordering (moving entire days up or down) — not supported by current backend contract.
 - Map integration, geocoding, and polyline visualization — deferred to Phase 3.
@@ -1456,6 +1558,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 ## Session 31 — Animation Guidelines & AI Workflow Integration
 
 ### 31.1. Summary
+
 - Integrated comprehensive Flutter-compatible animation guidelines and decision processes into the project's documentation based on upstream principles from the Animate UI specification (`https://animate-ui.com/docs/skills`).
 - Created canonical guideline document `docs/ai/10-animation-guidelines.md`:
   - Established core animation principles: frequency-of-use gating, purpose-driven motion, subtle motion as default, origin and direction anchoring, and physics/easing curves over linear timing.
@@ -1477,6 +1580,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - Documentation-only task: Confirmed zero application source code, UI widgets, or dependencies were altered or added.
 
 ### 31.2. Files Changed & Created
+
 - `docs/ai/10-animation-guidelines.md` (created)
 - `AGENTS.md` (updated)
 - `docs/ai/08-agent-workflow.md` (updated)
@@ -1484,18 +1588,21 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - `docs/ai/09-development-log.md` (appended Session 31)
 
 ### 31.3. Verification & Checks
+
 - Verified all referenced file paths exist in the repository.
 - Verified Markdown syntax, heading levels, and internal relative links.
 - Verified Git diff to confirm strictly documentation files were touched: no Flutter code in `frontend/mobile/` or `frontend/web/`, no Spring Boot code in `backend/`, and no `pubspec.yaml` or `pom.xml` dependency alterations.
 - Confirmed animation analysis requirement is strictly scoped to Flutter UI changes, and backend tasks remain exempt.
 
 ### 31.4. Known Limitations & Next Steps
+
 - Application UI animations have NOT been implemented or modified in this task.
 - Future Flutter UI tasks (e.g., favorite heart micro-interaction, card hover float, or search expansion) will follow the newly codified guidelines in `docs/ai/10-animation-guidelines.md`.
 
 ## Session 32 — Existing UI Animation Enhancements
 
 ### 32.1. Summary
+
 - Audited and improved animations across existing UI features in `frontend/mobile` and `frontend/web` in strict compliance with `docs/ai/10-animation-guidelines.md`.
 - Implemented subtle, physics-based Flutter-native animations across shared widgets and core screens without adding any third-party dependencies or altering application functionality.
 - Supported accessibility and reduced-motion user preferences using `MediaQuery.maybeOf(context)?.disableAnimations` (defaulting to zero-duration / immediate state swap when reduced-motion is requested).
@@ -1503,6 +1610,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - Created a focused automated regression test suite in `frontend/mobile/test/animation_enhancements_test.dart` verifying cross-fades, reduced-motion bypass, password toggles, icon scaling, and micro-interactions.
 
 ### 32.2. Feature Areas Audited & Decisions
+
 1. **Shared Components:**
    - `AppPrimaryButton` (`IMPROVE`): Replaced instant text/spinner layout pop with an `AnimatedSwitcher` (150ms `Curves.easeOutCubic`) preserving layout dimensions and button disabled state. Implemented in both mobile and web.
    - `AppTextField` (`IMPROVE`): Added `AnimatedSwitcher` with `FadeTransition` (150ms) to password visibility toggle icon (`Icons.visibility_outlined` vs `Icons.visibility_off_outlined`) in both mobile and web.
@@ -1525,6 +1633,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
    - Web Moderation & Data Tables (`SKIP`): Kept at Level 0 (no animation) to prioritize administrative productivity and fast data scanning.
 
 ### 32.3. Files Modified & Created
+
 - `Travel_Planner/frontend/mobile/lib/shared/widgets/app_primary_button.dart` (modified)
 - `Travel_Planner/frontend/mobile/lib/shared/widgets/app_text_field.dart` (modified)
 - `Travel_Planner/frontend/mobile/lib/shared/widgets/app_empty_state.dart` (modified)
@@ -1541,6 +1650,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - `Travel_Planner/docs/ai/09-development-log.md` (updated)
 
 ### 32.4. Verification & Checks
+
 - **Dart Format:** `dart format` verified clean across all 13 modified Dart files.
 - **Flutter Mobile Static Analysis (`flutter analyze` in `frontend/mobile`):**
   - Result: 0 issues found.
@@ -1553,6 +1663,7 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 - **Scope Integrity:** Confirmed 0 changes to backend code, APIs, data models, or dependency manifests (`pubspec.yaml`, `pom.xml`).
 
 ### 32.5. Known Limitations & Deferred Work
+
 - Route transitions: Retained platform-adaptive page transitions (`MaterialPageRoute`) rather than custom routing transitions to preserve standard OS navigation expectations.
 - Real hardware observation: Verification was conducted via the automated Flutter widget testing harness and simulated animation tickers; physical on-device observation remains dependent on device availability.
 
@@ -1561,11 +1672,14 @@ Implemented an idempotent, non-destructive development seed data generator (`Dat
 ## 33. Session Entry: Fix Itinerary Visibility UI Dimensions and Newly Created Itinerary Detail Flow (2026-10-27)
 
 ### 33.1. Context and Objective
+
 Resolved two defects in the Travel Planner mobile application (`frontend/mobile`):
+
 1. **Bug 1 — Inconsistent visibility option sizes:** On the itinerary creation screen (`CreateItineraryScreen`) and edit screen (`EditItineraryScreen`), the "Private" (`Riêng tư`) and "Public" (`Công khai`) option cards rendered with unequal heights due to varying text lengths and line wraps across standard mobile viewports (e.g., 360–390dp).
 2. **Bug 2 — Newly created itinerary detail initialization and day/activity management:** Following successful itinerary creation, opening the detail screen displayed empty or unhelpful content, occasionally showing a premature "not found" state before data resolution, and owner day/activity management actions were inaccessible. Investigated and fixed the complete workflow: `Create Itinerary → API Response → Navigation → Detail Initialization → Load Days → Manage Activities`.
 
 ### 33.2. Confirmed Root Causes
+
 1. **Bug 1 Root Cause:**
    - In `CreateItineraryScreen` and `EditItineraryScreen`, visibility options were placed in a horizontal `Row` without cross-axis stretching constraints, and each option's inner `Container` wrapped intrinsic text content.
    - The Vietnamese subtitle for the Public option ("Mọi người đều xem được", 24 chars) wrapped into two lines on narrower screens, while the Private option subtitle ("Chỉ bạn xem được", 17 chars) fit on a single line, causing noticeable height asymmetry between the two cards.
@@ -1577,6 +1691,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
    - **Owner Permission Verification:** Day and activity management controls require `authNotifier.currentUser` to match the itinerary creator username (`currentUsername == creator.username`). Without passing `initialDetail` and authenticated user context, the screen could not immediately determine ownership.
 
 ### 33.3. Implemented Fixes
+
 1. **Visibility Option Consistency (`CreateItineraryScreen` & `EditItineraryScreen`):**
    - Wrapped the visibility options `Row` in an `IntrinsicHeight` widget with `crossAxisAlignment: CrossAxisAlignment.stretch`.
    - Set inner card containers to `height: double.infinity` with `Row(crossAxisAlignment: CrossAxisAlignment.center)` and `Column(mainAxisAlignment: MainAxisAlignment.center)` to ensure identical widths and heights regardless of subtitle line wrapping.
@@ -1591,6 +1706,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
    - Retained full access to day and activity management: owner can add days, add activities per day, edit/delete days, and edit/delete/reorder activities with persistent backend updates.
 
 ### 33.4. Files Modified & Created
+
 - `frontend/mobile/lib/features/itinerary/presentation/screens/create_itinerary_screen.dart` (symmetric visibility cards, pass `initialDetail` on navigation)
 - `frontend/mobile/lib/features/itinerary/presentation/screens/edit_itinerary_screen.dart` (symmetric visibility cards)
 - `frontend/mobile/lib/features/itinerary/presentation/screens/itinerary_detail_screen.dart` (support `initialDetail`, state differentiation, layout safety, RefreshIndicator)
@@ -1600,6 +1716,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 - `docs/ai/09-development-log.md` (appended Session 33 entry)
 
 ### 33.5. Verification & Test Results
+
 - **Automated Tests:**
   - `flutter test test/create_itinerary_test.dart`: 11 / 11 tests passed (0 failures, 0 errors).
     - Verified `Riêng tư` and `Công khai` have identical widths and heights across 390x844 and 360x640 mobile viewports.
@@ -1613,6 +1730,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 - **Scope Integrity:** Backend code unchanged; existing REST endpoints reused; no external dependencies added.
 
 ### 33.6. Manual Verification & Remaining Checks
+
 - ADB device `RFCW8105T0H` was detected as attached with `adb reverse tcp:8080 tcp:8080` active.
 - Manual device checklist to perform when running live app against running backend:
   1. Log in as test user.
@@ -1626,6 +1744,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 ## 34. Session Entry: Investigation and Resolution of Blank Itinerary Detail Screen on Android (2026-10-27)
 
 ### 34.1. Observed Runtime Problem
+
 - On the physical Android device (`RFCW8105T0H`), opening "Chi tiết lịch trình" (Itinerary Detail Screen) rendered:
   - App bar with back button.
   - Screen title "Chi tiết lịch trình".
@@ -1634,6 +1753,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 - No itinerary information, overview hero, day sections, activity cards, loading indicator, empty state, or error message was displayed.
 
 ### 34.2. Verified Root Cause Analysis
+
 1. **Broken Custom Layout in AnimatedSwitcher:**
    - In `itinerary_detail_screen.dart`, `_buildBody()` previously wrapped the state-conditional widget hierarchy in an `AnimatedSwitcher` using an overridden `layoutBuilder`:
      ```dart
@@ -1655,6 +1775,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
    - The elements existed in the tree, so widget tests passed while physical devices displayed a solid white screen.
 
 ### 34.3. Implemented Fixes
+
 1. **Removed `AnimatedSwitcher` from `_buildBody` in `itinerary_detail_screen.dart`:**
    - Switched to direct, deterministic conditional rendering:
      - `itinerary != null` -> immediately returns `_buildContent(itinerary, isOwner)` wrapped in `RefreshIndicator` and `CustomScrollView`.
@@ -1672,11 +1793,13 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
    - Verified that `CustomScrollView` render object size has non-zero width and height.
 
 ### 34.4. Files Modified
+
 - `frontend/mobile/lib/features/itinerary/presentation/screens/itinerary_detail_screen.dart`
 - `frontend/mobile/test/itinerary_detail_test.dart`
 - `docs/ai/09-development-log.md`
 
 ### 34.5. Verification & Test Results
+
 - **Automated Tests:**
   - `flutter test test/itinerary_detail_test.dart`: 7 / 7 passed (100%).
   - Full mobile test suite `flutter test`: 115 / 115 tests passed across all 14 test suites (0 failures, 0 errors).
@@ -1691,6 +1814,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 ## 35. Session Entry: Critical End-to-End Investigation & Resolution: Newly Created Itinerary Detail Display (2026-10-27)
 
 ### 35.1. Persistent Symptom
+
 - Existing sample itineraries (seeded in DB) correctly displayed their detail screens when opened from the Explore screen.
 - When creating a brand-new itinerary with minimum required fields (title, location, totalDays, budget; without description, theme, cover image, or activities):
   - On physical Android devices, opening the detail screen failed to render a complete, customized overview.
@@ -1700,25 +1824,27 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 
 ### 35.2. Mandatory Comparative Trace: Flow A (Sample) vs. Flow B (Newly Created)
 
-| Step / Attribute | Flow A: Sample Itinerary | Flow B: Newly Created Itinerary | Divergence Point |
-| :--- | :--- | :--- | :--- |
-| **Navigation Entry Point** | `ExploreScreen` `onTap` | `CreateItineraryScreen._submit()` | Divergence in caller context & route args |
-| **Route Arguments** | `itineraryId`, `token`, `authNotifier`, `notifier` factory | `itineraryId`, `initialDetail: created`, `token`, `authNotifier`, `crudRepository` | Flow B supplies `initialDetail`; Flow A starts with `initialDetail == null` |
-| **API Endpoint & Method** | `GET /api/itineraries/{id}` | `POST /api/itineraries` followed by `GET /api/itineraries/{id}` | Creation uses POST; detail uses GET |
-| **HTTP Status & Payload** | HTTP 200 with full populated fields | HTTP 201 Created returning `ItineraryDetailResponse` | Both return valid DTOs |
-| **Visibility** | `PUBLIC` (unrestricted access) | `PRIVATE` (default; strict owner authorization required) | **First critical divergence:** `GET /api/itineraries/{id}` requires valid Bearer token matching creator for private itineraries |
-| **Cover Image & Description** | Valid Unsplash URL + rich description | `coverImage: null`, `description: null`, `theme: null` | **Second critical divergence:** Flow A renders image & description text; Flow B had no placeholder for null description |
-| **Days & Activities** | Multi-day schedule with pre-populated activities | 1..N days created with `activities: []` (0 activities per day) | **Third critical divergence:** Flow B days have 0 activities; must display empty activity call-to-action |
-| **Ownership Check** | User is not owner (viewer mode) | User is owner (`currentUser['username'] == creator.username`) | Flow B must render owner controls (Edit, Delete, Add Day, Add Activity) |
-| **Layout & Switching** | Loaded into `CustomScrollView` | Transitioned from `CreateItineraryScreen` | Flow B triggered layout exceptions if `explore_screen.dart` or switcher had stack duplication |
+| Step / Attribute              | Flow A: Sample Itinerary                                   | Flow B: Newly Created Itinerary                                                    | Divergence Point                                                                                                                |
+| :---------------------------- | :--------------------------------------------------------- | :--------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| **Navigation Entry Point**    | `ExploreScreen` `onTap`                                    | `CreateItineraryScreen._submit()`                                                  | Divergence in caller context & route args                                                                                       |
+| **Route Arguments**           | `itineraryId`, `token`, `authNotifier`, `notifier` factory | `itineraryId`, `initialDetail: created`, `token`, `authNotifier`, `crudRepository` | Flow B supplies `initialDetail`; Flow A starts with `initialDetail == null`                                                     |
+| **API Endpoint & Method**     | `GET /api/itineraries/{id}`                                | `POST /api/itineraries` followed by `GET /api/itineraries/{id}`                    | Creation uses POST; detail uses GET                                                                                             |
+| **HTTP Status & Payload**     | HTTP 200 with full populated fields                        | HTTP 201 Created returning `ItineraryDetailResponse`                               | Both return valid DTOs                                                                                                          |
+| **Visibility**                | `PUBLIC` (unrestricted access)                             | `PRIVATE` (default; strict owner authorization required)                           | **First critical divergence:** `GET /api/itineraries/{id}` requires valid Bearer token matching creator for private itineraries |
+| **Cover Image & Description** | Valid Unsplash URL + rich description                      | `coverImage: null`, `description: null`, `theme: null`                             | **Second critical divergence:** Flow A renders image & description text; Flow B had no placeholder for null description         |
+| **Days & Activities**         | Multi-day schedule with pre-populated activities           | 1..N days created with `activities: []` (0 activities per day)                     | **Third critical divergence:** Flow B days have 0 activities; must display empty activity call-to-action                        |
+| **Ownership Check**           | User is not owner (viewer mode)                            | User is owner (`currentUser['username'] == creator.username`)                      | Flow B must render owner controls (Edit, Delete, Add Day, Add Activity)                                                         |
+| **Layout & Switching**        | Loaded into `CustomScrollView`                             | Transitioned from `CreateItineraryScreen`                                          | Flow B triggered layout exceptions if `explore_screen.dart` or switcher had stack duplication                                   |
 
 ### 35.3. Actual Root Causes Identified
+
 1. **Missing Description Placeholder:** `ItineraryDetailScreen._buildOverview` checked `if (itinerary.description != null && itinerary.description!.trim().isNotEmpty)`. When a user created an itinerary without a description, this block rendered nothing at all, violating Section 6 ("Description or an appropriate empty placeholder").
 2. **Missing Visibility & Theme Metadata:** Basic metadata row displayed only location, totalDays, and rating. It omitted the visibility indicator ("Riêng tư" / "Công khai") and theme tag, violating Section 6 requirements.
 3. **Owner Username Comparison Fragility:** `isOwner` checked `currentUsername == itinerary!.creator!.username` using exact case-sensitive matching without whitespace trimming. In environments where usernames vary in casing (e.g. `Traveler` vs `traveler`), owner controls were falsely hidden.
 4. **Residual `AnimatedSwitcher` Layout Exception in `explore_screen.dart`:** `explore_screen.dart` still had the custom `layoutBuilder: (currentChild, previousChildren) => Stack(fit: StackFit.expand, children: [...previousChildren, ?currentChild])`. This duplicated `currentChild` in an expanding stack, throwing `RenderBox was not laid out` during navigation between Explore and Itinerary screens on Android devices.
 
 ### 35.4. Files Changed & Why
+
 - `frontend/mobile/lib/features/itinerary/presentation/screens/itinerary_detail_screen.dart`:
   - Added visibility metadata item (`Riêng tư` with `Icons.lock_outline` or `Công khai` with `Icons.public`) and optional `theme` badge to the overview metadata row.
   - Added an italicized placeholder text (`Chưa có mô tả cho lịch trình này.`) in `AppColors.textSecondary` when `itinerary.description` is null or whitespace.
@@ -1732,6 +1858,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
   - Recorded comparative analysis, divergence points, root causes, test results, and device status.
 
 ### 35.5. Commands & Test Results
+
 - **Spring Boot Backend Test Suite (`backend/`):**
   - Command: `.\mvnw.cmd test`
   - Result: **67 / 67 tests passed (BUILD SUCCESS)**.
@@ -1746,6 +1873,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
   - Result: **No issues found! (0 errors, 0 warnings)**.
 
 ### 35.6. Physical Device Verification Status
+
 - ADB query `adb devices` was executed: device list is currently empty (physical device disconnected).
 - Physical-device verification remains **pending** until the Android device is re-attached and authorized via ADB.
 - Verification procedure once device is connected:
@@ -1760,6 +1888,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 ## 37. Session Entry: End-to-End Refactor of Itinerary Creation, Detail Display, and Complete Schedule Editing Flow (2026-10-27)
 
 ### 37.1. Problem Statement & Scope
+
 - Users reported that after creating a new itinerary and opening its detail screen, the screen displayed nothing (blank screen).
 - Required an evidence-based audit and end-to-end refactoring across Spring Boot and Flutter Mobile covering:
   1. Itinerary creation with validation and duplicate prevention.
@@ -1770,6 +1899,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
   6. Ownership verification across frontend and backend.
 
 ### 37.2. Root Causes Identified & Addressed
+
 1. **Brittle Type Casting in Flutter Network Repositories:**
    - Both `ItineraryRepository` and `ItineraryCrudRepository` asserted `if (response is Map<String, dynamic>)`.
    - Dart VM's `jsonDecode(utf8.decode(response.bodyBytes))` evaluates to `_InternalLinkedHashMap<dynamic, dynamic>`, evaluating `is Map<String, dynamic>` to `false` and throwing `Exception('Phản hồi từ máy chủ không hợp lệ.')` or `ApiException`.
@@ -1782,6 +1912,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
    - `ItineraryDetailScreen._creatorAvatar` rendered `NetworkImage` directly without an `onBackgroundImageError` handler, triggering unhandled exceptions whenever an avatar URL was broken, empty, or unreachable.
 
 ### 37.3. Implementation Details
+
 1. **Spring Boot Backend:**
    - **`DestinationController.java`:** Created controller exposing `GET /api/destinations` (with optional `keyword` filter) and `GET /api/destinations/{id}` for active destinations.
    - **`DestinationRepository.java`:** Added `findByNameContainingIgnoreCaseAndStatus(String keyword, DestinationStatus status)`.
@@ -1795,6 +1926,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
    - **`itinerary_activity_management_test.dart`:** Added tests verifying `ItineraryCrudRepository.getDestinations` parsing and `ActivityFormDialog` destination dropdown selection and submission.
 
 ### 37.4. Verification & Test Results
+
 - **Spring Boot Backend Test Suite:**
   - Command: `.\mvnw.cmd test`
   - Result: **69 / 69 tests passed (BUILD SUCCESS)**.
@@ -1805,15 +1937,16 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
   - Command: `flutter test`
   - Result: **121 / 121 tests passed (100% across all 11 test suites)**.
 
-
 ---
 
 ## 36. Session Entry: Resolution of Blank / Incomplete Detail Screen for Newly Created Itineraries (2026-10-27)
 
 ### 36.1. Problem Statement
+
 - Opening newly created itineraries (e.g. test itinerary `282` with title `"neww"`, location `"đà lạt"`, 3 total days, budget `3,000,000 VND`, theme `"Văn hóa"`, visibility `"PUBLIC"`, creator `userId: 577`, 3 days with `activities: []`, and legitimate nullables: `description`, `coverImage`, `creator.avatar`, and day `date`) resulted in a blank or incomplete detail screen while sample seeded itineraries displayed.
 
 ### 36.2. Verified Root Causes
+
 1. **Brittle Type Assumptions in JSON Deserialization:**
    - In `ItineraryDetail.fromJson`, `ItineraryDayDetail.fromJson`, and `ActivityDetail.fromJson`, nested list iteration and map checks performed `item is Map<String, dynamic>` and `rawBudget is num`.
    - When parsed from runtime HTTP client responses or wrapped maps, collections and nested objects often evaluate to generic `Map` (`_InternalLinkedHashMap<dynamic, dynamic>`), causing `days` or `creator` to be silently skipped or dropped into empty lists / null values.
@@ -1825,6 +1958,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
    - Guarded day card rendering so an empty `activities: []` list displays the designated empty message and the "Thêm hoạt động đầu tiên" action without collapsing the day card or the `CustomScrollView` content area.
 
 ### 36.3. Implementation Details
+
 1. **Model Resiliency (`itinerary_detail.dart`, `itinerary_day_detail.dart`, `activity_detail.dart`, `destination_summary.dart`, `creator_summary.dart`):**
    - Updated nested deserialization to check `item is Map` and transform via `Map<String, dynamic>.from(item as Map)`.
    - Added `int.tryParse` and `num.tryParse` fallbacks for all numeric fields (`itineraryId`, `totalDays`, `budget`, `viewCount`, `favoriteCount`, `ratingCount`, `averageRating`, `dayId`, `dayNumber`, `activityId`, `estimatedCost`, `userId`).
@@ -1839,6 +1973,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
    - Added test `ItineraryDetail.fromJson handles generic Map, string numbers, and nullables`.
 
 ### 36.4. Verification & Test Results
+
 - **Targeted Mobile Tests:**
   - Command: `flutter test test/itinerary_detail_test.dart`
   - Result: **11 / 11 tests passed (100%)**.
@@ -1857,10 +1992,12 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 ## 38. Session Entry: Fix Blank Itinerary Detail Screen When Opened from My Itineraries (2026-10-27)
 
 ### 38.1. Problem Statement
+
 - In the Travel Planner application, tapping an itinerary from **Home / Explore** opened its detail screen successfully, but tapping that **same** itinerary from **My Itineraries** resulted in a blank screen or missing itinerary details, despite the itinerary data existing in MySQL.
 - Traced both navigation paths line-by-line, identified confirmed root causes, implemented a consistent minimal fix, added regression tests, and verified against both automated test suites and the running backend/device environment.
 
 ### 38.2. Trace and Comparison Between Navigation Paths
+
 1. **Path A — Home / Explore (`ExploreScreen`):**
    - User taps `ItineraryCard` in Explore.
    - `Navigator.push` called `ItineraryDetailScreen(itineraryId: itinerary.itineraryId)`.
@@ -1876,6 +2013,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
    - **Root Cause 4 (Absence of Summary Prefill & Unhandled Async Lag):** Navigation from My Itineraries only passed `itineraryId`. While `GET /api/itineraries/{id}` was fetching asynchronously, `itineraryDetail` remained `null`. Any network delay or transient error resulted in a blank white screen rather than displaying the existing itinerary summary information with an inline retry banner.
 
 ### 38.3. Implemented Fixes
+
 1. **Backend Service & DTOs (`backend`):**
    - **`ItinerarySummaryResponse.java` & `ItineraryDetailResponse.java`:** Added `visibility` and `status` fields.
    - **`ItineraryServiceImpl.java`:**
@@ -1894,6 +2032,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
    - `ExploreScreen`: Passed `initialSummary: itinerary` to `ItineraryDetailScreen`.
 
 ### 38.4. Files Modified
+
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/dto/response/ItinerarySummaryResponse.java`
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/dto/response/ItineraryDetailResponse.java`
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/service/impl/ItineraryServiceImpl.java`
@@ -1906,6 +2045,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 - `Travel_Planner/docs/ai/09-development-log.md`
 
 ### 38.5. Verification & Test Results
+
 - **Spring Boot Backend Test Suite:**
   - Command: `.\mvnw.cmd test`
   - Result: **69 / 69 tests passed (0 failures, 0 errors, BUILD SUCCESS)**.
@@ -1919,6 +2059,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
   - Result: **123 / 123 tests passed (100% across all 11 mobile test files)**.
 
 ### 38.6. Runtime Verification & Known Limitations
+
 - **Automated Verification:** Fully verified through comprehensive end-to-end unit and widget regression tests mocking network latency, 0-activity states, and ownership flags.
 - **Physical Device Status:** An Android device (`RFCW8105T0H`) is connected with ADB reverse active (`tcp:8080 tcp:8080`). Flutter application build and hot-restart can be observed live against the running backend server.
 
@@ -1927,6 +2068,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 ## 39. Session Entry: UI/UX Improvement — Itinerary Detail Hierarchy, Day Selector, and Activity Modal Bottom Sheet (2026-10-27)
 
 ### 39.1. Problem Statement
+
 1. **Oversized Header Pushing Days Section Off-Screen:**
    - In `itinerary_detail_screen.dart`, `_buildOverview` occupied excessive vertical screen height (~550dp) due to a 250dp `AspectRatio(16/10)` cover image, loose vertical spacing, full-width creator cards, and multi-line descriptions.
    - Users on standard mobile screens (e.g., 360x640 or 390x844) were forced to scroll substantially before locating the days list and day management actions.
@@ -1937,6 +2079,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
    - Viewing itineraries with multiple days required scrolling past every activity of preceding days to reach a target day.
 
 ### 39.2. Implemented Fixes
+
 1. **Compact, Scannable Itinerary Detail Header (`itinerary_detail_screen.dart`):**
    - Replaced the 250dp cover image with a sleek 110dp banner (or a 76dp compact placeholder when no cover image is provided).
    - Streamlined typography (18sp bold title) and wrapped key metadata in compact chips (location, total days, visibility badge, theme, rating, budget in VND).
@@ -1959,6 +2102,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
    - Enforced client-side ownership restrictions: owner-only management buttons remain strictly hidden from viewers.
 
 ### 39.3. Files Modified
+
 - `frontend/mobile/lib/features/itinerary/presentation/screens/itinerary_detail_screen.dart` (compact header, day selector wrap, day filtering, initial viewport layout)
 - `frontend/mobile/lib/features/itinerary/presentation/widgets/activity_form_dialog.dart` (converted to modal bottom sheet with keyboard adaptation and 88% height cap)
 - `frontend/mobile/test/itinerary_activity_management_test.dart` (added tests for small screen rendering, keyboard insets, sheet dismissal, and error state)
@@ -1967,6 +2111,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 - `docs/ai/09-development-log.md` (appended Session 39 entry)
 
 ### 39.4. Verification & Automated Tests
+
 - **Flutter Mobile Static Analysis:**
   - Command: `flutter analyze` in `frontend/mobile`
   - Result: **No issues found! (0 errors, 0 warnings)**.
@@ -1992,6 +2137,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
   - Result: **69 / 69 tests passed (0 failures, BUILD SUCCESS)**.
 
 ### 39.5. Runtime & Physical Device Status
+
 - **Physical Device Connection:** Android device `RFCW8105T0H` connected with active ADB reverse tunnel (`tcp:8080 tcp:8080`).
 - **Automated Verification:** Fully verified through comprehensive unit and widget regression tests mocking small screens (360x640), software keyboard insets, and CRUD interactions. Live smoke testing is also ready on the connected device against the active Spring Boot backend.
 
@@ -2000,11 +2146,13 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 ## 40. Session Entry: UI/UX Bug Fix — Activity Reordering Inline Interaction (2026-10-27)
 
 ### 40.1. Problem Statement
+
 - **Actual Widget Causing Oversized Overlay:**
   - Tapping the "Sắp xếp" button or selecting "Sắp xếp hoạt động" from the day card's 3-dots popup menu invoked `_handleReorderActivities` in `itinerary_detail_screen.dart`, which called `showReorderActivitiesDialog`.
   - In `reorder_activities_dialog.dart`, `showReorderActivitiesDialog` rendered an unconstrained centered `Dialog(BoxConstraints(maxHeight: 560))`. On mobile devices (e.g. 640–800px screens), this covered almost the entire screen, completely obscured the itinerary background context, and disrupted the user's travel planning flow.
 
 ### 40.2. Implemented Fixes
+
 1. **Native In-Place Activity Reordering in `ItineraryDayCard`:**
    - Converted `ItineraryDayCard` from a `StatelessWidget` to a `StatefulWidget` managing inline reorder state (`_isReordering`, `_isSaving`, `_items`).
    - Tapping "Sắp xếp" or selecting "Sắp xếp hoạt động" now toggles inline reorder mode directly within the day card — opening **zero dialogs and zero full-screen overlays**.
@@ -2026,6 +2174,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
    - Wired `onSaveActivityOrder` callback to each `ItineraryDayCard` for owners, automatically reloading itinerary detail on success.
 
 ### 40.3. Files Modified
+
 - `frontend/mobile/lib/features/itinerary/presentation/widgets/itinerary_day_card.dart` (converted to StatefulWidget with native inline activity reordering, drag handles, Wrap action buttons, and order persistence)
 - `frontend/mobile/lib/features/itinerary/presentation/widgets/activity_timeline_item.dart` (wrapped badge row in Expanded Wrap to prevent horizontal overflow on narrow screens)
 - `frontend/mobile/lib/features/itinerary/presentation/widgets/reorder_activities_dialog.dart` (converted from oversized dialog to compact modal bottom sheet with 75% height cap)
@@ -2034,6 +2183,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 - `docs/ai/09-development-log.md` (appended Session 40 entry)
 
 ### 40.4. Verification & Automated Tests
+
 - **Flutter Mobile Static Analysis:**
   - Command: `flutter analyze` in `frontend/mobile`
   - Result: **No issues found! (0 errors, 0 warnings)**.
@@ -2048,6 +2198,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
   - Result: **133 / 133 tests passed (100% across all 11 test suites)**.
 
 ### 40.5. Physical Android Device Status
+
 - **Device Connection:** Android device `RFCW8105T0H` connected with active reverse tunnel (`tcp:8080 tcp:8080`).
 - **Verification Summary:** All automated widget tests simulating small Android screen dimensions (360x640dp), drag gestures, inline reordering, cancelation, and API error reconciliation pass with 0 errors and 0 overflows. Live smoke-testing on the connected hardware device is running against the active Spring Boot backend.
 
@@ -2056,10 +2207,12 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 ## 41. Session Entry: Runtime Layout Diagnosis — Missing Day Heading & 260dp Blank Gap (2026-10-28)
 
 ### 41.1. Problem Statement
+
 - **Reported Anomaly:** On connected Android physical device (`RFCW8105T0H`), the itinerary detail screen showed an unexpected ~260dp (~731 physical px) blank gap between the itinerary overview and the day selector chips. The Day Section Heading (`Lịch trình theo ngày` and `Thêm ngày`) was visually missing.
 - **Task Scope:** Strictly diagnostic only. No UI redesign, no speculative margin/padding tweaks, no layout hierarchy changes.
 
 ### 41.2. Diagnostic Methodology & Instrumentation
+
 1. **Runtime Measurement Instrumentation:**
    - Attached controlled `GlobalKey`s inside `itinerary_detail_screen.dart`: `_overviewKey`, `_headingKey`, `_daySelectorKey`, `_firstDayCardKey`, `_overviewSliverKey`, `_headingSliverKey`, `_selectorSliverKey`, and `_scrollKey`.
    - Utilized `WidgetsBinding.instance.addPostFrameCallback` with change-signature memoization to prevent log spam.
@@ -2091,6 +2244,7 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
      ```
 
 ### 41.3. Proven Root Cause
+
 1. **Global Theme Definition in `lib/core/theme/app_theme.dart` (lines 90-98):**
    - `outlinedButtonTheme` defines `minimumSize: const Size.fromHeight(48)`.
    - In Flutter, `Size.fromHeight(48)` resolves to `Size(double.infinity, 48)`.
@@ -2101,11 +2255,13 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
    - `RenderSliverToBoxAdapter` containing the heading crashes during `performLayout()`, rendering no text or buttons (`NOT MOUNTED / NO SIZE`), while occupying a 260.00dp corrupted sliver extent in the viewport layout before the Day Selector.
 
 ### 41.4. Verification & Testing
+
 - `flutter analyze` in `frontend/mobile`: 0 issues found.
 - `flutter test test/itinerary_detail_test.dart`: 12/12 tests passed (where `theme: AppTheme.lightTheme` was not previously supplied to MaterialApp).
 - Independent layout crash test using `AppTheme.lightTheme` + `isOwner: true`: Reproduced exact identical `BoxConstraints forces an infinite width` and `RenderBox was not laid out: 'hasSize' is false` assertion failures.
 
 ### 41.5. Proposed Minimal Fix
+
 - Set `minimumSize: Size.zero` and `tapTargetSize: MaterialTapTargetSize.shrinkWrap` on `OutlinedButton.styleFrom` for the `"Thêm ngày"` button in `itinerary_detail_screen.dart`, or sanitize `outlinedButtonTheme` in `app_theme.dart` to avoid `Size.fromHeight(48)`. Implementation pending user confirmation.
 
 ---
@@ -2113,9 +2269,11 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 ## 42. Session Entry: UI Bug Fix — Minimal Scoped Fix for Itinerary Detail 260dp Blank Gap (2026-10-28)
 
 ### 42.1. Problem & Context
+
 - The itinerary detail screen on Android physical devices exhibited a persistent 260dp blank vertical gap and missing day-section header due to `OutlinedButton.icon` inheriting `minimumSize: const Size.fromHeight(48)` from global `AppTheme`. This attempted to enforce `minWidth = double.infinity` within a horizontal `Row`, causing an assertion failure in `RenderConstrainedBox` and aborting sliver layout.
 
 ### 42.2. Implemented Minimal Scoped Fix
+
 - **Scoped Style Override in `itinerary_detail_screen.dart`:**
   - Added `minimumSize: Size.zero` to `OutlinedButton.styleFrom` on the "Thêm ngày" button inside the Day Section Header (`Row`).
   - Preserved standard Material Design tap-target accessibility padding without forcing `MaterialTapTargetSize.shrinkWrap`.
@@ -2123,16 +2281,19 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
   - Did **not** modify `CustomScrollView`, sliver ordering, padding, margins, physics, or widget hierarchy.
 
 ### 42.3. Animation Guidelines Compliance (docs/ai/10-animation-guidelines.md)
+
 - **Motion Level Selection:** Level 0 (None) / Direct state rendering.
 - **Frequency-of-Use Justification:** The day-section header and action buttons are static structural navigation anchors on the itinerary detail screen. Adding motion to header buttons or sliver anchors would introduce visual instability and delay the user's travel planning tasks.
 - **Lifecycle & Accessibility:** No controllers or tickers were introduced. Touch-target accessibility requirements are preserved.
 
 ### 42.4. Files Modified
+
 - `frontend/mobile/lib/features/itinerary/presentation/screens/itinerary_detail_screen.dart`: Added `minimumSize: Size.zero` to "Thêm ngày" `OutlinedButton.icon` style.
 - `frontend/mobile/test/itinerary_detail_test.dart`: Imported `AppTheme` and added 2 focused widget tests testing owner view (heading + "Thêm ngày" with zero exceptions) and non-owner view under `AppTheme.lightTheme`.
 - `docs/ai/09-development-log.md`: Appended Session 42 entry.
 
 ### 42.5. Verification & Testing
+
 - **Flutter Analyze:** `flutter analyze` in `frontend/mobile` -> **No issues found (0 warnings, 0 errors)**.
 - **Focused Widget Tests:** `flutter test test/itinerary_detail_test.dart` -> **14 / 14 tests passed (100%)**.
   - Confirmed `Lịch trình theo ngày` and `Thêm ngày` render cleanly with `AppTheme.lightTheme`.
@@ -2146,9 +2307,11 @@ Resolved two defects in the Travel Planner mobile application (`frontend/mobile`
 ## 43. Session Entry: Daily Activity Reordering UI Diagnosis, Fix, and Physical Android Verification (2026-10-28)
 
 ### 43.1. Context & Objective
+
 Investigated and resolved a UI issue in the daily activity reordering feature of the Flutter mobile app. Followed strict requirement to reproduce directly on the physical Android phone (`RFCW8105T0H`), collect runtime evidence, trace root cause, implement minimal scoped fix, and verify reordering and data persistence directly on the physical phone.
 
 ### 43.2. Reproduction & Runtime Evidence on Physical Device (`RFCW8105T0H` / Samsung SM-A346E)
+
 1. **Device Setup & Connectivity:**
    - Physical phone detected: `RFCW8105T0H` (Samsung Galaxy A34 5G, Android 16, API 36).
    - Configured `adb reverse tcp:8080 tcp:8080` bridging the local Spring Boot backend.
@@ -2176,6 +2339,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Followed by `RenderBox was not laid out: RenderParagraph ... hasSize: false` and corrupted `RenderFlex` layout.
 
 ### 43.3. Proven Root Cause
+
 1. **Global `elevatedButtonTheme` in `lib/core/theme/app_theme.dart` (lines 68-89):**
    - Configured with `minimumSize: const WidgetStatePropertyAll<Size>(Size.fromHeight(48))`.
    - In Flutter, `Size.fromHeight(48)` defines `width = double.infinity`.
@@ -2196,17 +2360,20 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Consequently, "Lưu thứ tự" failed to render, "Hủy" mispositioned at (0, 0) over item 1's handle, and the reorder interface was rendered broken and unusable.
 
 ### 43.4. Minimal Scoped Fix
+
 - In `frontend/mobile/lib/features/itinerary/presentation/widgets/itinerary_day_card.dart` line 456:
   - Added `minimumSize: Size.zero` to `ElevatedButton.styleFrom` for the "Lưu thứ tự" button.
 - Did **not** alter global themes, API contracts, screen architecture, or unrelated widgets.
 - Preserved existing touch targets, padding (`EdgeInsets.symmetric(horizontal: 16, vertical: 8)`), and design system tokens.
 
 ### 43.5. Animation Guidelines Compliance (`docs/ai/10-animation-guidelines.md`)
+
 - **Motion Level Selection:** Level 1 (Subtle Micro-interactions).
 - **Existing Smooth Transitions:** Utilized Flutter's built-in `ReorderableListView` elevation transition via `proxyDecorator` (`Material(elevation: 4, borderRadius: 10)`).
 - **Compliance:** Fixed layout constraint crash without introducing unbounded tickers, jank, or disruptive layout jumps.
 
 ### 43.6. Verification & Test Results
+
 - **Static Analysis:** `flutter analyze` -> `No issues found! (ran in 2.6s)`.
 - **Targeted Automated Tests:** `flutter test test/itinerary_activity_management_test.dart`:
   - Added regression test `Inline reordering renders with AppTheme.lightTheme without BoxConstraints forces an infinite width error`.
@@ -2223,6 +2390,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 ## Session 44 — Mobile Bottom Navigation Bar & Top-Right Notification UI
 
 ### 44.1. Objective and Architecture Selection
+
 - Replaced the previous top-navigation/popup access model on mobile with a clean, ergonomic bottom navigation bar containing five icon-only destinations.
 - Moved notification entry points to an accessible bell icon in the top-right area across main screens.
 - **Navigation Architecture:** Built `MainNavigationShell` (`lib/shared/navigation/main_navigation_shell.dart`) using `IndexedStack` hosted within a root `Scaffold`.
@@ -2231,6 +2399,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
   - **Modal/Sub-screen Isolation:** Secondary screens (`LoginScreen`, `RegisterScreen`, `ItineraryDetailScreen`, `NotificationsScreen`) are pushed onto the root Navigator, cleanly covering the bottom bar without unwanted navigation overlays.
 
 ### 44.2. Five Destinations Implementation Status
+
 1. **Explore / Home (Index 0, Default):**
    - Reused existing `ExploreScreen`.
    - Icons: `Icons.explore_outlined` (unselected), `Icons.explore` (selected, `AppColors.primary`).
@@ -2253,15 +2422,18 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Added unauthenticated guest empty state (`AppEmptyState`) with direct "Đăng nhập" button to eliminate perpetual loading spinners when not authenticated.
 
 ### 44.3. Top-Right Notification UI
+
 - Implemented `NotificationsScreen` (`lib/features/notifications/presentation/screens/notifications_screen.dart`) displaying a clean empty state ("Chưa có thông báo").
 - Placed `IconButton(tooltip: 'Thông báo', icon: Icon(Icons.notifications_outlined))` in the top-right `AppBar.actions` across `ExploreScreen`, `CommunityScreen`, `SavedItinerariesScreen`, and `ProfileScreen`.
 - Strict UI-only scope: no fake unread badges, push notification libraries, or unverified polling endpoints.
 
 ### 44.4. Animation & Design System Compliance
+
 - **Gating:** Followed `docs/ai/10-animation-guidelines.md` (Level 0/1). Tab switching is instant via `IndexedStack` to ensure maximum responsiveness.
 - **Visuals:** Icon-only bottom bar (`showSelectedLabels: false`, `showUnselectedLabels: false`), active tint with brand primary accent (`AppColors.primary`), touch targets >= 48dp, and full accessibility tooltips and semantics.
 
 ### 44.5. Files Changed & Created
+
 - `frontend/mobile/lib/features/notifications/presentation/screens/notifications_screen.dart` (created)
 - `frontend/mobile/lib/features/social/presentation/screens/community_screen.dart` (created)
 - `frontend/mobile/lib/features/saved_itineraries/presentation/screens/saved_itineraries_screen.dart` (created)
@@ -2274,6 +2446,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 - `docs/ai/09-development-log.md` (appended Session 44)
 
 ### 44.6. Verification & Automated Tests
+
 - **Static Analysis:** `flutter analyze` -> `No issues found! (ran in 1.5s)`.
 - **Targeted Test Suite:** `flutter test test/bottom_navigation_test.dart` -> `10/10 passed`.
 - **Comprehensive Mobile Suite:** `flutter test` -> `146/146 passed (0 failures, 0 errors across all 12 test suites)`.
@@ -2282,6 +2455,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 ## Session 45 — Remove Profile Dropdown from Explore App Bar
 
 ### 45.1. Objective and Scope
+
 - Removed the profile section (avatar, username, dropdown arrow, and `PopupMenuButton`) from the top-right app bar of the Flutter mobile Explore screen (`frontend/mobile/lib/features/explore/presentation/screens/explore_screen.dart`).
 - Retained the notification bell icon button on the right, keeping it fully functional to navigate to `NotificationsScreen`.
 - Retained the Travel Planner brand logo and title on the left without layout disruption.
@@ -2292,6 +2466,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
   - Preserved the guest "Đăng nhập" button when unauthenticated.
 
 ### 45.2. Files Changed
+
 - `frontend/mobile/lib/features/explore/presentation/screens/explore_screen.dart`: Removed `PopupMenuButton<String>`, avatar, username text, dropdown arrow, and unused imports (`profile_screen.dart`, `my_itineraries_screen.dart`). Retained the notification bell and guest login button.
 - `frontend/mobile/lib/features/profile/presentation/screens/profile_screen.dart`: Added "Lịch trình của tôi" button navigating to `MyItinerariesScreen`; exposed constructor parameter `ProfileRepository? repository` for testability.
 - `frontend/mobile/lib/shared/navigation/main_navigation_shell.dart`: Forwarded optional `ProfileRepository? profileRepository` to `ProfileScreen`.
@@ -2299,6 +2474,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 - `docs/ai/09-development-log.md`: Appended Session 45 entry.
 
 ### 45.3. Verification & Automated Tests
+
 - **Static Analysis:** `flutter analyze` -> `No issues found! (ran in 3.4s)`.
 - **Targeted Test Suite:** `flutter test test/bottom_navigation_test.dart` -> `12/12 passed (100%)`.
 - **Full Test Suite:** `flutter test` -> `148/148 passed (100% across all 12 test files)`.
@@ -2307,6 +2483,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 ## Session 46 — Fix Explore Category Filter UI and Selection Logic
 
 ### 46.1. Root Cause of the Incorrect Selection Behavior
+
 - In `ExploreNotifier.setQuickTheme(String? theme)`:
   - Tapping "Tất cả" passed `null` as the theme argument (`isAll ? null : theme`).
   - When a category (e.g., "Nghỉ dưỡng") was active, `_filter.theme == theme` (`'Nghỉ dưỡng' == null`) evaluated to `false`.
@@ -2314,6 +2491,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
   - In `ExploreFilter.copyWith`: `theme: clearTheme ? null : (theme ?? this.theme)`. Because `clearTheme` defaulted to `false`, passing `theme: null` evaluated `null ?? this.theme` back to `this.theme` ("Nghỉ dưỡng"), preventing "Tất cả" from ever clearing the active category.
 
 ### 46.2. Implementation Details
+
 1. **Removed Checkmark Icon on Category Chips:**
    - In `frontend/mobile/lib/features/explore/presentation/screens/explore_screen.dart`, added `showCheckmark: false` to `FilterChip`.
    - Selected category styling continues to use the existing brand dark pill (`selectedColor: AppColors.textPrimary`) and white text (`Colors.white`, `FontWeight.w600`) with zero checkmark icon on the left.
@@ -2325,6 +2503,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
      - Tapping "Xóa tất cả" retains its original behavior via `resetAllFilters()`, resetting search keyword, filter criteria, and sort to defaults.
 
 ### 46.3. Files Changed
+
 - `frontend/mobile/lib/features/explore/presentation/screens/explore_screen.dart`: Added `showCheckmark: false` to `FilterChip`.
 - `frontend/mobile/lib/features/explore/presentation/explore_notifier.dart`: Updated `setQuickTheme` to explicitly clear theme when `theme == null` or toggled off.
 - `frontend/mobile/test/explore_test.dart`: Added unit and widget regression tests verifying initial state, checkmark absence, category selection, "Tất cả" tap clearing, filter preservation, and "Xóa tất cả".
@@ -2332,6 +2511,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 - `docs/ai/09-development-log.md`: Appended Session 46 entry.
 
 ### 46.4. Verification & Test Results
+
 - **Static Analysis:** `flutter analyze` -> `No issues found! (ran in 1.5s)`.
 - **Targeted Test Suite:** `flutter test test/explore_test.dart` -> `16/16 passed (100%)`.
 - **Full Test Suite:** `flutter test` -> `150/150 passed (100% across all 12 test files)`.
@@ -2341,33 +2521,38 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 ## 47. Session Entry: Itinerary Comments API and Mobile UI (2026-10-31)
 
 ### 47.1. Summary
+
 - Implemented paginated public comments and authenticated comment creation for public active itineraries.
 - Added the mobile comments section to public active itinerary details, including submission and pagination.
 - Branch: `feature/comments`. Commit information was not recorded during this task.
 
 ### 47.2. Files Changed
+
 - Backend: comment request/response DTOs, controller, service, paginated repository query, atomic itinerary comment counter update, and GET security rule.
 - Mobile: comment model, repository, notifier, detail-screen section, and API route constant.
 - Documentation: API contract and this development log.
 
 ### 47.3. Business Rules and UI
+
 - Blank comment content is rejected. Only `ACTIVE` comments are listed, newest first.
 - Comment edit/delete and eligibility based on itinerary reuse remain unimplemented because the functional specification marks those rules as unconfirmed.
 - The mobile section provides loading, empty, error, submit, and load-more states. Motion level 0 (none) was selected for high-frequency comment submission and list updates; no animation controller is used.
 
 ### 47.4. Verification
-- Tests, static analysis, and builds were not run in this session.
 
+- Tests, static analysis, and builds were not run in this session.
 
 ## 48. Session Entry: Map Integration Audit and Implementation Planning (2026-10-31)
 
 ### 48.1. Objective and Scope
+
 - Performed a comprehensive technical audit of the current project codebase across Backend (Spring Boot), Mobile (Flutter), Web (Flutter Web), and Database (MySQL) regarding itinerary destinations, activities, geographical coordinates, and map functionality.
 - Evaluated available map technologies (Google Maps Platform, Mapbox, OpenStreetMap with Leaflet/flutter_map, Goong Maps).
 - Formulated a detailed, multi-phase technical implementation plan for integrating map rendering, location search, and day-by-day route visualization.
 - **Strict Scope Constraint:** Audit and planning ONLY. No application source code, configuration files, database schemas, or dependencies were modified or installed.
 
 ### 48.2. Key Audit Findings
+
 1. **Database & Models:**
    - `Destination` entity possesses `latitude` and `longitude` fields (`DECIMAL(10, 7)`) and `address`.
    - `Activity` entity allows nullable `destination_id`, but has no direct coordinates or custom location fields.
@@ -2384,6 +2569,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Zero map rendering packages installed.
 
 ### 48.3. Architectural Decisions & Deliverables
+
 - Created comprehensive report: `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` covering all 16 required sections.
 - Recommended architecture:
   - **Client Map Engine:** `flutter_map` (OpenStreetMap / Carto tiles) for 100% free, cross-platform canvas rendering without credit cards, native build issues, or surprise billing.
@@ -2392,23 +2578,25 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 - Structured an 8-phase implementation roadmap (Phase 0 through Phase 7).
 
 ### 48.4. Verification
+
 - All findings verified against actual source code files in `backend/`, `frontend/mobile/`, `frontend/web/`, and `docs/`.
 - Git status verified clean (no code or configuration changes).
-
 
 ## 49. Session Entry: Refinement of the Map Integration Plan (2026-10-31)
 
 ### 49.1. Objective and Scope
+
 - Refined and improved the existing Map Integration Plan directly in `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` in place, without creating separate plan files.
 - Verified actual Spring Boot version from `pom.xml` (`spring-boot-starter-parent` v4.1.1 on Java 22).
 - Standardized Activity location data modeling, Destination catalog permissions, per-day route calculation semantics, and provider cost/policy disclosures.
 - **Strict Scope Constraint:** Documentation only. No application source code, database schemas, dependencies, or configuration files were modified.
 
 ### 49.2. Key Refinements Incorporated
+
 1. **Activity Location Model:** Explicitly defined three mutually exclusive states:
-   - *Catalog Destination:* `destinationId != null`, all custom fields null.
-   - *Custom Location:* `destinationId == null`, custom fields (`customLocationName`, `customAddress`, `latitude`, `longitude`, `placeId`, `locationProvider`) populated with coordinate bounds validation (`[-90..90]`, `[-180..180]`).
-   - *No Location:* all fields null.
+   - _Catalog Destination:_ `destinationId != null`, all custom fields null.
+   - _Custom Location:_ `destinationId == null`, custom fields (`customLocationName`, `customAddress`, `latitude`, `longitude`, `placeId`, `locationProvider`) populated with coordinate bounds validation (`[-90..90]`, `[-180..180]`).
+   - _No Location:_ all fields null.
    - Disambiguated `Activity.name` (action description) versus `customLocationName` (physical venue).
 2. **Destination Catalog RBAC:** Regular users can attach custom locations to their own activities without admin approval; only `ROLE_ADMIN` can manage shared catalog entries via `/api/admin/destinations`.
 3. **Route API Standardization:** Standardized on `GET /api/itineraries/{id}/days/{dayId}/route`. Routes are calculated strictly per day. If road routing fails, the system returns an explicitly labeled `ESTIMATED_INDICATIVE` fallback.
@@ -2416,17 +2604,19 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 5. **Architectural Pruning & Deferrals:** Deferred `Itinerary.latitude/longitude`, replaced persistent database search caching with in-memory Caffeine caching for Phase 2, and deferred marker clustering until POIs exceed 40.
 
 ### 49.3. Verification
+
 - `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` updated in place as the single source of truth.
 - `git status` verified: only documentation files updated (`09-development-log.md` and `11-map-integration-audit-and-plan.md`).
-
 
 ## 50. Session Entry: Final Refinement of the Map Integration Plan (2026-10-31)
 
 ### 50.1. Objective and Scope
+
 - Performed a final refinement of `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` directly in place to address tile security, pricing accuracy, route fallback fidelity, and authorization guards.
 - **Strict Scope Constraint:** Documentation only. No application source code, database schemas, dependencies, or configuration files were modified.
 
 ### 50.2. Key Refinements Incorporated
+
 1. **Tile Security & Architecture:** Clarified that Flutter clients request map tiles directly from tile CDNs (e.g. CartoDB/MapTiler) to prevent Spring Boot connection pool saturation. Public client tile tokens are restricted at the provider level, while geocoding and routing master secrets remain strictly server-side.
 2. **Pricing & Free-Tier Nuance:** Removed absolute claims ("100% free", "zero financial risk"). Explicitly decoupled free software libraries (MIT), open map data (ODbL), tile hosting infrastructure, geocoding, and routing services. Marked unverified quotas as requiring confirmation from official provider documentation.
 3. **Route Fallback Fidelity:** In `ESTIMATED_INDICATIVE` fallback mode, `totalDurationSeconds` is set to `null` (never inventing an estimate), and `directDistanceMeters` explicitly reports straight-line distance. The client UI distinguishes road routes (solid line) from indicative fallbacks (dashed line with banner).
@@ -2434,18 +2624,20 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 5. **Phase 0 Configuration:** Standardized on the existing secure configuration pattern (`${ENV_VAR:default}`) in `application.properties`, separating client tile endpoints from private backend geocoding/routing credentials without committing secrets.
 
 ### 50.3. Verification
+
 - `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` updated in place as the single source of truth.
 - `git status` verified: only documentation files modified (`09-development-log.md` and `11-map-integration-audit-and-plan.md`).
-
 
 ## 51. Session Entry: Technical Refinement of the Map Integration Plan (2026-10-31)
 
 ### 51.1. Objective and Scope
+
 - Conducted a comprehensive technical refinement of `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` directly in place, incorporating six key architectural refinements identified during final plan review.
 - Verified existing codebase conventions: Spring Security role-based matching in `SecurityConfig.java`, backend Activity request DTOs (`CreateActivityRequest`, `UpdateActivityRequest`), Flutter Mobile models (`create_activity_request.dart`, `update_activity_request.dart`), and Flutter environment configuration (`--dart-define`).
 - **Strict Scope Constraint:** Documentation only. No application source code, database schemas, dependencies, or configuration files were modified.
 
 ### 51.2. Key Refinements Incorporated
+
 1. **Tile Configuration Delivery & Network Architecture (Section 3.1 & 16.1):**
    - Explicitly separated private backend configurations (`application.properties`) from client-side map tile configurations.
    - Flutter Mobile directly requests map tiles from tile providers (CartoDB / MapTiler) using `--dart-define` (`MAP_TILE_URL_TEMPLATE`, `MAP_TILE_API_KEY`, `MAP_TILE_ATTRIBUTION`), avoiding Spring Boot thread pool starvation.
@@ -2453,7 +2645,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 2. **Custom Location Validation & Reverse-Geocoding Resilience (Section 8.2 & 10.3):**
    - Solidified the three-state location model (Catalog Destination, Custom Pin, No Location).
    - If a custom pin is placed, `latitude` and `longitude` are mandatory, but `customLocationName`, `customAddress`, `placeId`, and `locationProvider` remain optional.
-   - Reverse-geocoding failures or network timeouts never block saving an activity with a pin. UI provides a deterministic fallback: *"Vị trí đã ghim"* ("Pinned location").
+   - Reverse-geocoding failures or network timeouts never block saving an activity with a pin. UI provides a deterministic fallback: _"Vị trí đã ghim"_ ("Pinned location").
 3. **Routing Provider & Travel Mode Compatibility (Section 11.2 & 14.1):**
    - Specified provider travel mode capabilities (e.g., public OSRM demo only supports `driving`, while GraphHopper/ORS support `driving`, `walking`, `cycling`).
    - If a requested mode is unsupported by the active upstream routing provider, the backend returns HTTP 400 Bad Request with an explicit descriptive error message, strictly forbidding silent mode conversions (e.g. driving instead of walking).
@@ -2470,25 +2662,27 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Public GET operations remain on `/api/destinations`. Regular users manage ad-hoc locations strictly on their owned activities without requiring catalog modifications.
 
 ### 51.3. Verification
+
 - `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` updated directly in place with all six technical refinements.
 - Verified clean repository state: zero application source code, schema migrations, or package dependencies modified.
 - Verified file consistency against existing Java and Dart models.
 
-
 ## 52. Session Entry: Strict Free-Only Architecture & Quota Safeguards Revision (2026-10-31)
 
 ### 52.1. Objective and Scope
+
 - Conducted a comprehensive audit and in-place revision of `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` to strictly enforce a **100% free-software, free-API, and free-tier architecture**.
 - Mandated zero financial exposure: no paid APIs, no subscriptions, no automatic billing, no paid overages, and no mandatory credit card registration.
 - Verified all official pricing, quotas, rate limits, credit card policies, and terms of service across providers as of **October 2026**.
 - **Strict Scope Constraint:** Documentation only. No application source code, database schemas, dependencies, or configuration files were modified.
 
 ### 52.2. Key Refinements Incorporated
+
 1. **Official Provider Terms Verification (October 2026):**
-   - *CARTO Basemaps:* Free up to 5,000,000 tile requests/month for non-commercial/academic use; no credit card required; hard suspension/support contact on limit without automatic billing.
-   - *OpenRouteService (HeiGIT):* Free 2,000 requests/day (40 req/min) directions; funded by research/humanitarian grants; no credit card required; hard HTTP 429 stop.
-   - *LocationIQ:* Free 5,000 requests/day (2 req/sec); no credit card required; hard HTTP 429 stop without auto-upgrade.
-   - *Universal Google Maps URLs:* Free universal deep-link navigation intents (`https://www.google.com/maps/dir/?api=1&...`); zero API keys, SDKs, or billing accounts required.
+   - _CARTO Basemaps:_ Free up to 5,000,000 tile requests/month for non-commercial/academic use; no credit card required; hard suspension/support contact on limit without automatic billing.
+   - _OpenRouteService (HeiGIT):_ Free 2,000 requests/day (40 req/min) directions; funded by research/humanitarian grants; no credit card required; hard HTTP 429 stop.
+   - _LocationIQ:_ Free 5,000 requests/day (2 req/sec); no credit card required; hard HTTP 429 stop without auto-upgrade.
+   - _Universal Google Maps URLs:_ Free universal deep-link navigation intents (`https://www.google.com/maps/dir/?api=1&...`); zero API keys, SDKs, or billing accounts required.
 2. **Standardized Cost Classification Table (Section 9):**
    - Categorized all components into `FREE SOFTWARE`, `FREE TIER`, `SELF-HOSTED`, `OPTIONAL PAID` (Banned), and `UNVERIFIED`.
    - Explicitly banned Google Maps Platform paid APIs and Mapbox SDK/services from project dependencies to eliminate accidental billing risks.
@@ -2498,23 +2692,25 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Local Haversine formula implemented on backend to calculate `ESTIMATED_INDICATIVE` straight-line geometry and distance when road routing is unavailable, requiring zero external API requests.
 4. **Core Feature Independence & Decoupled Architecture:**
    - Guaranteed that core travel planning workflows (`Create Activity -> Pin Location -> Save Coordinates -> Open Map -> Display Marker`) operate 100% locally from internal MySQL records and Flutter canvas rendering.
-   - Dropping a pin on the map saves exact coordinates even if reverse geocoding fails, times out, or is exhausted (fallback label: *"Vị trí đã ghim"*).
+   - Dropping a pin on the map saves exact coordinates even if reverse geocoding fails, times out, or is exhausted (fallback label: _"Vị trí đã ghim"_).
 5. **Implementation Roadmap Alignment (Phases 0–7):**
    - Re-anchored the 8 implementation phases so that external geocoding and routing are strictly decoupled optional enhancements that never block core feature delivery.
 
 ### 52.3. Verification
+
 - `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` updated directly in place with complete free-only requirements and verified citations.
 - `git status` verified clean: zero application source code, schema migrations, or package dependencies modified.
-
 
 ## 53. Session Entry: Free-Only Map Architecture Accuracy & Precision Review (2026-10-31)
 
 ### 53.1. Objective and Scope
+
 - Conducted a targeted accuracy review and refinement of `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` to resolve specific technical nuances, provider terms, and legal/licensing boundaries.
 - Refined quotas, caching policies, license classifications, and fallback behaviors to eliminate unverified assumptions.
 - **Strict Scope Constraint:** Documentation only. No application source code, database schemas, dependencies, or configuration files were modified.
 
 ### 53.2. Key Refinements Incorporated
+
 1. **CARTO Basemaps Precision (Section 1, 8.2, 8.3, 9):**
    - Explicitly distinguished the 5,000,000 monthly tile request ceiling for non-commercial/academic use from the 1,000,000 monthly limit for commercial use.
    - Documented the project's non-commercial assumption (academic university project `TLCN`) and mandated formal reassessment before any commercialization.
@@ -2544,18 +2740,20 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Confirmed that single-JVM in-memory token bucket rate limiting does not require any paid commercial license.
 
 ### 53.3. Verification
+
 - `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` updated directly in place with complete accuracy and verified terms.
 - `git status` clean: zero application source code, schema migrations, or package dependencies modified.
-
 
 ## 54. Session Entry: Provider Quota & CARTO Fair-Use Error Handling Correction (2026-10-31)
 
 ### 54.1. Objective and Scope
+
 - Conducted a targeted correction of `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` to resolve OpenRouteService Standard plan quota figures and CARTO fair-use error handling semantics.
 - Aligned all figures with official provider documentation at `https://openrouteservice.org/plans/` and `https://carto.com/legal/basemap-terms/`.
 - **Strict Scope Constraint:** Documentation only. No application source code, database schemas, dependencies, or configuration files were modified.
 
 ### 54.2. Key Corrections Incorporated
+
 1. **OpenRouteService Standard Plan Quotas (Section 8.1, 8.2, 8.3, 9):**
    - Corrected Geocoding, Reverse Geocoding, and Geocoding Autocomplete daily quotas from 3,000 requests/day to the verified official Standard Plan ceiling: **1,000 requests/day** and **100 requests/minute**.
    - Preserved Directions V2 quota at **2,000 requests/day** and **40 requests/minute**.
@@ -2567,17 +2765,20 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Updated source citation to include official terms at `https://carto.com/legal/basemap-terms/`.
 
 ### 54.3. Verification
+
 - All occurrences of outdated quota figures ("3,000" and "3k" for ORS) verified completely resolved.
 - Verified clean repository state: zero application source code, database schemas, or build configurations modified.
 
 ## 55. Session Entry: Cloudinary Image Upload and Device Gallery Selection (2026-11-01)
 
 ### 55.1. Objective and Scope
+
 - Implemented authenticated image upload for profile avatars and itinerary cover images, with device gallery selection and previews in the Flutter mobile application.
 - Added the Explore header avatar action to open the existing Profile bottom tab.
 - Branch: `develop`. No commit was created.
 
 ### 55.2. Implementation
+
 - Added `POST /api/media/images`, protected by the existing JWT security chain. The endpoint accepts JPEG, PNG, and WebP signatures up to 5 MiB, signs upload parameters on the server, and returns only a Cloudinary `secureUrl`.
 - Cloudinary configuration is read from `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`; no credential values are stored in source files.
 - Added gallery picker, local preview, client-side size feedback, multipart upload, and reuse of the existing `avatar` and `coverImage` URL fields. No database migration was required.
@@ -2586,6 +2787,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 - Set `kotlin.incremental=false` in `frontend/mobile/android/gradle.properties` to avoid incremental compiler cache close failures during Android builds.
 
 ### 55.3. Verification
+
 - `flutter analyze`: passed with no issues.
 - `flutter test`: passed, 152 tests.
 - `backend/.\mvnw.cmd test`: passed, 73 tests with zero failures or errors.
@@ -2595,40 +2797,48 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 ## 56. Session Entry: Prevent Profile Null-Check Crash After Login (2026-11-01)
 
 ### 56.1. Objective and Root Cause
+
 - Investigated the Flutter red error screen shown after logging in from the Profile tab.
 - `ProfileScreen` only loaded profile state during initialization and did not listen to `AuthNotifier`. Logging in on the pushed login route could leave the underlying Profile screen unauthenticated with `_profile == null`; after navigation, `_profileView()` force-unwrapped the missing value.
 
 ### 56.2. Fix
+
 - `ProfileScreen` now listens for authentication changes, loads the profile when a token becomes available, and clears profile state on logout or token removal.
 - Added a safe missing-profile/error state so a missing profile cannot trigger a null-check exception.
 
 ### 56.3. Verification
+
 - `flutter analyze lib/features/profile/presentation/screens/profile_screen.dart`: passed with no issues.
 - No tests were run for this correction.
 
 ## 57. Session Entry: Fix Profile Bio Multiline Text Field Assertion (2026-11-01)
 
 ### 57.1. Objective and Root Cause
+
 - Investigated the Flutter assertion shown when editing the Profile bio field.
 - The field used `TextInputAction.newline` and multiple lines while inheriting the default single-line keyboard type, violating Flutter's `TextFormField` configuration assertion.
 
 ### 57.2. Fix
+
 - Set the bio field keyboard type to `TextInputType.multiline`.
 - Confirmed the existing save request sends `bio` and the backend profile service persists and returns it; the assertion prevented the editor from being used to submit that value.
 
 ### 57.3. Verification
+
 - `flutter analyze lib/features/profile/presentation/screens/profile_screen.dart`: passed with no issues.
 - No tests were run for this correction.
 
 ## 58. Session Entry: Diagnose Profile Image Save Failure (2026-11-01)
 
 ### 58.1. Findings
+
 - The device log lines reference Android Zygote/Chrome process startup and do not identify the backend request failure.
 - The visible snackbar text matches the backend's generic unhandled-exception response. The screenshot alone does not distinguish image upload from the subsequent profile update.
 - The backend stack trace identified the root cause: `NoClassDefFoundError: org/reactivestreams/Publisher` while invoking Spring `RestClient`.
 - After resolving that missing runtime class, the next trace identified a Jackson 2/3 type mismatch: Spring Boot 4's Jackson 3 mapper could not deserialize into `com.fasterxml.jackson.databind.JsonNode`.
 
 ### 58.2. Diagnostic Changes
+
 - The profile save flow now identifies whether an API error occurred during image upload or profile update.
 - The backend generic exception handler now logs the request method/path and exception stack trace. It does not log credentials, request bodies, or image data.
 - Cloudinary upload now distinguishes provider HTTP rejection, connection failure, other REST client failures, and unexpected processing exceptions; provider responses expose only the HTTP status to the app, while unexpected causes are logged server-side.
@@ -2636,15 +2846,16 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 - Changed the Cloudinary response node type to `tools.jackson.databind.JsonNode`, matching Spring Boot 4's Jackson 3 message converter.
 
 ### 58.3. Verification
+
 - `flutter analyze lib/features/profile/presentation/screens/profile_screen.dart`: passed with no issues.
 - `backend/.\mvnw.cmd -q -DskipTests compile`: passed with the runtime dependency and Jackson 3 response type.
 - `backend/.\mvnw.cmd -q test`: passed, 73 tests with zero failures or errors.
 - No live Cloudinary upload was run for this correction.
 
-
 ## 59. Session Entry: Redesign and Implementation of Section-Based Explore Homepage (2026-11-01)
 
 ### 59.1. Objective and Architecture Audit
+
 - **Objective:** Redesign the Travel Planner mobile Explore screen (`frontend/mobile/lib/features/explore/presentation/screens/explore_screen.dart`), transforming the single vertical scrolling list into a structured, section-based travel discovery interface.
 - **Backend & Database Audit Findings:**
   - The `itineraries` database table contains `visibility`, `status`, `view_count`, `favorite_count`, `rating_count`, `theme`, and `created_at`.
@@ -2653,6 +2864,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
   - Implemented an authentic server-side recommendation endpoint without inventing mock models or introducing unauthorized database schema modifications.
 
 ### 59.2. Backend Implementation
+
 1. **`ItineraryRepository.java`:**
    - Added `List<Itinerary> findByUser_UserId(Integer userId);` to fetch itineraries authored by a specific user.
 2. **`ItineraryService.java` & `ItineraryServiceImpl.java`:**
@@ -2672,6 +2884,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - All 75 backend tests passing (`mvnw.cmd test`).
 
 ### 59.3. Frontend Implementation
+
 1. **API & Data Layer:**
    - `lib/core/constants/api_constants.dart`: Added `static const String recommendationsEndpoint = '/api/itineraries/recommendations';`.
    - `lib/features/explore/data/explore_repository.dart`: Added `getRecommendations({int page = 0, int size = 6, String? token})`.
@@ -2696,36 +2909,39 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Added viewing-all top navigation banner with back button to cleanly dismiss "Xem tất cả" mode.
 
 ### 59.4. Verification Results
+
 - `flutter analyze`: **0 issues found** (0 errors, 0 warnings, 0 lints).
 - Backend tests (`mvnw.cmd test`): **75 tests passed, 0 failures, 0 errors**.
 - Frontend new tests (`test/explore_sections_test.dart`): **13 tests passed, 0 failures**.
 - Frontend existing tests (`test/explore_test.dart`): **16 tests passed, 0 failures**.
 - Full test suite verified across all 14 mobile test files.
 
-
 ## 60. Session Entry: Remove Horizontal Theme Filter Chip Row from Homepage (2026-11-01)
 
 ### 60.1. Objective and Scope
+
 - Removed the horizontal theme filter chip row (`Tất cả`, `Nghỉ dưỡng`, `Phượt`, `Ẩm thực`, etc.) rendered immediately beneath the search bar on the Explore homepage (`explore_screen.dart`).
 - Narrowly scoped UI change: preserved the search bar, advanced filter button, Section E "Khám phá theo chủ đề" section, and all theme filtering functionality in the dedicated Explore/search results view.
 - Zero modifications to backend APIs, database schemas, recommendation algorithms, homepage discovery sections, itinerary cards, or navigation.
 
 ### 60.2. Implementation Details
+
 - Removed the `SizedBox(height: 40, child: ListView.builder(...))` widget hosting the horizontal theme filter chips in `explore_screen.dart`.
 - Removed genuinely unused `_categoryThemes` list state from `_ExploreScreenState`.
 - Retained `setQuickTheme(...)` and `ExploreFilter` theme filtering in `ExploreNotifier` for "Khám phá theo chủ đề" (`ThemeCategoryCard`) and the advanced filter bottom sheet (`FilterBottomSheet`).
 - Updated `test/explore_test.dart` to assert that no `FilterChip` widgets remain on the homepage, while verifying that activating theme filters dynamically displays the active filter summary chip and cleanly preserves search keywords.
 
 ### 60.3. Verification Results
+
 - `flutter analyze`: Passed with 0 issues found.
 - `flutter test test/explore_test.dart`: Passed, 16/16 tests.
 - `flutter test test/explore_sections_test.dart`: Passed, 13/13 tests.
 - Full Flutter test suite: 165/165 tests passed across all 14 test suites.
 
-
 ## 61. Session Entry: Fix Excessive Vertical Spacing on Explore Homepage (2026-11-01)
 
 ### 61.1. Problem & Root Cause Analysis
+
 - **Problem:** Following the removal of the horizontal theme filter chips row from the Explore screen, an excessive vertical gap (~40px) was observed between the search bar pill and the first content section ("Chuyến đi nổi bật") on physical Android devices.
 - **Root Cause:**
   1. An unconditional `const SizedBox(height: 8)` widget remained immediately above `Expanded(child: _buildBody(...))`, which was an orphan remnant of the old layout between the chips row and the content list.
@@ -2734,6 +2950,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
   4. Cumulative vertical gap: 12px (search bar bottom) + 8px (`SizedBox`) + 20px (`SectionHeader` top) = 40px.
 
 ### 61.2. Implementation Details
+
 1. **`section_header.dart`:**
    - Added configurable `final double topPadding;` parameter to `SectionHeader`, defaulting to `20` to preserve the exact spacing between all subsequent sections (Section E, B, C, D, F).
 2. **`explore_screen.dart`:**
@@ -2743,22 +2960,24 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Resulting gap between SearchBar and "Chuyến đi nổi bật" reduced from 40px to 16px (6px + 10px), perfectly matching the app's 16px horizontal margin grid without layout distortion or negative margins.
 
 ### 61.3. Physical Device Verification (Samsung Galaxy A34 5G - SM-A346E)
+
 - Connected to physical device `RFCW8105T0H`.
 - Built debug APK and installed onto physical device.
 - Captured before (`before_fix.png`) and after (`after_fix.png`) screenshots directly from the device.
 - Visually confirmed that the excessive 40px gap was eliminated, Section A sits naturally 16px below the search bar, spacing across all other sections remains uniform (20px), and scrolling and bottom navigation operate seamlessly.
 - Verification: `flutter analyze` passed with 0 issues; all 29 explore tests passed.
 
-
 ## 62. Session Entry: Map Integration Plan Re-Audit & Implementation Readiness (2026-11-02)
 
 ### 62.1. Objective and Scope
+
 - Conducted a comprehensive technical re-audit of the map integration plan (`docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md`) against the latest source code in Spring Boot backend, Flutter mobile, and Flutter web.
 - Evaluated the technical correctness, architectural soundess, and operational risk of all major proposals.
 - Prepared an updated, actionable implementation roadmap with explicit phase boundaries and dependencies.
 - **Strict Scope Constraint:** Audit and preparation only. No application source code, database schema migrations, dependencies, or configuration files were modified.
 
 ### 62.2. Key Codebase Findings & Reality Check
+
 1. **Spring Boot 4.1.1 & Jackson 3 Compatibility:**
    - Spring Boot 4 uses Jackson 3 (`tools.jackson.databind`), not Jackson 2 (`com.fasterxml.jackson.databind`), for message conversion in `RestClient`. Any JSON parsing for upstream LocationIQ or OpenRouteService APIs must adhere to Jackson 3 to prevent `NoClassDefFoundError` or deserialization exceptions (as resolved in Session 58).
 2. **Backend Service Layer Architecture Gap:**
@@ -2771,6 +2990,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - `destinations` holds coordinates (`DECIMAL(10, 7)`). `activities` currently has no coordinate columns and relies exclusively on nullable `destination_id`. Adding additive columns (`custom_location_name`, `custom_address`, `latitude`, `longitude`, `place_id`, `location_provider`) is backwards-compatible and avoids catalog pollution.
 
 ### 62.3. Systematic Proposal Evaluation Summary
+
 - **VALID (Ready to Implement):**
   - Map provider strategy & provider independence (CARTO tiles, LocationIQ geocoding, ORS routing, Haversine fallback, universal deep links).
   - Flutter map rendering engine (`flutter_map: ^7.0.2` with `latlong2: ^0.9.1`).
@@ -2796,6 +3016,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
   - Automatic production failover to public OSM tiles or OSRM demo server (violates terms of service).
 
 ### 62.4. Phased Implementation Roadmap
+
 - **Phase 0:** Free Map Environment Setup & Configuration (`flutter_map`, `latlong2`, `url_launcher`, `MapConfig.java`, `map_constants.dart`).
 - **Phase 1:** Activity Location Data Support & Schema Evolution (`Activity.java`, `CreateActivityRequest`, `UpdateActivityRequest`, `ActivityResponse`, Dart models).
 - **Phase 2:** Backend Location Services, Rate Limiting & Admin Destination APIs (`DestinationService`, `LocationService`, Caffeine, Bucket4j, `SecurityConfig`, Jackson 3).
@@ -2806,20 +3027,22 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 - **Phase 7:** Flutter Web Admin Destination Management (`AdminDestinationsScreen`, Web map picker).
 
 ### 62.5. Implementation Readiness Assessment
+
 - **Status:** **`READY WITH REVISIONS`**.
 - **Recommended First Phase:** **Phase 0 (Setup & Configuration)** followed immediately by **Phase 1 (Activity Location Data Model & DTOs)** upon user approval.
 - **Verification:** `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` updated directly in place. Git working directory remains clean (zero application source code or configuration changes made).
 
-
 ## 63. Session Entry: Supplementary Map Implementation Readiness Review (2026-11-02)
 
 ### 63.1. Objective and Scope
+
 - Conducted a focused supplementary implementation readiness review on `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md`.
 - Resolved outstanding architectural, operational, and data-integrity questions across provider decoupling, dual-tier rate limiting, distributed caching limitations, atomic coordinate validation, and routing edge-case semantics.
 - Verified test suites and investigated static analysis diagnostic exit codes.
 - **Strict Scope Constraint:** Review and documentation only. No application source code, dependencies, database schema, or configuration files were modified.
 
 ### 63.2. Provider Decoupling & Vendor Independence
+
 1. **Client Map Tiles (`AppMapView`):**
    - Eliminated any direct coupling between Flutter UI widgets and CARTO.
    - Introduced the generic `MapTileConfig` model (`urlTemplate`, `attribution`, `subdomains`, `minZoom`, `maxZoom`).
@@ -2830,10 +3053,11 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Enabled seamless provider replacement without altering controller contracts, rate limiting, or caching logic.
 
 ### 63.3. Rate Limiting & Caching Deep-Dive
+
 1. **Dual-Tier Rate Limiting:**
    - Evaluated IP-based vs authenticated user rate limiting.
-   - *Guest Tier:* Keyed by client IP (`30 requests/minute/IP`).
-   - *Authenticated Tier:* Keyed by user identity `auth:<username>` (`60 requests/minute/user`).
+   - _Guest Tier:_ Keyed by client IP (`30 requests/minute/IP`).
+   - _Authenticated Tier:_ Keyed by user identity `auth:<username>` (`60 requests/minute/user`).
    - Avoids false-positive lockouts for legitimate users sharing an IP on university Wi-Fi or mobile CGNAT.
 2. **Distributed & Multi-Instance Limitations:**
    - Documented that single-JVM in-memory Bucket4j resides in heap memory; in a clustered deployment, requests distributed across $N$ instances effectively multiply the limit by $N$, and node restarts wipe token counters.
@@ -2845,19 +3069,21 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Cache failure handling: Read/write errors bypass the cache; stale data is served when upstream providers fail or time out.
 
 ### 63.4. Activity Location Data Integrity
+
 1. **Three Mutually Exclusive Modes:**
-   - *Catalog Destination:* `destinationId != null`, all custom fields null.
-   - *Custom Location:* `destinationId == null`, mandatory atomic coordinate pair, optional custom name/address/place_id/provider.
-   - *No Location:* all location fields null.
+   - _Catalog Destination:_ `destinationId != null`, all custom fields null.
+   - _Custom Location:_ `destinationId == null`, mandatory atomic coordinate pair, optional custom name/address/place_id/provider.
+   - _No Location:_ all location fields null.
 2. **Atomic Coordinate Pair Validation:**
    - Enforced `(lat == null && lng == null) || (lat != null && lng != null)`. Supplying one without the other throws `HTTP 400 Bad Request`.
    - Bounds validation: $-90.0 \le \text{latitude} \le 90.0$ and $-180.0 \le \text{longitude} \le 180.0$.
 3. **Mutual Exclusivity Enforcement:**
    - Providing both `destinationId` and custom coordinates throws `HTTP 400 Bad Request`.
 4. **UI Fallback Resilience:**
-   - Dropping a pin without reverse geocoding assigns the deterministic fallback label: *"Vị trí đã ghim"* ("Pinned location").
+   - Dropping a pin without reverse geocoding assigns the deterministic fallback label: _"Vị trí đã ghim"_ ("Pinned location").
 
 ### 63.5. Routing Reliability, Edge Cases & Authorization
+
 1. **Route Type Separation:**
    - `ACTUAL_ROAD`: Road routing via ORS; solid primary polyline.
    - `ESTIMATED_INDICATIVE`: Local Haversine fallback; `totalDurationSeconds: null` (never invented), `directDistanceMeters` populated; dashed amber polyline with prominent user disclaimer banner.
@@ -2865,7 +3091,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 2. **Edge Cases:**
    - Empty day -> `INSUFFICIENT_WAYPOINTS`, `NONE`, HTTP 200.
    - Single stop -> `INSUFFICIENT_WAYPOINTS`, single marker pin, HTTP 200.
-   - Missing coordinates -> filtered out; counter chip displayed (*"X hoạt động không có vị trí"*).
+   - Missing coordinates -> filtered out; counter chip displayed (_"X hoạt động không có vị trí"_).
    - Duplicate coordinates -> deduplicated for upstream routing; preserved in response.
    - Reordered activities -> sequence dynamically follows `displayOrder ASC`; route cache key changes, guaranteeing automatic invalidation.
 3. **Security & Ownership Guards:**
@@ -2874,6 +3100,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Privacy checks: public active trips accessible to all; private/draft trips require owner JWT or `ROLE_ADMIN`.
 
 ### 63.6. Quality Verification & Static Analysis
+
 1. **`flutter analyze` Diagnostic Investigation:**
    - Analyzed exit code 1: single advisory `info - Unnecessary use of multiple underscores. Try using '_' - test\filter_bottom_sheet_test.dart:25:43 - unnecessary_underscores`.
    - Verified pre-existing: committed in `70c151d` (Session 59, 2026-11-01).
@@ -2885,67 +3112,76 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - `git diff --stat` confirms only documentation files were updated (`11-map-integration-audit-and-plan.md` and `09-development-log.md`). Zero code or configuration files modified.
 
 ### 63.7. Implementation Readiness Verdict
+
 - **Status:** **`READY WITH REVISIONS`**.
 - All open technical questions and architectural decisions are codified in `11-map-integration-audit-and-plan.md`.
 - Implementation is halted pending explicit human approval before beginning Phase 0.
 
-
 ## 64. Session Entry: Finalization of Map Integration Plan (2026-11-02)
 
 ### 64.1. Objective and Scope
+
 - Finalized `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` following the Final Map Implementation Readiness Review.
 - Supplemented missing technical rules: activity location state transitions, database migration sequencing, provider decoupling abstractions, dual-tier rate limiting, detailed Caffeine cache key construction, service-layer route authorization, Haversine UI semantics, and provider verification classifications.
 - Refined phase boundaries and measurable acceptance criteria to ensure foundational stability before UI integration.
 - **Strict Scope Constraint:** Documentation only. No application source code, dependencies, database schema, or configuration files were modified.
 
 ### 64.2. Activity Location State Transitions & Legacy Data
+
 - **Transition Mechanics:** Codified update logic for transitions between Catalog Destination, Custom Location, and No Location. Switching to Catalog clears all custom location fields; switching to Custom Location clears `destinationId`; switching to No Location clears all location fields.
 - **Backend Enforcement:** Enforced in `ItineraryServiceImpl`; requests attempting to combine `destinationId` with custom coordinates are rejected with `HTTP 400 Bad Request`.
 - **Legacy Activity Data Compatibility:** Verified that existing rows in `activities` will receive `NULL` for new columns, naturally mapping to Catalog Destination (if `destination_id != null`) or No Location (if `destination_id == null`) without requiring conversion scripts.
 
 ### 64.3. Database Migration & Backward Compatibility
+
 - **Additive Schema Evolution:** Only additive columns (`custom_location_name`, `custom_address`, `latitude`, `longitude`, `place_id`, `location_provider`) and index `idx_activities_coordinates` added in Phase 1; no column deletions or renames.
 - **Layer Update Sequencing:** Standardized the safe implementation sequence: Database Schema $\longrightarrow$ JPA Entity (`Activity.java`) $\longrightarrow$ DTOs (`CreateActivityRequest`, `UpdateActivityRequest`, `ActivityResponse`) $\longrightarrow$ Service (`ItineraryServiceImpl`) $\longrightarrow$ Flutter models (`create_activity_request.dart`, etc.) $\longrightarrow$ UI forms (`ActivityFormDialog`).
 - **Rollback & Verification:** Defined verification queries and safe rollback SQL. Confirmed existing Activity CRUD workflows are completely preserved.
 
 ### 64.4. Rate Limiting, Caching & Provider Protection
+
 - **Dual-Tier Protection:** Guest tier (30 req/min/IP) vs Authenticated tier (60 req/min/user keyed by `auth:<username>`), eliminating false-positive lockouts on shared university Wi-Fi or cellular CGNAT.
 - **Cluster & Restart Limitations:** Documented single-JVM Bucket4j heap limitations in clustered environments, identifying the Redis/Lettuce drop-in migration path for future horizontal scaling.
 - **Caffeine Cache Specifications:** Detailed composite cache keys (including query normalization, limit, search type, language, and rounded coordinates), TTLs (24h for search/reverse-geocode, 12h for routes), and maximum capacities.
 - **Input Constraints & Log Hygiene:** Enforced query length (2–100 chars), autocomplete result limits (max 20), and waypoint limits (max 25). Explicitly mandated masking API keys in application logs.
 
 ### 64.5. Routing Authorization & Reliability Semantics
+
 - **Service-Layer Authorization:** `GET /api/itineraries/{id}/days/{dayId}/route` enforces that guests can only view public active trips; owners can view their own trips in any state; admins have global access; soft-deleted trips return 404; and `dayId` must strictly belong to `itineraryId` (rejecting cross-itinerary day injection with 400).
 - **Haversine Fallback Rules:** Explicitly defined `ESTIMATED_INDICATIVE` as straight-line distance only; strictly forbade inferring travel duration (`totalDurationSeconds = null`); mandated prominent warning banners in the UI.
 - **Edge Case Semantics:** Codified behavior for empty days (0 activities), single stops (single marker, no polyline), missing coordinates (filtered with UI badge), duplicate coordinates (deduplicated for routing query), and activity reordering (cache auto-invalidated via coordinate sequence hash).
 
 ### 64.6. Provider Verification Status
+
 - Categorized provider assumptions into `CONFIRMED (DOCS)` (CARTO 5M academic ceiling, LocationIQ 5k req/day with $\le 48\text{h}$ caching, ORS 2k directions/day, Google Maps URL intents) versus `UNVERIFIED (LIVE SIGNUP REQUIRED)` (live account registration credit-card prompt).
 - Mandated that quotas and timeouts must never be hardcoded in application logic, but configured dynamically via properties and environment variables.
 
 ### 64.7. Refined Phase Boundaries
+
 - **Phase 0 (Environment & Dependencies):** Strictly limited to dependency setup, configuration classes, and basic map initialization. **Zero database schema changes, zero Activity DTO changes, and zero business API implementations.**
 - **Phase 1 (Activity Location Data Model):** Schema evolution, JPA entity, DTOs, service validation, and Flutter models.
 - **Phase 2 (Backend Provider Infrastructure):** `DestinationService`, strategy interfaces (`GeocodingProvider`, `RoutingProvider`), LocationIQ, Caffeine, Bucket4j, and security whitelisting.
 - **Phases 3–7:** UI map infrastructure, location picker, detail map view, route polylines, and Web Admin.
 
 ### 64.8. Verification & Git Summary
+
 - **Modified Files:**
   - `Travel_Planner/docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md`
   - `Travel_Planner/docs/ai/09-development-log.md`
 - **Source Code Integrity:** Verified with `git status` that zero application code, dependencies, XML/YAML files, or database schemas were modified.
 - **Status:** **`READY FOR IMPLEMENTATION (PENDING PHASE 0 APPROVAL)`**. All planning and audit requirements are complete. Implementation is halted awaiting user instruction to begin Phase 0.
 
-
 ## 65. Session Entry: Map Integration Plan Consistency Fixes (2026-11-02)
 
 ### 65.1. Objective and Scope
+
 - Performed consistency refinement on `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` in response to audit feedback.
 - Restored the comprehensive 18-section architecture document, preserving all prior research, cost classifications, provider evaluations, prohibited pattern rules, Vietnamese error copy, and quality verification findings.
 - Resolved 6 specific technical consistency issues: database migration with `ddl-auto=update` and realistic rollback constraints, Phase 0 scope confinement (deferring `MapConfig.java` to Phase 2), authenticated rate-limit keying via internal numeric user ID, fully specified route cache keys, verified authorization compatibility matching source code enums and 404 enumeration-defense behavior, and provider verification metadata.
 - **Strict Scope Constraint:** Documentation only. Zero modifications to Java, Dart, XML, YAML, application configs, dependencies, or database schemas.
 
 ### 65.2. Database Migration with `ddl-auto=update` & Realistic Rollback Constraints
+
 - **Schema Evolution Mechanics:** Documented how `spring.jpa.hibernate.ddl-auto=update` applies additive columns automatically on startup in development when `Activity.java` is updated. Documented composite indexing via `@Table(name = "activities", indexes = { @Index(name = "idx_activities_coordinates", columnList = "latitude, longitude") })`.
 - **Schema Verification Checklist:** Provided verification queries (`DESCRIBE activities;`, `SHOW INDEX FROM activities;`, `SELECT COUNT(*) FROM activities WHERE latitude IS NOT NULL;`).
 - **Realistic Rollback Analysis:**
@@ -2955,21 +3191,25 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 - **CRUD Preservation:** Confirmed all existing activities with catalog destinations or no locations remain 100% backward-compatible, with zero conversion scripts required.
 
 ### 65.3. Phase 0 Backend Simplification
+
 - **Phase 0 Confined to Mobile:** Reassessed backend requirements in Phase 0 and confirmed that `MapConfig.java` is completely unused until Phase 2 (when external location providers and endpoints are introduced).
 - **Zero Backend Changes in Phase 0:** Removed backend tasks from Phase 0 entirely. Phase 0 now strictly focuses on mobile dependencies (`flutter_map: ^7.0.2`, `latlong2: ^0.9.1`, `url_launcher: ^6.3.1`), `MapConstants.dart`, and initial rendering smoke tests.
 - **Phase 2 Destination:** Moved `MapConfig.java` and provider property specifications directly into Phase 2 where they are actually consumed.
 
 ### 65.4. Rate Limiting Identity & Real-World Constraints
+
 - **Internal Numeric User ID Keying:** Authenticated users are keyed by `auth:user:<userId>` (internal numeric ID extracted securely from JWT `UserPrincipal.getId()`), not usernames or emails, ensuring quota consistency across username updates.
-- **Shared-IP Realities:** Clarified that shared-IP isolation applies *only* to authenticated users. Unauthenticated guests behind shared networks (campus Wi-Fi, dormitories, mobile cellular CGNAT) still share the single guest rate limit bucket (`ip:<clientIp>`). Added UI guidance prompting guests to log in for dedicated quota upon encountering HTTP 429.
+- **Shared-IP Realities:** Clarified that shared-IP isolation applies _only_ to authenticated users. Unauthenticated guests behind shared networks (campus Wi-Fi, dormitories, mobile cellular CGNAT) still share the single guest rate limit bucket (`ip:<clientIp>`). Added UI guidance prompting guests to log in for dedicated quota upon encountering HTTP 429.
 - **Multi-Instance Deployment Reality:** Documented that in-memory Bucket4j is bound to the single JVM heap. For multi-node deployments, documented the seamless transition to Redis (`bucket4j-redis` / Lettuce).
 
 ### 65.5. Route Cache Key Specification
+
 - **Fully Specified Composite Key:** Formatted as `route:{version}:{provider}:{mode}:{optionsHash}:{waypointsCoordsHash}`.
 - **Components:** Version (`v1`), provider (`ors`), travel mode (`driving-car`, `foot-walking`), options hash (MD5/SHA256 hex of normalized routing options), and waypoint coordinates hash (MD5/SHA256 hex of ordered sequence of coordinates rounded to 5 decimal places, ~1.1m precision).
 - **Auto-Invalidation:** Any change in activity display order, stop addition/removal, or coordinate modification alters `waypointsCoordsHash`, automatically triggering a cache miss and recalculation.
 
 ### 65.6. Authorization Compatibility with Codebase Reality
+
 - **Verified Enums:** Verified from source code that `ItineraryStatus` contains `ACTIVE`, `HIDDEN`, `DELETED` (no `DRAFT`), and `Visibility` contains `PUBLIC`, `PRIVATE`. Removed all non-existent status references across the plan.
 - **Service Logic Matching:** Replicated the exact access control pattern of `ItineraryServiceImpl.java:330-342`:
   - `DELETED` trips return HTTP 404 (`ResourceNotFoundException`).
@@ -2978,20 +3218,22 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
   - Day ownership verification: `day.getItinerary().getId().equals(itineraryId)` must match, rejecting cross-itinerary day injection with HTTP 400.
 
 ### 65.7. Research Preservation & Verification Metadata
+
 - **18 Complete Sections Restored:** Preserved all original sections: Executive Summary, Current Implementation Audit, Existing Data Model & ERD, Backend Audit, Mobile Audit, Web Audit, Database Audit, Map Technology Evaluation, Cost Classification & Quota Reference Table, Disallowed Services & Prohibited Architecture Patterns, Billing & Quota-Exhaustion Safeguards, Target Architecture & Decoupled Data Flow, Proposed Database Changes, Proposed API Contracts, Revised Implementation Roadmap (Phases 0–7), Risks & Mitigation, Testing & Acceptance Criteria, Verification Summary & Next Steps.
 - **Provider Metadata & Dates:** Documented October/November 2026 verification dates, official URLs, and clear classification into `CONFIRMED (DOCS)` vs `UNVERIFIED (LIVE SIGNUP REQUIRED)` for live account registration flows.
 
 ### 65.8. Verification & Git Summary
+
 - **Modified Files:**
   - `Travel_Planner/docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md`
   - `Travel_Planner/docs/ai/09-development-log.md`
 - **Source Code Integrity:** Verified with `git status` that zero application code, dependencies, XML/YAML files, or database schemas were modified.
 - **Status:** **`READY FOR IMPLEMENTATION (PENDING PHASE 0 APPROVAL)`**. All consistency corrections are applied, documented, and verified.
 
-
 ## 66. Session Entry: Final Map Plan Polish & Architectural Refinements (2026-11-02)
 
 ### 66.1. Objective and Scope
+
 - Conducted the final polish of `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` addressing four specific technical refinement items:
   1. Trusted reverse proxy whitelist and anti-spoofing IP resolution for guest rate limiting.
   2. Targeted dependency phase allocation (confining Phase 0 to `flutter_map` and `latlong2`, moving `url_launcher` to Phase 6).
@@ -3000,17 +3242,20 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 - **Strict Scope Constraint:** Documentation only. No source code, dependencies, configuration files, or database schemas were modified.
 
 ### 66.2. Trusted Proxy Whitelist & Guest Rate Limiting (§11.3, §14.1, §15 Phase 2)
+
 - **Anti-Spoofing Rule:** Documented that client-provided `X-Forwarded-For` or `X-Real-IP` headers must never be trusted blindly, as attackers could trivially spoof arbitrary IP addresses on each request to circumvent the 30 req/min guest rate limit.
 - **Trusted Whitelist Resolution:** Forwarded IP headers are inspected only when the direct TCP connecting socket (`request.getRemoteAddr()`) matches an explicitly configured trusted reverse proxy whitelist (`app.security.trusted-proxies`).
 - **Fallback to Remote Address:** When no trusted proxy is configured or the connecting socket is not in the whitelist, the application strictly uses `request.getRemoteAddr()`, discarding untrusted forwarded headers.
 - **Production vs Local Reality:** Clarified that in production behind Nginx/Cloudflare/ALB, administrators must whitelist the reverse proxy IP to ensure client IPs are correctly resolved and avoid grouping all worldwide guest users into a single shared rate-limit bucket. In local standalone dev, `request.getRemoteAddr()` (e.g. `127.0.0.1`) operates reliably.
 
 ### 66.3. Dependency Phase Allocation (§9, §15 Phase 0 & Phase 6)
+
 - **Phase 0 Scope:** Confined strictly to `flutter_map: ^7.0.2` and `latlong2: ^0.9.1` (MIT & Apache 2.0).
 - **`url_launcher` Deferred to Phase 6:** Moved `url_launcher: ^6.3.1` to Phase 6 where native Google Maps navigation deep linking is implemented.
 - **Acceptance Criteria Synchronized:** Updated Phase 0 criteria to verify `flutter_map` and `latlong2` only; updated Phase 6 criteria to verify `url_launcher` compiles and properly invokes external OS navigation intents.
 
 ### 66.4. Default Map Camera Centering & Permission Strategy (§12.5, §15 Phase 0)
+
 - **Removal of Fixed Da Nang Product Assumption:** Clarified that Da Nang is not an immutable product default. Established a flexible three-tier priority hierarchy:
   1. **Priority 1 (User Current Location):** Triggered when user grants location permission AND valid GPS coordinates are obtained within 2–3 seconds; camera centers on GPS position at street zoom (~14.0).
   2. **Priority 2 (Contextual Coordinates):** When map is opened in itinerary detail, day route view, or destination preview, camera computes `LatLngBounds` or destination point to fit active stops on screen.
@@ -3018,22 +3263,24 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 - **Optional Permission & Non-Blocking Fallback:** Location permission is strictly optional. Map exploration and pin-dropping are never gated on location permissions. If denied or GPS times out, the app silently falls back down the priority chain without blocking modal dialogs. An explicit "My Location" button tap triggers a polite, non-blocking toast/snackbar if permanently denied.
 
 ### 66.5. Route Cache Payload Decoupling & SHA-256 Hashing (§14.3, §15 Phase 6)
+
 - **Strict Domain Entity Decoupling:** Routing cache stores **ONLY** raw provider routing output (`CachedRouteResult`: `routeType`, `provider`, `totalDistanceMeters`, `directDistanceMeters`, `totalDurationSeconds`, `geometryCoordinates`).
 - **Zero Domain Data in Cache:** Activity IDs, Activity names, venue names, display orders, costs, and user/itinerary IDs are strictly excluded from the cache payload.
 - **Dynamic Response Assembly:** At request time, `RouteController` / `RouteService` fetches fresh live domain entities from MySQL and dynamically merges them with the cached road geometry from `CachedRouteResult` to produce `RouteResponse`.
 - **Consistent SHA-256 Hashing:** Cache key formatted as `route:{version}:{provider}:{mode}:{optionsHash}:{waypointsCoordsHash}`, where both `optionsHash` and `waypointsCoordsHash` strictly use 64-character SHA-256 hex strings. Waypoints hash incorporates ordered coordinates formatted to 5 decimal places (~1.1m precision), automatically invalidating cached routes upon activity reordering or stop modifications.
 
 ### 66.6. Verification & Git Summary
+
 - **Modified Files:**
   - `Travel_Planner/docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md`
   - `Travel_Planner/docs/ai/09-development-log.md`
 - **Source Code Integrity:** Verified with `git status` that zero application code, dependencies, XML/YAML files, or database schemas were modified.
 - **Status:** **`READY FOR IMPLEMENTATION (PENDING PHASE 0 APPROVAL)`**. All planning, audit, and polish tasks are complete. Implementation remains halted awaiting explicit human approval.
 
-
 ## 67. Session Entry: Map Integration Phase 0 — Free Map Environment Setup & Configuration (2026-11-02)
 
 ### 67.1. Objective and Scope
+
 - **Objective:** Implement **Phase 0 — Free Map Environment Setup & Configuration** exactly as specified in the approved map integration plan (`docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md`).
 - **Git Branch:** `map`.
 - **Target Subsystem:** Flutter Mobile (`Travel_Planner/frontend/mobile`).
@@ -3046,6 +3293,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
   - Zero location permission prompts or GPS tracking code introduced.
 
 ### 67.2. Implementation Details
+
 1. **Dependency Management (`frontend/mobile/pubspec.yaml`):**
    - Added `flutter_map: ^7.0.2` (MIT) and `latlong2: ^0.9.1` (Apache 2.0).
    - Resolved dependencies cleanly with `flutter pub get` on Flutter 3.47.7 / Dart 3.13.5 with zero dependency conflicts.
@@ -3082,6 +3330,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
      - Verifies `AppBaseMap` custom camera coordinates, custom provider config, overlay child widgets, attribution toggle, and non-blocking operation without permissions.
 
 ### 67.3. Quality & Verification
+
 - **`flutter pub get`:** Successfully resolved all 11 new transitive packages with 0 conflicts.
 - **`flutter analyze`:**
   - Baseline issues: 1 info (`unnecessary_underscores` in `test/filter_bottom_sheet_test.dart:25:43`).
@@ -3095,13 +3344,14 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
   - Zero commits or branch changes made.
 
 ### 67.4. Phase Status
+
 - **Status:** **`PHASE 0 COMPLETE`**. Free map environment setup, constants, decoupled tile provider config, base map component, and smoke tests are fully verified.
 - **Next Step:** Await explicit approval to proceed to **Phase 1: Activity Location Data Support & Schema Evolution** (backend entity additive columns, coordinate bounds validation, request/response DTOs, and mobile model updates).
-
 
 ## 68. Session Entry: Final Phase 0 Review — Neutral Fallback Camera & Mandatory Attribution Safety (2026-11-02)
 
 ### 68.1. Objective and Scope
+
 - Conducted the final review of Phase 0 implementation against `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` focusing exclusively on two critical items:
   1. **Neutral Fallback Camera Coordinates:** Replaced legacy Da Nang coordinates (`16.0544, 107.9843`) with the neutral national geographic centroid of Vietnam (`14.0583, 108.2772`), fully aligning with the approved architectural principle of avoiding any single-city bias.
   2. **Mandatory Tile Attribution Safety:** Strengthened `AppBaseMap` and `MapTileProviderConfig` to guarantee that legally required tile provider attribution (CARTO Basemaps and OpenStreetMap under ODbL) cannot be accidentally hidden or dropped during normal screen development.
@@ -3112,6 +3362,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
   - Phase 1 and later phases remain unstarted.
 
 ### 68.2. Implementation Details
+
 1. **Neutral Country Centroid Fallback (`MapConstants.dart`):**
    - Replaced `16.0544, 107.9843` with the ISO/UN national geographic centroid of Vietnam: `14.0583° N, 108.2772° E` at zoom `6.0`.
    - Exposed `neutralCountryCentroidLatitude` (14.0583), `neutralCountryCentroidLongitude` (108.2772), and `neutralCountryCentroidZoom` (6.0).
@@ -3144,18 +3395,20 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
      - Verified `AttributionAlignment.bottomLeft` badge repositioning.
 
 ### 68.3. Verification Results
+
 - **`flutter analyze`:** Clean exit with 0 new issues (1 pre-existing info in `filter_bottom_sheet_test.dart`).
 - **`flutter test test/map_smoke_test.dart`:** 14/14 tests passed in < 1 second.
 - **`flutter test` (Full Suite):** 182/182 tests passed across the entire mobile test suite. Zero regressions.
 - **Git State:** Verified clean separation; only Phase 0 files modified/created. No commits or pushes made.
 
 ### 68.4. Phase Status
-- **Status:** **`PHASE 0 FINALIZED & VERIFIED`**. Fallback camera coordinates are neutral and configurable; map attribution is legally protected against accidental omission.
 
+- **Status:** **`PHASE 0 FINALIZED & VERIFIED`**. Fallback camera coordinates are neutral and configurable; map attribution is legally protected against accidental omission.
 
 ## 69. Session Entry: Map Integration Phase 1 — Activity Location Data Model & Backend Schema Evolution (2026-11-02)
 
 ### 69.1. Objective and Scope
+
 - Implemented **Phase 1 — Activity Location Data Model & Backend Schema** strictly according to the approved roadmap in `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md`.
 - Evolved the activity domain model across backend (Spring Boot) and mobile (Flutter) layers to support custom activity locations alongside existing catalog destinations and unlocated activities.
 - **Strict Scope Boundaries:**
@@ -3236,14 +3489,15 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Inspected `activities` table via MySQL CLI: 6 new columns verified (`custom_location_name`, `custom_address`, `latitude`, `longitude`, `placeId`, `location_provider`) and index `idx_activities_coordinates` on `(latitude, longitude)` confirmed active.
 
 ### 69.4. Phase Status & Next Steps
+
 - **Status:** **`PHASE 1 COMPLETE`**.
 - **Scope Confirmation:** Zero Phase 2 or later work performed. No geocoding, routing, caching, or UI pickers added.
 - **Next Step:** Await explicit user approval to proceed to **Phase 2: Free Geocoding & Search Integration (LocationIQ / Nominatim API + In-Memory Caching)**.
 
-
 ## 70. Session Entry: Phase 1 Final Audit — Activity Location Data Model & Full Regression (2026-11-02)
 
 ### 70.1. Objective and Scope
+
 - Conducted the final audit of Phase 1 implementation against `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md`, `AGENTS.md`, and architectural requirements before Phase 2.
 - Verified update semantics, full Activity persistence paths, framework/schema consistency, and full test suite regression across backend and mobile.
 - **Strict Scope Boundaries:** Zero Phase 2 or later work (no geocoding, no routing, no caching, no rate limiting). No commits or branch switches.
@@ -3278,6 +3532,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - **Fix:** Added `@AfterEach void tearDown()` to `ActivityLocationTest.java` ensuring full database cleanup across `activityRepository`, `itineraryDayRepository`, `itineraryRepository`, `destinationRepository`, and `userRepository`.
 
 ### 70.3. Full Verification Results
+
 - **Full Backend Test Suite (`mvnw test`):**
   - **92 tests run: 0 failures, 0 errors, 0 skipped**. Total time: 30.66 s.
   - Test classes verified: `ActivityLocationTest` (17), `AuthControllerTest` (21), `CloudinaryImageUploadServiceTest` (2), `DataSeederTest` (4), `DestinationControllerTest` (15), `HealthControllerTest` (1), `ItineraryControllerTest` (15), `ItineraryCrudTest` (11), `JwtTokenProviderTest` (5), `TravelPlannerApplicationTests` (1).
@@ -3288,13 +3543,14 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
   - **0 new issues** (1 pre-existing info in `filter_bottom_sheet_test.dart`).
 
 ### 70.4. Audit Status
+
 - **Status:** **`PHASE 1 AUDITED & CERTIFIED`**.
 - **Scope Confirmation:** Zero Phase 2 or later work performed.
-
 
 ## 71. Session Entry: Map Integration Phase 2 — Backend Location Services, Rate Limiting & Trusted Proxy (2026-11-02)
 
 ### 71.1. Objective and Scope
+
 - Implemented **Phase 2 — Backend Location Services** strictly according to the approved roadmap in `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md`.
 - Added provider abstraction, LocationIQ proxy integration, location search/autocomplete API, reverse geocoding API, Caffeine in-memory caching, Bucket4j dual-tier rate limiting, and trusted reverse-proxy client IP resolution.
 - **Strict Scope Boundaries:**
@@ -3366,6 +3622,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - **112/112 tests passed, 0 failures, 0 errors, 0 skipped** across all 10 test classes (time: 30.855 s). Zero regressions.
 
 ### 71.4. Phase Status & Next Steps
+
 - **Status:** **`PHASE 2 IMPLEMENTED (AWAITING AUDIT)`**.
 - **Scope Confirmation:** Zero Phase 3 or later work performed. No ORS routing, no route caching, no Flutter UI pickers or map screens.
 - **Next Step:** Perform Phase 2 final audit.
@@ -3375,6 +3632,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 ## 72. Session 72 — Final Audit & Hardening: Map Integration Phase 2 (Backend Location Services) (2026-11-02)
 
 ### 72.1. Audit Objectives & Scope
+
 - **Task:** Perform rigorous source-code audit of Phase 2 (Backend Location Services) against `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md`, `AGENTS.md`, and technical specifications.
 - **Scope Boundaries:**
   - Audit and remediate Phase 2 backend components only: reverse-geocoding cache, trusted proxy resolution, Bucket4j rate limiting, upstream provider failure handling, secret management.
@@ -3384,14 +3642,14 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 ### 72.2. Audit Findings & Remediations
 
 1. **Reverse-Geocoding Cache & Coordinate Rounding:**
-   - *Status:* **PASS (Enhanced)**
-   - *Findings & Enhancement:* Enhanced `LocationServiceImpl.java` to round both `latitude` and `longitude` to 5 decimal places (~1.1 meter ground resolution) using `BigDecimal.valueOf(coord).setScale(5, RoundingMode.HALF_UP).doubleValue()` before querying the cache or upstream provider.
-   - *Consistency:* Cache key `reverse:%.5f:%.5f` and coordinates passed to `geocodingProvider.reverseGeocode(roundedLat, roundedLon)` now match 100%, completely eliminating coordinate jitter and key collisions.
-   - *Conditional Caching:* Search and reverse results are cached in Caffeine (`24h` TTL, `500` max entries) only when `geocodingProvider.isConfigured() == true`, preventing transient unconfigured states from polluting the cache.
+   - _Status:_ **PASS (Enhanced)**
+   - _Findings & Enhancement:_ Enhanced `LocationServiceImpl.java` to round both `latitude` and `longitude` to 5 decimal places (~1.1 meter ground resolution) using `BigDecimal.valueOf(coord).setScale(5, RoundingMode.HALF_UP).doubleValue()` before querying the cache or upstream provider.
+   - _Consistency:_ Cache key `reverse:%.5f:%.5f` and coordinates passed to `geocodingProvider.reverseGeocode(roundedLat, roundedLon)` now match 100%, completely eliminating coordinate jitter and key collisions.
+   - _Conditional Caching:_ Search and reverse results are cached in Caffeine (`24h` TTL, `500` max entries) only when `geocodingProvider.isConfigured() == true`, preventing transient unconfigured states from polluting the cache.
 
 2. **Trusted Proxy & Client IP Resolution:**
-   - *Status:* **PASS (Enhanced)**
-   - *Findings & Enhancement:* Enhanced `ClientIpResolver.java` with a robust `cleanIp(String raw)` helper:
+   - _Status:_ **PASS (Enhanced)**
+   - _Findings & Enhancement:_ Enhanced `ClientIpResolver.java` with a robust `cleanIp(String raw)` helper:
      - Strips surrounding quotes (e.g. `"\"203.0.113.195\""` $\to$ `203.0.113.195`).
      - Strips ephemeral client ports from IPv4 addresses (e.g. `198.51.100.1:8080` $\to$ `198.51.100.1`).
      - Normalizes bracketed IPv6 notation with ports (e.g. `[2001:db8::1]:8080` $\to$ `2001:db8::1`).
@@ -3400,16 +3658,16 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
      - Maintained strict anti-spoofing rule: `X-Forwarded-For` and `X-Real-IP` are only inspected when the direct `request.getRemoteAddr()` matches the configured `app.security.trusted-proxies` whitelist.
 
 3. **Rate Limiting Architecture:**
-   - *Status:* **PASS**
-   - *Verification:*
+   - _Status:_ **PASS**
+   - _Verification:_
      - Authenticated requests resolve stable identity from Spring Security principal (`auth:user:<userId>`).
      - Guest requests isolate by client IP (`ip:<clientIp>`).
      - Bucket creation and token consumption are thread-safe (Bucket4j atomic CAS operations inside Caffeine compute-if-absent).
      - Bucket cache configuration: `expireAfterAccess(Duration.ofHours(1))` with `maximumSize(10_000)`. Because the token replenishment window is 1 minute, 1 hour of inactivity guarantees active clients' 1-minute rate limits are never prematurely reset, while protecting against memory exhaustion.
 
 4. **Provider Failure Modes & Upstream Error Distinction:**
-   - *Status:* **PASS (Remediated)**
-   - *Findings & Remediations:* In `LocationIqGeocodingProvider.java`:
+   - _Status:_ **PASS (Remediated)**
+   - _Findings & Remediations:_ In `LocationIqGeocodingProvider.java`:
      - **Genuine Empty Results:** Upstream HTTP 404 (no places found) returns `Collections.emptyList()` for search and `null` for reverse geocode without throwing errors.
      - **Unconfigured Provider:** `!isConfigured()` returns empty list / null gracefully without caching.
      - **Upstream Quota Exhaustion:** Upstream HTTP 429 now throws `RateLimitExceededException` (HTTP 429) rather than misleading callers with an empty list.
@@ -3438,15 +3696,16 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Result: **191/191 tests passed** (time: ~26 s). Zero regressions.
 
 ### 72.4. Phase Status & Next Steps
+
 - **Status:** **`PHASE 2 AUDIT COMPLETE & APPROVED`**.
 - **Scope Confirmation:** Zero Phase 3 or later code implemented. Ready for Phase 3 upon user instruction.
-
 
 ---
 
 ## 73. Session 73 — Phase 2 Completion: Admin Destination APIs & Mobile Location Repository (2026-11-02)
 
 ### 73.1. Objectives & Scope
+
 - **Task:** Implement and verify the missing Phase 2 requirements identified during the roadmap audit (`docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` Section 14.4 and Section 15.2):
   1. Backend: Admin Destination Management APIs (`/api/admin/destinations` with `POST`, `PUT`, `DELETE`, `GET`), DTO validation, service layer, and Spring Security RBAC.
   2. Mobile: `LocationRepository` and `LocationSearchResult` model consuming `/api/locations/search` and `/api/locations/reverse-geocode`.
@@ -3525,15 +3784,16 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
      - Result: **0 issues found** on all changed and added files.
 
 ### 73.4. Phase Status & Next Steps
+
 - **Status:** **`PHASE 2 100% COMPLETE & VERIFIED`**.
 - **Scope Confirmation:** Zero Phase 3 or later code implemented. Ready to begin Phase 3 upon user instruction.
-
 
 ---
 
 ## 74. Session 74 — Map Integration Phase 3: Reusable Free Flutter Map Infrastructure on Mobile (2026-11-02)
 
 ### 74.1. Objectives & Scope
+
 - **Task:** Implement Phase 3 (Reusable Free Flutter Map Infrastructure on Mobile) following `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` Section 15.3:
   1. Reusable Map Widget: Create `shared/widgets/app_map_view.dart`, reusing and extending Phase 0 `AppBaseMap` rather than duplicating infrastructure.
   2. Custom Map Marker Builder: Create `shared/widgets/map_marker_builder.dart` supporting sequence numbers, day badges, drop pins, and GPS location dots.
@@ -3603,6 +3863,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Result: **131/131 tests passed, 0 failures, 0 errors, 0 skipped** across all 12 test classes (time: 34.565 s).
 
 ### 74.4. Phase Status & Next Steps
+
 - **Status:** **`PHASE 3 COMPLETE & VERIFIED`**.
 - **Scope Confirmation:** Zero Phase 4 or later work performed. Ready to begin Phase 4 (Activity Location Picker & Pin Dropping) upon user instruction.
 
@@ -3611,6 +3872,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 ## 75. Session 75 — Map Integration Phase 4: Activity Location Picker with Offline Pin-Drop Fallback (2026-11-02)
 
 ### 75.1. Objectives & Scope
+
 - **Task:** Implement Phase 4 (Activity Location Picker with Offline Pin-Drop Fallback) following `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` Section 15.4:
   1. Reusable Location Picker Modal Sheet: Create `lib/features/location/presentation/widgets/location_picker_sheet.dart` supporting place search autocomplete and manual interactive pin-drop fallback.
   2. Autocomplete Search Integration: Connect `LocationRepository.searchLocations(query)` with 400ms debounce, minimum 2-character query guard, request cancellation/sequence tracking, and graceful handling of HTTP 429 rate limit or network errors.
@@ -3687,6 +3949,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Result: **131/131 tests passed, 0 failures, 0 errors, 0 skipped** across all 12 test classes (time: 35.098 s). Zero regressions.
 
 ### 75.4. Phase Status & Next Steps
+
 - **Status:** **`PHASE 4 COMPLETE & VERIFIED`**.
 - **Scope Confirmation:** Zero Phase 5 or later work performed. Working tree changes left uncommitted for user review. Ready to proceed to Phase 5 upon user instruction.
 
@@ -3695,13 +3958,14 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 ## 76. Session 76 — Map Integration Phase 5: Itinerary Detail Map View & Day-by-Day Activity Markers (2026-11-02)
 
 ### 76.1. Objectives & Scope
+
 - **Task:** Implement Phase 5 (Itinerary Detail Map View & Day-by-Day Activity Markers) following Section 15.5 of `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md`:
   1. Embedded Map Preview Card: Create `lib/features/itinerary/presentation/widgets/itinerary_map_preview_card.dart` embedded in `ItineraryDetailScreen`.
   2. Full-Screen Interactive Map Screen: Create `lib/features/itinerary/presentation/screens/itinerary_map_screen.dart` with horizontal day tabs (`Tất cả`, `Ngày 1`, `Ngày 2`, etc.).
   3. Map Data & Logic Helper: Create `lib/features/itinerary/presentation/widgets/itinerary_map_helper.dart` to validate coordinates, extract mapped stops, compute dynamic camera bounds, generate custom markers with sequence indicators and day badges, and compute missing-coordinate statistics.
   4. Activity Markers: Transform itinerary activities with coordinates into interactive markers using `MapMarkerBuilder.buildStopMarker`, color-coded by day and displaying sequential numbers matching itinerary order.
   5. Dynamic Camera Bounds: Automatically fit camera bounds (`CameraFit.coordinates` / `MapController.fitCamera`) to enclose all markers with proper padding; handle single coordinate gracefully without bounding errors.
-  6. Missing-Coordinate Counting & Messaging: Display informative indicators for activities without coordinates (*"X hoạt động chưa có vị trí trên bản đồ"* or *"Các hoạt động trong ngày này chưa có vị trí trên bản đồ"*).
+  6. Missing-Coordinate Counting & Messaging: Display informative indicators for activities without coordinates (_"X hoạt động chưa có vị trí trên bản đồ"_ or _"Các hoạt động trong ngày này chưa có vị trí trên bản đồ"_).
   7. Empty Day Handling: Cleanly distinguish between days with zero activities and days with activities that have no coordinates.
   8. Interactive Marker Inspection: Tapping a marker selects it, moves camera to focus, and renders an activity preview card with name, location, timing, cost, and close action.
   9. GPS Independence: Map browsing works 100% without requesting location permission or accessing device GPS.
@@ -3718,16 +3982,16 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - **`extractMappedStops(itinerary, {selectedDayNumber})`:** Filters activities with valid coordinates (`effectiveLatitude` and `effectiveLongitude`), preserving activity display order within day. Supports single-day filtering or all-days extraction.
    - **`countMissingCoordinates(itinerary, {selectedDayNumber})` & `countTotalActivities(...)`:** Accurately tallies non-geocoded activities and total activities for the active filter.
    - **`getMissingCoordinatesMessage(...)`:** Emits localized Vietnamese status messages:
-     - All activities lack coordinates: *"Các hoạt động trong ngày này chưa có vị trí trên bản đồ"* (or *"Chưa có hoạt động nào có vị trí trên bản đồ"*).
-     - Some activities lack coordinates: *"X hoạt động chưa có vị trí trên bản đồ"*.
+     - All activities lack coordinates: _"Các hoạt động trong ngày này chưa có vị trí trên bản đồ"_ (or _"Chưa có hoạt động nào có vị trí trên bản đồ"_).
+     - Some activities lack coordinates: _"X hoạt động chưa có vị trí trên bản đồ"_.
      - All activities mapped: returns `null` (no notice).
    - **`buildActivityMarkers(...)`:** Constructs markers using `MapMarkerBuilder.buildStopMarker`. In multi-day mode, applies distinct day badges (`N1`, `N2`) and day colors. In single-day mode, highlights active pin color with sequence number.
    - **`dayColors` Palette:** 8 accessible colors to differentiate days on multi-day map displays.
 
 2. **`ItineraryMapPreviewCard` (`itinerary_map_preview_card.dart`):**
    - Embedded widget within `ItineraryDetailScreen` sliver hierarchy below day selector chips.
-   - Title dynamically reflects active filter: *"Bản đồ lịch trình"* (all days) or *"Bản đồ Ngày X"*.
-   - Displays mapped points badge (*"X điểm"*) and "Toàn màn hình" action button to open full-screen map.
+   - Title dynamically reflects active filter: _"Bản đồ lịch trình"_ (all days) or _"Bản đồ Ngày X"_.
+   - Displays mapped points badge (_"X điểm"_) and "Toàn màn hình" action button to open full-screen map.
    - Renders missing coordinates warning banner if unmapped activities exist.
    - Layered map canvas with `AppMapView`, fallback coordinates, and empty/no-coordinates overlays.
    - Debounced map background tap dismisses selected activity without conflicting with marker click handling.
@@ -3738,9 +4002,9 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - **Top Day Selector Chips Bar:** Horizontal scrolling filter chips (`Tất cả (N)`, `Ngày 1 (N)`, `Ngày 2 (N)`...) styled with day badge colors. Layered above map overlays to guarantee uninterrupted interaction.
    - **Missing Coordinates Notice Pill:** Floating badge displaying missing-coordinate counts.
    - **Marker Selection & Bottom Details Card:** Tapping a marker smoothly animates camera to target location (`_mapController.move(point, 15.5)`) and opens a floating bottom card displaying:
-     - Sequence badge (*"Điểm #X"*), day badge (*"Ngày Y"*).
+     - Sequence badge (_"Điểm #X"_), day badge (_"Ngày Y"_).
      - Activity name and custom location/destination name.
-     - Timing range (*"HH:mm - HH:mm"*) and formatted cost (*"X ₫"* or *"Miễn phí"*).
+     - Timing range (_"HH:mm - HH:mm"_) and formatted cost (_"X ₫"_ or _"Miễn phí"_).
      - Dismiss button (`Icons.close`).
 
 4. **Integration into `ItineraryDetailScreen` (`itinerary_detail_screen.dart`):**
@@ -3768,6 +4032,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Result: **131/131 tests passed, 0 failures, 0 errors, 0 skipped** across all 12 test classes (time: 38.35 s). Zero regressions.
 
 ### 76.4. Phase Status & Next Steps
+
 - **Status:** **`PHASE 5 COMPLETE & VERIFIED`**.
 - **Scope Confirmation:** Zero Phase 6 or later work performed. Working tree changes left uncommitted for user review. Ready to proceed to Phase 6 (Per-Day Route Calculation & Navigation Deep Links) upon user instruction.
 
@@ -3776,6 +4041,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 ## 77. Session 77 — Map Integration Phase 6: Per-Day Route Calculation & Free Navigation Deep Links (2026-11-02)
 
 ### 77.1. Objectives & Scope
+
 - **Task:** Implement Phase 6 (Per-Day Route Calculation & Free Navigation Deep Links) strictly following Section 15.6 of `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md`:
   1. Backend Routing Architecture & Configuration: Define `MapProperties.Routing` (`provider`, `apiKey`, `timeoutMs = 4000`, `baseUrl`, `maxWaypoints = 50`) in Spring Boot. Add routing properties to `application.properties` and test configuration. Zero API keys in frontend code.
   2. OpenRouteService Integration: Implement `OpenRouteServiceRoutingProvider` consuming Directions v2 GeoJSON POST API (`/v2/directions/{profile}/geojson`). Support profiles: `driving` (`driving-car`), `walking` (`foot-walking`), `cycling` (`cycling-regular`). Enforce strict 4-second timeout mapped to `RoutingProviderException`. Parse GeoJSON `[lon, lat]` geometry, distance meters, and duration seconds.
@@ -3851,6 +4117,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - **0 errors, 0 warnings** found in all Phase 6 mobile files and test suites.
 
 ### 77.4. Phase Status & Next Steps
+
 - **Status:** **`PHASE 6 IMPLEMENTATION COMPLETE`**.
 - **Scope Confirmation:** Ready for final compliance review.
 
@@ -3859,6 +4126,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 ## 78. Session 78 — Phase 6: Final Compliance Review & Targeted Fixes (2026-11-02)
 
 ### 78.1. Objectives & Scope
+
 - **Task:** Perform rigorous final compliance audit and targeted fixes for Map Integration Phase 6:
   1. Critical Fix — Haversine Fallback Geometry: Ensure Haversine fallback returns only straight-line distance (`directDistanceMeters`) and never generates synthetic route geometry (`geometryCoordinates` is strictly empty). Flutter Mobile must render polylines exclusively when a verified `ACTUAL_ROAD` route is present, removing the dashed amber polyline and any UI logic implying Haversine is a route.
   2. `INSUFFICIENT_WAYPOINTS` Semantics: Ensure days with fewer than 2 coordinates do not report a misleading `directDistanceMeters = 0.0`. Set `directDistanceMeters = null` across backend and Flutter models.
@@ -3873,7 +4141,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 
 1. **Haversine Fallback Geometry Elimination:**
    - **Backend (`RouteServiceImpl.java`):** For `status("FALLBACK")`, replaced synthetic straight-line coordinate generation with `geometryCoordinates(Collections.emptyList())`. `directDistanceMeters` continues to report great-circle distance via `HaversineUtil`.
-   - **Mobile (`itinerary_map_screen.dart`):** Removed the dashed amber polyline layer entirely. Polylines are appended to the map exclusively when `_routeResponse != null && _routeResponse!.isRoadRoute && _routeResponse!.polylinePoints.isNotEmpty`. Camera fitting in `_recenterCamera()` also includes route geometry only for `ACTUAL_ROAD`. The floating summary card retains the Vietnamese warning and straight-line distance notice (*"Khoảng cách đường chim bay (ước tính)"*, *"Tuyến đường bộ tạm thời không khả dụng"*), without fake duration.
+   - **Mobile (`itinerary_map_screen.dart`):** Removed the dashed amber polyline layer entirely. Polylines are appended to the map exclusively when `_routeResponse != null && _routeResponse!.isRoadRoute && _routeResponse!.polylinePoints.isNotEmpty`. Camera fitting in `_recenterCamera()` also includes route geometry only for `ACTUAL_ROAD`. The floating summary card retains the Vietnamese warning and straight-line distance notice (_"Khoảng cách đường chim bay (ước tính)"_, _"Tuyến đường bộ tạm thời không khả dụng"_), without fake duration.
 
 2. **Null Distance on Insufficient Waypoints:**
    - **Backend (`RouteServiceImpl.java`):** Set `.directDistanceMeters(null)` for `INSUFFICIENT_WAYPOINTS` (previously `0.0`).
@@ -3884,7 +4152,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Added test `testCacheHitStillEnforcesAuthorizationAndIntegrity` in `RouteServiceTest.java`: Populates cache, then verifies that an unauthorized user on a private itinerary, a cross-itinerary day request, or a soft-deleted itinerary throws the appropriate exception (`ResourceNotFoundException` or `BadRequestException`) without bypassing checks on cache hits.
 
 4. **Google Maps Waypoint Transparency & Limits:**
-   - `NavigationLauncherHelper.launchNavigation`: When waypoints exceed 11 stops (1 origin + 9 intermediate + 1 destination), displays an informative, transparent SnackBar (*"Google Maps giới hạn tối đa 9 điểm trung gian. Đã chọn 11 điểm đầu tiên."*) before launching external intent.
+   - `NavigationLauncherHelper.launchNavigation`: When waypoints exceed 11 stops (1 origin + 9 intermediate + 1 destination), displays an informative, transparent SnackBar (_"Google Maps giới hạn tối đa 9 điểm trung gian. Đã chọn 11 điểm đầu tiên."_) before launching external intent.
    - Tested 9-intermediate waypoint cap, parameter encoding, travel mode mappings, and error handling.
 
 ### 78.3. Verification & Test Results
@@ -3903,23 +4171,24 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - **0 errors, 0 warnings** found in mobile codebase.
 
 ### 78.4. Phase Status & Next Steps
+
 - **Status:** **`PHASE 6 AUDITED, COMPLIANT & FULLY VERIFIED`**.
 - **Scope Confirmation:** Zero Phase 7+ work performed. Working tree changes left uncommitted for user review. Ready to proceed to Phase 7 (Flutter Web Admin Destination Management) upon user instruction.
-
 
 ---
 
 ## 79. Session 79 — Phase 7: Flutter Web Admin Destination Management (2026-11-02)
 
 ### 79.1. Objectives & Scope
+
 - **Task:** Implement Phase 7 — Flutter Web Admin Destination Management — the final implementation phase of the map integration roadmap following `docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` (Section 15.7) and `AGENTS.md`.
 - **Core Requirements:**
-  1. *Admin Access & Navigation:* Restrict Destination Management strictly to authenticated users with `role: 'ADMIN'`. Non-admin users see an access denied notice. Follow Web layout, routing, and session expiration handling.
-  2. *Destination List:* Display catalog destinations (`name`, `address`, `description`, `coordinates`, `status` [ACTIVE/HIDDEN], `imageUrl`, actions). Filter by search keyword (name/address) and status (`ALL`, `ACTIVE`, `HIDDEN`).
-  3. *Create Destination:* Modal form with validation: name (required $\le 150$), address (required $\le 255$), description ($\le 2000$), imageUrl ($\le 500$), coordinates pair validation ($[-90, 90]$ and $[-180, 180]$), interactive mini-map pin drop, duplicate submission prevention (`isSubmitting`).
-  4. *Edit Destination:* Prepopulate existing destination values, preserve unchanged fields, same validation, refresh list.
-  5. *Hide Destination (Soft-Delete):* Use `DELETE /api/admin/destinations/{id}`. Confirmation dialog explaining it changes status to `HIDDEN`, does NOT physically delete records, and preserves existing activity foreign key references.
-  6. *Destination Detail & Map Location:* Display coordinates, address, and interactive map preview with marker and mandatory CARTO & OSM attribution.
+  1. _Admin Access & Navigation:_ Restrict Destination Management strictly to authenticated users with `role: 'ADMIN'`. Non-admin users see an access denied notice. Follow Web layout, routing, and session expiration handling.
+  2. _Destination List:_ Display catalog destinations (`name`, `address`, `description`, `coordinates`, `status` [ACTIVE/HIDDEN], `imageUrl`, actions). Filter by search keyword (name/address) and status (`ALL`, `ACTIVE`, `HIDDEN`).
+  3. _Create Destination:_ Modal form with validation: name (required $\le 150$), address (required $\le 255$), description ($\le 2000$), imageUrl ($\le 500$), coordinates pair validation ($[-90, 90]$ and $[-180, 180]$), interactive mini-map pin drop, duplicate submission prevention (`isSubmitting`).
+  4. _Edit Destination:_ Prepopulate existing destination values, preserve unchanged fields, same validation, refresh list.
+  5. _Hide Destination (Soft-Delete):_ Use `DELETE /api/admin/destinations/{id}`. Confirmation dialog explaining it changes status to `HIDDEN`, does NOT physically delete records, and preserves existing activity foreign key references.
+  6. _Destination Detail & Map Location:_ Display coordinates, address, and interactive map preview with marker and mandatory CARTO & OSM attribution.
 - **Strict Scope Boundaries:**
   - Strictly Phase 7 only.
   - Zero backend redesigns or new endpoints (reuses existing Phase 2 endpoints: `GET/POST/PUT/DELETE /api/admin/destinations`).
@@ -3978,15 +4247,16 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - **Flutter Mobile:** **281 / 281 tests passed, 0 failures, 0 errors** (`flutter test`).
 
 ### 79.4. Phase Status & Roadmap Completion
+
 - **Status:** **`PHASE 7 IMPLEMENTATION COMPLETE & VERIFIED`**.
 - **Map Integration Roadmap Status:** All Phases (Phase 0 through Phase 7) are now 100% complete, fully tested, and strictly free-tier compliant.
-
 
 ---
 
 ## 80. Session 80 — CARTO Basemaps API Key Authentication & Diagnostics (2026-11-03)
 
 ### 80.1. Objectives & Scope
+
 - **Task:** Diagnose and resolve the basemap tile rendering failure on Android and Flutter Web where markers render accurately but the background canvas shows a blank white screen with the diagonal watermark `TILES REQUIRED` / `API KEY REQUIRED`.
 - **Root Cause Identified:** CARTO Basemaps policy mandates an API key for all direct raster tile requests to `basemaps.cartocdn.com`. When the key is missing or unauthenticated, the CARTO CDN returns an HTTP 200 OK response with a 2,049-byte watermarked PNG tile (`ETag: "wm-da89c20e77c1-light"`). Because HTTP status 200 is returned, default network error callbacks do not trigger, silently rendering white watermarked tiles behind itinerary markers.
 - **Strict Scope Boundaries:**
@@ -4038,6 +4308,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - **Backend:** **157 / 157 tests passed, 0 failures, 0 errors, 0 skipped** (`mvnw test`).
 
 ### 80.4. Status & Next Steps
+
 - **Status:** **`CARTO BASEMAP API KEY AUTHENTICATION FIXED & FULLY VERIFIED`**.
 - **Scope Confirmation:** Working tree changes left uncommitted for user review. No API keys committed to Git. Ready for local deployment and user testing.
 
@@ -4046,6 +4317,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 ## 81. Session 81 — Full Itinerary Route Visualization Across All Days (2026-11-03)
 
 ### 81.1. Objectives & Scope
+
 - **Task:** Implement full itinerary route visualization across all days in the full-screen map screen (`ItineraryMapScreen`).
 - **Core Requirements:**
   1. **All Days Mode ("Tất cả"):**
@@ -4107,6 +4379,7 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - **Backend:** **157 / 157 tests passed, 0 failures, 0 errors, 0 skipped** (`mvnw test`).
 
 ### 81.4. Status
+
 - **Status:** **`FULL ITINERARY ROUTE VISUALIZATION ACROSS ALL DAYS COMPLETED & FULLY VERIFIED`**.
 - **Scope Confirmation:** Working tree changes left uncommitted for user review. No commits, no pushes. Ready for local deployment and testing.
 
@@ -4115,13 +4388,15 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 ## 82. Session 82 — Audit & Fix: Multi-Day Route Visualization & Coordinate Co-Location (2026-11-03)
 
 ### 82.1. Objectives & Real-Device Bug Investigation
-- **Context:** Real Android device testing revealed several issues in the full-screen itinerary map for multi-day itineraries (specifically target Itinerary 262: *"Hành Trình Di Sản Miền Trung: Đà Nẵng - Hội An 4N3Đ"*):
-  1. **Problem A: Missing Route Polylines & Text Truncation:** Polylines did not appear on map; route summary card displayed truncated strings (e.g. *"Khoảng cách đường chi..."*, *"Tuyến đường bộ tạm thời k..."*).
+
+- **Context:** Real Android device testing revealed several issues in the full-screen itinerary map for multi-day itineraries (specifically target Itinerary 262: _"Hành Trình Di Sản Miền Trung: Đà Nẵng - Hội An 4N3Đ"_):
+  1. **Problem A: Missing Route Polylines & Text Truncation:** Polylines did not appear on map; route summary card displayed truncated strings (e.g. _"Khoảng cách đường chi..."_, _"Tuyến đường bộ tạm thời k..."_).
   2. **Problem B: Identical Marker Coordinates Across Days:** Switching between Day 1, Day 2, Day 3, and Day 4 showed markers at the exact same geographic positions.
   3. **Problem C: Day Labels Displayed as D4 on All Markers:** In the compact All-Days map view, all visible markers showed `D4` badges instead of representing Days 1 through 4.
   4. **Problem D: Route Summary Card Overflow:** Mobile viewports (360–390dp) suffered from severe text truncation due to single-line constraints and mode switcher button layout.
 
 ### 82.2. Root Cause Analysis
+
 1. **Data Seed Duplication (Problems B & C):**
    - In `DataSeeder.java`, the activity generation method `seedActivitiesForDay` ignored the `dayNum` parameter when seeding activities for Đà Nẵng, repeatedly creating activities with destination IDs 12, 11, and 10 across all 4 days.
    - Because all 4 days had identical coordinates, Day 4's markers (`D4`), which were painted last during canvas iteration, rendered directly on top of Days 1, 2, and 3, completely occluding them.
@@ -4136,10 +4411,10 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
 
 1. **Backend Seeder Refinement (`DataSeeder.java`):**
    - Added 4 distinct destinations to `seedDestinations`:
-     - *Bãi Biển Mỹ Khê & Cầu Rồng* (`16.0611, 108.2280`)
-     - *Chợ Đêm Sơn Trà* (`16.0615, 108.2320`)
-     - *Danh Thắng Ngũ Hành Sơn* (`16.0042, 108.2635`)
-     - *Chợ Hàn Đà Nẵng* (`16.0682, 108.2246`)
+     - _Bãi Biển Mỹ Khê & Cầu Rồng_ (`16.0611, 108.2280`)
+     - _Chợ Đêm Sơn Trà_ (`16.0615, 108.2320`)
+     - _Danh Thắng Ngũ Hành Sơn_ (`16.0042, 108.2635`)
+     - _Chợ Hàn Đà Nẵng_ (`16.0682, 108.2246`)
    - Updated `seedActivitiesForDay` for Đà Nẵng/Hội An to branch by `dayNum`:
      - Day 1: Chùa Linh Ứng (dest 12), Biển Mỹ Khê, Chợ Đêm Sơn Trà.
      - Day 2: Bà Nà Hills & Cầu Vàng (dest 11), Fantasy Park & Làng Pháp.
@@ -4179,12 +4454,12 @@ Investigated and resolved a UI issue in the daily activity reordering feature of
    - Ran full backend test suite: **157 / 157 tests passed, 0 failures, 0 errors, 0 skipped** (`mvnw test`).
 
 ### 82.5. Status & User Testing Instructions
+
 - **Status:** **`MULTI-DAY ROUTE VISUALIZATION & COORDINATE CO-LOCATION AUDIT AND FIXES COMPLETED & FULLY VERIFIED`**.
 - **Scope Confirmation:** All changes remain in the working directory uncommitted for user review. No secrets or keys committed to Git.
 - **Testing Instructions:**
   - **With Road Polylines:** Launch backend with `OPENROUTESERVICE_API_KEY=<your_ors_key>` and run mobile app with `--dart-define=CARTO_API_KEY=<your_carto_key>`.
   - **Without Routing Key (Fallback):** Launch backend normally without `OPENROUTESERVICE_API_KEY`. The app clearly displays direct distance and explains that road routing is unavailable without crashing, clipping, or hiding markers.
-
 
 ---
 
@@ -4200,16 +4475,17 @@ Full project audit across backend (Spring Boot), mobile (Flutter), web (Flutter 
 
 ### 83.2. Verified Test Execution Results
 
-| Component | Command | Result |
-|:---|:---|:---|
-| Backend | `mvnw.cmd test` (live run) | **157 / 157 PASS** — 44.8s, 0 failures |
-| Mobile | `flutter test` (live run) | **305 / 305 PASS** — 43s, 0 failures |
-| Web | `flutter test` (live run) | **39 / 39 PASS** — 14s, 0 failures (CARTO tile 400s are expected in CI without an API key) |
-| **Total** | | **501 / 501 PASS** |
+| Component | Command                    | Result                                                                                     |
+| :-------- | :------------------------- | :----------------------------------------------------------------------------------------- |
+| Backend   | `mvnw.cmd test` (live run) | **157 / 157 PASS** — 44.8s, 0 failures                                                     |
+| Mobile    | `flutter test` (live run)  | **305 / 305 PASS** — 43s, 0 failures                                                       |
+| Web       | `flutter test` (live run)  | **39 / 39 PASS** — 14s, 0 failures (CARTO tile 400s are expected in CI without an API key) |
+| **Total** |                            | **501 / 501 PASS**                                                                         |
 
 ### 83.3. Confirmed Completed Modules (Source Code Verified)
 
 The following modules were verified as fully implemented and passing tests:
+
 1. JWT Authentication & Authorization (register, login, me, 401 interception)
 2. User Profile (view, edit, avatar upload via Cloudinary)
 3. Explore & Search (keyword, theme, budget, days, rating, pagination, recommendations, section-based discovery UI)
@@ -4225,6 +4501,7 @@ The following modules were verified as fully implemented and passing tests:
 ### 83.4. Confirmed Not Implemented (Source Code Verified)
 
 The following have database entities and repositories but **no Controller/Service/UI**:
+
 - Rating API (`RatingController`, `RatingServiceImpl` — missing; `Rating` entity exists)
 - Favorite API (`FavoriteController`, `FavoriteServiceImpl` — missing; `Favorite` entity exists)
 - Saved Itineraries API + UI (entity exists; `SavedItinerariesScreen` is empty state)
@@ -4247,12 +4524,12 @@ Note: `Travel_Planner/docs/ai/12-project-progress-audit.md` already existed (Vie
 
 **Immediate (Priority 1):** Rotate and remove credentials from README.md (P1-S1).  
 **Next (Priority 2):** Implement the three backend social interaction APIs as a cohesive task:
+
 - `POST/DELETE /api/itineraries/{id}/ratings` + GET aggregate in itinerary detail
-- `POST/DELETE /api/itineraries/{id}/favorites` with counter update  
+- `POST/DELETE /api/itineraries/{id}/favorites` with counter update
 - `POST/DELETE /api/user/saved-itineraries/{id}` + `GET /api/user/saved-itineraries` paginated
 
 See `docs/project/status-and-next-steps.md` for full roadmap.
-
 
 ---
 
@@ -4277,7 +4554,7 @@ To facilitate parallel development between two engineers without merge friction,
 
 2. **Test Baseline vs Planned Tests Delineation:**
    - **Audited Baseline:** 501 / 501 automated tests passing (Backend: 157, Mobile: 305, Web: 39) verified during the Session 83 live audit.
-   - *Note on Test Execution:* In Sessions 84 and 85, automated test suites were NOT re-run because work was strictly restricted to specification, planning, and architectural documents without touching application source code.
+   - _Note on Test Execution:_ In Sessions 84 and 85, automated test suites were NOT re-run because work was strictly restricted to specification, planning, and architectural documents without touching application source code.
    - **Planned Tests (Not Yet Implemented):**
      - Backend: `RatingControllerTest` (15 planned test cases), `FavoriteControllerTest` (13 planned test cases), `SavedItineraryControllerTest` (12 planned test cases).
      - Mobile: `collection_screen_test.dart` (12 planned widget test cases), and updates to `bottom_navigation_test.dart`.
@@ -4295,7 +4572,7 @@ To facilitate parallel development between two engineers without merge friction,
    - Audited the current implementation of Community features:
      - **Database / Backend:** JPA Entity `Follow.java` and `FollowRepository.java` exist with follower/following list and count queries. Seed data exists in `DataSeeder.java`. However, there are **no service interfaces, no service implementations, and no REST controllers** for user follow or community feed.
      - **Mobile UI:** `CommunityScreen.dart` renders `AppEmptyState` indicating the feature is under development.
-     - **Specification:** `Travel_Planner_Function_Specification.md` Section 10 marks activity feed, follow notifications, and link sharing as *"Cần xác nhận"*.
+     - **Specification:** `Travel_Planner_Function_Specification.md` Section 10 marks activity feed, follow notifications, and link sharing as _"Cần xác nhận"_.
    - **Architectural Policy:** Tab 2 remains in bottom navigation. Community features are strictly **NOT** implemented or expanded in this phase to prevent scope creep. Formulated 4 explicit questions for the course instructor regarding activity feed, follow notifications, creator discovery, and user moderation.
 
 5. **Data Model Compatibility:**
@@ -4322,16 +4599,17 @@ To facilitate parallel development between two engineers without merge friction,
 
 ### 84.4. Developer Task Allocation & Plan Decomposition
 
-| Plan Document | Assignee | Scope | Key Deliverables |
-| :--- | :--- | :--- | :--- |
-| **`plan/02-backend-social-interaction-plan.md`** | Architect / Tech Lead | Master Social Architecture & Coordination | System context, business rules, silent filtering, concurrency specifications, file boundaries. |
-| **`plan/03-rating-api-plan.md`** | **Member 1** | Rating API Backend Vertical Slice | `RatingRepository`, `RateItineraryRequest`, `RatingResponse`, `RatingService/Impl`, `RatingController`, `SecurityConfig` (public GET), `RatingControllerTest` (15 tests), self-rating blocked (`400`), SQL `AVG()`. |
-| **`plan/04-favorite-saved-api-plan.md`** | **Member 2** | Favorite & Saved Backend + Mobile UI Integration Lead | `FavoriteRepository`, `SavedItineraryRepository`, atomic count queries, `FavoriteService/Impl`, `SavedItineraryService/Impl`, `FavoriteController`, `SavedItineraryController` (strictly 3 endpoints), `FavoriteControllerTest` (11 tests), `SavedItineraryControllerTest` (12 tests), `CollectionRepository`, `CollectionNotifier`, `CollectionScreen`, `collection_screen_test.dart`, updating Tab 4 in `MainNavigationShell.dart` and `bottom_navigation_test.dart`. |
-| **Phase 9 Joint Integration** | **Member 1 + Member 2** | Contextual Detail Enrichment | Coordinate to add `isFavorited`, `isSaved`, and `userRating` to `ItineraryDetailResponse.java` and `ItineraryServiceImpl.java`. |
+| Plan Document                                    | Assignee                | Scope                                                 | Key Deliverables                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| :----------------------------------------------- | :---------------------- | :---------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`plan/02-backend-social-interaction-plan.md`** | Architect / Tech Lead   | Master Social Architecture & Coordination             | System context, business rules, silent filtering, concurrency specifications, file boundaries.                                                                                                                                                                                                                                                                                                                                                                          |
+| **`plan/03-rating-api-plan.md`**                 | **Member 1**            | Rating API Backend Vertical Slice                     | `RatingRepository`, `RateItineraryRequest`, `RatingResponse`, `RatingService/Impl`, `RatingController`, `SecurityConfig` (public GET), `RatingControllerTest` (15 tests), self-rating blocked (`400`), SQL `AVG()`.                                                                                                                                                                                                                                                     |
+| **`plan/04-favorite-saved-api-plan.md`**         | **Member 2**            | Favorite & Saved Backend + Mobile UI Integration Lead | `FavoriteRepository`, `SavedItineraryRepository`, atomic count queries, `FavoriteService/Impl`, `SavedItineraryService/Impl`, `FavoriteController`, `SavedItineraryController` (strictly 3 endpoints), `FavoriteControllerTest` (11 tests), `SavedItineraryControllerTest` (12 tests), `CollectionRepository`, `CollectionNotifier`, `CollectionScreen`, `collection_screen_test.dart`, updating Tab 4 in `MainNavigationShell.dart` and `bottom_navigation_test.dart`. |
+| **Phase 9 Joint Integration**                    | **Member 1 + Member 2** | Contextual Detail Enrichment                          | Coordinate to add `isFavorited`, `isSaved`, and `userRating` to `ItineraryDetailResponse.java` and `ItineraryServiceImpl.java`.                                                                                                                                                                                                                                                                                                                                         |
 
 ### 84.5. Shared File Management Protocol
 
 To prevent Git merge conflicts between Member 1 and Member 2:
+
 1. `SecurityConfig.java`: Sole Owner: Member 1. Member 2 touches 0 lines.
 2. `ItineraryRepository.java`: Owner: Member 1. Member 1 commits rating atomic queries on `feature/rating-api` and merges to `develop` FIRST. Member 2 rebases `feature/favorite-saved-api` onto `origin/develop` before adding favorite atomic queries.
 3. `ItineraryDetailResponse.java` & `ItineraryServiceImpl.java`: FROZEN during individual phases. Handled exclusively on `feature/social-integration` during Phase 9 led by Member 2.
@@ -4368,6 +4646,7 @@ To prevent Git merge conflicts between Member 1 and Member 2:
   5. **Verification & Testing:**
      - Created `MessagingShareTest.java` containing 18 comprehensive unit tests covering all required functional, authorization, security, and concurrency scenarios.
      - Executed full messaging regression suite: 36/36 tests passing (100% green).
+
 ### 84.6. Five Final Technical Decisions Formalized
 
 Following the final review round, five key technical specifications were codified across all three plans:
@@ -4405,13 +4684,12 @@ Following the final review round, five key technical specifications were codifie
   - `Travel_Planner/docs/plans/04-favorite-saved-api-plan.md` (Updated & Finalized)
   - `Travel_Planner/docs/ai/09-development-log.md` (Session 84 Updated)
 
-
 ## Session 85 — Implementation of Full Social Interaction Architecture (Backend Rating, Favorite, Saved Itinerary & Flutter Mobile Collection UI)
 
 **Date:** 2026-11-04  
 **Author:** AI Assistant (Executing Joint Member 1 & Member 2 Scope)  
 **Branch:** `feature/social-interaction`  
-**Status:** Complete & Fully Verified  
+**Status:** Complete & Fully Verified
 
 ---
 
@@ -4553,15 +4831,15 @@ All changes reside in the working directory on branch `feature/social-interactio
 - **Static Analysis:** `flutter analyze` completed with 0 errors, 0 warnings, 0 issues (No issues found!).
 - **Git Working Tree:** Clean on `feature/social-interaction`, zero commits made.
 
-
 ---
 
 ## 86. Social Interaction Debugging & Live Runtime Verification (2026-11-04)
 
 ### 86.1. Issue Description & Symptom Analysis
+
 - **User Symptoms Reported:**
-  1. *Itinerary Detail Screen:* Error SnackBar appeared: `Lỗi: Tài nguyên không tồn tại`, while general itinerary details, days, and map preview rendered normally.
-  2. *Collection Screen (Bộ sưu tập → Đã lưu):* Error screen displayed `Lỗi tải lịch trình đã lưu – Tài nguyên không tồn tại`.
+  1. _Itinerary Detail Screen:_ Error SnackBar appeared: `Lỗi: Tài nguyên không tồn tại`, while general itinerary details, days, and map preview rendered normally.
+  2. _Collection Screen (Bộ sưu tập → Đã lưu):_ Error screen displayed `Lỗi tải lịch trình đã lưu – Tài nguyên không tồn tại`.
 - **Backend Trace & Exception Root Cause:**
   - Search across backend sources revealed that `"Tài nguyên không tồn tại"` is uniquely produced by `GlobalExceptionHandler.java:89`:
     ```java
@@ -4578,6 +4856,7 @@ All changes reside in the working directory on branch `feature/social-interactio
   - When the Mobile client attempted to load saved itineraries or perform social actions, requests were rejected with `404 Not Found: "Tài nguyên không tồn tại"`. Conversely, `GET /api/itineraries/{id}` succeeded because that base endpoint was already compiled into the 9:48 AM JVM instance.
 
 ### 86.2. Database & Data Integrity Inspection
+
 - Checked MySQL database `travel_planner`:
   - `saved_itineraries`: 9 records intact. All records reference valid itineraries with `status = 'ACTIVE'` and `visibility = 'PUBLIC'`. Zero orphaned records.
   - `favorites`: 14 records intact. All records reference valid itineraries with `status = 'ACTIVE'` and `visibility = 'PUBLIC'`.
@@ -4585,6 +4864,7 @@ All changes reside in the working directory on branch `feature/social-interactio
   - **Constraint adhered to:** Zero database deletions or destructive queries executed. Database data preserved 100%.
 
 ### 86.3. Server Restart & Live End-to-End API Verification
+
 - **Process Terminated:** Stale dev server PID 20268 / 21088 terminated cleanly.
 - **Server Restarted:** Spring Boot dev server restarted with updated compiled bytecode (`.\mvnw.cmd spring-boot:run`) on port 8080.
 - **Live Verification Script (`test_live_api.py` & `test_viet.py`):**
@@ -4606,25 +4886,28 @@ All changes reside in the working directory on branch `feature/social-interactio
     - `GET /api/user/favorites` returned 3 favorited itineraries (IDs: 264, 263, 262).
 
 ### 86.4. Regression Test Suites & Verification
+
 - **Backend Tests:** 197 / 197 passing (100% green, `./mvnw.cmd test` execution time: 1 min 14s).
 - **Mobile Tests:** 317 / 317 passing (100% green, `flutter test` execution time: 1 min 1s).
 - **Mobile Static Analysis:** `flutter analyze` completed with 0 errors, 0 warnings, 0 issues (No issues found! in 45.6s).
 - **Git Branch Status:** Strictly preserved on `feature/social-interaction` with zero commits and zero branch changes.
 
-
 ## 87. Social Interaction UI Bugfixes & State Synchronization (2026-11-04)
 
 ### 87.1. Context & Objectives
+
 Addressed 3 UI and synchronization defects reported after the initial Social Interaction rollout:
+
 1. **Saved Icon Color:** Saved bookmark icon previously displayed pink (`AppColors.primary`). Changed active saved color to gold/yellow (`AppColors.savedActive` / `Color(0xFFF59E0B)` / Amber 500) consistently across `ItineraryDetailScreen`, `CollectionScreen`, and `ItineraryCard`. Inactive state remains default (`AppColors.textPrimary`). Favorite icon (heart) strictly remains red/pink (`Colors.redAccent`).
 2. **Detail Screen Initial Saved/Favorite State Not Displayed:**
-   - *Root Cause:* In `ItineraryDetailScreen`, `_isFavorited ??= itinerary.isFavorited;` and `_isSaved ??= itinerary.isSaved;` latched during the first widget build frame when `itinerary` was a placeholder constructed from `initialSummary` (where `isFavorited` and `isSaved` defaulted to `false`). Because `false != null`, the `??=` operator never reassigned the variables once the asynchronous server response arrived with the true values (`true`).
-   - *Fix:* Replaced state latching with computed effective state variables (`_userSavedOverride`, `_userFavoritedOverride`, `_userRatingOverride`) falling back dynamically to `_notifier.itineraryDetail?.isSaved` / `isFavorited`. Updated `ItineraryDetailNotifier` constructor to accept and forward `initialIsFavorited` and `initialIsSaved` to the placeholder object. Updated `CollectionScreen` and `ExploreScreen` navigation to pass initial states.
+   - _Root Cause:_ In `ItineraryDetailScreen`, `_isFavorited ??= itinerary.isFavorited;` and `_isSaved ??= itinerary.isSaved;` latched during the first widget build frame when `itinerary` was a placeholder constructed from `initialSummary` (where `isFavorited` and `isSaved` defaulted to `false`). Because `false != null`, the `??=` operator never reassigned the variables once the asynchronous server response arrived with the true values (`true`).
+   - _Fix:_ Replaced state latching with computed effective state variables (`_userSavedOverride`, `_userFavoritedOverride`, `_userRatingOverride`) falling back dynamically to `_notifier.itineraryDetail?.isSaved` / `isFavorited`. Updated `ItineraryDetailNotifier` constructor to accept and forward `initialIsFavorited` and `initialIsSaved` to the placeholder object. Updated `CollectionScreen` and `ExploreScreen` navigation to pass initial states.
 3. **Favorite Heart Button on Explore Screen Inactive:**
-   - *Root Cause:* `ItineraryCard` had a dummy tap handler showing a mock SnackBar. `isFavorited` state was neither tracked nor displayed on cards.
-   - *Fix:* Added `isFavorited` property to `ItineraryCard` and `_FavoriteHeartButton`, switching between `Icons.favorite_rounded` (`Colors.redAccent`) and `Icons.favorite_border_rounded` (`Colors.white`). Implemented `_favoritedItineraryIds` tracking and `toggleFavorite` in `ExploreNotifier` with optimistic updates, favorite counter delta updates, network rollback on error, in-flight debounce (`_inFlightFavoriteIds`), author verification check, and guest authentication check. Connected `applySocialUpdate` to keep Explore cards synchronized with changes made in Detail and Collection screens.
+   - _Root Cause:_ `ItineraryCard` had a dummy tap handler showing a mock SnackBar. `isFavorited` state was neither tracked nor displayed on cards.
+   - _Fix:_ Added `isFavorited` property to `ItineraryCard` and `_FavoriteHeartButton`, switching between `Icons.favorite_rounded` (`Colors.redAccent`) and `Icons.favorite_border_rounded` (`Colors.white`). Implemented `_favoritedItineraryIds` tracking and `toggleFavorite` in `ExploreNotifier` with optimistic updates, favorite counter delta updates, network rollback on error, in-flight debounce (`_inFlightFavoriteIds`), author verification check, and guest authentication check. Connected `applySocialUpdate` to keep Explore cards synchronized with changes made in Detail and Collection screens.
 
 ### 87.2. Files Modified & Created
+
 - `frontend/mobile/lib/core/theme/app_colors.dart`: Added `static const Color savedActive = Color(0xFFF59E0B);` (Amber 500).
 - `frontend/mobile/lib/features/explore/presentation/widgets/itinerary_card.dart`: Added `isFavorited` boolean and active red heart styling.
 - `frontend/mobile/lib/features/explore/presentation/explore_notifier.dart`: Added favorite state tracking (`_favoritedItineraryIds`), optimistic toggle, counter updates, and rollback logic.
@@ -4635,16 +4918,18 @@ Addressed 3 UI and synchronization defects reported after the initial Social Int
 - `frontend/mobile/test/features/social/social_ui_sync_test.dart`: Added 9 new unit & widget tests covering the 3 fixed behaviors.
 
 ### 87.3. Test & Verification Results
+
 - **Backend Tests:** 197 / 197 passing (100% green, `./mvnw.cmd test`).
 - **Mobile Tests:** 326 / 326 passing (100% green, `flutter test`, including 9 new social UI sync tests).
 - **Mobile Static Analysis:** `flutter analyze` completed with 0 errors, 0 warnings (No issues found!).
 - **Git Branch Status:** Maintained on `feature/social-interaction` without commits or destructive database modifications.
 
-
 ## 88. UI Fix: Rating Dialog Overflow & Relocation of Rating Section Below Comments (2026-11-04)
 
 ### 88.1. Context & Objectives
+
 Addressed 2 UI and layout requirements for the Rating module in the Mobile application:
+
 1. **Fix Rating Dialog Layout Overflow (`RIGHT OVERFLOWED BY 0.343 PIXELS`):**
    - The rating dialog showed a RenderFlex overflow warning when rendering star buttons and action buttons.
    - Requirement: Resolve all RenderFlex overflows, optimize star sizing/padding/spacing for responsive rendering across all screen sizes (320px–412px+), prevent clipping or overlapping of buttons ("Xóa đánh giá", "Hủy", "Gửi"), and preserve full interactivity (1–5 stars selection, delete, cancel, submit) without hiding overflow errors or disabling debug flags.
@@ -4658,12 +4943,13 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
    - Requirement: Remove the rating chip from the Overview section; construct a dedicated `_buildRatingSection` placed immediately below `ItineraryCommentsSection` at the bottom of the scroll view. Maintain complete functionality (average rating score, total count, user rating, and dialog trigger) for both empty and populated states.
 
 ### 88.2. Root Causes & Technical Solutions
+
 1. **Dialog RenderFlex Overflow Root Cause (0.343 Pixels):**
    - In Flutter's `AlertDialog`, the content column's intrinsic max width on standard density devices was bounded by the single-line instruction text `'Chọn số sao để đánh giá lịch trình này:'` (~239.657 px).
    - The star row contained 5 `IconButton` widgets with default constraints `BoxConstraints(minWidth: 48, minHeight: 48)`.
-   - Total unscaled width: 5 * 48.0 = 240.0 px.
+   - Total unscaled width: 5 \* 48.0 = 240.0 px.
    - Overflow delta: 240.0 - 239.657 = **0.343 pixels RenderFlex right overflow**.
-   - *Fix:*
+   - _Fix:_
      - Enclosed star buttons in `SizedBox(width: double.infinity, child: FittedBox(fit: BoxFit.scaleDown, child: Row(...)))`.
      - Explicitly constrained each star `IconButton` with `constraints: const BoxConstraints(minWidth: 40, minHeight: 40)`, `padding: EdgeInsets.zero`, and `visualDensity: VisualDensity.compact`.
      - Configured `AlertDialog` with `actionsOverflowButtonSpacing: 8`, `actionsPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)`, and explicit `Wrap`/button constraints for action buttons ("Xóa đánh giá", "Hủy", "Gửi") to cleanly wrap vertically on narrow viewports without clipping.
@@ -4674,13 +4960,14 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
      - Section Header: `Đánh giá ($effectiveRatingCount)` styled consistently with comments header.
      - Summary Card: Large numeric average score (e.g. `4.8` or `0.0`), 5 aggregate amber stars (`Icons.star_rounded`, `Icons.star_half_rounded`, `Icons.star_outline_rounded`), and total rating count.
      - Divider & User Rating Action Area:
-       - **Owner state:** Displays italic info notice: *"Bạn là người tạo lịch trình này (không thể tự đánh giá)"*.
-       - **Guest state:** Displays *"Đăng nhập để đánh giá lịch trình này"* with a *"Đánh giá"* button opening login/auth or dialog.
-       - **Existing user rating state:** Displays *"Đánh giá của bạn: (X sao)"* with 5 amber stars and a *"Chỉnh sửa"* button.
-       - **Unrated user state:** Displays *"Bạn đã trải nghiệm lịch trình này chưa?"* with an `OutlinedButton.icon` *"Đánh giá"*.
+       - **Owner state:** Displays italic info notice: _"Bạn là người tạo lịch trình này (không thể tự đánh giá)"_.
+       - **Guest state:** Displays _"Đăng nhập để đánh giá lịch trình này"_ with a _"Đánh giá"_ button opening login/auth or dialog.
+       - **Existing user rating state:** Displays _"Đánh giá của bạn: (X sao)"_ with 5 amber stars and a _"Chỉnh sửa"_ button.
+       - **Unrated user state:** Displays _"Bạn đã trải nghiệm lịch trình này chưa?"_ with an `OutlinedButton.icon` _"Đánh giá"_.
    - In `ItineraryCommentsSection`, adjusted bottom padding from 36 to 20 for harmonic vertical spacing before `_buildRatingSection`.
 
 ### 88.3. Files Modified & Created
+
 - `frontend/mobile/lib/features/itinerary/presentation/screens/itinerary_detail_screen.dart`:
   - Fixed `_openRatingDialog` layout using `FittedBox`, compact `IconButton` constraints, and overflow-safe action spacing.
   - Removed rating chip from `_buildOverview()`.
@@ -4697,6 +4984,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
     5. Owner viewing itinerary notice verification.
 
 ### 88.4. Verification & Test Results
+
 - **Automated Rating UI Tests (`rating_ui_layout_test.dart`):**
   - Command: `flutter test test/features/social/rating_ui_layout_test.dart`
   - Result: **5 / 5 tests passed (100% green)**.
@@ -4746,11 +5034,13 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 ## 92. Comprehensive Audit & Evaluation of Place Search Implementation (2026-11-05)
 
 ### 92.1. Audit Context & Scope
+
 - **Date:** 2026-11-05
 - **Branch:** `test-change` (tracking `origin/feature/test-changes`); working tree clean except `Travel_Planner/README.md`.
 - **Audit Mandate:** Full-stack audit and quality evaluation of the newly implemented Place Search capabilities across Backend (Spring Boot), Mobile (Flutter), Database (MySQL schema & relationships), and ecosystem integrations (OSM, CARTO, OpenRouteService, Cloudinary). Evaluated strictly as read-only audit without code refactoring or new feature implementation.
 
 ### 92.2. Key Findings & Architectural Assessment
+
 1. **Backend Implementation (`LocationController`, `LocationServiceImpl`, `LocationIqGeocodingProvider`):**
    - **Real Service Call Verified:** Confirmed backend makes genuine upstream calls to LocationIQ API v1 (`/autocomplete`, `/reverse`, `/nearby`) via Spring `RestClient`; it does not return static or mock data.
    - **Resilience & Rate Limiting:** Enforces Dual-Tier Bucket4j token bucket rate limiting (60 req/min for authenticated JWT users; 30 req/min for anonymous client IP). In-memory Caffeine cache (500 max entries, 24-hour TTL) prevents duplicate upstream calls and complies with LocationIQ's $\le 48\text{h}$ caching terms.
@@ -4763,9 +5053,9 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
    - **Input Validation & Safety:** Malformed, non-finite, or out-of-range coordinates are rejected with a clear user prompt to pin on the map rather than crashing.
 3. **Database Model & State Integrity (`Activity`, `Destination`, `ItineraryServiceImpl`):**
    - **Three-State Mutual Exclusivity Enforced:**
-     - *State 1 (Catalog Destination):* `destination_id != null`; all custom fields, coordinates, placeId, and provider are nullified.
-     - *State 2 (Custom Location):* `destination_id == null`; atomic coordinate pair (`latitude`, `longitude`) is mandatory; persists `customLocationName`, `customAddress`, `placeId`, and `locationProvider` on `activities`.
-     - *State 3 (No Location):* All location fields are null; valid activity preserved without a map pin.
+     - _State 1 (Catalog Destination):_ `destination_id != null`; all custom fields, coordinates, placeId, and provider are nullified.
+     - _State 2 (Custom Location):_ `destination_id == null`; atomic coordinate pair (`latitude`, `longitude`) is mandatory; persists `customLocationName`, `customAddress`, `placeId`, and `locationProvider` on `activities`.
+     - _State 3 (No Location):_ All location fields are null; valid activity preserved without a map pin.
    - **Backward Compatibility:** 100% compatible with legacy itineraries that rely strictly on `destination_id`.
    - **Data Duplication:** No deduplication across custom pins; multiple activities referencing the same real-world location create separate coordinate entries.
 4. **Security & Vulnerabilities (CRITICAL):**
@@ -4774,6 +5064,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
    - **Lack of Unified Search:** `LocationPickerSheet` queries only LocationIQ; it does not query internal database `destinations`. Searching for known catalog POIs (e.g., "Bà Nà Hills") creates a custom pin instead of linking to the curated catalog record with official cover image and description.
 
 ### 92.3. Executed Test Suites & Verification Results
+
 - **Backend Full Suite:** **200 / 200 tests passing (100% Green, `./mvnw.cmd test` execution time: 47.5s)**.
   - Targeted Location Suites: `LocationServiceTest` + `ActivityLocationTest`: **48 / 48 tests passing (100% Green)**.
 - **Mobile Full Suite:** **333 / 333 tests passing (100% Green, `flutter test` execution time: 40s)**.
@@ -4783,10 +5074,12 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
   - `flutter analyze` on Web: **0 errors, 0 warnings, 0 issues (ran in 4.0s)**.
 
 ### 92.4. Documentation Updates
+
 - Updated `Travel_Planner/docs/plans/01-map-integration-audit-and-plan.md` and synchronized `Travel_Planner/docs/plans/map-integration/11-map-integration-audit-and-plan-ai-copy.md` with Section 20: Comprehensive 10-section audit, evaluation matrix, 10-scenario assessment, and defect breakdown.
 - Logged verification facts into `docs/ai/09-development-log.md` (Session 92).
 
 ### 92.5. Recommended Next Steps
+
 1. **P0 (Immediate):** Revoke and rotate `LOCATION_IQ_API_KEY`, `OPENROUTESERVICE_API_KEY`, and `CLOUDINARY_API_SECRET`. Replace values in `Travel_Planner/README.md` with environment variable placeholders.
 2. **P1 (Next Release):** Implement unified search endpoint combining catalog destinations with online LocationIQ autocomplete.
 3. **P1:** Enhance city bias using LocationIQ bounding boxes (`viewbox` parameter) instead of plain string appending.
@@ -4796,6 +5089,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 ## 93. Session Entry: Improvement of Vietnamese Language & Specific POI Search in Place Search Capabilities (2026-11-05)
 
 ### 93.1. Problem Statement & Scope
+
 - Users and QA identified two critical issues with place search:
   1. **Vietnamese Language Priority:** LocationIQ results occasionally returned names and addresses in English even when the user queried in Vietnamese.
   2. **Specific POI Discovery Failure:** Specific places and commercial venues (e.g., bakeries, cafes, pharmacies, supermarkets, specific retail brands like Starbucks, Highlands Coffee, Phuc Long) were either not found or returned distant locations.
@@ -4807,6 +5101,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
   - Zero mock data generated.
 
 ### 93.2. Root Causes Identified & Addressed
+
 1. **Language Hardcoding:** `LocationIqGeocodingProvider.java` hardcoded `accept-language=en` for autocomplete, suppressing Vietnamese translations from OpenStreetMap / LocationIQ.
 2. **Unsupported Autocomplete Query Parameters:** LocationIQ's `/autocomplete` API ignores `lat` and `lon` query parameters; geographic biasing strictly requires `viewbox=min_lon,min_lat,max_lon,max_lat&bounded=0&importancesort=0`. Without `viewbox`, POI searches defaulted to un-biased nationwide searches.
 3. **Missing Initial Viewport Context on Mobile:** When opening `LocationPickerSheet` for a new activity (`initialCenter == null`), `_viewportCenter` defaulted to `(14.0583, 108.2772)` (rural Gia Lai country centroid), biasing search requests to central highlands rather than the destination city of the itinerary.
@@ -4815,6 +5110,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 6. **Result Duplication:** Multiple OpenStreetMap entities (e.g., node and way) for the same venue created duplicates in search results.
 
 ### 93.3. Implementation Details
+
 1. **Spring Boot Backend:**
    - **`MapProperties.java` & `application.properties`:** Added configurable geocoding language property `app.map.geocoding.language=${GEOCODING_LANGUAGE:vi}` (defaulting to `"vi"`).
    - **`LocationIqGeocodingProvider.java`:**
@@ -4832,6 +5128,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
    - **`location_picker_test.dart`:** Added `Phase 4 - Destination Context Resolution & Specific POI Query Formatting` test group with 7 tests verifying city coordinate resolution, query formatting, and map center initialization.
 
 ### 93.4. Verification Results
+
 - **Backend Full Test Suite (`backend/`):**
   - Command: `.\mvnw.cmd test`
   - Result: **207 / 207 tests passed (100% Green, BUILD SUCCESS, execution time: 53.5s)**.
@@ -4856,6 +5153,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 **Objective:** Resolve geographic search degradation (e.g. `Vũng Tàu` returning distant eateries like `Cơm Tấm An Giang`, `Đà Lạt` returning local cafe `Đà Lạt Ơi`), eliminate hardcoded city coordinates, introduce semantic ranking, implement HERE Geocoding & Search provider, and enable adaptive camera zooming.
 
 ### 94.1. Core Problems & Root Cause Analysis
+
 1. **Viewport Distance Overriding Importance (`importancesort=0`):**
    - In Session 93, `importancesort=0` was passed to LocationIQ's `/v1/autocomplete` to prioritize viewport proximity.
    - However, this instructed LocationIQ to sort candidates strictly by geographic distance to the map center (0 km in HCMC), ignoring global entity importance (importance `0.55` for city vs `0.0001` for eateries). Consequently, searching "Vũng Tàu" or "Đà Lạt" while viewing HCMC ranked restaurants containing those words at position #1.
@@ -4870,6 +5168,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 ### 94.2. Implementation Details
 
 #### A. Spring Boot Backend
+
 1. **DTO & Model Upgrades (`LocationSearchResultResponse.java`):**
    - Added backward-compatible fields: `type` (String), `importance` (Double), and `boundingBox` (List<Double>).
 2. **Provider Configuration & HERE Support:**
@@ -4884,13 +5183,14 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
    - Created dedicated post-processing ranker:
      - Normalizes accented and unaccented Vietnamese via `java.text.Normalizer.Form.NFD`.
      - Classifies queries into administrative/city intent vs service/POI intent.
-     - Scoring formula: exact name match (+70), administrative city match (+55 vs -45 penalty for eateries during city query), service match (+45), region alignment (+40 vs -40), provider importance (+25 * importance), and subtle proximity (+10 max for unconstrained POIs).
+     - Scoring formula: exact name match (+70), administrative city match (+55 vs -45 penalty for eateries during city query), service match (+45), region alignment (+40 vs -40), provider importance (+25 \* importance), and subtle proximity (+10 max for unconstrained POIs).
      - Spatial deduplication combining `placeId` and normalized `name + rounded coordinates (~110m)`.
 5. **Multi-Provider Aggregation (`LocationServiceImpl.java`):**
    - Injected both `LocationIqGeocodingProvider` and `HereGeocodingProvider` along with `LocationRankingService`.
    - Aggregates candidates from configured providers and passes through ranking and deduplication.
 
 #### B. Flutter Mobile
+
 1. **Data Model (`location_search_result.dart`):**
    - Added `type`, `importance`, `boundingBox` fields and `isCityOrAdministrative` getter.
 2. **Location Picker Sheet (`location_picker_sheet.dart`):**
@@ -4900,6 +5200,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
    - Adaptive camera zooming: zoom 12.0 for administrative areas and cities (`isCityOrAdministrative`), zoom 15.5 for specific venues and POIs.
 
 ### 94.3. Verification Results
+
 - **Backend Full Test Suite (`Travel_Planner/backend`):**
   - Command: `.\mvnw.cmd test`
   - Result: **215 / 215 tests passed (100% Green, BUILD SUCCESS, execution time: 61s)**.
@@ -4929,6 +5230,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 ## 95. Session 95 - Query Understanding & Geographic Filtering for Location Search (2026-11-05)
 
 ### 95.1. Problem Statement & Root Cause Analysis
+
 - **Observed Defect:** Searching `cơm tấm Long Xuyên` returned `Long Xuyên Quán 2 - Cơm Tấm Bánh Tằm Bì` located in TP. Thủ Đức, TP. Hồ Chí Minh (~175 km away from Long Xuyên).
 - **Root Cause Analysis:**
   1. **Lack of Semantic Query Decomposition:** The search pipeline treated `cơm tấm Long Xuyên` as a monolithic string rather than deconstructing it into an intent (`POI_IN_LOCATION`), a subject/food keyword (`cơm tấm`), and a target locality (`Long Xuyên`).
@@ -4938,6 +5240,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 ### 95.2. Architecture & Implementation
 
 #### A. Query Understanding Engine
+
 - **DTOs (`Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/dto/location/`):**
   - `SearchIntent`: Categorizes query into `POI_IN_LOCATION`, `LOCALITY`, `SPECIFIC_PLACE`, `GENERIC_POI`.
   - `ParsedLocationQuery`: Encapsulates `originalQuery`, `normalizedQuery`, `searchKeyword`, `locationQuery`, `placeCategory`, and `searchIntent`.
@@ -4950,6 +5253,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
   - **Administrative Prefix & Locality Detection:** Queries matching administrative prefixes (`thành phố`, `tỉnh`, `quận`, `huyện`) or short locality names are classified as `LOCALITY`.
 
 #### B. Two-Stage Execution Flow (`LocationServiceImpl.java`)
+
 - **Stage A (Locality Geocoding):**
   - Resolves `parsed.getLocationQuery()` into `GeographicTargetArea` using primary/secondary geocoding providers.
   - Derives spatial boundaries: center coordinate `(centerLat, centerLon)`, bounding box, province/state name, and effective radial boundary `maxRadiusKm` (computed from bounding box corner distance or target type: 15-20km for cities, 8km for districts, 3.5km for landmarks).
@@ -4972,11 +5276,13 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
   - Implemented in `HereGeocodingProvider` using `/v1/discover` with `in=bbox` / `in=circle`.
 
 #### C. Mobile (Flutter)
+
 - `LocationPickerSheet`:
   - When search results are selected, camera automatically animates to target coordinates with adaptive zoom (`12.0` for localities/administrative areas, `15.5` for POIs).
   - Search query is debounced and passed directly without destructive client-side mutations.
 
 ### 95.3. Verification Results
+
 - **Backend Location & Spatial Test Suite (`Travel_Planner/backend`):**
   - Command: `.\mvnw.cmd test -Dtest=LocationServiceTest,LocationRankingServiceTest,HereGeocodingProviderTest,QueryUnderstandingServiceTest,GeographicFilterServiceTest`
   - Result: **72 / 72 tests passed (100% Green, BUILD SUCCESS, execution time: 32s)**.
@@ -5004,6 +5310,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 ## 96. Session 96 - Review & Harden Place Search with Physical Android Device Validation (2026-11-05)
 
 ### 96.1. Running Environment & Physical Device Setup
+
 - **Connected Device:** Samsung Galaxy A34 5G (`SM-A346E` / `RFCW8105T0H`), Android 16 / One UI, running Flutter with Impeller Vulkan backend.
 - **Application State:** `com.example.mobile/com.example.mobile.MainActivity` active in foreground, displaying `LocationPickerSheet` on top of `ItineraryDetailScreen`.
 - **Backend Service:** Spring Boot 4.1.1 running on port 8080 (`/api/health` UP), connected to MySQL 8.0.37.
@@ -5013,6 +5320,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 ### 96.2. Technical Hardening & Root Cause Resolutions
 
 #### A. Haversine Distance Discrepancy Clarification
+
 - **Investigation:** In Session 95 documentation, the distance between Long Xuyên city center `(10.37196, 105.41491)` and `Cơm Hai Thuế` `(10.37993, 105.44236)` was claimed to be `~1.2 km`.
 - **Mathematical Audit:**
   $$\Delta\text{lat} = 10.37993 - 10.37196 = 0.00797^\circ \approx 0.886\text{ km}$$
@@ -5021,6 +5329,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 - **Finding:** `GeographicFilterServiceImpl.java` implemented the exact Haversine formula correctly ($R = 6371.0\text{ km}$). The distance computed was $3.13\text{ km} \le 15.0\text{ km}$, so `Cơm Hai Thuế` was legitimately retained. The `~1.2 km` figure in Session 95 was an inaccurate prose claim in the report, not an algorithmic defect.
 
 #### B. Locality Fallback Disambiguation
+
 - **Problem:** When Two-Stage search fell back to the target locality because OpenStreetMap had no matching POIs for a specific food/dish in that area, the fallback returned the raw city name without visual differentiation, risking confusion that the entire city was a restaurant.
 - **Implementation:**
   - Added `Boolean isLocalityFallback` to `LocationSearchResultResponse.java`.
@@ -5029,6 +5338,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
   - In Flutter `location_picker_sheet.dart`: Rendered `Icons.location_city_outlined` and a badge chip `Khu vực` or `Địa danh` next to the title.
 
 #### C. Incompatible Commercial Type Filtering for Food Intent
+
 - **Problem:** For food queries (e.g. `cơm tấm`), OSM nodes with `.com` in domain names (e.g. phone shop `Ngocankhang.com`) matched the unaccented substring `com` and could slip through if `type` was not validated.
 - **Implementation:**
   - Defined `INCOMPATIBLE_FOOD_TYPES` (`mobile_phone`, `electronics`, `car`, `car_repair`, `clothes`, `motorcycle`, `atm`, `bank`, `fuel`, etc.).
@@ -5036,28 +5346,30 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
   - In `LocationServiceImpl.java`: In Stage B candidate aggregation, strictly filtered out any candidate with incompatible types when place category is `FOOD`.
 
 #### D. Itinerary Context Disambiguation in Mobile Search
+
 - **Problem:** When searching from within an existing itinerary (e.g. in An Giang), `LocationPickerSheet.formatQueryWithContext` was appending `, An Giang` to queries like `cafe Đà Lạt`, turning them into `cafe Đà Lạt, An Giang`.
 - **Implementation:** Expanded `hasRegionalIndicator` regex in `LocationPickerSheet` to recognize known Vietnamese cities and tourist provinces (`đà lạt`, `vũng tàu`, `hà nội`, `sài gòn`, `đà nẵng`, `nha trang`, `huế`, `long xuyên`, `phú quốc`, etc.). When a query explicitly mentions any known locality, the ambient itinerary context is omitted.
 
 ### 96.3. Real Device & Upstream Live Verification Matrix
 
-| Nhóm | Query | Intent | Target Area | Top 1 Result | Lat, Lon | Category/Type | Đúng Địa Lý | Đúng Nhu Cầu | Camera Action |
-|---|---|---|---|---|---|---|---|---|---|
-| A | `Cơm tấm Long Xuyên` | `POI_IN_LOCATION` | Long Xuyên, An Giang | `Long Xuyên (Khu vực)` | 10.37196, 105.41491 | `locality` | Đúng (Fallback) | Đúng (Không nhầm shop) | Zoom 12.0 |
-| A | `Cơm tấm ở Long Xuyên` | `POI_IN_LOCATION` | Long Xuyên, An Giang | `Cơm Hai Thuế` | 10.37993, 105.44236 | `fast_food` | Đúng (3.13 km) | Đúng (Cơm tấm) | Zoom 15.5 |
-| A | `Cafe Đà Lạt` | `POI_IN_LOCATION` | Đà Lạt, Lâm Đồng | `Cafe` (Triệu Việt Vương) | 11.93141, 108.42906 | `cafe` | Đúng (Đà Lạt) | Đúng (Cafe) | Zoom 15.5 |
-| A | `Khách sạn Vũng Tàu` | `POI_IN_LOCATION` | Vũng Tàu | `Khách sạn Công Đoàn` | 10.34259, 107.07810 | `hotel` | Đúng (Vũng Tàu) | Đúng (Khách sạn) | Zoom 15.5 |
-| A | `Nhà hàng Quận 1` | `POI_IN_LOCATION` | Quận 1, TP.HCM | `Nhà Hàng El Gaucho` | 10.77803, 106.70363 | `restaurant` | Đúng (Quận 1) | Đúng (Nhà hàng) | Zoom 15.5 |
-| A | `Tiệm bánh gần Hồ Gươm` | `POI_IN_LOCATION` | Hồ Gươm, Hà Nội | `Cửa Hàng Bánh Mì Phố` | 21.03143, 105.85347 | `place` | Đúng (~0.3 km) | Đúng (Bánh) | Zoom 15.5 |
-| B | `Bún bò Huế` | `GENERIC_POI` | Toàn quốc (Bias Huế) | `Bún bò Huế` (Yết Kiêu, Huế) | 16.46583, 107.56726 | `restaurant` | Đúng (Huế / Toàn quốc) | Đúng (Bún bò) | Zoom 15.5 |
-| B | `Phở Hà Nội` | `GENERIC_POI` | Toàn quốc (Bias HN) | `Phở hà nội` (Bà Triệu, HN) | 21.02532, 105.85169 | `restaurant` | Đúng (Hà Nội) | Đúng (Phở) | Zoom 15.5 |
-| B | `Cơm gà` | `GENERIC_POI` | Viewport-dependent | `Cơm Gà` (Phan Văn Hân, TP.HCM) | 10.79411, 106.70428 | `restaurant` | Đúng (Theo viewport) | Đúng (Cơm gà) | Zoom 15.5 |
-| B | `Nem nướng Nha Trang` | `GENERIC_POI` | Toàn quốc (Món ăn) | `Nem nướng Nha Trang` (Hoàng Quốc Việt) | 21.04437, 105.79256 | `restaurant` | Đúng | Đúng (Nem nướng) | Zoom 15.5 |
-| B | `Bún bò Huế ở Sài Gòn` | `POI_IN_LOCATION` | Sài Gòn (TP.HCM) | `Bún Bò Huế Gia Hội` (Trần Cao Vân) | 10.78415, 106.69750 | `restaurant` | Đúng (Sài Gòn) | Đúng (Bún bò Huế) | Zoom 15.5 |
-| C | `cơm gà` (Viewport Sài Gòn) | `GENERIC_POI` | Viewport TP.HCM | `Cơm Gà` (Phan Văn Hân, TP.HCM) | 10.79411, 106.70428 | `restaurant` | Đúng (TP.HCM) | Đúng | Zoom 15.5 |
-| C | `cơm gà` (Viewport Nha Trang) | `GENERIC_POI` | Viewport Nha Trang | `Cơm Gà` (Núi Một, Nha Trang) | 12.24527, 109.18929 | `restaurant` | Đúng (Nha Trang) | Đúng | Zoom 15.5 |
+| Nhóm | Query                         | Intent            | Target Area          | Top 1 Result                            | Lat, Lon            | Category/Type | Đúng Địa Lý            | Đúng Nhu Cầu           | Camera Action |
+| ---- | ----------------------------- | ----------------- | -------------------- | --------------------------------------- | ------------------- | ------------- | ---------------------- | ---------------------- | ------------- |
+| A    | `Cơm tấm Long Xuyên`          | `POI_IN_LOCATION` | Long Xuyên, An Giang | `Long Xuyên (Khu vực)`                  | 10.37196, 105.41491 | `locality`    | Đúng (Fallback)        | Đúng (Không nhầm shop) | Zoom 12.0     |
+| A    | `Cơm tấm ở Long Xuyên`        | `POI_IN_LOCATION` | Long Xuyên, An Giang | `Cơm Hai Thuế`                          | 10.37993, 105.44236 | `fast_food`   | Đúng (3.13 km)         | Đúng (Cơm tấm)         | Zoom 15.5     |
+| A    | `Cafe Đà Lạt`                 | `POI_IN_LOCATION` | Đà Lạt, Lâm Đồng     | `Cafe` (Triệu Việt Vương)               | 11.93141, 108.42906 | `cafe`        | Đúng (Đà Lạt)          | Đúng (Cafe)            | Zoom 15.5     |
+| A    | `Khách sạn Vũng Tàu`          | `POI_IN_LOCATION` | Vũng Tàu             | `Khách sạn Công Đoàn`                   | 10.34259, 107.07810 | `hotel`       | Đúng (Vũng Tàu)        | Đúng (Khách sạn)       | Zoom 15.5     |
+| A    | `Nhà hàng Quận 1`             | `POI_IN_LOCATION` | Quận 1, TP.HCM       | `Nhà Hàng El Gaucho`                    | 10.77803, 106.70363 | `restaurant`  | Đúng (Quận 1)          | Đúng (Nhà hàng)        | Zoom 15.5     |
+| A    | `Tiệm bánh gần Hồ Gươm`       | `POI_IN_LOCATION` | Hồ Gươm, Hà Nội      | `Cửa Hàng Bánh Mì Phố`                  | 21.03143, 105.85347 | `place`       | Đúng (~0.3 km)         | Đúng (Bánh)            | Zoom 15.5     |
+| B    | `Bún bò Huế`                  | `GENERIC_POI`     | Toàn quốc (Bias Huế) | `Bún bò Huế` (Yết Kiêu, Huế)            | 16.46583, 107.56726 | `restaurant`  | Đúng (Huế / Toàn quốc) | Đúng (Bún bò)          | Zoom 15.5     |
+| B    | `Phở Hà Nội`                  | `GENERIC_POI`     | Toàn quốc (Bias HN)  | `Phở hà nội` (Bà Triệu, HN)             | 21.02532, 105.85169 | `restaurant`  | Đúng (Hà Nội)          | Đúng (Phở)             | Zoom 15.5     |
+| B    | `Cơm gà`                      | `GENERIC_POI`     | Viewport-dependent   | `Cơm Gà` (Phan Văn Hân, TP.HCM)         | 10.79411, 106.70428 | `restaurant`  | Đúng (Theo viewport)   | Đúng (Cơm gà)          | Zoom 15.5     |
+| B    | `Nem nướng Nha Trang`         | `GENERIC_POI`     | Toàn quốc (Món ăn)   | `Nem nướng Nha Trang` (Hoàng Quốc Việt) | 21.04437, 105.79256 | `restaurant`  | Đúng                   | Đúng (Nem nướng)       | Zoom 15.5     |
+| B    | `Bún bò Huế ở Sài Gòn`        | `POI_IN_LOCATION` | Sài Gòn (TP.HCM)     | `Bún Bò Huế Gia Hội` (Trần Cao Vân)     | 10.78415, 106.69750 | `restaurant`  | Đúng (Sài Gòn)         | Đúng (Bún bò Huế)      | Zoom 15.5     |
+| C    | `cơm gà` (Viewport Sài Gòn)   | `GENERIC_POI`     | Viewport TP.HCM      | `Cơm Gà` (Phan Văn Hân, TP.HCM)         | 10.79411, 106.70428 | `restaurant`  | Đúng (TP.HCM)          | Đúng                   | Zoom 15.5     |
+| C    | `cơm gà` (Viewport Nha Trang) | `GENERIC_POI`     | Viewport Nha Trang   | `Cơm Gà` (Núi Một, Nha Trang)           | 12.24527, 109.18929 | `restaurant`  | Đúng (Nha Trang)       | Đúng                   | Zoom 15.5     |
 
 ### 96.4. Test Suite & Static Analysis Verification
+
 - **Backend Test Suite:**
   - Command: `.\mvnw.cmd test "-Dtest=LocationServiceTest,LocationRankingServiceTest,HereGeocodingProviderTest,QueryUnderstandingServiceTest,GeographicFilterServiceTest"`
   - Result: **72 / 72 tests passed (100% Green, BUILD SUCCESS, execution time: 24.6s)**.
@@ -5072,6 +5384,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 - **Physical Device Stability:** Real Samsung device remained responsive with zero ANRs, zero memory crashes, and zero rendering glitches throughout the entire test session.
 
 ### 97. Community Comments, Threads, and Public Profiles (2026-11-09)
+
 - Audited the active Git branch and working tree before implementation. Preserved all existing user changes; did not stage, commit, reset, or alter provider configuration.
 - Updated the community implementation plan and API contract before source changes. Kept Hibernate/JPA `ddl-auto=update` as the sole schema mechanism; removed the unconfigured SQL backfill script after confirming legacy roots can be handled without it.
 - Added paginated itinerary/activity comment threads, nested parent/root handling, public-profile/follow endpoints, legacy activity-comment compatibility, and Flutter comment/profile UI using shared theme and state widgets.
@@ -5080,6 +5393,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 - `git diff --check` passed with a line-ending warning only. The physical MySQL schema and Android-device behavior were not verified in this task.
 
 ### 98. Security Audit & Environment Variables Standardization (2026-11-10)
+
 - **Objective:** Comprehensive security audit across Backend Spring Boot, Flutter Mobile, and Flutter Web; centralize secret management into standardized `.env` and `.env.example` templates; decouple sensitive credentials from source code; update gitignore rules to prevent accidental credential leakage; and report historical commit exposures.
 - **Audited Credential Findings & Historical Exposure:**
   - `Travel_Planner/README.md` previously committed real API credentials into Git history across past commits:
@@ -5114,6 +5428,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
   - Git status check: `git check-ignore -v Travel_Planner/.env` confirmed ignored; `.env.example` ready to be committed; working tree clean of accidental changes; no commits or pushes performed.
 
 ### 99. Personal Itinerary Comments Suppression & Activity Detail View Feature (2026-11-10)
+
 - **Objective:**
   1. Hide the comment UI completely from personal itinerary editing screens (`isOwner == true`), removing activity-level comment buttons and the itinerary-level comments section without affecting public itinerary view mode (`isOwner == false`) or database comment storage.
   2. Implement a dedicated, read-only Activity Detail screen (`ActivityDetailScreen`) accessible by tapping an activity or choosing "Xem chi tiết" from its action menu, displaying all available activity fields (title, description, image, place name, address, map preview & coordinates, duration, estimated cost, day/order context) in full alignment with the Travel Planner design system.
@@ -5142,6 +5457,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
   - No Git commits or pushes were performed.
 
 ### 100. Decoupled Login Username from Public Profile Handle (@handle) (2026-11-10)
+
 - **Objective:**
   1. Decouple private authentication `username` from public profile presentation, introducing an Instagram-style `@handle` public identifier across Backend Spring Boot, Flutter Mobile, and Flutter Web.
   2. Ensure login `username` is strictly reserved for authentication and is never displayed on personal or public profile interfaces.
@@ -5190,6 +5506,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
   - No Git commits or pushes were performed.
 
 ### 102. Resolved Handle Display and Update Synchronization across Backend and Flutter (2026-11-10)
+
 - **Root Cause Analysis:**
   1. **Stale Running JVM Process on Port 8080:** The active Spring Boot process (PID 6952, launched at 09:45 AM) was executing bytecode built prior to the introduction of `handle` in `UserResponse` and `ProfileServiceImpl`. Consequently, live responses from `GET /api/user/profile`, `GET /api/auth/me`, and `POST /api/auth/login` omitted the `"handle"` field entirely.
   2. **Flutter Mobile Fallback to 'Chưa thiết lập':** Because the live JSON response lacked the `"handle"` key, `profile['handle']` evaluated to `null`, causing `profile_screen.dart` to render `'Chưa thiết lập'`.
@@ -5227,6 +5544,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
     - Scope integrity: `git diff --check` passed cleanly; no git commits or pushes performed.
 
 ### 101. Enforced and Verified Public Handle Database Persistence in MySQL (2026-11-10)
+
 - **Objective:**
   1. Enforce permanent database persistence of the public identifier `@handle` directly in MySQL `users` table (`VARCHAR(30) NOT NULL UNIQUE`).
   2. Guarantee that `handle` is never ephemeral or dynamically generated during API DTO mapping, and is completely decoupled from login `username` across all user flows.
@@ -5262,6 +5580,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
   - No Git commits or pushes were performed.
 
 ### 102. Resolved Handle Display and Update Synchronization across Backend and Flutter (2026-11-10)
+
 - **Root Cause Analysis:**
   1. **Stale Running JVM Process on Port 8080:** The active Spring Boot process (PID 6952, launched at 09:45 AM) was executing bytecode built prior to the introduction of `handle` in `UserResponse` and `ProfileServiceImpl`. Consequently, live responses from `GET /api/user/profile`, `GET /api/auth/me`, and `POST /api/auth/login` omitted the `"handle"` field entirely.
   2. **Flutter Mobile Fallback to 'Chưa thiết lập':** Because the live JSON response lacked the `"handle"` key, `profile['handle']` evaluated to `null`, causing `profile_screen.dart` to render `'Chưa thiết lập'`.
@@ -5307,15 +5626,16 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 - Database safety: did not launch Spring or allow Hibernate DDL because the Development database target and a verified restorable backup were not confirmed. MySQL schema, Spring context, concurrency, real STOMP, mobile builds, and two-account manual flows remain unverified.
 - No commits or pushes were created. Next: confirm Development DB and restore-capable backup, then verify schema and run isolated MySQL/WebSocket integration and two-device manual tests.
 
-
 ## 2026-11-10 — Refactor Activity Location Storage: Unified Location Data Architecture
 
 ### 1. Architectural Transformation
+
 - **Authoritative Activity Location Snapshot:** Transitioned the architecture so that `Activity` is the single authoritative source of truth for its own location. Each activity stores: `location_name`, `location_address`, `latitude`, `longitude`, `place_id`, `location_provider`.
 - **Role of Destination Decoupled:** The `destinations` table is strictly preserved as an admin-managed catalog for Explore and catalog features. `destination_id` in `Activity` is an optional reference key (nullable), not the primary source of coordinates. Admin edits, hides (`HIDDEN`), or deletes on Destination never alter, invalidate, or corrupt existing Activity location snapshots.
 - **Unified Mobile UX:** Removed the Destination catalog dropdown from the Activity Form (`ActivityFormDialog`). Unified the location experience around a single Map Picker sheet (online search, reverse geocoding, manual pin drop, and selected location card with edit and clear actions).
 
 ### 2. Database Schema & Migration
+
 - **Schema Normalization:** Added columns `location_name VARCHAR(150)` and `location_address VARCHAR(255)` to the `activities` table in both `travel_planner` (development) and `travel_planner_test` (test) MySQL databases.
 - **Safe Data Backfill:**
   - Backfilled 10 custom activities to populate `location_name` and `location_address`.
@@ -5324,6 +5644,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 - **Startup Migration Runner:** Implemented `'ActivityLocationMigrationRunner.java'` as a Spring `@Order(2)` `ApplicationRunner` to idempotently check database column existence, perform backfill, and validate invariants on every startup.
 
 ### 3. Backend Implementation
+
 - [`Activity.java`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/model/Activity.java): Added `locationName` and `locationAddress`. Retained legacy fields `customLocationName` and `customAddress` with bidirectional synchronization in `@PrePersist` and `@PreUpdate` to guarantee zero-downtime backward compatibility.
 - [`CreateActivityRequest.java`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/dto/request/CreateActivityRequest.java) & [`UpdateActivityRequest.java`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/dto/request/UpdateActivityRequest.java): Added `locationName`, `locationAddress`, `clearLocation` flag, getter bridges, and validation.
 - [`ActivityResponse.java`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/dto/response/ActivityResponse.java): Serializes `locationName` and `locationAddress` alongside mirrored legacy fields.
@@ -5338,12 +5659,14 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 - `'DataSeeder.java'`: Updated to populate authoritative snapshot fields directly during database seeding.
 
 ### 4. Flutter Mobile Implementation
+
 - [`activity_detail.dart`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/frontend/mobile/lib/features/itinerary/data/models/activity_detail.dart): Added `locationName` and `locationAddress`. Effective getters (`effectiveLocationName`, `effectiveAddress`, `effectiveLatitude`, `effectiveLongitude`) prioritize activity snapshot over destination.
 - [`create_activity_request.dart`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/frontend/mobile/lib/features/itinerary/data/models/create_activity_request.dart) & [`update_activity_request.dart`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/frontend/mobile/lib/features/itinerary/data/models/update_activity_request.dart): Serializes both new and legacy fields and `clearLocation`.
 - [`activity_form_dialog.dart`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/frontend/mobile/lib/features/itinerary/presentation/widgets/activity_form_dialog.dart): Removed destination dropdown. Implemented unified Map Picker UX with selected location card (edit / clear actions) and safe preservation on partial updates.
 - [`activity_timeline_item.dart`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/frontend/mobile/lib/features/itinerary/presentation/widgets/activity_timeline_item.dart): Uses effective location getters for UI display.
 
 ### 5. Automated Verification Results
+
 - **Backend:** `cd Travel_Planner\backend && .\mvnw.cmd test`
   - **287 / 287 PASS** (0 failures, 0 errors, 1 min 9 s).
   - [`ActivityLocationTest.java`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/backend/src/test/java/Travel_Planner/Travel_Planner/ActivityLocationTest.java): **22 / 22 PASS** covering all 15 location lifecycle scenarios (search result snapshot, manual pin, null location, partial update preservation, active change, explicit clear, atomic coord validation, coordinate bounds, legacy retrieval, independent routing, destination HIDDEN resilience, destination modification isolation, and destination soft-delete isolation).
@@ -5356,6 +5679,7 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
   - `flutter analyze`: 0 issues found (clean).
 
 ### 6. Scope Integrity
+
 - Working tree uncommitted on branch `develop` (HEAD: `7d86338`).
 - No Git commits or pushes were created.
 - Zero-downtime backward compatibility preserved: legacy column mirrors and JSON aliases remain fully functional.
@@ -5363,7 +5687,9 @@ Addressed 2 UI and layout requirements for the Rating module in the Mobile appli
 ## 2026-11-10 — Phase 1.1: Audit & Hardening Activity Location Architecture
 
 ### 1. Objectives & Architectural Context
+
 Following Phase 1, Phase 1.1 conducted a comprehensive audit and hardening of the unified Activity location architecture:
+
 - Reaffirmed `Activity` as the sole authoritative source of truth for location snapshots (`location_name`, `location_address`, `latitude`, `longitude`, `place_id`, `location_provider`).
 - Prevented catalog Destination modifications, status changes (`HIDDEN`), or deletions from mutating, corrupting, or deleting Activity snapshots.
 - Hardened database migration runner with distributed concurrency locking, metadata verification, and coordinate bound guards.
@@ -5374,6 +5700,7 @@ Following Phase 1, Phase 1.1 conducted a comprehensive audit and hardening of th
 ### 2. Hardening Details
 
 #### 2.1 Backend Migration Hardening (`ActivityLocationMigrationRunner.java`)
+
 - **MySQL Advisory Locking:** Implemented `SELECT GET_LOCK('activity_location_migration_lock', 10)` before executing DDL/DML, and `SELECT RELEASE_LOCK(...)` in `finally`, with an engine-agnostic fallback for non-MySQL test environments.
 - **Table Existence Verification:** Added `tableExists(meta, catalog, "activities")` check to prevent execution errors when running before table creation.
 - **Non-Destructive Backfill:** Step 1 copies legacy `custom_location_name` to `location_name` ONLY when `location_name IS NULL`. Step 2 backfills from linked destinations ONLY when Activity coordinates are null AND Destination coordinates are strictly within `[-90.0, 90.0]` and `[-180.0, 180.0]`. Existing activity location names and addresses are preserved via `COALESCE`.
@@ -5381,16 +5708,19 @@ Following Phase 1, Phase 1.1 conducted a comprehensive audit and hardening of th
 - **Post-Migration Invariant Validation:** Runs SQL assertions for total activities, located activities, half-null coordinate pairs, and out-of-bounds coordinates, logging critical errors if any invariant is violated.
 
 #### 2.2 Unidirectional Authority & Service Hardening
+
 - [`Activity.java`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/model/Activity.java): `syncLocationFields()` ensures `locationName` and `locationAddress` are authoritative. Legacy fields `customLocationName` and `customAddress` are strictly backward-compatibility mirrors and can never overwrite non-null authoritative values.
 - [`ItineraryServiceImpl.java`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/service/impl/ItineraryServiceImpl.java): In `applyLocation()`, when updating an activity with matching `destinationId`, existing snapshot coordinates are preserved rather than re-copied from the catalog destination, guaranteeing catalog edits do not mutate user itinerary snapshots.
 
 #### 2.3 Mobile Client Hardening
+
 - [`activity_detail.dart`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/frontend/mobile/lib/features/itinerary/data/models/activity_detail.dart): `effectiveLatitude` and `effectiveLongitude` strictly return `latitude` and `longitude` from the Activity snapshot. Removed `?? destination?.latitude` coordinate fallback. `hasCoordinates` strictly requires `latitude != null && longitude != null`.
 - [`activity_form_dialog.dart`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/frontend/mobile/lib/features/itinerary/presentation/widgets/activity_form_dialog.dart): Form state initialization reads `act.effectiveLocationName`, `act.effectiveAddress`, `act.latitude`, `act.longitude` without destination coordinate fallbacks.
 - [`activity_timeline_item.dart`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/frontend/mobile/lib/features/itinerary/presentation/widgets/activity_timeline_item.dart): Consolidated separated `destination != null` vs custom location branches into a unified location card displaying `effectiveLocationName` / `effectiveAddress` / `hasCoordinates`, with catalog description rendered conditionally.
 - [`itinerary_day_card.dart`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/frontend/mobile/lib/features/itinerary/presentation/widgets/itinerary_day_card.dart): Replaced `act.destination != null` with `act.effectiveLocationName != null && act.effectiveLocationName.trim().isNotEmpty` so activities created via Map Picker display their location badge properly.
 
 ### 3. Automated Verification Results
+
 - **Backend:** `cd Travel_Planner\backend && .\mvnw.cmd test`
   - **293 / 293 PASS** (0 failures, 0 errors, 1 min 1 s).
   - `'ActivityLocationMigrationRunnerTest.java'`: **4 / 4 PASS** (idempotency, non-overwriting of custom snapshots, skipping invalid destination coordinates, and valid destination backfill).
@@ -5405,6 +5735,7 @@ Following Phase 1, Phase 1.1 conducted a comprehensive audit and hardening of th
   - `flutter analyze`: 0 issues found (clean).
 
 ### 4. Database Verification (Actual Metrics)
+
 - **Database `travel_planner` (Local / Development):**
   - Total activities: 121
   - Activities with `location_name`: 121 (100%)
@@ -5420,6 +5751,7 @@ Following Phase 1, Phase 1.1 conducted a comprehensive audit and hardening of th
 - **Database `travel_planner_test`:** Clean schema, integration tests execute and clean up cleanly.
 
 ### 5. Scope & Git Integrity
+
 - Branch: `develop` (HEAD: `7d86338`).
 - Working tree uncommitted. No Git commits or pushes were performed.
 - Zero Phase 2 artifacts created (`places`, `administrative_areas`, `user_saved_places`).
@@ -5427,9 +5759,11 @@ Following Phase 1, Phase 1.1 conducted a comprehensive audit and hardening of th
 ## 2026-11-10 — Phase 1.1 Final Verification & Hardening (Issues A, B, C)
 
 ### 1. Verification Scope & Resolved Issues
+
 A final architectural review was performed on Phase 1.1 to close three key architectural concerns before proceeding to Phase 2:
 
 #### 1.1 Issue A — Elimination of Destination Fallbacks in Activity Snapshot Getters
+
 - In [`activity_detail.dart`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/frontend/mobile/lib/features/itinerary/data/models/activity_detail.dart):
   - Refactored `effectiveLocationName` to `locationName ?? customLocationName`. Removed `?? destination?.name`.
   - Refactored `effectiveAddress` to `locationAddress ?? customAddress`. Removed `?? destination?.address`.
@@ -5440,6 +5774,7 @@ A final architectural review was performed on Phase 1.1 to close three key archi
 - Updated mock payloads in [`itinerary_detail_test.dart`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/frontend/mobile/test/itinerary_detail_test.dart) to reflect authoritative activity snapshots.
 
 #### 1.2 Issue B — MySQL Advisory Lock Connection-Level Safety
+
 - Identified critical flaw in pooled `JdbcTemplate` advisory locking: `SELECT GET_LOCK()` and `RELEASE_LOCK()` operate within MySQL connection/session scope; separate pooled calls acquire and release locks on different physical connections, invalidating mutual exclusion.
 - Refactored `'ActivityLocationMigrationRunner.java'`:
   - Obtains a single dedicated physical JDBC connection (`dataSource.getConnection()`).
@@ -5454,11 +5789,13 @@ A final architectural review was performed on Phase 1.1 to close three key archi
   - Added `runner_whenLockHeldByAnotherSession_abortsSafelyWithoutConcurrentExecution()`: an external session acquires `GET_LOCK` with timeout 0; the migration runner attempts execution with 1s timeout, aborts safely without error or concurrent migration, and the external session releases the lock.
 
 #### 1.3 Issue C — Strict Scope Enforcement for Phase 2
+
 - Re-confirmed sequential roadmap: Phase 1.1 Hardening -> Phase 2: Place Catalog -> Phase 3: Administrative Areas -> Phase 4: Saved Places -> Phase 5: Clone Itinerary -> Phase 6: Explore-to-Itinerary Integration.
 - Confirmed that Phase 2 is strictly scoped to Place Catalog (`places` table, CRUD, category, coordinates, address, place_id, provider).
 - Verified zero Phase 2, 3, or 4 tables, models, or APIs (`places`, `administrative_areas`, `user_saved_places`) exist in the current working tree.
 
 ### 2. Comprehensive Quality Gate & Test Results
+
 - **Backend Tests:** `cd Travel_Planner\backend && .\mvnw.cmd test`
   - **294 / 294 PASS** (0 failures, 0 errors, 1 min 3 s).
   - `'ActivityLocationMigrationRunnerTest.java'`: **5 / 5 PASS** (including concurrent lock abort test).
@@ -5474,6 +5811,7 @@ A final architectural review was performed on Phase 1.1 to close three key archi
   - `flutter analyze`: No issues found (clean).
 
 ### 3. Real Database Verification (MySQL `travel_planner`)
+
 - Total activities: 121
 - Complete snapshots (`location_name` + `latitude` + `longitude`): 121 (100%)
 - Half-null coordinate pairs: 0
@@ -5482,6 +5820,7 @@ A final architectural review was performed on Phase 1.1 to close three key archi
 - Activities depending on Destination for location: 0
 
 ### 4. Git Status & Safety
+
 - Working tree uncommitted on branch `develop` (HEAD: `7d86338`).
 - Zero Git commits or pushes executed.
 - All changes safely staged for user acceptance.
@@ -5489,9 +5828,11 @@ A final architectural review was performed on Phase 1.1 to close three key archi
 ## 2026-11-11 — Phase 1.1 Final Acceptance Fixes & Advisory Lock Hardening
 
 ### 1. Objectives & Resolved Items
+
 Addressed the three final architectural items required before final acceptance of Phase 1.1:
 
 #### 1.1 Advisory Lock Contention, Bounded Retries & Startup Protection
+
 - **Vulnerability Addressed:** Previously, if `GET_LOCK()` returned 0 or null, `ActivityLocationMigrationRunner` simply logged a warning and returned, allowing a second node to begin serving traffic while the database schema was still in an incomplete or migrating state.
 - **Hardening in `'ActivityLocationMigrationRunner.java'`:**
   - Implemented `acquireLockWithRetries(conn)`: retries lock acquisition with bounded attempts (`maxLockRetries = 3`, `lockTimeoutSeconds = 5`, `retryDelayMs = 500`).
@@ -5508,6 +5849,7 @@ Addressed the three final architectural items required before final acceptance o
   - The lock is always released on the exact same physical `Connection` in a `finally` block.
 
 #### 1.2 Real MySQL Integration Test Verification
+
 - Inspected the backend test configuration:
   - Driver: `com.mysql.cj.jdbc.Driver`
   - URL: `jdbc:mysql://localhost:3306/travel_planner_test`
@@ -5522,6 +5864,7 @@ Addressed the three final architectural items required before final acceptance o
 - All 9 tests in `ActivityLocationMigrationRunnerTest` pass.
 
 #### 1.3 Test Count Reconciliation
+
 - **RouteServiceTest:**
   - Explaining count change (15 vs 13): `RouteServiceTest.java` contains 15 `@Test` methods across 4 nested classes (`CachingTests` [3], `CoreRoutingTests` [8], `SecurityTests` [2], `ValidationTests` [2]).
   - The previous summary mistakenly summed 3 + 8 + 2 = 13 (omitting `ValidationTests`).
@@ -5535,6 +5878,7 @@ Addressed the three final architectural items required before final acceptance o
   - Overall mobile suite: 364 PASSED, 3 FAILED, 0 SKIPPED. Process exit code: 1.
 
 ### 2. Comprehensive Quality Gate & Process Exit Codes
+
 - **Backend Tests:** `.\mvnw.cmd test`
   - Result: **298 / 298 PASS** (0 failures, 0 errors, 0 skipped, 1 min 0 s).
   - Process exit code: **0**.
@@ -5548,9 +5892,11 @@ Addressed the three final architectural items required before final acceptance o
   - `flutter analyze`: **0 issues found** (exit code 0).
 
 ### 3. Database Integrity & Snapshots
+
 - Local MySQL `travel_planner`: 121 activities, 100% snapshot complete, 0 half-null, 0 out-of-bounds, 0 destination coordinate dependencies.
 
 ### 4. Git & Working Tree Safety
+
 - Branch: `develop` (HEAD: `7d86338`).
 - Working tree uncommitted. Zero Git commits or pushes executed.
 - All modifications preserved and verified.
@@ -5564,6 +5910,7 @@ Addressed the three final architectural items required before final acceptance o
 Implemented and verified Phase 2 (Place Catalog) of the location architecture roadmap. Phase 2 introduces a normalized, multi-provider Place Catalog representing canonical physical locations independently of transient external geocoding responses, while preserving 100% independence of the Activity Location Snapshot (Phase 1 & 1.1) and maintaining full backward compatibility with the existing Destination catalog.
 
 #### 1.1 Database & Domain Design (Phase 2A)
+
 - **`Place` Entity (`places` table):**
   - Primary key `place_id` (BIGINT AUTO_INCREMENT).
   - Core fields: `name`, `normalized_name` (indexed for rapid accented/unaccented searching), `address`, `description`, `image_url`, `latitude`, `longitude` (DECIMAL 10,7).
@@ -5585,6 +5932,7 @@ Implemented and verified Phase 2 (Place Catalog) of the location architecture ro
   - Updated `Destination.java` and `DestinationResponse.java` to expose `placeId`.
 
 #### 1.2 Normalization & Multi-Signal Deduplication (Phase 2B)
+
 - **`PlaceNormalizationService` & `PlaceNormalizationServiceImpl`:**
   - Vietnamese text normalization (`normalizeText`): Strips Vietnamese diacritics via NFD decomposition, normalizes `đ`/`Đ` -> `d`, removes punctuation, collapses whitespace.
   - Address abbreviation standardizer (`normalizeAddress`): Resolves common Vietnamese administrative abbreviations (`TP.HCM` -> `TP. Hồ Chí Minh`, `Hà Nội`, `Đà Nẵng`, `Q.1` / `Q. 1` -> `Quận 1`, `P. Bến Nghé` -> `Phường Bến Nghé`) using negative lookahead regex to prevent over-expansion.
@@ -5598,6 +5946,7 @@ Implemented and verified Phase 2 (Place Catalog) of the location architecture ro
     - Minimum safe threshold: confidence >= 0.85 (85%).
 
 #### 1.3 Place Persistence Policy (Phase 2C)
+
 - Enforced strict distinction between transient geocoding search results and canonical persisted places:
   - Online searches via third-party providers remain transient in-memory results and are **not** blindly written to MySQL (preventing DB bloat and uncurated noise).
   - Canonical places are created solely via:
@@ -5606,6 +5955,7 @@ Implemented and verified Phase 2 (Place Catalog) of the location architecture ro
     3. Explicit resolution/promotion (`resolveOrPersistPlace`) in verified user/admin workflows.
 
 #### 1.4 REST API & Security (Phase 2D)
+
 - **Public API (`PlaceController` at `/api/places`):**
   - `GET /api/places`: Public search with keyword, category, latitude/longitude center, radius (km), and pagination.
   - `GET /api/places/{id}`: Public retrieval of active place details and provider mappings (returns 404 for HIDDEN places).
@@ -5620,6 +5970,7 @@ Implemented and verified Phase 2 (Place Catalog) of the location architecture ro
   - Updated `SecurityConfig.java` to permit `GET /api/places` and `GET /api/places/**` anonymously, while keeping all `/api/admin/**` endpoints restricted to `ROLE_ADMIN`.
 
 #### 1.5 Destination Migration & Synchronization (Phase 2E)
+
 - **`PlaceCatalogMigrationRunner`:**
   - Implements `@Order(3)` startup CommandLineRunner.
   - Hardened with single physical connection-bound MySQL advisory locking (`place_catalog_migration_lock`).
@@ -5629,12 +5980,14 @@ Implemented and verified Phase 2 (Place Catalog) of the location architecture ro
   - Linked `destinations.place_id` back to the new place IDs.
 
 #### 1.6 Activity Location Snapshot Isolation (Phase 2F)
+
 - Verified semantic boundary between `Activity.place_id` and `Place.place_id`:
   - `Activity.place_id` (`VARCHAR(100)`) is an external provider identifier paired with `Activity.location_provider` (matching `PlaceProviderMapping.provider_place_id`).
   - `Place.place_id` (`BIGINT`) is the internal canonical primary key.
   - `Activity` does not reference `places.place_id`, keeping all 121 activities 100% snapshot complete and completely independent of Place status (ACTIVE/HIDDEN).
 
 #### 1.7 Frontend Integration Status (Phase 2G)
+
 - Updated `ApiConstants.dart` in both Flutter Mobile and Flutter Web to declare `/api/places` and `/api/admin/places`.
 - Confirmed Mobile Location Picker currently queries `/api/locations/search` (transient third-party geocoding).
 - Confirmed Web Admin currently manages `destinations`; dedicated `AdminPlacesScreen` UI is not yet created.
@@ -5645,6 +5998,7 @@ Implemented and verified Phase 2 (Place Catalog) of the location architecture ro
 ### 2. Comprehensive Verification Results
 
 #### 2.1 Backend Quality Gate (`mvnw.cmd test`)
+
 - Total tests executed: **330 tests**
 - Failures: **0**
 - Errors: **0**
@@ -5657,6 +6011,7 @@ Implemented and verified Phase 2 (Place Catalog) of the location architecture ro
   - `PlaceCatalogMigrationRunnerTest`: 8 / 8 PASS (verifies creation, idempotency, snapshot isolation, single-connection lock acquisition, lock contention retry, acquisition timeout fail-safe, failure cleanup, and lock unavailability no-op).
 
 #### 2.2 Flutter Mobile Quality Gate (`flutter test` & `flutter analyze`)
+
 - Tests executed: **367 tests**
 - Result: **364 PASSED**, **3 FAILED** (exit code: **1**)
 - Confirmed that the 3 failures are the pre-existing deferred tests preserved by user instruction:
@@ -5666,23 +6021,27 @@ Implemented and verified Phase 2 (Place Catalog) of the location architecture ro
 - `flutter analyze`: **0 errors**, **0 warnings** (39 pre-existing info messages).
 
 #### 2.3 Flutter Web Quality Gate (`flutter test` & `flutter analyze`)
+
 - Tests executed: **39 tests**
 - Result: **39 / 39 PASSED** (0 failures, 0 errors, exit code: **0**).
 - `flutter analyze`: **0 issues found** (exit code: **0**).
 
 #### 2.4 Project-wide Test Execution Totals
+
 - Total tests executed across all 3 components: **736 tests**
   - **Passed:** **733 tests**
   - **Failed:** **3 tests** (preserved deferred mobile tests)
   - **Skipped:** **0 tests**
 
 #### 2.5 MySQL Database State Verification (`travel_planner` dev DB)
+
 - `places`: **24 rows** (23 `ACTIVE`, 1 `HIDDEN` matching destinations catalog).
 - `place_provider_mappings`: **24 rows** with provider `DESTINATION_CATALOG`.
 - `destinations`: **24 rows**, all 24 populated with valid `place_id`.
 - `activities`: **121 rows**, all 121 maintaining 100% complete location snapshots (`location_name`, `location_address`, `latitude`, `longitude`), untouched and independent.
 
 #### 2.6 Scope Compliance & Git Safety
+
 - Phase 3 (`administrative_areas`) and Phase 4 (`user_saved_places`): **0 code written, strictly excluded**.
 - Git state: Branch `develop` (HEAD: `7d86338`), uncommitted working tree preserved. Zero commits or pushes performed.
 
@@ -5693,6 +6052,7 @@ Implemented and verified Phase 2 (Place Catalog) of the location architecture ro
 ### 1. Architectural Scope & Objectives
 
 Following the acceptance of Phase 1.1 (Activity Location Snapshot Hardening) and Phase 2 (Place Catalog), an architectural audit identified duplicate place data models across the system:
+
 1. `Destination` (legacy catalog managed by Admin, previously referenced by `activities.destination_id`).
 2. `Place` (canonical multi-provider catalog introduced in Phase 2).
 3. `Activity` (authoritative location snapshot).
@@ -5703,12 +6063,12 @@ Phase 2.1 executes the complete consolidation of `Destination` into `Place`, est
 
 To prevent ambiguity between external geocoding providers and internal catalog entities, Phase 2.1 established a rigorous semantic boundary across all four identifiers:
 
-| Identifier | Column / Field | Data Type | Role & Semantics | Invariant Rules |
-|:---|:---|:---|:---|:---|
-| **Canonical Place ID** | `places.place_id` | `BIGINT AUTO_INCREMENT` | Internal primary key of the canonical catalog place. | Never exposed as a provider ID. Unique per physical place entity. |
-| **Activity Canonical Link** | `activities.canonical_place_id` | `BIGINT NULL` | Optional foreign key referencing `places(place_id)` (`ON DELETE SET NULL`). | Completely decoupled from location snapshot. Nullable for free-form map picks. |
-| **Activity Provider ID** | `activities.place_id` | `VARCHAR(100) NULL` | External provider identifier (e.g., OSM ID, TomTom POI ID, LocationIQ ID). | **Never overwritten** by internal `canonical_place_id`. Paired with `location_provider`. |
-| **Provider Mapping ID** | `place_provider_mappings.provider_place_id` | `VARCHAR(255)` | External provider identifier stored in the mapping table. | Unique on `(provider, provider_place_id)`. |
+| Identifier                  | Column / Field                              | Data Type               | Role & Semantics                                                            | Invariant Rules                                                                          |
+| :-------------------------- | :------------------------------------------ | :---------------------- | :-------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| **Canonical Place ID**      | `places.place_id`                           | `BIGINT AUTO_INCREMENT` | Internal primary key of the canonical catalog place.                        | Never exposed as a provider ID. Unique per physical place entity.                        |
+| **Activity Canonical Link** | `activities.canonical_place_id`             | `BIGINT NULL`           | Optional foreign key referencing `places(place_id)` (`ON DELETE SET NULL`). | Completely decoupled from location snapshot. Nullable for free-form map picks.           |
+| **Activity Provider ID**    | `activities.place_id`                       | `VARCHAR(100) NULL`     | External provider identifier (e.g., OSM ID, TomTom POI ID, LocationIQ ID).  | **Never overwritten** by internal `canonical_place_id`. Paired with `location_provider`. |
+| **Provider Mapping ID**     | `place_provider_mappings.provider_place_id` | `VARCHAR(255)`          | External provider identifier stored in the mapping table.                   | Unique on `(provider, provider_place_id)`.                                               |
 
 ### 3. Expand-and-Contract Migration Architecture
 
@@ -5730,6 +6090,7 @@ Consolidation was executed safely using the expand-and-contract migration patter
    - Dropped obsolete `PlaceCatalogMigrationRunner.java`.
 
 #### Advisory Lock & Concurrency Safety
+
 - `DestinationConsolidationMigrationRunner` runs with `@Order(3)` and manages a single dedicated physical JDBC connection (`ConnectionImpl`) for session-scoped MySQL advisory locking (`destination_consolidation_lock`).
 - Implemented bounded retries with timeout (`acquireLockWithRetries`).
 - If lock contention occurs, runner verifies schema invariants independently: if table `destinations` is already dropped and `activities.canonical_place_id` exists, startup proceeds cleanly; otherwise, application startup fails fast with `IllegalStateException`.
@@ -5739,6 +6100,7 @@ Consolidation was executed safely using the expand-and-contract migration patter
 ### 4. Implementation Details by Component
 
 #### 4.1 Backend (Spring Boot)
+
 - **Domain & Persistence:**
   - `Activity.java`: Added `@JoinColumn(name = "canonical_place_id") private Place place;`, updated getters/setters, removed `destination` relationship.
   - `Place.java`: Dropped `sourceDestinationId`. Maintained bidirectional `providerMappings`.
@@ -5754,6 +6116,7 @@ Consolidation was executed safely using the expand-and-contract migration patter
   - Updated `DataSeeder.java`: Directly seeds 24 canonical `Place` entities with categories, coordinates, and provider mappings, decoupling seeding from legacy destinations.
 
 #### 4.2 Frontend Web Admin (Flutter Web)
+
 - **Admin Place Management UI:**
   - Implemented `PlaceModel`, `CreatePlaceRequest`, `UpdatePlaceRequest` in `lib/features/locations/data/models/place_model.dart`.
   - Implemented `PlaceRepository` communicating with `/api/admin/places` in `lib/features/locations/data/place_repository.dart`.
@@ -5770,6 +6133,7 @@ Consolidation was executed safely using the expand-and-contract migration patter
   - Created 33 comprehensive tests in `test/admin_place_test.dart`.
 
 #### 4.3 Frontend Mobile (Flutter Mobile)
+
 - **Activity & Place Integration:**
   - Created `PlaceSummary` model in `lib/features/itinerary/data/models/place_summary.dart`.
   - Updated `ActivityDetail`:
@@ -5785,14 +6149,14 @@ Consolidation was executed safely using the expand-and-contract migration patter
 
 All quality gates across Backend, Mobile, and Web were executed and passed:
 
-| Component | Command | Result | Details |
-|:---|:---|:---|:---|
-| **Backend** | `mvnw.cmd test` | **313 / 313 PASS** (0 failures, 0 errors) | Exit code 0, BUILD SUCCESS. Real MySQL integration tests pass completely. |
-| **Flutter Mobile** | `flutter test` | **364 PASS / 3 FAILED (367 Total)** | Exit code 1. Exactly the 3 known pre-existing baseline failures preserved (`explore_test.dart`, 2 in `rating_ui_layout_test.dart`). Zero new failures. |
-| **Flutter Mobile** | `flutter analyze` | **0 errors, 0 warnings** | Clean static analysis (39 pre-existing linter info items). |
-| **Flutter Web** | `flutter test` | **33 / 33 PASS** (0 failures, 0 errors) | Exit code 0. Full test coverage for `AdminPlacesScreen`, `PlaceRepository`, dialogs, and models. |
-| **Flutter Web** | `flutter analyze` | **No issues found!** | Exit code 0, 100% clean. |
-| **Total Test Suite** | Multi-layer | **710 PASS / 3 FAILED (713 Total)** | Complete regression safety across all three project applications. |
+| Component            | Command           | Result                                    | Details                                                                                                                                                |
+| :------------------- | :---------------- | :---------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Backend**          | `mvnw.cmd test`   | **313 / 313 PASS** (0 failures, 0 errors) | Exit code 0, BUILD SUCCESS. Real MySQL integration tests pass completely.                                                                              |
+| **Flutter Mobile**   | `flutter test`    | **364 PASS / 3 FAILED (367 Total)**       | Exit code 1. Exactly the 3 known pre-existing baseline failures preserved (`explore_test.dart`, 2 in `rating_ui_layout_test.dart`). Zero new failures. |
+| **Flutter Mobile**   | `flutter analyze` | **0 errors, 0 warnings**                  | Clean static analysis (39 pre-existing linter info items).                                                                                             |
+| **Flutter Web**      | `flutter test`    | **33 / 33 PASS** (0 failures, 0 errors)   | Exit code 0. Full test coverage for `AdminPlacesScreen`, `PlaceRepository`, dialogs, and models.                                                       |
+| **Flutter Web**      | `flutter analyze` | **No issues found!**                      | Exit code 0, 100% clean.                                                                                                                               |
+| **Total Test Suite** | Multi-layer       | **710 PASS / 3 FAILED (713 Total)**       | Complete regression safety across all three project applications.                                                                                      |
 
 ### 6. Live Database State Verification (`travel_planner` on MySQL 8.0.37)
 
@@ -5807,6 +6171,7 @@ All quality gates across Backend, Mobile, and Web were executed and passed:
 - Column `places.source_destination_id`: Dropped.
 
 ### 7. Git Working Tree Safety
+
 - Working branch: `develop` (HEAD: `968db5b`).
 - All changes preserved in working tree.
 - Zero Git commits or pushes executed.
@@ -5816,15 +6181,18 @@ All quality gates across Backend, Mobile, and Web were executed and passed:
 ## 2026-11-11 — Session 39: Phase 2.1.1 — Post-Consolidation Stabilization & Verification
 
 ### 1. Objectives & Scope
+
 Conducted a comprehensive post-consolidation audit following Phase 2.1 (Destination Consolidation into Place) to verify data integrity, MySQL schema invariants, advisory lock safety, DataSeeder idempotency, Backend APIs, Flutter Mobile, Flutter Web Admin, and zero-regression quality gates. No Phase 3 features (Administrative Areas) or Phase 4 features (Itinerary Saved Places) were introduced.
 
 ### 2. Audit Findings & Implemented Fixes
 
 #### 2.1 Migration Contract Phase Guard Hardening
+
 - **Audit Finding:** In [`DestinationConsolidationMigrationRunner.java`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/config/DestinationConsolidationMigrationRunner.java), `executeContractPhase()` dropped `activities.destination_id` and table `destinations` without an explicit pre-condition query verifying that all legacy foreign keys had been backfilled.
 - **Fix Implemented:** Added an explicit safety check in `executeContractPhase()` querying `SELECT COUNT(*) FROM activities WHERE destination_id IS NOT NULL AND canonical_place_id IS NULL`. If unmigrated rows are detected, the runner immediately throws `IllegalStateException` to prevent data loss.
 
 #### 2.2 DataSeeder Multi-Signal Branch Lookup & Provider Mapping Auto-Population
+
 - **Audit Finding 1 (Branch Ambiguity):** In [`DataSeeder.java`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/seeder/DataSeeder.java), `seedPlaces()` previously performed lookup solely using `findByName(d.getName())`. Multiple distinct physical branches sharing the same name (e.g., Highlands Coffee in different cities) would cause Spring Data JPA to throw `NonUniqueResultException`.
 - **Audit Finding 2 (Missing Provider Mapping on Fresh DBs):** When seeding places on a fresh or clean test database, `PlaceProviderMapping` records with `provider = 'DESTINATION_CATALOG'` were not seeded, leaving activities with external place IDs unmapped in `place_provider_mappings`.
 - **Fixes Implemented:**
@@ -5848,16 +6216,17 @@ Conducted a comprehensive post-consolidation audit following Phase 2.1 (Destinat
 
 ### 4. Comprehensive Quality Gate & Test Execution
 
-| Component | Command | Result | Process Exit Code |
-|:---|:---|:---|:---|
-| **Backend** | `.\mvnw.cmd test` | **313 / 313 PASS** (0 failures, 0 errors, 0 skipped) | **0** (BUILD SUCCESS) |
-| **Flutter Web** | `flutter test` | **33 / 33 PASS** (0 failures, 0 errors) | **0** |
-| **Flutter Web** | `flutter analyze` | **No issues found!** | **0** |
-| **Flutter Mobile** | `flutter test` | **364 PASS / 3 FAILED (367 Total)** | **1** (Preserved 3 baseline failures, 0 regressions) |
-| **Flutter Mobile** | `flutter analyze --no-pub` | **0 errors, 0 warnings** (39 baseline linter info) | **1** |
-| **Total Test Suite** | Full Stack | **710 PASS / 3 FAILED (713 Total)** | Solid stability |
+| Component            | Command                    | Result                                               | Process Exit Code                                    |
+| :------------------- | :------------------------- | :--------------------------------------------------- | :--------------------------------------------------- |
+| **Backend**          | `.\mvnw.cmd test`          | **313 / 313 PASS** (0 failures, 0 errors, 0 skipped) | **0** (BUILD SUCCESS)                                |
+| **Flutter Web**      | `flutter test`             | **33 / 33 PASS** (0 failures, 0 errors)              | **0**                                                |
+| **Flutter Web**      | `flutter analyze`          | **No issues found!**                                 | **0**                                                |
+| **Flutter Mobile**   | `flutter test`             | **364 PASS / 3 FAILED (367 Total)**                  | **1** (Preserved 3 baseline failures, 0 regressions) |
+| **Flutter Mobile**   | `flutter analyze --no-pub` | **0 errors, 0 warnings** (39 baseline linter info)   | **1**                                                |
+| **Total Test Suite** | Full Stack                 | **710 PASS / 3 FAILED (713 Total)**                  | Solid stability                                      |
 
 ### 5. Git Status & Safety
+
 - Branch: `develop` (HEAD: `968db5b`).
 - Working tree uncommitted; zero commits or pushes executed.
 - `git diff --check` passed cleanly with exit code 0.
@@ -5867,7 +6236,9 @@ Conducted a comprehensive post-consolidation audit following Phase 2.1 (Destinat
 ## 2026-11-11 — Session 40: Phase 2.1.1 — Final Cleanup & Acceptance Gate
 
 ### 1. Objectives & Scope
+
 Executed final cleanup and acceptance verification for Phase 2.1.1 (Destination Consolidation into Place):
+
 1. Hardened DataSeeder with multi-branch proximity disambiguation (< 50m) across Cases A–F.
 2. Implemented empirical tests for Fresh Database and Mid-migration contract blocking in Migration Runner.
 3. Corrected Activity Location Snapshot statistics and distinguished Data Completeness from Historical Integrity.
@@ -5876,6 +6247,7 @@ Executed final cleanup and acceptance verification for Phase 2.1.1 (Destination 
 6. Verified Flutter Mobile test results and documented actual analyzer exit code.
 
 ### 2. Implemented Hardening & Test Verification
+
 - **DataSeeder Multi-Branch Disambiguation (Cases A – F):**
   - Updated `seedPlaces()` in [`DataSeeder.java`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/seeder/DataSeeder.java): prioritize exact address match via `findByNameAndAddress()`; if addresses differ between candidates, never merge based on proximity alone; proximity (< 50m) is strictly a supporting signal when addresses are blank/null.
   - Added comprehensive test methods to [`DataSeederTest.java`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/backend/src/test/java/Travel_Planner/Travel_Planner/DataSeederTest.java) covering Case A (same name, distinct address at 30m distance), Case B & F (multiple third-party provider mappings preserved), Case C & D (proximity threshold under and over 50m), Case E (repeated seeding preserves exact mapping count). All 8 tests PASS.
@@ -5884,6 +6256,7 @@ Executed final cleanup and acceptance verification for Phase 2.1.1 (Destination 
   - Added `testTask2_CaseB_MidMigration_contractBlockedWhenUnmigratedRowsExist` to `DestinationConsolidationMigrationRunnerTest.java` creating an unmigrated activity referencing legacy `destination_id = 999` with `canonical_place_id = NULL`; verified that `executeContractPhase()` aborts with `IllegalStateException`, preserving legacy table `destinations` and column `destination_id` without data loss, and successfully contracts once backfill completes. All 7 tests PASS.
 
 ### 3. Empirical Database Audit (`travel_planner` Live DB)
+
 - **Place Catalog vs. Activity Snapshot Distinction:**
   - Catalog Places (`places.place_id`): Exactly 24 records (IDs `1..24`).
   - Total Activities (`activities.activity_id`): Exactly 121 records.
@@ -5899,12 +6272,14 @@ Executed final cleanup and acceptance verification for Phase 2.1.1 (Destination 
   - Updated root `.gitignore` to use specific patterns (`/backup/`, `/backups/`, `*.sql.gz`, `*backup*.sql`), ensuring legitimate repository SQL scripts are not ignored while securing database dumps.
 
 ### 4. Full Quality Gate Test Results
+
 - **Backend:** **321 / 321 PASS** (0 failures, 0 errors, BUILD SUCCESS, exit code 0).
 - **Flutter Web:** **33 / 33 PASS** (exit code 0); `flutter analyze` clean (**No issues found!**, exit code 0).
 - **Flutter Mobile:** **364 PASS / 3 FAILED (367 Total)** (exit code 1, exactly 3 baseline tests in explore/rating, 0 regressions); `flutter analyze --no-pub` 0 errors, 0 warnings, 39 baseline infos (actual exit code 1).
 - **Total:** **718 / 721 PASS**.
 
 ### 5. Final Gate Status
+
 - **Phase 2.1 & 2.1.1 Acceptance:** **ACCEPTED / COMPLETED**.
 - **Phase 3 Readiness:** **READY FOR PHASE 3 (WITH ACCEPTED RISKS)**.
 - **Git Status:** Branch `develop` (HEAD: `9902ccd`), working tree clean, `git diff --check` clean (exit code 0).
@@ -5914,7 +6289,9 @@ Executed final cleanup and acceptance verification for Phase 2.1.1 (Destination 
 ## 2026-11-11 — Session 41: Phase 3.0 — Administrative Data Audit & Architecture Design
 
 ### 1. Objectives & Scope
+
 Executed architectural audit and target system design for Phase 3 (Administrative Areas):
+
 - **Role & Scope:** Architecture Audit and Technical Design ONLY. Zero source code altered, zero database DDL/DML executed, zero migrations applied, zero runtime behavior modified.
 - **Domain Invariants:**
   1. Aligned with Vietnam's 2-level local government model effective post July 1, 2025: 34 provincial-level units (28 provinces + 6 centrally-run cities) and commune-level units (communes, wards, special zones). Standard 3-tier hierarchy (`Province -> District -> Ward`) is strictly abandoned as an active canonical structure; former districts and merged wards are modeled as Aliases.
@@ -5923,7 +6300,9 @@ Executed architectural audit and target system design for Phase 3 (Administrativ
   4. Localized Search Understanding: Eliminated external HTTP geocoding calls for geographic region resolution in Two-Stage Location Search via local In-Memory caching and MySQL 8 Spatial indexes.
 
 ### 2. Comprehensive Deliverables Generated
+
 Created 4 comprehensive architectural and roadmap documents under `docs/architecture/` and `docs/plans/`:
+
 1. [`docs/architecture/phase-3-administrative-area-audit.md`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/docs/architecture/phase-3-administrative-area-audit.md):
    - Detailed audit of current `Place`, `Activity`, and `LocationSearch` components.
    - Identified data gaps: 24/24 places lack structured administrative codes; addresses are unstructured text; search currently makes 2 network round-trips to LocationIQ to resolve bounding boxes.
@@ -5941,6 +6320,7 @@ Created 4 comprehensive architectural and roadmap documents under `docs/architec
    - Defined test matrices, acceptance gates, and risk mitigation strategies.
 
 ### 3. Verification & Git Safety
+
 - Working branch: `develop` (HEAD: `9902ccd`).
 - Application source code (`.java`, `.dart`): Exactly 0 files modified.
 - Database (`travel_planner`): 0 DDL/DML queries executed. All live records intact (121 activities, 24 places).
@@ -5951,7 +6331,9 @@ Created 4 comprehensive architectural and roadmap documents under `docs/architec
 ## 2026-11-11 — Session 42: Phase 3.1 — Administrative Areas Catalog Implementation
 
 ### 1. Objectives & Architectural Guardrails
+
 Implemented the foundational Administrative Areas Catalog for Travel Planner, compliant with Vietnam's 2-tier local administrative structure effective post 01/07/2025:
+
 - **Canonical 2-Tier Structure:** Exactly 34 province-level units (28 provinces + 6 centrally-governed cities: Hà Nội, TP.HCM, Hải Phòng, Đà Nẵng, Cần Thơ, Huế) and 3,321 commune-level units (communes, wards, special zones). No district tier.
 - **Snapshot Independence:** Strictly preserved Activity Location Snapshot architecture. `activities` table, snapshot coordinates, addresses, and external provider IDs remain completely untouched and independent.
 - **Controlled Scope Boundaries:**
@@ -5961,6 +6343,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
   - Boundary geometry/polygon/GeoJSON/spatial columns deferred to dedicated boundary phase.
 
 ### 2. Changes Implemented
+
 1. **Source Administrative Data (`src/main/resources/data/administrative/`):**
    - `metadata.json`: Dataset metadata referencing official GSO 2025 standards (34 provinces, 3,321 communes).
    - `provinces.json`: 34 province-level units with official 2-digit GSO codes, names, normalized names, and center coordinates.
@@ -5987,6 +6370,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
    - `AdministrativeAreaMigrationRunner.java` (`@Order(5)`): Single-connection MySQL advisory lock (`administrative_area_migration_lock`), automated DDL safety verification, dataset validation, batch upserting, and sub-5ms idempotency bypass.
 
 ### 3. Automated Verification & Test Results
+
 - **Dedicated Phase 3.1 Tests Created:**
   - `AdministrativeAreaRepositoryTest.java` (5 tests PASS): Code uniqueness, lifecycle hooks, 2-tier parent-child relationship, code and parent query filters, duplicate name disambiguation query.
   - `AdministrativeAreaMigrationRunnerTest.java` (6 tests PASS): 34 provinces + 3,321 communes seeded, runner idempotency, duplicate code rejection, missing parent rejection, invalid areaType rejection, advisory lock acquisition and release.
@@ -6002,6 +6386,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
 ## 2026-11-11 — Session 43: Phase 3.1.1 — Administrative Catalog Data Verification & Migration Hardening
 
 ### 1. Objectives & Critical Data Discrepancy Resolution
+
 - **Audit Findings:** Phase 3.1 initially ingested synthetic placeholder data generated by `scratch_generator.py` containing numbered names (`Phường Cao Bằng 1`), sequential pseudo-codes (`00001`..`03321`), and an incorrect breakdown of 1,170 Wards / 2,148 Communes / 3 Special Zones.
 - **Official Vietnam GSO Alignment:** Integrated authentic dataset aligned with Resolution 388/NQ-UBTVQH16 and Decision 19/2025/QĐ-TTg (effective 01/07/2025 under 2-tier local governance):
   - **34 Province-Level Units:** 28 Provinces (`PROVINCE`) and 6 Centrally-Governed Cities (`CENTRAL_CITY`: Hà Nội, Hải Phòng, Huế, Đà Nẵng, TP.HCM, Cần Thơ). Official 2-digit GSO codes (`01`..`96`).
@@ -6009,6 +6394,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
   - 13 Island Special Zones: Vân Đồn, Cô Tô, Cát Hải, Bạch Long Vĩ, Cồn Cỏ, Hoàng Sa, Lý Sơn, Trường Sa, Phú Quý, Côn Đảo, Phú Quốc, Thổ Châu, Kiên Hải.
 
 ### 2. Technical Hardening & Changes Implemented
+
 1. **Source JSON Dataset Updates (`src/main/resources/data/administrative/`):**
    - `metadata.json`: Dataset version `v5.2.0-decree388`, GSO provenance, decree references, exact counts.
    - `provinces.json`: 34 official province objects with real names, normalized names, and coordinates.
@@ -6029,6 +6415,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
    - Updated [`phase-3-implementation-roadmap.md`](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/docs/plans/phase-3-implementation-roadmap.md): Section 2.2 added marking Phase 3.1.1 as COMPLETED.
 
 ### 3. Automated Verification & Quality Gate
+
 - **Dedicated Administrative Area Test Suite (24 / 24 PASS, 0 failures, 0 errors, exit code 0):**
   - `AdministrativeAreaRepositoryTest` (5 tests PASS).
   - `AdministrativeAreaMigrationRunnerTest` (11 tests PASS):
@@ -6045,6 +6432,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
   - 24 Places untouched (zero modifications to `places` table; foreign key deferred to Phase 3.2).
 
 ### 4. Git & Branch Status
+
 - Working branch: `develop` (HEAD: `9902ccd`).
 - All changes uncommitted in working tree as instructed. Zero commits, zero pushes.
 
@@ -6053,6 +6441,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
 ## 2026-11-11 — Session 44: Phase 3.1.2 — Administrative Catalog Data Correction & Verification
 
 ### 1. Objectives & Legal Timeline Disambiguation
+
 - **Legal Timeline Disambiguation:**
   - Clearly separated **2025 Reorganization Baseline** (effective 2025-07-01 under Resolution 202/2025/QH15 on provincial rearrangement, Decision 19/2025/QĐ-TTg, and Resolution 175/2024/QH15: 34 provinces, 3,321 commune-level units: 2,621 COMMUNE, 687 WARD, 13 SPECIAL_ZONE) from the **Selected Snapshot** (effective 2026-09-20 incorporating Resolution 388/NQ-UBTVQH16 in Bắc Ninh establishing 12 wards and other 2026 Standing Committee resolutions converting 22 communes to wards: 34 provinces, 3,321 commune-level units: 2,599 COMMUNE, 709 WARD, 13 SPECIAL_ZONE).
   - Clarified provenance: Secondary open source distribution package `thanglequoc/vietnamese-provinces-database` version `v5.2.0-decree388` reflecting official GSO and National Assembly annexes.
@@ -6068,6 +6457,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
   - **Commune Casing:** Corrected lowercase in code `06325` ("Xã Bắc Sơn").
 
 ### 2. Architectural Upgrades & Dual Checksum Engine
+
 1. **Independent Validator (`AdministrativeAreaValidator.java`):**
    - Decoupled from migration runner and Spring context; independently validates 34 provinces, 3,321 communes, breakdown by type, duplicate codes, missing parents, cycle detection, and hierarchy validity.
 2. **Order-Independent Canonical Checksum:**
@@ -6084,6 +6474,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
    - `administrative_catalog_metadata` stores `DATASET_VERSION`, `SNAPSHOT_DATE`, `EFFECTIVE_DATE`, `LEGAL_BASIS`, `SOURCE_NAME`, `CANONICAL_CONTENT_CHECKSUM`, `DATASET_SHA256`, and per-type unit counts.
 
 ### 3. Automated Verification & Quality Gate
+
 - **Dedicated Administrative Area Test Suite (32 / 32 PASS, exit code 0):**
   - `AdministrativeAreaValidatorTest` (5 tests PASS): Order independence, name modification sensitivity, parent modification sensitivity, areaType sensitivity, structural discrepancy detection.
   - `AdministrativeAreaRepositoryTest` (5 tests PASS).
@@ -6096,15 +6487,16 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
   - 24 Places untouched (zero modifications to `places` table; foreign key deferred to Phase 3.2).
 
 ### 4. Git & Branch Status
+
 - Working branch: `develop` (HEAD: `9902ccd`).
 - Working tree uncommitted as instructed (0 commits, 0 pushes). `git diff --check` clean with exit code 0.
-
 
 ---
 
 ## 2026-11-11 — Session 47: Phase 3.1.2.3 — Final Administrative Catalog Correction & Acceptance Verification
 
 ### 1. Context, Objectives & Scope
+
 - **Phase:** 3.1.2.3 — Final Administrative Catalog Correction & Acceptance Verification.
 - **Scope:** Complete independent audit and correction across legal enactment timelines, 34 province-level units, 22 converted wards, IP law analysis, and checksum/importer/concurrency verification at snapshot `2026-09-20`.
 - **Changed Files:**
@@ -6122,6 +6514,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
   - `Travel_Planner/docs/ai/09-development-log.md`
 
 ### 2. Legal Findings & Data Corrections
+
 1. **Reconciliation of Official Enactment Dates:**
    - Corrected signed dates from prior draft reports against official state portals (`quochoi.vn`, `chinhphu.vn`, `dongnai.gov.vn`, `quangninh.gov.vn`):
      - **Resolution 30/2026/QH16:** Signed **2026-04-24** (corrected from draft date 2026-03-25); effective **2026-04-30**. Established Thành phố Đồng Nai (`CENTRAL_CITY`).
@@ -6149,6 +6542,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
    - Canonical Content Checksum v1: `af6e22c85f46a03cd68f5d4335d6e12129dff9038c17eaabf285084d53ab8674` (100% verified across JSON source and MySQL test database).
 
 ### 3. Automated Test Verification & Quality Gate
+
 - **Dedicated Administrative Area Test Suite (41 / 41 PASS, exit code 0):**
   - `AdministrativeAreaValidatorTest`: 11 / 11 PASS.
   - `AdministrativeAreaMigrationRunnerTest`: 17 / 17 PASS (including multithreaded ExecutorService concurrency and tampering auto-healing tests).
@@ -6170,15 +6564,16 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
 - **Acceptance Status:** **ACCEPTED WITH EXPLICIT LIMITATIONS** (3,276 secondary-verified commune units based on official GSO catalog and summary tables). System is fully cleared for Phase 3.2.
 
 ### 4. Git & Branch Status
+
 - Working branch: `develop` (HEAD: `9902ccd`).
 - Working tree uncommitted as instructed (0 commits, 0 pushes). `git diff --check` clean with exit code 0.
-
 
 ---
 
 ## 2026-11-11 — Session 46: Phase 3.1.2.2 — Administrative Catalog Legal & Data Remediation
 
 ### 1. Objectives & Remediation Methodology
+
 - **Goal:** Comprehensively resolve all legal reconciliation, classification, and data integrity gaps identified during Phase 3.1.2.1 independent review. Specifically:
   1. Re-evaluate provincial classifications and legal enactments up to target snapshot date `2026-09-20`.
   2. Prove all 22 commune-to-ward conversions using primary legal enactments (National Assembly and Standing Committee resolutions).
@@ -6189,6 +6584,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
   7. Preserve Place and Activity invariants (24 places, 121 activities; zero columns added to `places`).
 
 ### 2. Legal Findings & Dataset Corrections
+
 1. **Provincial Classifications at Snapshot 2026-09-20 (9 CENTRAL_CITY, 25 PROVINCE):**
    - Corrected earlier misclassification: In addition to the 6 baseline central cities (Hà Nội `01`, Hải Phòng `31`, Huế `46` [Resolution 175/2024/QH15], Đà Nẵng `48`, TP.HCM `79`, Cần Thơ `92`), 3 provinces were elevated to centrally-governed cities during 2026:
      - **Thành phố Đồng Nai (`75`):** Resolution 30/2026/QH16 passed 2026-03-25, effective 2026-04-30.
@@ -6210,6 +6606,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
    - **Canonical Content Checksum v1:** `af6e22c85f46a03cd68f5d4335d6e12129dff9038c17eaabf285084d53ab8674`
 
 ### 3. Implementation & Test Hardening
+
 1. **`AdministrativeAreaValidator.java` & Tests:**
    - Updated expected constants: `EXPECTED_CENTRAL_CITIES = 9`, `EXPECTED_PROVINCES = 25`.
    - Added whitespace `.trim()` normalization and parent code null vs blank equivalence verification tests.
@@ -6225,6 +6622,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
    - `docs/verification/phase-3-1-2-2/06-final-acceptance-report.md` (13.2 KB)
 
 ### 4. Automated Verification & Quality Gate
+
 - **Dedicated Administrative Area Test Suite (41 / 41 PASS, exit code 0):**
   - `AdministrativeAreaValidatorTest`: 11 / 11 PASS.
   - `AdministrativeAreaMigrationRunnerTest`: 17 / 17 PASS (including multithreaded concurrency test).
@@ -6238,6 +6636,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
 - **Acceptance Status:** **ACCEPTED WITH EXPLICIT LIMITATIONS** (the explicit limitation being that 3,276 baseline commune units are verified via official GSO catalog and national summary tables rather than individual local gazette PDFs, with 0 business impact). The system is fully ready for Phase 3.2.
 
 ### 5. Git & Branch Status
+
 - Working branch: `develop` (HEAD: `9902ccd`).
 - Working tree uncommitted as instructed (0 commits, 0 pushes). `git diff --check` clean with exit code 0.
 
@@ -6246,6 +6645,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
 ## 2026-11-11 — Session 47: Phase 3.1.2.3 — Final Administrative Catalog Correction & Acceptance Verification
 
 ### 1. Context, Objectives & Scope
+
 - **Phase:** 3.1.2.3 — Final Administrative Catalog Correction & Acceptance Verification.
 - **Scope:** Complete independent audit and correction across legal enactment timelines, 34 province-level units, 22 converted wards, IP law analysis, and checksum/importer/concurrency verification at snapshot `2026-09-20`.
 - **Changed Files:**
@@ -6263,6 +6663,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
   - `Travel_Planner/docs/ai/09-development-log.md`
 
 ### 2. Legal Findings & Data Corrections
+
 1. **Reconciliation of Official Enactment Dates:**
    - Corrected signed dates from prior draft reports against official state portals (`quochoi.vn`, `chinhphu.vn`, `dongnai.gov.vn`, `quangninh.gov.vn`):
      - **Resolution 30/2026/QH16:** Signed **2026-04-24** (corrected from draft date 2026-03-25); effective **2026-04-30**. Established Thành phố Đồng Nai (`CENTRAL_CITY`).
@@ -6290,6 +6691,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
    - Canonical Content Checksum v1: `af6e22c85f46a03cd68f5d4335d6e12129dff9038c17eaabf285084d53ab8674` (100% verified across JSON source and MySQL test database).
 
 ### 3. Automated Test Verification & Quality Gate
+
 - **Dedicated Administrative Area Test Suite (41 / 41 PASS, exit code 0):**
   - `AdministrativeAreaValidatorTest`: 11 / 11 PASS.
   - `AdministrativeAreaMigrationRunnerTest`: 17 / 17 PASS (including multithreaded ExecutorService concurrency and tampering auto-healing tests).
@@ -6311,15 +6713,16 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
 - **Acceptance Status:** **ACCEPTED WITH EXPLICIT LIMITATIONS** (3,276 secondary-verified commune units based on official GSO catalog and summary tables). System is fully cleared for Phase 3.2.
 
 ### 4. Git & Branch Status
+
 - Working branch: `develop` (HEAD: `9902ccd`).
 - Working tree uncommitted as instructed (0 commits, 0 pushes). `git diff --check` clean with exit code 0.
-
 
 ---
 
 ## 2026-11-11 — Session 45: Phase 3.1.2.1 — Independent Legal & Dataset Verification
 
 ### 1. Objectives & Verification Methodology
+
 - **Goal:** Conduct an independent, rigorous audit of the Administrative Areas Catalog, trace legal bases for 22 commune-to-ward conversions between July 2025 and September 2026, generate 6 verification artifacts under `docs/verification/phase-3-1-2-1/`, evaluate Canonical Content Checksum v1 safety, prove DB corruption detection, test advisory lock concurrency across multiple database connections, and preserve Place/Activity invariants.
 - **Independent Verification Artifacts Generated:**
   1. `01-legal-basis-and-22-conversions.md`: Legal traceability of 2025 reorganization baseline (NQ 202/2025/QH15, QĐ 19/2025/QĐ-TTg, NQ 175/2024/QH15) vs snapshot 2026-09-20 (NQ 388/NQ-UBTVQH16); detailed breakdown of 22 commune-to-ward conversions.
@@ -6330,6 +6733,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
   6. `06-final-acceptance-report.md`: Comprehensive 6-part acceptance audit matrix concluding `NOT ACCEPTED — VERIFICATION INCOMPLETE` due to 10 secondary-verified conversions lacking individual gazette decrees, alongside technical readiness for Phase 3.2.
 
 ### 2. Implementation & Test Hardening
+
 1. **AdministrativeAreaValidatorTest:**
    - Added `testCanonicalChecksum_changesWhenRecordDeleted()`: asserts checksum modification when any record is deleted.
    - Added `testCanonicalChecksum_changesWhenRecordAdded()`: asserts checksum modification when any record is added.
@@ -6341,6 +6745,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
    - Hardened connection isolation across tests using `try-finally` lock release guards.
 
 ### 3. Automated Verification & Quality Gate
+
 - **Dedicated Administrative Area Test Suite (38 / 38 PASS, exit code 0):**
   - `AdministrativeAreaValidatorTest`: 9 / 9 PASS.
   - `AdministrativeAreaMigrationRunnerTest`: 16 / 16 PASS.
@@ -6353,15 +6758,16 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
   - `activities` table: 121 activities (111 linked to catalog, 10 free-form). Snapshot fields (`location_name`, `location_address`, `latitude`, `longitude`, `place_id`, `location_provider`) 100% immutable and intact.
 
 ### 4. Git & Branch Status
+
 - Working branch: `develop` (HEAD: `9902ccd`).
 - Working tree uncommitted as instructed (0 commits, 0 pushes). `git diff --check` clean with exit code 0.
-
 
 ---
 
 ## 2026-11-11 — Session 47: Phase 3.1.2.3 — Final Administrative Catalog Correction & Acceptance Verification
 
 ### 1. Context, Objectives & Scope
+
 - **Phase:** 3.1.2.3 — Final Administrative Catalog Correction & Acceptance Verification.
 - **Scope:** Complete independent audit and correction across legal enactment timelines, 34 province-level units, 22 converted wards, IP law analysis, and checksum/importer/concurrency verification at snapshot `2026-09-20`.
 - **Changed Files:**
@@ -6379,6 +6785,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
   - `Travel_Planner/docs/ai/09-development-log.md`
 
 ### 2. Legal Findings & Data Corrections
+
 1. **Reconciliation of Official Enactment Dates:**
    - Corrected signed dates from prior draft reports against official state portals (`quochoi.vn`, `chinhphu.vn`, `dongnai.gov.vn`, `quangninh.gov.vn`):
      - **Resolution 30/2026/QH16:** Signed **2026-04-24** (corrected from draft date 2026-03-25); effective **2026-04-30**. Established Thành phố Đồng Nai (`CENTRAL_CITY`).
@@ -6406,6 +6813,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
    - Canonical Content Checksum v1: `af6e22c85f46a03cd68f5d4335d6e12129dff9038c17eaabf285084d53ab8674` (100% verified across JSON source and MySQL test database).
 
 ### 3. Automated Test Verification & Quality Gate
+
 - **Dedicated Administrative Area Test Suite (41 / 41 PASS, exit code 0):**
   - `AdministrativeAreaValidatorTest`: 11 / 11 PASS.
   - `AdministrativeAreaMigrationRunnerTest`: 17 / 17 PASS (including multithreaded ExecutorService concurrency and tampering auto-healing tests).
@@ -6427,15 +6835,16 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
 - **Acceptance Status:** **ACCEPTED WITH EXPLICIT LIMITATIONS** (3,276 secondary-verified commune units based on official GSO catalog and summary tables). System is fully cleared for Phase 3.2.
 
 ### 4. Git & Branch Status
+
 - Working branch: `develop` (HEAD: `9902ccd`).
 - Working tree uncommitted as instructed (0 commits, 0 pushes). `git diff --check` clean with exit code 0.
-
 
 ---
 
 ## 2026-11-11 — Session 46: Phase 3.1.2.2 — Administrative Catalog Legal & Data Remediation
 
 ### 1. Objectives & Remediation Methodology
+
 - **Goal:** Comprehensively resolve all legal reconciliation, classification, and data integrity gaps identified during Phase 3.1.2.1 independent review. Specifically:
   1. Re-evaluate provincial classifications and legal enactments up to target snapshot date `2026-09-20`.
   2. Prove all 22 commune-to-ward conversions using primary legal enactments (National Assembly and Standing Committee resolutions).
@@ -6446,6 +6855,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
   7. Preserve Place and Activity invariants (24 places, 121 activities; zero columns added to `places`).
 
 ### 2. Legal Findings & Dataset Corrections
+
 1. **Provincial Classifications at Snapshot 2026-09-20 (9 CENTRAL_CITY, 25 PROVINCE):**
    - Corrected earlier misclassification: In addition to the 6 baseline central cities (Hà Nội `01`, Hải Phòng `31`, Huế `46` [Resolution 175/2024/QH15], Đà Nẵng `48`, TP.HCM `79`, Cần Thơ `92`), 3 provinces were elevated to centrally-governed cities during 2026:
      - **Thành phố Đồng Nai (`75`):** Resolution 30/2026/QH16 passed 2026-03-25, effective 2026-04-30.
@@ -6467,6 +6877,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
    - **Canonical Content Checksum v1:** `af6e22c85f46a03cd68f5d4335d6e12129dff9038c17eaabf285084d53ab8674`
 
 ### 3. Implementation & Test Hardening
+
 1. **`AdministrativeAreaValidator.java` & Tests:**
    - Updated expected constants: `EXPECTED_CENTRAL_CITIES = 9`, `EXPECTED_PROVINCES = 25`.
    - Added whitespace `.trim()` normalization and parent code null vs blank equivalence verification tests.
@@ -6482,6 +6893,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
    - `docs/verification/phase-3-1-2-2/06-final-acceptance-report.md` (13.2 KB)
 
 ### 4. Automated Verification & Quality Gate
+
 - **Dedicated Administrative Area Test Suite (41 / 41 PASS, exit code 0):**
   - `AdministrativeAreaValidatorTest`: 11 / 11 PASS.
   - `AdministrativeAreaMigrationRunnerTest`: 17 / 17 PASS (including multithreaded concurrency test).
@@ -6495,6 +6907,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
 - **Acceptance Status:** **ACCEPTED WITH EXPLICIT LIMITATIONS** (the explicit limitation being that 3,276 baseline commune units are verified via official GSO catalog and national summary tables rather than individual local gazette PDFs, with 0 business impact). The system is fully ready for Phase 3.2.
 
 ### 5. Git & Branch Status
+
 - Working branch: `develop` (HEAD: `9902ccd`).
 - Working tree uncommitted as instructed (0 commits, 0 pushes). `git diff --check` clean with exit code 0.
 
@@ -6503,6 +6916,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
 ## 2026-11-11 — Session 47: Phase 3.1.2.3 — Final Administrative Catalog Correction & Acceptance Verification
 
 ### 1. Context, Objectives & Scope
+
 - **Phase:** 3.1.2.3 — Final Administrative Catalog Correction & Acceptance Verification.
 - **Scope:** Complete independent audit and correction across legal enactment timelines, 34 province-level units, 22 converted wards, IP law analysis, and checksum/importer/concurrency verification at snapshot `2026-09-20`.
 - **Changed Files:**
@@ -6520,6 +6934,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
   - `Travel_Planner/docs/ai/09-development-log.md`
 
 ### 2. Legal Findings & Data Corrections
+
 1. **Reconciliation of Official Enactment Dates:**
    - Corrected signed dates from prior draft reports against official state portals (`quochoi.vn`, `chinhphu.vn`, `dongnai.gov.vn`, `quangninh.gov.vn`):
      - **Resolution 30/2026/QH16:** Signed **2026-04-24** (corrected from draft date 2026-03-25); effective **2026-04-30**. Established Thành phố Đồng Nai (`CENTRAL_CITY`).
@@ -6547,6 +6962,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
    - Canonical Content Checksum v1: `af6e22c85f46a03cd68f5d4335d6e12129dff9038c17eaabf285084d53ab8674` (100% verified across JSON source and MySQL test database).
 
 ### 3. Automated Test Verification & Quality Gate
+
 - **Dedicated Administrative Area Test Suite (41 / 41 PASS, exit code 0):**
   - `AdministrativeAreaValidatorTest`: 11 / 11 PASS.
   - `AdministrativeAreaMigrationRunnerTest`: 17 / 17 PASS (including multithreaded ExecutorService concurrency and tampering auto-healing tests).
@@ -6568,6 +6984,7 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
 - **Acceptance Status:** **ACCEPTED WITH EXPLICIT LIMITATIONS** (3,276 secondary-verified commune units based on official GSO catalog and summary tables). System is fully cleared for Phase 3.2.
 
 ### 4. Git & Branch Status
+
 - Working branch: `develop` (HEAD: `9902ccd`).
 - Working tree uncommitted as instructed (0 commits, 0 pushes). `git diff --check` clean with exit code 0.
 
@@ -6576,7 +6993,9 @@ Implemented the foundational Administrative Areas Catalog for Travel Planner, co
 ## 2026-11-11 — Session 48: Phase 3.1.2.4 — Administrative Catalog Data Integrity Remediation
 
 ### 1. Objectives & Scope
+
 Executed systematic data integrity remediation for the Administrative Areas Catalog based on the canonical correction reference `docs/verification/phase-3-1-2-4/00-canonical-correction-reference.md`:
+
 1. Audited and verified all 34 province-level units: 9 `CENTRAL_CITY` and 25 `PROVINCE` (strict zero inclusion of historical pre-merger provincial names).
 2. Replaced the erroneous Phase 3.1.2.3 conversion claim (Long Hưng, Phước Tân, etc.) with the true 10 wards established in Thành phố Đồng Nai (`75`) under Resolution 237/NQ-UBTVQH16.
 3. Handled the 12 Bắc Ninh wards with strict adherence to evidence standards: because the official annex of Resolution 388/NQ-UBTVQH16 was not extracted and is not locally present in the project bundle, withdrew the unverified draft list, marked all 12 records `UNVERIFIED_SOURCE_DOCUMENT_MISSING`, and established an explicit blocker preventing Place backfill for these units in Phase 3.2.
@@ -6587,6 +7006,7 @@ Executed systematic data integrity remediation for the Administrative Areas Cata
 8. Generated 6 comprehensive verification deliverables in `docs/verification/phase-3-1-2-4/`.
 
 ### 2. Implemented Corrections & Audit Findings
+
 1. **10 Đồng Nai Wards (Resolution 237/NQ-UBTVQH16, signed 2026-04-14, eff 2026-04-30):**
    - Official administrative codes confirmed from project source files:
      - `26248`: Phường Trảng Bom (`WARD`, parent `75`)
@@ -6626,17 +7046,18 @@ Executed systematic data integrity remediation for the Administrative Areas Cata
 
 ### 3. Comprehensive Test Suite Execution
 
-| Test Suite | Execution Target | Passed | Failed | Status | Notes |
-|:---|:---|:---:|:---:|:---:|:---|
-| **Catalog Dedicated Suite** | `AdministrativeAreaValidatorTest`, `MigrationRunnerTest`, `RepositoryTest`, `ControllerTest` | 41 | 0 | **PASS** | 100% pass; validates advisory lock, concurrency, tampering auto-repair, and hierarchy invariants |
-| **Backend Full Suite** | `mvnw.cmd test` | 362 | 0 | **PASS** | 100% pass; 0 errors, 0 failures, exit code 0 |
-| **Flutter Web Analyzer** | `flutter analyze` in `frontend/web` | — | 0 | **PASS** | 0 issues found, exit code 0 |
-| **Flutter Web Test Suite** | `flutter test` in `frontend/web` | 33 | 0 | **PASS** | 100% pass, exit code 0 |
-| **Flutter Mobile Analyzer** | `flutter analyze` in `frontend/mobile` | — | 39 infos | **BASELINE** | 0 errors, 0 warnings; 39 pre-existing info items (exit code 1) |
-| **Flutter Mobile Test Suite** | `flutter test` in `frontend/mobile` | 364 | 3 | **BASELINE** | 364 passed, 3 pre-existing baseline failures preserved (`explore_test.dart`, `rating_ui_layout_test.dart`), 0 regressions |
-| **Total Test Suite** | Full Stack | **797** | **3** | **STABLE** | Total 803 tests executed across stack |
+| Test Suite                    | Execution Target                                                                             | Passed  |  Failed  |    Status    | Notes                                                                                                                     |
+| :---------------------------- | :------------------------------------------------------------------------------------------- | :-----: | :------: | :----------: | :------------------------------------------------------------------------------------------------------------------------ |
+| **Catalog Dedicated Suite**   | `AdministrativeAreaValidatorTest`, `MigrationRunnerTest`, `RepositoryTest`, `ControllerTest` |   41    |    0     |   **PASS**   | 100% pass; validates advisory lock, concurrency, tampering auto-repair, and hierarchy invariants                          |
+| **Backend Full Suite**        | `mvnw.cmd test`                                                                              |   362   |    0     |   **PASS**   | 100% pass; 0 errors, 0 failures, exit code 0                                                                              |
+| **Flutter Web Analyzer**      | `flutter analyze` in `frontend/web`                                                          |    —    |    0     |   **PASS**   | 0 issues found, exit code 0                                                                                               |
+| **Flutter Web Test Suite**    | `flutter test` in `frontend/web`                                                             |   33    |    0     |   **PASS**   | 100% pass, exit code 0                                                                                                    |
+| **Flutter Mobile Analyzer**   | `flutter analyze` in `frontend/mobile`                                                       |    —    | 39 infos | **BASELINE** | 0 errors, 0 warnings; 39 pre-existing info items (exit code 1)                                                            |
+| **Flutter Mobile Test Suite** | `flutter test` in `frontend/mobile`                                                          |   364   |    3     | **BASELINE** | 364 passed, 3 pre-existing baseline failures preserved (`explore_test.dart`, `rating_ui_layout_test.dart`), 0 regressions |
+| **Total Test Suite**          | Full Stack                                                                                   | **797** |  **3**   |  **STABLE**  | Total 803 tests executed across stack                                                                                     |
 
 ### 4. Deliverables Produced in `docs/verification/phase-3-1-2-4/`
+
 1. `01-canonical-correction-results.md`: Complete summary of canonical remediation, legal timeline, and Bắc Ninh blocker.
 2. `artifacts/verification/phase-3-1-2-4/02-province-level-reconciliation.csv`: Row-level reconciliation of all 34 provinces (34 rows, 100% Primary).
 3. `artifacts/verification/phase-3-1-2-4/03-commune-level-correction.csv`: Row-level record of all 3,321 communes (33 Primary, 12 Unverified Missing Doc, 3,276 Secondary).
@@ -6645,11 +7066,13 @@ Executed systematic data integrity remediation for the Administrative Areas Cata
 6. `06-final-acceptance-report.md`: Final engineering acceptance report with Gate A-D checklists.
 
 ### 5. Acceptance Decision & Readiness
+
 - **Decision:** **ACCEPTED WITH EXPLICIT LIMITATIONS**
 - **Explicit Limitations:** 12 Bắc Ninh wards marked `UNVERIFIED_SOURCE_DOCUMENT_MISSING` and blocked from Place backfill; 3,276 secondary-verified commune units based on GSO / QĐ 19.
 - **Phase 3.2 Authorization:** Authorized to proceed to Phase 3.2 (Places–Administrative Area Integration).
 
 ### 6. Git & Branch Status
+
 - Working branch: `develop` (HEAD: `9902ccd`).
 - Working tree uncommitted as instructed (0 commits, 0 pushes). `git diff --check` clean with exit code 0.
 
@@ -6658,7 +7081,9 @@ Executed systematic data integrity remediation for the Administrative Areas Cata
 ## 49. Session Entry: Phase 3.1.2.4.1 — Independent Catalog Integrity Verification & Final Acceptance (2026-11-11)
 
 ### 1. Context & Objectives
+
 Conducted an independent, rigorous audit and verification of the Phase 3.1.2.4 Administrative Areas Catalog implementation and database trust boundaries:
+
 1. **Critical Task A (North Bắc Ninh Blocker):** Formally isolated all 12 unverified Bắc Ninh commune/ward records associated with Resolution 388/NQ-UBTVQH16 due to the missing official annex text. Tagged as `UNVERIFIED_SOURCE_DOCUMENT_MISSING` and established strict runtime exclusion.
 2. **Critical Task B (Đồng Nai Code Verification):** Independently verified the administrative code provenance and statutory basis for all 10 municipal wards established under Resolution 237/NQ-UBTVQH16 (`VERIFIED_PRIMARY`).
 3. **Critical Task C (Commune Catalog Verification):** Audited all 3,321 commune-level records across 5 distinct verification tiers: 33 `VERIFIED_PRIMARY`, 12 `UNVERIFIED_SOURCE_DOCUMENT_MISSING`, and 3,276 `VERIFIED_SECONDARY`.
@@ -6670,16 +7095,19 @@ Conducted an independent, rigorous audit and verification of the Phase 3.1.2.4 A
 ### 2. Detailed Technical Findings & Remediation
 
 #### 2.1. North Bắc Ninh Blocker & Runtime Exclusion (Task A & D)
+
 - **12 Records:** `07294 Bố Hạ`, `07375 Lạng Giang`, `07399 Kép`, `07444 Lục Nam`, `07840 Hiệp Hoà`, `09193 Yên Phong`, `09292 Phù Lãng`, `09313 Chi Lăng`, `09319 Tiên Du`, `09454 Gia Bình`, `09475 Nhân Thắng`, `09496 Lương Tài`.
 - **Forensic Traceability:** Records entered via initial ingestion from drafted restructuring lists in Phase 3.1.2. In the production database (`travel_planner`), the `administrative_areas` table does not exist (0 rows).
 - **Dependency Audit:** Exactly 0 places and 0 activities link to these 12 units. No foreign keys exist. Cascading risk is zero.
 - **Runtime Exclusion Rule for Phase 3.2:** The Phase 3.2 Place resolver must check `verification_status`. If marked `UNVERIFIED_SOURCE_DOCUMENT_MISSING`, the resolver must leave `places.administrative_area_id = NULL` and emit an audit log.
 
 #### 2.2. Đồng Nai 10 Wards Verification (Task B)
+
 - All 10 converted wards under Resolution 237/NQ-UBTVQH16 (`26248` Trảng Bom, `26368` Long Thành, `26170` Trị An, `26485` Nhơn Trạch, `25357` Tân Khai, `26425` Xuân Lộc, `26116` Tân Phú, `25270` Lộc Ninh, `26326` Dầu Giây, `25363` Đồng Phú) were confirmed to carry forward their official 5-digit GSO administrative codes under Decision 19/2025/QĐ-TTg and Official Dispatch 1123/CTK-CSCL.
 - Verification status: `VERIFIED_PRIMARY`. Eligible for Phase 3.2 Place linking.
 
 #### 2.3. Multi-Process Concurrency Verification (Task F)
+
 - Test orchestrated via `scratch/test_independent_processes.py` launching separate native `mysql.exe` processes:
   - **Process A (OS PID 20144):** Acquired `administrative_area_migration_lock` at `16:49:50.150` and held lock for 4.0 seconds via `SLEEP(4)`.
   - **Process B (OS PID 1256, Attempt 1):** Concurrently requested lock with 1.0s timeout at `16:49:51.166`; returned `0` (lock rejected due to timeout).
@@ -6687,10 +7115,12 @@ Conducted an independent, rigorous audit and verification of the Phase 3.1.2.4 A
 - Mutual exclusion across distinct OS processes and TCP connections empirically proven.
 
 #### 2.4. Business Data Preservation (Task E)
+
 - **Table `places`:** Exactly 24 rows, exactly 12 columns (`place_id`, `address`, `category`, `created_at`, `description`, `image_url`, `latitude`, `longitude`, `name`, `normalized_name`, `status`, `updated_at`). Column `places.administrative_area_id` does NOT exist.
 - **Table `activities`:** Exactly 121 rows. 111 linked via `canonical_place_id` (FK to `places.place_id`); 10 free-form custom locations (`canonical_place_id = NULL`, external LocationIQ IDs in `place_id`, `location_provider = LOCATION_IQ`). Coordinates, names, and addresses 100% intact.
 
 ### 3. Comprehensive Verification Deliverables
+
 1. `artifacts/verification/phase-3-1-2-4/07-independent-record-verification.csv`: Row-level breakdown of all 3,321 communes (33 Primary, 12 Unverified Missing Doc, 3,276 Secondary).
 2. `docs/verification/phase-3-1-2-4/08-unverified-records-and-runtime-exclusion.md`: In-depth analysis of the 12 Bắc Ninh units, zero dependency impact, and Phase 3.2 resolver exclusion rules.
 3. `docs/verification/phase-3-1-2-4/09-dong-nai-code-evidence.md`: Statutory, URL, appendix, and GSO code provenance dossier for all 10 Đồng Nai wards.
@@ -6699,6 +7129,7 @@ Conducted an independent, rigorous audit and verification of the Phase 3.1.2.4 A
 6. `docs/verification/phase-3-1-2-4/12-final-independent-acceptance.md`: Formal acceptance report with 4-tier classification and Phase 3.2 unlocking conditions.
 
 ### 4. Test Suite Execution Results
+
 - **Administrative Area Validator:** 11 / 11 PASS (`AdministrativeAreaValidatorTest`)
 - **Administrative Area Migration Runner:** 17 / 17 PASS (`AdministrativeAreaMigrationRunnerTest`)
 - **Administrative Area Repository:** 5 / 5 PASS (`AdministrativeAreaRepositoryTest`)
@@ -6711,11 +7142,13 @@ Conducted an independent, rigorous audit and verification of the Phase 3.1.2.4 A
 - **Flutter Mobile Test Suite:** 364 passed, 3 baseline UI failures preserved (`explore_test.dart`, `rating_ui_layout_test.dart`, exit code 1)
 
 ### 5. Final Acceptance Decision
+
 - **Verdict:** **`ACCEPTED WITH EXPLICIT LIMITATIONS`**
 - **Explicit Limitations:** 12 Bắc Ninh records remain quarantined under `UNVERIFIED_SOURCE_DOCUMENT_MISSING` and are blocked from runtime Place linking.
 - **Readiness:** System is fully verified and cleared to proceed to Phase 3.2 (Place–Administrative Area Integration).
 
 ### 6. Git & Branch Status
+
 - Branch: `develop` (HEAD: `9902ccd`).
 - Git Policy: Strictly 0 commits, 0 pushes. Working tree preserved cleanly.
 
@@ -6724,34 +7157,40 @@ Conducted an independent, rigorous audit and verification of the Phase 3.1.2.4 A
 ## 50. Session Entry: Phase 3.2 — Place–Administrative Area Linking & Resolution Implementation and Final Acceptance (2026-11-11)
 
 ### 1. Context & Objectives
+
 Implemented Phase 3.2 of the Travel Planner project: Place–Administrative Area Linking & Resolution.
 The objective was to establish an authoritative, tamper-resistant foreign key relationship connecting the destination catalog (`places`) with the official national administrative catalog (`administrative_areas`), while enforcing the 4-tier trust classification, multi-level confidence scoring, strict quarantine exclusion for the 12 northern Bắc Ninh units (Resolution 388/NQ-UBTVQH16), single-connection MySQL advisory locking, and 100% preservation of all business invariants (24 Places, 121 Activities).
 
 ### 2. Implementation Summary
 
 #### 2.1. Database Schema & Migration Hardening
+
 - **`administrative_areas` Table:** Added column `trust_classification` (`ENUM('MISMATCH', 'UNVERIFIED_AND_QUARANTINED', 'VERIFIED_AND_TRUSTED', 'VERIFIED_WITH_LIMITATIONS') NOT NULL`) and created index `idx_admin_areas_trust_class`.
 - **`places` Table:** Added column `administrative_area_id` (`BIGINT NULL`), foreign key constraint `fk_places_admin_area` (`FOREIGN KEY (administrative_area_id) REFERENCES administrative_areas(area_id) ON DELETE SET NULL`), and index `idx_places_admin_area`.
 - **`PlaceAdministrativeAreaMigrationRunner` (`@Order(6)`):** Implemented single-connection MySQL advisory locking via `place_administrative_area_migration_lock` (10s timeout, 3 retries, 1s backoff). Handles schema verification, populates trust classifications, and runs initial batch linking for unlinked destinations with full multi-pass idempotency.
 
 #### 2.2. 4-Tier Trust Classification Model
+
 - **Tier A (`VERIFIED_AND_TRUSTED` - 67 records):** 34 province-level units + 33 primary verified communes (10 Đồng Nai post-arrangement municipal wards under NQ 237/NQ-UBTVQH16, 13 special zones and insular units including Đặc khu Phú Quốc and Hoàng Sa, 10 core municipal wards).
 - **Tier B (`VERIFIED_WITH_LIMITATIONS` - 3,276 records):** Secondary verified communes supported by the official GSO dataset and Decision 19/2025/QĐ-TTg.
 - **Tier C (`UNVERIFIED_AND_QUARANTINED` - 12 records):** Northern Bắc Ninh commune units lacking primary official annex documentation under Resolution 388/NQ-UBTVQH16 (`07294`, `07375`, `07399`, `07444`, `07840`, `09193`, `09292`, `09313`, `09319`, `09454`, `09475`, `09496`).
 - **Tier D (`MISMATCH` - 0 records):** Zero obsolete or contradictory units.
 
 #### 2.3. Administrative Area Resolver Architecture
+
 Implemented `AdministrativeAreaResolverImpl` enforcing:
+
 1. **Priority 1 (Exact Code Match):** Validates candidate codes; immediately rejects quarantined codes (`confidence = UNVERIFIED`, `resolvedArea = null`, `eligibleForAutoLink = false`).
 2. **Priority 2 (Structured Address Decomposition):** Detects province from `address` first (ordered descending by length; short tokens require word boundaries to avoid false positives like "Nguyễn Huệ" matching "Huế"); searches active communes within province.
 3. **Disambiguation Rules:**
-   - *Province Homonym Elimination:* Discards province-homonymous communes (e.g. `Phường Lào Cai` in `Tỉnh Lào Cai`) when a specific local commune matches (e.g. `Phường Sa Pa`).
-   - *Compound Ward Advantage:* Resolves compound wards with significantly longer names (`length > second + 3`).
-   - *Multi-Candidate Safety:* Emits `confidence = AMBIGUOUS` with candidate lists attached when multiple candidates of equal specificity exist.
+   - _Province Homonym Elimination:_ Discards province-homonymous communes (e.g. `Phường Lào Cai` in `Tỉnh Lào Cai`) when a specific local commune matches (e.g. `Phường Sa Pa`).
+   - _Compound Ward Advantage:_ Resolves compound wards with significantly longer names (`length > second + 3`).
+   - _Multi-Candidate Safety:_ Emits `confidence = AMBIGUOUS` with candidate lists attached when multiple candidates of equal specificity exist.
 4. **Provincial Fallback:** Falls back to province-level unit with `MEDIUM_CONFIDENCE` when address clearly defines the province but no unique commune matches.
 5. **Spatial Bounds Validation:** Validates coordinates against Vietnam territorial bounds (`[8.0, 24.0] Lat`, `[102.0, 110.0] Lon`).
 
 #### 2.4. Service & Admin REST Controller
+
 - **`PlaceAdministrativeAreaService`:** Implemented preview resolution (non-mutating), resolve-and-link (protects existing valid links unless `overwriteExisting = true`), manual linking (validates and strictly forbids quarantined codes with `BadRequestException`), unlinking, and batch execution.
 - **`AdminPlaceAdministrativeAreaController`:** REST endpoints under `/api/admin/places`:
   - `GET /api/admin/places/{id}/administrative-area/preview`
@@ -6761,6 +7200,7 @@ Implemented `AdministrativeAreaResolverImpl` enforcing:
   - `POST /api/admin/places/batch-resolve-administrative-areas`
 
 #### 2.5. Place Linking Execution Results on Production Database (`travel_planner`)
+
 - Total destinations examined: **24 Places (IDs 1..24)**.
 - Successfully linked: **20 Places (83.3%)**
   - Commune/Ward/Special Zone level: **17 Places** (e.g. Hoàn Kiếm `00070`, Văn Miếu `00226`, Hạ Long `06688`, Sa Pa `03006`, Tràng An `14329`, Kim Long `19774`, Hội An `20410`, Bến Thành `26743`, Sài Gòn `26740`, Phú Quốc `31078`, Cái Răng `31186`, Sơn Trà `20263`, Ngũ Hành Sơn `20285`, Hải Châu `20242`).
@@ -6769,23 +7209,25 @@ Implemented `AdministrativeAreaResolverImpl` enforcing:
 - Quarantined links: **0 Places (0.0%)**.
 
 #### 2.6. Invariant & Data Integrity Audit
+
 - **Places:** Exactly 24 rows, IDs 1 to 24 preserved, bit-for-bit coordinate, name, address, category, and status integrity verified.
 - **Activities:** Exactly 121 rows, 111 linked via `canonical_place_id`, 10 custom activities (`canonical_place_id = NULL`), exactly 20 columns preserved. Zero schema or coordinate changes.
 - **Administrative Areas:** Exactly 3,355 rows (34 provinces, 3,321 communes).
 
 ### 3. Test Suite & Verification Results
 
-| Test Suite | Command | Passed | Failed | Status | Notes |
-|:---|:---|:---:|:---:|:---:|:---|
-| **Phase 3.2 Dedicated Suite** | `AdministrativeAreaResolverTest`, `PlaceAdministrativeAreaServiceTest`, `PlaceAdministrativeAreaMigrationRunnerTest`, `AdminPlaceAdministrativeAreaControllerTest` | 28 | 0 | **PASS** | 100% pass; validates exact code match, address decomposition, homonym elimination, quarantine rejection across all 12 codes, manual linking guard, runner idempotency, and REST API |
-| **Backend Full Suite** | `mvnw.cmd test` | 390 | 0 | **PASS** | 100% pass; 0 errors, 0 failures, exit code 0 (all 362 baseline tests + 28 Phase 3.2 tests) |
-| **Flutter Web Analyzer** | `flutter analyze` in `frontend/web` | — | 0 | **PASS** | 0 issues found, exit code 0 |
-| **Flutter Web Test Suite** | `flutter test` in `frontend/web` | 33 | 0 | **PASS** | 100% pass, exit code 0 |
-| **Flutter Mobile Analyzer** | `flutter analyze` in `frontend/mobile` | — | 39 infos | **BASELINE** | 0 errors, 0 warnings; 39 pre-existing info items (exit code 1) |
-| **Flutter Mobile Test Suite** | `flutter test` in `frontend/mobile` | 364 | 3 | **BASELINE** | 364 passed, 3 pre-existing baseline failures preserved (`explore_test.dart`, `rating_ui_layout_test.dart`), 0 regressions |
-| **Total Test Suite** | Full Stack | **815** | **3** | **STABLE** | Robust cross-stack test execution |
+| Test Suite                    | Command                                                                                                                                                            | Passed  |  Failed  |    Status    | Notes                                                                                                                                                                               |
+| :---------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-----: | :------: | :----------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Phase 3.2 Dedicated Suite** | `AdministrativeAreaResolverTest`, `PlaceAdministrativeAreaServiceTest`, `PlaceAdministrativeAreaMigrationRunnerTest`, `AdminPlaceAdministrativeAreaControllerTest` |   28    |    0     |   **PASS**   | 100% pass; validates exact code match, address decomposition, homonym elimination, quarantine rejection across all 12 codes, manual linking guard, runner idempotency, and REST API |
+| **Backend Full Suite**        | `mvnw.cmd test`                                                                                                                                                    |   390   |    0     |   **PASS**   | 100% pass; 0 errors, 0 failures, exit code 0 (all 362 baseline tests + 28 Phase 3.2 tests)                                                                                          |
+| **Flutter Web Analyzer**      | `flutter analyze` in `frontend/web`                                                                                                                                |    —    |    0     |   **PASS**   | 0 issues found, exit code 0                                                                                                                                                         |
+| **Flutter Web Test Suite**    | `flutter test` in `frontend/web`                                                                                                                                   |   33    |    0     |   **PASS**   | 100% pass, exit code 0                                                                                                                                                              |
+| **Flutter Mobile Analyzer**   | `flutter analyze` in `frontend/mobile`                                                                                                                             |    —    | 39 infos | **BASELINE** | 0 errors, 0 warnings; 39 pre-existing info items (exit code 1)                                                                                                                      |
+| **Flutter Mobile Test Suite** | `flutter test` in `frontend/mobile`                                                                                                                                |   364   |    3     | **BASELINE** | 364 passed, 3 pre-existing baseline failures preserved (`explore_test.dart`, `rating_ui_layout_test.dart`), 0 regressions                                                           |
+| **Total Test Suite**          | Full Stack                                                                                                                                                         | **815** |  **3**   |  **STABLE**  | Robust cross-stack test execution                                                                                                                                                   |
 
 ### 4. Deliverables Produced in `docs/verification/phase-3-2/`
+
 1. `01-database-migration-report.md`: Schema alterations, FK constraint, indexes, rollback strategies, and single-connection advisory lock lifecycle.
 2. `02-resolver-architecture-and-decision-rules.md`: Complete resolver architecture, multi-tier priority rules, bounding box validation, homonym elimination, and quarantine rejection.
 3. `03-trust-classification-report.md`: 4-tier data trust distribution (67 Tier A, 3,276 Tier B, 12 Tier C, 0 Tier D) with database verification queries.
@@ -6796,11 +7238,13 @@ Implemented `AdministrativeAreaResolverImpl` enforcing:
 8. `08-final-acceptance-report.md`: Final engineering acceptance report synthesizing all results with explicit limitations.
 
 ### 5. Acceptance Decision & Readiness
+
 - **Decision:** **ACCEPTED WITH EXPLICIT LIMITATIONS**
 - **Explicit Limitations:** 12 northern Bắc Ninh commune units remain quarantined under Resolution 388/NQ-UBTVQH16 (`UNVERIFIED_AND_QUARANTINED`, excluded from linking); 4 destinations (Places 11, 12, 20, 22) remain unlinked with `AMBIGUOUS` confidence due to multiple conflicting commune candidates.
 - **Phase 3.3 Authorization:** System is officially accepted and cleared to proceed to Phase 3.3 (Location Search, Place Filtering & Spatial Integration).
 
 ### 6. Git & Branch Status
+
 - Branch: `develop` (HEAD: `9902ccd`).
 - Git Policy: Strictly 0 commits, 0 pushes. Working tree preserved cleanly.---
 
@@ -6835,6 +7279,7 @@ Implemented `AdministrativeAreaResolverImpl` enforcing:
   5. **Verification & Testing:**
      - Created `MessagingShareTest.java` containing 18 comprehensive unit tests covering all required functional, authorization, security, and concurrency scenarios.
      - Executed full messaging regression suite: 36/36 tests passing (100% green).
+
 ---
 
 ## Session 51 — Phase 3.2.1: Post-Acceptance Integrity Review & Remediation
@@ -6846,6 +7291,7 @@ Implemented `AdministrativeAreaResolverImpl` enforcing:
 **Database Policy:** Read-only SQL audit; zero destructive schema or data mutations.
 
 ### 1. Scope and Objectives
+
 1. **Critical Issue A (Bắc Ninh Discrepancy):** Forensically audit the discrepancy in the 12 quarantined Northern Bắc Ninh records (`07294..09496`) between Phase 3.1.2.4.1 and Phase 3.2 reports across seed JSON, reconciliation CSVs, verification CSVs, and active MySQL database.
 2. **Critical Issue B (Test Count Aggregation):** Audit stack-wide test aggregation to determine whether the reported 815 PASS count double-counted the 28 dedicated Phase 3.2 tests against the 390 backend regression tests. Audit the 3 pre-existing Flutter Mobile baseline test failures.
 3. **Critical Task C (Ambiguous Places & Manual Linking API):** Re-evaluate the 4 unlinked places (Places 11, 12, 20, 22), verifying candidate correctness, geographic containment, and false-positive prevention. Audit the manual linking controller (`AdminPlaceAdministrativeAreaController`), role-based authorization (`ROLE_ADMIN`), and quarantine rejection.
@@ -6855,11 +7301,13 @@ Implemented `AdministrativeAreaResolverImpl` enforcing:
 ### 2. Forensic Findings & Root Cause Analysis
 
 #### 2.1. Critical Issue A: Bắc Ninh Name Discrepancy
+
 - **Audit Findings:** Multi-layer inspection across all four data tiers (`communes.json`, `artifacts/verification/phase-3-1-2-4/03-commune-level-correction.csv`, `artifacts/verification/phase-3-1-2-4/07-independent-record-verification.csv`, and MySQL `travel_planner.administrative_areas`) confirmed that codes `07294`, `07375`, `07399`, `07444`, `07840`, `09193`, `09292`, `09313`, `09319`, `09454`, `09475`, `09496` have **always** held the canonical names: `Phường Bố Hạ`, `Phường Lạng Giang`, `Phường Kép`, `Phường Lục Nam`, `Phường Hiệp Hoà`, `Phường Yên Phong`, `Phường Phù Lãng`, `Phường Chi Lăng`, `Phường Tiên Du`, `Phường Gia Bình`, `Phường Nhân Thắng`, `Phường Lương Tài`.
 - **Root Cause:** A clerical transcription error in markdown prose during the drafting of Section 3 in `docs/verification/phase-3-2/03-trust-classification-report.md`, which inadvertently listed 12 commune names from Yên Phong district (`Xã Tam Giang`, `Xã Yên Phụ`, etc., which exist in the catalog under codes `09202`, `09205`, etc.).
 - **Remediation:** Corrected Section 3 of `Travel_Planner/docs/verification/phase-3-2/03-trust-classification-report.md`. Database and seed integrity were completely uncompromised.
 
 #### 2.2. Critical Issue B: Test Count Reconcilation & Mobile Baseline Audit
+
 - **Audit Findings:** Maven Surefire executes all tests in `src/test/java`, including the 28 dedicated Phase 3.2 tests (`AdministrativeAreaResolverTest` (8), `PlaceAdministrativeAreaServiceTest` (8), `PlaceAdministrativeAreaMigrationRunnerTest` (4), `AdminPlaceAdministrativeAreaControllerTest` (8)).
 - **Double-Counting Resolution:** The 390 backend tests reported by `mvnw test` **already contain** the 28 Phase 3.2 tests (362 baseline + 28 Phase 3.2 = 390). The reported 815 was an accidental summation: 390 (backend) + 28 (Phase 3.2) + 33 (web) + 364 (mobile pass) = 815.
 - **Accurate Stack-Wide Unique Test Count:**
@@ -6874,6 +7322,7 @@ Implemented `AdministrativeAreaResolverImpl` enforcing:
   - **Result:** Zero regressions were introduced by Phase 3.2.
 
 #### 2.3. Critical Task C: Ambiguous Places & Manual Linking Security
+
 - **Place 11 (Bà Nà Hills):** Tied between landmark `20308 Xã Bà Nà` and address `20320 Xã Hoà Vang`. Retaining `NULL` confirmed as correct.
 - **Place 12 (Bán Đảo Sơn Trà):** Address matched street `"Hoàng Sa"` (`20333 Đặc khu Hoàng Sa`) and district `"Sơn Trà"` (`20263 Phường Sơn Trà`). Ambiguity resolution crucially **prevented a catastrophic false positive** (linking a mainland pagoda to the offshore Paracel archipelago). Retaining `NULL` confirmed as vital.
 - **Place 20 (Phong Nha Reserve):** Matched both `19138 Xã Phong Nha` and `19141 Xã Bố Trạch`. Spans multi-commune reserve; retaining `NULL` confirmed as correct.
@@ -6883,21 +7332,24 @@ Implemented `AdministrativeAreaResolverImpl` enforcing:
   - Manual linking endpoint (`POST /api/admin/places/{id}/administrative-area/link`) validates entity state and throws HTTP 400 Bad Request with an explicit legal quarantine explanation when any quarantined code is supplied.
 
 #### 2.4. Task D: Cross-Cutting Data Integrity Audit
+
 Direct read-only SQL queries against `travel_planner` confirmed:
+
 - **Administrative Areas:** Exactly 3,355 rows (67 Tier A, 3,276 Tier B, 12 Tier C, 0 Tier D / MISMATCH). 0 orphan records, 0 duplicate codes.
 - **Places:** Exactly 24 rows (IDs 1..24 preserved), 20 linked, 4 unlinked (`NULL`), exactly 0 linked to quarantined units.
 - **Activities:** Exactly 121 rows, 111 canonical (`canonical_place_id IS NOT NULL`), 10 custom (`canonical_place_id IS NULL`), 20 columns preserved, 0 schema mutations.
 
 ### 3. Stack-Wide Verification Summary
 
-| Layer | Runner / Tool | Unique Tests | Passed | Failed | Status | Notes |
-| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| **Backend** | `mvnw.cmd test` | 390 | 390 | 0 | **PASS** | 100% pass; includes all 28 Phase 3.2 dedicated tests |
-| **Frontend Web** | `flutter test` in `web` | 33 | 33 | 0 | **PASS** | 100% pass; 0 issues in `flutter analyze` |
-| **Frontend Mobile** | `flutter test` in `mobile` | 367 | 364 | 3 | **BASELINE** | 3 pre-existing baseline UI failures verified; 0 regressions |
-| **Total Stack-Wide** | Multi-runner | **790** | **787** | **3** | **STABLE** | Accurate stack-wide test accounting |
+| Layer                | Runner / Tool              | Unique Tests | Passed  | Failed |    Status    | Notes                                                       |
+| :------------------- | :------------------------- | :----------: | :-----: | :----: | :----------: | :---------------------------------------------------------- |
+| **Backend**          | `mvnw.cmd test`            |     390      |   390   |   0    |   **PASS**   | 100% pass; includes all 28 Phase 3.2 dedicated tests        |
+| **Frontend Web**     | `flutter test` in `web`    |      33      |   33    |   0    |   **PASS**   | 100% pass; 0 issues in `flutter analyze`                    |
+| **Frontend Mobile**  | `flutter test` in `mobile` |     367      |   364   |   3    | **BASELINE** | 3 pre-existing baseline UI failures verified; 0 regressions |
+| **Total Stack-Wide** | Multi-runner               |   **790**    | **787** | **3**  |  **STABLE**  | Accurate stack-wide test accounting                         |
 
 ### 4. Deliverables Produced in `docs/verification/phase-3-2-1/`
+
 1. `01-bac-ninh-code-name-discrepancy-audit.md`: Four-layer forensic investigation and root-cause proof of markdown transcription error.
 2. `02-authoritative-source-verification.md`: Authoritative and legal analysis of Resolution 388/NQ-UBTVQH16 and quarantine rationale.
 3. `03-test-count-and-regression-audit.md`: Comprehensive test aggregation breakdown, double-count remediation, and mobile baseline audit.
@@ -6908,13 +7360,13 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 8. `08-final-phase-3-2-1-acceptance.md`: Official acceptance report with explicit operational limitations and Phase 3.3 authorization.
 
 ### 5. Final Acceptance Verdict & Phase 3.3 Readiness
+
 - **Decision:** **`ACCEPTED WITH EXPLICIT LIMITATIONS`**
 - **Explicit Limitations:**
   1. The 12 Northern Bắc Ninh administrative units (`07294..09496`) remain strictly quarantined under `UNVERIFIED_AND_QUARANTINED` and barred from linking.
   2. Places 11, 12, 20, and 22 remain unlinked (`administrative_area_id = NULL`) pending explicit administrative assignment.
   3. The `activities` table remains decoupled from direct administrative area foreign keys.
 - **Phase 3.3 Authorization:** All Phase 3.2 deliverables and Phase 3.2.1 remediations are officially verified. Authorization is granted to proceed to **Phase 3.3** (Location Search, Place Filtering & Spatial Integration).
-
 
 ---
 
@@ -6927,6 +7379,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 **Execution Mode:** Audit and Documentation Correction only. Zero business data mutations.
 
 ### 1. Scope and Objectives
+
 1. **Issue A (Code 09475 Reconciliation):** Forensically investigate code `09475` documented as `Phường Nhân Thắng` vs `Xã Hòa Tiến`. Determine exact original Phase 3.2 report text, cross-check all data layers, trace the origin of "Hòa Tiến", and classify under Phase 3.2.2 standards.
 2. **Issue B (Legal Source vs Administrative-Code Evidence):** Verify cited Resolution 388/NQ-UBTVQH16. Disaggregate legislative establishment acts from statistical administrative code assignments. Audit all 12 quarantined records against legal and statistical sources.
 3. **Issue C (Admin Manual Linking API Contract & Quarantine Enforcement):** Confirm the actual production endpoint in `AdminPlaceAdministrativeAreaController`, resolving the discrepancy between conceptual `PUT` and actual `POST .../link`. Trace quarantine enforcement across 11 operational scenarios.
@@ -6936,16 +7389,19 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 ### 2. Forensic Findings & Resolutions
 
 #### 2.1. Issue A: Code 09475 Reconciliation
+
 - **Canonical Consistency:** All four data layers (`communes.json` line 6688, `artifacts/verification/phase-3-1-2-4/03-commune-level-correction.csv` line 957, `artifacts/verification/phase-3-1-2-4/07-independent-record-verification.csv` line 957, and MySQL `administrative_areas` area_id 990) have **always** identified code `09475` as `Phường Nhân Thắng` (`WARD`, parent `24`).
 - **Origin of "Hòa Tiến":** In historical GSO data for Yên Phong district, Bắc Ninh, the 12 rural communes were: Tam Giang, Yên Phụ, Đông Thọ, Văn Môn, Dũng Liệt, Trung Nghĩa, Đông Phong, Long Châu, Thụy Hòa, Tam Đa, Hòa Tiến, Yên Trung. The author of Phase 3.2 inadvertently pasted this list into Section 3 of `03-trust-classification-report.md`, associating code `09475` (item 11) with `Xã Hòa Tiến`.
 - **Classification:** Officially classified as **`DOCUMENTATION_TRANSCRIPTION_ERROR`**. No database or source code corruption ever occurred. The report text has been corrected to `Phường Nhân Thắng`.
 
 #### 2.2. Issue B: Legal Source vs. Code Evidence Disaggregation
+
 - **Legislative Scope:** Resolution 388/NQ-UBTVQH16 (signed 2026-08-04, effective 2026-09-20) legally established 12 wards in Bắc Ninh, but the official gazette tabular annex was not bundled into the repository.
 - **Statistical Separation:** Legislative resolutions establish units; statistical agencies (GSO / Decision 19/2025/QĐ-TTg) assign administrative codes.
 - **Invariant:** Confirming a unit's legal name does not automatically promote code-trust classification. All 12 northern Bắc Ninh units remain strictly quarantined under `UNVERIFIED_AND_QUARANTINED` in Tier C.
 
 #### 2.3. Issue C: Admin Manual Linking Contract & Quarantine Enforcement
+
 - **Actual Production Route:** Confirmed as `POST /api/admin/places/{id}/administrative-area/link` consuming `ManualLinkAdministrativeAreaRequest` and returning `PlaceDetailResponse`. The `PUT` route was an early conceptual notation from initial design drafts.
 - **Full Controller Inventory:**
   - `POST /api/admin/places/{id}/administrative-area/link` (Manual link)
@@ -6956,10 +7412,12 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - **Quarantine Defense-in-Depth:** Traced 11 operational scenarios. Verified that Spring Security enforces `ROLE_ADMIN` (401/403), controller enforces `@Valid`, and service layer throws `BadRequestException` (HTTP 400) when any quarantined code is supplied. Direct Java service calls and batch processes are completely protected.
 
 #### 2.4. Task D: Test & Database Baseline Confirmation
+
 - **Automated Tests:** Confirmed 790 unique tests executed across the stack (Backend: 390 PASS including 28 Phase 3.2 tests; Web: 33 PASS; Mobile: 364 PASS / 3 pre-existing baseline FAIL in `explore_test.dart` and `rating_ui_layout_test.dart`). 0 regressions.
 - **Database Baseline:** Read-only SQL queries confirmed 3,355 administrative areas, 24 places (20 linked, 4 unlinked with NULL), 121 activities (111 canonical, 10 custom, 20 columns preserved), 0 orphan areas, 0 duplicate codes, and 0 quarantined links.
 
 ### 3. Deliverables Produced in `docs/verification/phase-3-2-2/`
+
 1. `01-code-09475-final-reconciliation.md`: Multi-layer cross-verification and genealogical trace of "Hòa Tiến".
 2. `02-legal-and-administrative-code-evidence.md`: Disaggregation of legislative resolutions from statistical code datasets.
 3. `03-admin-manual-linking-contract-audit.md`: Concrete production API specification resolving PUT vs POST discrepancy.
@@ -6969,6 +7427,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 7. `07-final-phase-3-2-2-acceptance.md`: Official acceptance report with explicit operational limitations and Phase 3.3 authorization.
 
 ### 4. Final Acceptance Verdict & Phase 3.3 Readiness
+
 - **Verdict:** **`ACCEPTED WITH EXPLICIT LIMITATIONS`**
 - **Explicit Limitations:**
   1. The 12 Northern Bắc Ninh administrative units (`07294..09496`) remain strictly quarantined under `UNVERIFIED_AND_QUARANTINED` and barred from linking.
@@ -6988,6 +7447,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 **Execution Mode:** Full Audit -> Design -> Implementation -> Testing -> Acceptance Documentation
 
 ### 1. Scope and Objectives
+
 1. **Administrative Area Search:** Implement diacritic-insensitive, unaccented, and exact code search in the internal administrative catalog, strictly excluding all quarantined units.
 2. **Place Filtering by Administrative Area:** Enable place filtering by province/central city (with hierarchical expansion matching both direct province links and descendant commune/ward links) and by commune/ward, combined with category and keyword.
 3. **Internal Catalog Priority Pipeline:** Establish an authoritative 4-stage search hierarchy in `LocationServiceImpl` prioritizing canonical Places (`provider = "SYSTEM"`, `importance = 1.0`), then eligible administrative boundaries, and only falling back to external geocoding providers (LocationIQ, TomTom, HERE) when internal results are sparse.
@@ -6997,6 +7457,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 ### 2. Implementation Summary
 
 #### 2.1. Backend Components
+
 - **`AdministrativeAreaRepository.java` & `AdministrativeAreaServiceImpl.java`:**
   - Added `findNonQuarantinedChildrenByParentCode`: JPQL query selecting child units excluding `trustClassification = UNVERIFIED_AND_QUARANTINED`.
   - Added `searchNonQuarantined`: searches administrative areas by normalized name, prefix, or exact code, strictly excluding `UNVERIFIED_AND_QUARANTINED`.
@@ -7021,6 +7482,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - Created 13 comprehensive unit/integration tests verifying exact code match, diacritic insensitivity, quarantine exclusion, province expansion, commune filtering, ambiguous place isolation, internal priority pipeline, and spatial radius discovery.
 
 #### 2.2. Frontend Mobile & Web Analysis
+
 - **Mobile (`frontend/mobile`):**
   - Verified `LocationRepository` and `LocationPickerSheet` consume unified search returning internal canonical places.
   - Verified `flutter analyze`: 39 infos (identical to Phase 3.2 baseline in messaging/profile, 0 errors, 0 warnings).
@@ -7030,6 +7492,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - Verified `flutter test`: 33 PASS / 0 FAIL.
 
 ### 3. Verification & Test Metrics
+
 - **Backend Test Suite:** 403 PASS / 0 FAIL / 0 Errors across all test suites (including 13 dedicated Phase 3.3 tests).
 - **Web Test Suite:** 33 PASS / 0 FAIL.
 - **Mobile Test Suite:** 364 PASS / 3 baseline failures (0 regressions).
@@ -7041,6 +7504,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - Zero DDL migrations executed.
 
 ### 4. Deliverables Produced in `docs/verification/phase-3-3/`
+
 1. `00-current-architecture-audit.md`: Current architecture audit across backend, mobile, web, and MySQL schema.
 2. `01-administrative-search-design.md`: Technical design for unaccented search, exact code match, and quarantine exclusion.
 3. `02-place-filtering-design.md`: Query design for province-level expansion and commune-level place filtering.
@@ -7054,13 +7518,16 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 11. `10-final-acceptance-report.md`: Official acceptance report certifying Phase 3.3 complete.
 
 ### 5. Final Acceptance Verdict
+
 - **Verdict:** **`ACCEPTED & FULLY VERIFIED`**
 - **Readiness:** All Phase 3.3 objectives have been successfully implemented, tested, and verified against all invariants and Git policies. Ready for Phase 3.4 / subsequent milestone planning.
 
 ---
 
 ## Session 54 — 2026-11-12
+
 ### 1. Scope & Objectives
+
 - **Target Milestone:** Phase 3.3.1 — Post-Implementation Audit & Gap Remediation for Phase 3.3.
 - **Git Policy:** STRICTLY NO COMMIT, NO PUSH on branch `develop` (HEAD: `9902ccd`).
 - **Target Snapshot:** 2026-09-20.
@@ -7074,40 +7541,49 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   7. Execute multi-tier test suites (Backend, Mobile, Web) and compile verification artifacts.
 
 ### 2. Forensic Findings & Targeted Remediations
+
 #### 2.1. Place ID 20 Forensic Resolution
+
 - Checked `DataSeeder.java` (lines 483–491): Seeded with `name("Khu bảo tồn thiên nhiên Đang Cải Tạo (Tạm Đóng)")` and `status(PlaceStatus.HIDDEN)`.
 - Checked `phase-3-1-2-4/10-place-activity-row-level-preservation.md` and `phase-3-2/04-place-linking-results.md`: Documented identically.
 - Verified in MySQL `travel_planner`: Place 20 was **never renamed**. The name `Phong Nha` was merely informal prompt shorthand derived from its address (`Phong Nha, Bố Trạch, Quảng Bình`). Zero data mutation occurred.
 
 #### 2.2. Frontend Integration & Git Diff Clarification
+
 - Backend Phase 3.3 APIs maintained backward compatibility on `/api/locations/search`, `/api/places`, and `/api/administrative-areas`.
 - Mobile `LocationPickerSheet` consumes `/api/locations/search`, immediately reflecting canonical places without requiring mobile code modification.
 - Documented capability mapping across backend, mobile, and web; recommended dedicated UI controls (administrative dropdown filter and radius slider) for Phase 3.4.
 
 #### 2.3. Search Intent & Boundary Fallback Remediation
+
 - **`LocationServiceImpl.java`:** For queries with `POI_IN_LOCATION` or `GENERIC_POI` search intent, modified internal catalog evaluation to only count `type = "place"` items toward `effectiveLimit`. Administrative boundary items cannot satisfy POI queries, ensuring external fallback (Two-Stage / Standard) is never suppressed.
 - **`LocationRankingServiceImpl.java`:** In `calculateScore`, added `-30.0` penalty for administrative boundary items when `!isCityQuery` (POI intent). Conditioned the `+50.0 SYSTEM` boost so it is withheld from administrative boundaries during POI queries (`if (!isItemAdminPlace || isCityQuery)`). Real POIs now consistently outrank administrative boundary polygons.
 
 #### 2.4. Spatial Indexing & Defensive Clamping
+
 - Verified composite index `idx_places_coords (latitude, longitude)` with MySQL 8.0 `EXPLAIN ANALYZE`: cost `1.16`, scan time `~0.102 ms`, Index Condition Pushdown (ICP) confirmed.
 - **`PlaceServiceImpl.java`:** Added polar latitude division-by-zero protection (`Math.abs(cosLat) > 1e-6 ? ... : 180.0`), coordinate bounding box clamping to valid geographic ranges `[-90.0, 90.0]` and `[-180.0, 180.0]`, and radius validation ($0 < \text{radiusKm} \le 500.0$).
 
 #### 2.5. Provider Reliability & Resiliency
+
 - Audited `TomTomPlacesProvider.java`, `LocationIqGeocodingProvider`, and `HereGeocodingProvider`: confirmed 4000ms timeout enforcement, graceful fallback on `RestClientResponseException`, country filtering `countrySet=VN`, and deterministic locality boundary fallback.
 
 ### 3. Test Execution & Regression Metrics
+
 - **Backend (Spring Boot + JUnit 5):** **407 PASS / 0 FAIL / 0 ERROR** across all suites (including 4 new tests in `LocationSearchAndFilteringTest.java`: POI ranking penalty, spatial radius validation, polar coordinate clamping, and HTTP 400 validation).
 - **Mobile (`frontend/mobile`):** **364 PASS / 3 FAIL** (the 3 pre-existing mock baseline failures in `explore_test.dart` and `rating_ui_layout_test.dart`; zero regressions).
 - **Web (`frontend/web`):** **33 PASS / 0 FAIL** (100% pass; `flutter analyze` 0 issues).
 - **Total Tests Executed:** **807 tests** (804 passed, 3 pre-existing baseline failures).
 
 ### 4. Database Invariants Verified (MySQL 8.0.37)
+
 - `administrative_areas`: Exactly 3,355 rows (34 provinces, 3,321 communes; SHA-256 canonical checksum verified).
 - 12 Northern Bắc Ninh codes: Strictly remain in `UNVERIFIED_AND_QUARANTINED` status with zero automatic promotions.
 - `places`: Exactly 24 rows; Places 11, 12, 20, 22 retain `administrative_area_id = NULL`; Place 20 name is `Khu bảo tồn thiên nhiên Đang Cải Tạo (Tạm Đóng)` with status `HIDDEN`.
 - `activities`: Exactly 121 rows, 20 columns, 0 direct FKs to `administrative_areas`.
 
 ### 5. Verification Deliverables Produced in `docs/verification/phase-3-3-1/`
+
 1. `00-baseline-and-git-audit.md`
 2. `01-place-20-data-integrity-investigation.md`
 3. `02-frontend-implementation-audit.md`
@@ -7121,13 +7597,16 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 11. `10-final-acceptance-report.md`
 
 ### 6. Acceptance Verdict
+
 - **Verdict:** **`ACCEPTED & FULLY REMEDIATED`**
 - All gaps closed, invariants preserved, tests green, and documentation finalized. Ready for Phase 3.4.
 
 ---
 
 ## Session 55 — 2026-11-12
+
 ### 1. Scope & Objectives
+
 - **Target Milestones:**
   1. **Phase 3.3.1 Final Closure:** Git metadata audit for reported HEAD `9902ccd`, in-depth mobile baseline test failure analysis with exact stack traces, deduplication correctness implementation and 5 mandatory test scenarios, external provider failure & resilience testing across 9 scenarios, spatial index ICP documentation correction, and explicit mobile UI limitation recording.
   2. **Phase 4 Implementation:** Saved Places — Itinerary-Scoped Place Management (`ItineraryPlace`). Pure associative bookmarking of Places within an Itinerary context.
@@ -7135,6 +7614,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - **Target Snapshot:** 2026-09-20.
 
 ### 2. Phase 3.3.1 Final Closure Highlights
+
 1. **Git Metadata Audit:**
    - Corrected documentation in `00-baseline-and-git-audit.md` regarding HEAD `9902ccd`. The exact commit message is `docs: update project specifications, development logs, and architecture audit documentation` (not `fix(security)`).
 2. **Mobile Baseline Failure Verification:**
@@ -7156,6 +7636,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
    - Recorded explicitly in `docs/verification/phase-3-3-1/02-frontend-implementation-audit.md`.
 
 ### 3. Phase 4 Implementation: Itinerary-Scoped Saved Places
+
 1. **Architectural Principles & Invariants:**
    - Saved Places is strictly scoped to an Itinerary (`itinerary_places`), separate from `saved_itineraries` (user bookmarking an itinerary) and `favorites` (user liking an itinerary).
    - Deleting an `itinerary_places` row ONLY deletes the association. It NEVER deletes `Place`, NEVER modifies `Activity`, NEVER alters `activities.canonical_place_id`, and NEVER impacts other itineraries.
@@ -7184,24 +7665,27 @@ Direct read-only SQL queries against `travel_planner` confirmed:
    - Automated tests: 33/33 PASS.
 
 ### 4. Multi-Tier Test Suite Summary
+
 - **Backend (Spring Boot + JUnit 5):** **440 PASS / 0 FAIL / 0 ERROR** (19 dedicated `ItineraryPlaceTest.java` tests).
 - **Mobile (`frontend/mobile`):** **366 PASS / 3 baseline failures / 0 regressions**.
 - **Web (`frontend/web`):** **33 PASS / 0 FAIL / 0 ERROR**.
 - **Total Tests Executed:** **839 tests** (836 passed, 3 pre-existing mock baseline failures).
 
 ### 5. Documentation Deliverables
+
 - 11 verification artifacts produced in `docs/verification/phase-4/` (`00-current-architecture-audit.md` through `10-final-acceptance-report.md`).
 - Phase 3.3.1 officially closed; Phase 4 successfully accepted and ready for Phase 5.
-
 
 ---
 
 ## Session 56 — 2026-11-12
+
 **Focus:** Phase 5 Implementation & Verification — Clone Itinerary (Atomic Deep Copy & Lineage Tracking)
 **Branch:** `develop`
 **Git Commit HEAD:** `7ec1913` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 
 ### 1. Architectural & Subsystem Design
+
 - **Lineage Architecture:**
   - Implemented `POST /api/itineraries/{id}/clone` in `ItineraryController.java` and `ItineraryServiceImpl.java`.
   - Links cloned itinerary back to ancestor via `original_itinerary_id` foreign key.
@@ -7216,6 +7700,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - Deleted or non-existent itineraries: return `404 Not Found` (`ResourceNotFoundException`).
 
 ### 2. Deep-Copy Data Semantics & Non-Destructive Isolation
+
 - **Metadata Replication:**
   - Title appended with ` (Bản sao)` (truncated to 150 chars max to fit varchar limit).
   - Copies description, location, coverImage, totalDays, budget, theme.
@@ -7231,6 +7716,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - **Non-Destructive Isolation:** Updating or deleting the cloned itinerary, its days, activities, or saved places has zero effect on the ancestor itinerary.
 
 ### 3. Mobile & Web Client Integration
+
 - **Flutter Mobile (`frontend/mobile`):**
   - Extended `ItineraryDetail` model with `reuseCount` and `originalItineraryId`.
   - Added `cloneItinerary(int itineraryId, {String? token})` to `ItineraryCrudRepository`.
@@ -7246,6 +7732,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - Full test suite passed: 33/33 PASS.
 
 ### 4. Verification & Testing Evidence
+
 - **Backend Test Suite:** **451 PASS / 0 FAIL / 0 ERROR** (11 dedicated tests in `ItineraryCloneTest`).
 - **Mobile Test Suite:** **374 PASS / 3 baseline mock failures / 0 regressions**.
 - **Web Test Suite:** **33 PASS / 0 FAIL / 0 ERROR**.
@@ -7258,11 +7745,13 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - 11 verification artifacts produced in `docs/verification/phase-5/` (`00-architecture-audit.md` through `10-final-acceptance-report.md`).
 
 ## Session 57 — 2026-11-12
+
 **Focus:** Phase 5.1 & Phase 5.2 — Clone Concurrency Hardening and Transaction Rollback Verification
 **Branch:** `develop`
 **Git Commit HEAD:** `695d317` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 
 ### 1. Atomic `reuse_count` Increment & Concurrency Hardening (Phase 5.1)
+
 - **Elimination of Lost Update Risk:**
   - Replaced the vulnerable read-modify-write pattern (`source.setReuseCount(...)` followed by `save(source)`) in `ItineraryServiceImpl.java`.
   - Added atomic database update query in `ItineraryRepository.java`:
@@ -7277,6 +7766,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - Created exactly 10 independent cloned itineraries linking back to the ancestor without data corruption or deadlock.
 
 ### 2. Clone Transaction Rollback Verification (Phase 5.2)
+
 - **Architecture & Fault Injection Mechanism:**
   - Audited transaction boundary of `cloneItinerary`: Spring `@Transactional` with default `JpaTransactionManager` on single connection pool.
   - Introduced clean, package-private test hook `setCloneFaultInjector(Runnable)` in `ItineraryServiceImpl.java` with zero production overhead (null in production).
@@ -7289,6 +7779,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - Source `reuse_count` remained 0; source title and metadata completely untouched; zero orphan records.
 
 ### 3. Regression Testing & Invariants Verification
+
 - **Backend Test Suite:** **453 PASS / 0 FAIL / 0 ERROR** (+2 new comprehensive integration tests).
 - **Mobile Test Suite:** **374 PASS / 3 baseline mock failures / 0 regressions** (out of 377 tests).
 - **Web Test Suite:** **33 PASS / 0 FAIL / 0 ERROR** (out of 33 tests).
@@ -7305,11 +7796,13 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - `docs/verification/phase-5-remediation/PHASE-5-REMEDIATION-ACCEPTANCE-REPORT.md`
 
 ## Session 58 — 2026-11-12
+
 **Focus:** Phase 5 Post-Remediation Technical Review — Final Verification Before Phase 6A
 **Branch:** `develop`
 **Git Commit HEAD:** `695d317` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 
 ### 1. Spring Singleton Safety Hardening (`cloneFaultInjector` Refactoring)
+
 - **Vulnerability Identified:** The initial `cloneFaultInjector` in `ItineraryServiceImpl.java` was an instance-level `Runnable` field on a Spring singleton `@Service`, presenting race conditions and cross-test contamination risks in parallel execution environments.
 - **Thread-Safe Remediation:**
   - Converted hook to `private static final ThreadLocal<Runnable> testFaultInjector = new ThreadLocal<>()`.
@@ -7318,14 +7811,17 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - In production and other concurrent threads, `testFaultInjector.get()` evaluates to `null` with zero overhead.
 
 ### 2. JPA Dirty Checking & `entityManager.refresh(source)` Evaluation
+
 - **Analysis:** Evaluated Hibernate Persistence Context dirty-checking mechanics. Because `source.setReuseCount(...)` and `save(source)` were completely removed in Phase 5.1, the `source` entity retains exact property parity with its loaded database snapshot. Hibernate dirty-checking detects `isDirty() == false` and emits NO update at commit time.
 - **Remediation:** Removed `entityManager.refresh(source)` and the `@PersistenceContext private EntityManager entityManager` field from `ItineraryServiceImpl.java`, eliminating redundant JDBC network round-trips (`SELECT`) and decoupling the service from `EntityManager`.
 
 ### 3. Web & Mobile Test Suite Audit
+
 - **Web Test Suite:** Verified that the web project is 100% **Flutter Web** (`Travel_Planner/frontend/web/pubspec.yaml`), resolving past documentation transcription errors referencing "React / Vite Jest". Ran `flutter test`: 33/33 tests PASSED (5 test files).
 - **Mobile Baseline Failures:** Verified that the 3 Mobile failures (1 in `explore_test.dart`, 2 in `rating_ui_layout_test.dart`) are `CONFIRMED_BASELINE` mock/widget discrepancies pre-dating Phase 4. Zero regressions introduced.
 
 ### 4. Verification & Status
+
 - **Backend Tests:** 453/453 PASS (including `CloneConcurrencyAndRollbackTest` 2/2 PASS, `ItineraryCloneTest` 11/11 PASS).
 - **Mobile Tests:** 374 PASS, 3 baseline failures (0 regressions).
 - **Web Tests:** 33/33 PASS.
@@ -7333,12 +7829,14 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - **Verdict:** Phase 5 Remediation formally **ACCEPTED**; Phase 6A cleared for execution.
 
 ## Session 59 — 2026-11-12
+
 **Focus:** Phase 6A.0 — Explore-to-Itinerary Implementation Plan & Technical Design
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 **Mode:** AUDIT & DESIGN ONLY (Zero business code changes, zero database schema changes)
 
 ### 1. Architectural & Codebase Audit
+
 - **Backend Readiness:** Confirmed that all required REST endpoints and services are already fully implemented, tested, and operational:
   - `POST /api/itineraries/{itineraryId}/places` (`ItineraryPlaceController`)
   - `POST /api/itineraries/{id}/days/{dayId}/activities` (`ItineraryController`)
@@ -7350,6 +7848,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - **Mobile UX Audit:** Identified that `LocationPickerSheet` and `_AddPlaceToItinerarySheet` exist but lack cross-itinerary dispatching. Designed `ItineraryPickerBottomSheet` and `DayPickerBottomSheet`.
 
 ### 2. Deliverables Produced
+
 - Created comprehensive technical implementation plan: `Travel_Planner/docs/verification/phase-6/PHASE-6A-IMPLEMENTATION-PLAN.md` covering all 20 required sections:
   - Executive summary, scope and non-goals.
   - Complete architecture audit and data relationship diagrams.
@@ -7360,11 +7859,13 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - **Git Compliance:** Strictly adhered to NO COMMIT, NO PUSH policy. Working tree clean except for documentation artifact.
 
 ## Session 60 — 2026-11-12
+
 **Focus:** Phase 6A.1 — Itinerary Picker & Save Place Integration (Flow A)
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 
 ### 1. Architectural Implementation
+
 - **Model Classification Helpers:** Enhanced `location_search_result.dart` with `isInternalPlace`, `internalPlaceId`, `isAdministrativeArea`, and `isExternalPoi` getters to accurately identify internal catalog places (`SYSTEM` provider, `place_<id>`) versus external POIs and administrative boundaries.
 - **ItineraryPickerBottomSheet Component:** Created `itinerary_picker_bottom_sheet.dart` to allow users to select an owned active itinerary and save a place:
   - Supports paginated loading via `ItineraryCrudRepository.getMyItineraries(status: 'ACTIVE')` with infinite scrolling.
@@ -7381,6 +7882,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - **ExploreScreen Integration:** Added direct map discovery entry point in AppBar actions (`Icons.map_outlined` with tooltip "Khám phá địa điểm") launching `showLocationPickerSheet`.
 
 ### 2. Automated Test Suite & Verification
+
 - **New Tests:** Created `test/features/itinerary/itinerary_picker_test.dart` containing 12 unit and widget tests (12/12 PASS):
   - Model classification helpers validation.
   - Active itineraries rendering, pagination, empty state, and error/retry flow.
@@ -7392,15 +7894,18 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - **Static Analysis:** Executed `flutter analyze --no-pub`: 0 issues found in all new and modified files.
 
 ### 3. Deliverables & Acceptance
+
 - Acceptance report: `Travel_Planner/docs/verification/phase-6/PHASE-6A.1-ACCEPTANCE-REPORT.md`.
 - Git policy compliance: STRICTLY NO COMMIT, NO PUSH strictly observed. Phase 6A.1 completed and accepted.
 
 ## Session 61 — 2026-11-12
+
 **Focus:** Phase 6A.2 — Day Picker & Schedule as Activity Integration (Flow B)
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 
 ### 1. Architectural Implementation
+
 - **LocationActivityMapper Helper:** Created `location_activity_mapper.dart` to validate and map `LocationSearchResult` into `CreateActivityRequest`.
   - For Internal Places (`isInternalPlace`): sets `canonicalPlaceId` and enforces `latitude = null` and `longitude = null` to strictly satisfy backend constraint in `ItineraryServiceImpl.applyLocation`.
   - For External POIs and Manual Pins: preserves coordinates (`latitude`, `longitude`), `locationName`, `locationAddress`, `placeId`, and `locationProvider` while ensuring `canonicalPlaceId = null`.
@@ -7424,6 +7929,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - **ExploreScreen:** Passed `authNotifier: widget.authNotifier` to `showLocationPickerSheet`.
 
 ### 2. Automated Test Suite & Verification
+
 - **New Unit & Widget Tests:**
   - `test/features/itinerary/location_activity_mapper_test.dart`: 4/4 PASS.
   - `test/features/itinerary/day_picker_test.dart`: 10/10 PASS (covering DayPicker UI states, Schedule mode, LocationPickerSheet integration, and ActivityForm pre-population).
@@ -7436,16 +7942,19 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - **Static Analysis:** Executed `flutter analyze --no-pub`: 0 issues found in all new and modified code.
 
 ### 3. Deliverables & Acceptance
+
 - Acceptance report: `Travel_Planner/docs/verification/phase-6/PHASE-6A.2-ACCEPTANCE-REPORT.md`.
 - Development log: Updated with Session 61.
 - Git policy compliance: STRICTLY NO COMMIT, NO PUSH observed. Phase 6A.2 completed and ready for acceptance.
 
 ## Session 62 — 2026-11-12
+
 **Focus:** Phase 6A.3 — End-to-End Integration & UX Hardening
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 
 ### 1. Architectural & UX Hardening
+
 - **Cross-Flow Coexistence Verification:** Validated that Flow A (Save Place to Itinerary) and Flow B (Schedule as Activity) operate completely independently without cross-side-effects:
   - Saving a Place to `itinerary_places` creates zero activities.
   - Scheduling an Activity creates zero unwanted associations in `itinerary_places`.
@@ -7460,6 +7969,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - All user-facing error messages confirmed in natural, user-friendly Vietnamese without debug traces.
 
 ### 2. Automated Test Suite & Verification
+
 - **New E2E Integration Suite:** Created `test/features/itinerary/phase_6a_e2e_integration_test.dart` containing 10 passing tests (10/10 PASS):
   - End-to-end Flow A save execution with UI feedback.
   - Flow A 409 Conflict graceful notification without application crash.
@@ -7480,30 +7990,34 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - **Static Analysis:** Executed `flutter analyze --no-pub`: 0 issues found in all Phase 6A code.
 
 ### 3. Deliverables & Acceptance
+
 - Acceptance report: `Travel_Planner/docs/verification/phase-6/PHASE-6A.3-ACCEPTANCE-REPORT.md`.
 - Development log: Updated with Session 62.
 - Git policy compliance: STRICTLY NO COMMIT, NO PUSH observed. Phase 6A.3 completed and Phase 6A officially closed.
 
 ## Session 63 — 2026-11-12
+
 **Focus:** Mobile Baseline Test Remediation — Post Phase 6A
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 
 ### 1. Root Cause Analysis & Remediation
+
 - **Issue 1: `test/explore_test.dart:96` (`CreatorSummary` Display Name Fallback):**
-  - *Symptom:* `Expected 'traveller_bob', Actual 'Người dùng'`.
-  - *Root Cause Analysis:* In Phase 3, the project deliberately decoupled login credentials (`username`) from public identity (`handle`, `fullName`, `displayName`) for security and privacy protection (`user_handle_test.dart:295-320`). Production implementation `CreatorSummary.displayName` correctly falls back to `@handle` or `'Người dùng'`, never leaking private `username`. `explore_test.dart` contained an outdated legacy assertion pre-dating this contract.
-  - *Remediation:* Updated `explore_test.dart` to assert that when `fullName` is empty, `displayName` prefers `@handle` or defaults to `'Người dùng'`, maintaining the privacy guarantee.
+  - _Symptom:_ `Expected 'traveller_bob', Actual 'Người dùng'`.
+  - _Root Cause Analysis:_ In Phase 3, the project deliberately decoupled login credentials (`username`) from public identity (`handle`, `fullName`, `displayName`) for security and privacy protection (`user_handle_test.dart:295-320`). Production implementation `CreatorSummary.displayName` correctly falls back to `@handle` or `'Người dùng'`, never leaking private `username`. `explore_test.dart` contained an outdated legacy assertion pre-dating this contract.
+  - _Remediation:_ Updated `explore_test.dart` to assert that when `fullName` is empty, `displayName` prefers `@handle` or defaults to `'Người dùng'`, maintaining the privacy guarantee.
 - **Issue 2: `test/features/social/rating_ui_layout_test.dart:153` (Rating Dialog on 360x640):**
-  - *Symptom:* `Found 0 widgets with type "AlertDialog"` (tap missed at `Offset(98.6, 651.6)` > 640 viewport height).
-  - *Root Cause Analysis:* Later commits (`0ded0d8`, `5bf77fe`) inserted Saved Places and Map Preview sections above Comments and Ratings in `ItineraryDetailScreen`, increasing preceding scroll height by ~350px. The original drag offset of `-900` left the "Chỉnh sửa" button just below the viewport.
-  - *Remediation:* Calibrated scroll drag offset from `-900` to `-1200`. The rating dialog opened cleanly with zero RenderFlex overflow.
+  - _Symptom:_ `Found 0 widgets with type "AlertDialog"` (tap missed at `Offset(98.6, 651.6)` > 640 viewport height).
+  - _Root Cause Analysis:_ Later commits (`0ded0d8`, `5bf77fe`) inserted Saved Places and Map Preview sections above Comments and Ratings in `ItineraryDetailScreen`, increasing preceding scroll height by ~350px. The original drag offset of `-900` left the "Chỉnh sửa" button just below the viewport.
+  - _Remediation:_ Calibrated scroll drag offset from `-900` to `-1200`. The rating dialog opened cleanly with zero RenderFlex overflow.
 - **Issue 3: `test/features/social/rating_ui_layout_test.dart:274` (Comments Section Precedes Rating Section):**
-  - *Symptom:* `Found 0 widgets with text "Đánh giá (5)"`.
-  - *Root Cause Analysis:* In `ItineraryDetailScreen`, `ItineraryCommentsSection` is already ordered strictly before `_buildRatingSection`. However, a drag offset of `-350` was insufficient to pull the rating header into the lazy sliver viewport after header content grew.
-  - *Remediation:* Calibrated scroll drag offset from `-350` to `-700`. Both sections render simultaneously and `commentsTop < ratingTop` assertion passes cleanly.
+  - _Symptom:_ `Found 0 widgets with text "Đánh giá (5)"`.
+  - _Root Cause Analysis:_ In `ItineraryDetailScreen`, `ItineraryCommentsSection` is already ordered strictly before `_buildRatingSection`. However, a drag offset of `-350` was insufficient to pull the rating header into the lazy sliver viewport after header content grew.
+  - _Remediation:_ Calibrated scroll drag offset from `-350` to `-700`. Both sections render simultaneously and `commentsTop < ratingTop` assertion passes cleanly.
 
 ### 2. Automated Test Suite & Verification
+
 - **Targeted Suites:**
   - `test/explore_test.dart`: **16/16 PASS**.
   - `test/features/social/`: **14/14 PASS**.
@@ -7514,18 +8028,20 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - **Static Analysis:** Executed `flutter analyze --no-pub`: 0 errors.
 
 ### 3. Deliverables & Acceptance
+
 - Verification report: `Travel_Planner/docs/verification/post-phase-6a/mobile-baseline-remediation-report.md`.
 - Development log: Updated with Session 63.
 - Git policy compliance: STRICTLY NO COMMIT, NO PUSH observed. Flutter Mobile test suite achieved 100% clean baseline.
 
-
 ## Session 64 — 2026-11-12
+
 **Focus:** Phase 6B.0 — Community Feed / Discovery: Architecture Audit & Technical Design
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 **Mode:** AUDIT & TECHNICAL DESIGN ONLY (Zero source code changes, zero database schema migrations)
 
 ### 1. Architecture Audit & Core Findings
+
 - **Backend Model & Social Infrastructure:**
   - Audited all 24 JPA entities across 22 MySQL tables. Existing social components (`Rating`, `Favorite`, `Comment`, `Friendship`, `Follow`, `Conversation`, `Message`) are fully mapped and operational.
   - Confirmed that NO `Post`, `PostMedia`, `PostLike`, `PostComment`, or `PostReport` entities currently exist.
@@ -7538,6 +8054,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - Verified `CloudinaryImageUploadService` (`POST /api/media/images`, max 5MB, JPEG/PNG/WebP magic-byte verified). Fully reusable for community post photo uploads without backend upload service changes.
 
 ### 2. Technical Design & Architecture Decisions
+
 - **Content Model (ADR-6B-01):** Selected Model A (Standalone `Post` Entity) over activity-based synthesis. Ensures clear decoupling, support for standalone photo/text travel posts, and high-performance indexing.
 - **Navigation Architecture (ADR-6B-02):** Recommended Option B (Restructuring Tab 1 "Cộng đồng" to feature Community Feed as the primary view, with prominent top AppBar entry points for Chat and Friends). Flagged for user confirmation (`PENDING USER DECISION`).
 - **Interaction Model (ADR-6B-03):** Strictly decoupled `PostLike` and `PostComment` from Itinerary `Favorite` and `Comment` to preserve domain clarity and prevent polymorphic table pollution.
@@ -7545,6 +8062,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - **Performance & Indexing (ADR-6B-05):** Proposed 5 compound indexes. Offset pagination for MVP with an upgrade path to Keyset/Cursor pagination in Phase 6B.6. Chronological feed for MVP.
 
 ### 3. Deliverables & Acceptance
+
 - Created complete documentation suite under `Travel_Planner/docs/verification/phase-6/phase-6b-design/`:
   - `01-current-architecture-audit.md`
   - `02-community-feed-product-design.md`
@@ -7558,25 +8076,28 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - Git Policy Compliance: STRICTLY NO COMMIT, NO PUSH observed. Working tree preserved with zero resets or code modifications.
 - Status: Phase 6B.0 AUDIT & DESIGN ACCEPTED; implementation of Phase 6B.1 is NOT AUTHORIZED until user approval of design decisions.
 
-
 ## Session 65 — 2026-11-12
+
 **Focus:** Phase 6B.0 — Final Architecture Design Revision (User-Approved Decisions Integration)
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 **Mode:** DESIGN REVISION ONLY (Zero source code changes, zero database schema migrations)
 
 ### 1. User-Approved Decisions Incorporated
+
 - **ADR-6B-02 (Mobile Community Navigation):** Formally adopted **Option A (Feed-First with AppBar Action Icons)**. Bottom bar preserves 5 tabs; Tab 1 transitions to `CommunityFeedScreen`; top AppBar houses action shortcuts for Chat (`Icons.chat_bubble_outline` with unread badge) and Friends (`Icons.people_outline` with request badge). Existing Chat, Friends, and Invitation screens/routes remain 100% operational.
 - **ADR-6B-04 (Itinerary Attachment):** Formally adopted **Both Owned and Other Users' Public Itineraries**. Authors may attach any active public itinerary. Clearly separated **Post Author** from **Itinerary Owner** in UI card. Established fail-safe privacy barrier: if an attached itinerary becomes private or deleted, the post renders a safe fallback card without leaking private metadata.
 - **ADR-6B-05 (Post Comments):** Formally adopted **Flat Comments Only**. Removed `parent_comment_id` completely from `post_comments` table, ERD, and API DTOs.
 - **ADR-6B-06 (FRIENDS Visibility):** Formally adopted **Friendship Two-Way**. Access to `FRIENDS` posts is strictly gated on bidirectional active `Friendship` (`status = 'ACCEPTED'`). Unidirectional follow does not grant access.
 
 ### 2. Technical Clarifications & Hardening
+
 - **Cloudinary Media Ownership Audit:** Identified that `POST /api/media/images` requires JWT authentication but currently does not record ownership in MySQL. Designed server-side whitelist validation in `PostService` and permanent association in `post_media`.
 - **Query Performance Strategy:** Established a Two-Query Strategy (Query 1: Paginated posts + `@ManyToOne` associations; Query 2: Batch fetch media by post IDs) to prevent Hibernate collection pagination memory warnings (`HHH000104`).
 - **Index Redundancy Audit:** Verified that `CONSTRAINT uk_post_likes UNIQUE (post_id, user_id)` in MySQL InnoDB automatically provides the required composite index. Redundant secondary index removed.
 
 ### 3. Deliverables & Documentation
+
 - Synchronized all 8 design artifacts under `Travel_Planner/docs/verification/phase-6/phase-6b-design/`:
   - `01-current-architecture-audit.md` (Revised)
   - `02-community-feed-product-design.md` (Revised)
@@ -7590,17 +8111,18 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - Git Policy Compliance: STRICTLY NO COMMIT, NO PUSH observed. Working tree preserved with zero resets or code modifications.
 - Status: Phase 6B.0 Final Design Revision ACCEPTED; ready for user review to authorize Phase 6B.1.
 
-
 ## Session 66 — 2026-11-12
+
 **Focus:** Phase 6B.0 — Final Design Defect Remediation (Media Ownership, ADR Statuses, Lifecycle Invariants)
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 **Mode:** DESIGN AND DOCUMENTATION ONLY (Zero source code modifications, zero database migrations)
 
 ### 1. Remediated Architecture & Security Deficiencies
+
 - **Cloudinary Media Asset Ownership Model (ADR-6B-08):**
-  - *Identified Security Defect:* URL whitelisting does not prove ownership; existing `POST /api/media/images` accepts files without persisting ownership metadata in MySQL.
-  - *Remediation Design:* Adopted Design A (`media_assets` table tracking `uploaded_by`, `cloudinary_public_id`, `secure_url`, and `status`). Enforced strict validation during post creation rejecting unowned or previously attached images with `403 Forbidden`. Scheduled daily cleanup cron and async Cloudinary deletion for unattached assets.
+  - _Identified Security Defect:_ URL whitelisting does not prove ownership; existing `POST /api/media/images` accepts files without persisting ownership metadata in MySQL.
+  - _Remediation Design:_ Adopted Design A (`media_assets` table tracking `uploaded_by`, `cloudinary_public_id`, `secure_url`, and `status`). Enforced strict validation during post creation rejecting unowned or previously attached images with `403 Forbidden`. Scheduled daily cleanup cron and async Cloudinary deletion for unattached assets.
 - **ADR Register Status Reclassification:**
   - Formally reclassified ADRs: 6 user-approved decisions marked `APPROVED BY USER` (ADR-6B-01 through ADR-6B-06); 3 engineering proposals marked `PROPOSED (ACCEPTED TECHNICAL DESIGN)` (ADR-6B-07 Moderation Lifecycle, ADR-6B-08 Media Asset Ownership, ADR-6B-09 Multi-Query Strategy).
 - **Itinerary & Account Lifecycle Specifications:**
@@ -7611,6 +8133,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - Verified that pending friend requests count is supported via `totalElements` on `GET /api/users/me/friend-requests?direction=received`, whereas a global unread messages count endpoint does not currently exist and is scheduled for addition in Phase 6B.2.
 
 ### 2. Deliverables & Documentation Updates
+
 - Updated all design artifacts under `Travel_Planner/docs/verification/phase-6/phase-6b-design/`:
   - `01-current-architecture-audit.md` (Remediated)
   - `02-community-feed-product-design.md` (Remediated)
@@ -7624,14 +8147,15 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - Git Policy Compliance: STRICTLY NO COMMIT, NO PUSH observed. Working tree preserved with zero resets or code modifications.
 - Status: Phase 6B.0 Remediation ACCEPTED WITH LIMITATIONS; awaiting user authorization to proceed to Phase 6B.1.
 
-
 ## Session 67 — 2026-11-12
+
 **Focus:** Phase 6B.0 — Final Media Architecture and Security Consistency Patch
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 **Mode:** DESIGN AND DOCUMENTATION ONLY (Zero source code modifications, zero database migrations)
 
 ### 1. Key Architectural & Security Resolutions
+
 - **Media Asset API — Internal Identifiers (`mediaAssetIds`):**
   - Completely replaced raw `imageUrls` with internal `mediaAssetIds: List<Long>` in `CreatePostRequest`.
   - Documented superiority of internal IDs: indexed primary key lookup ($O(1)$ PK vs B-tree scans on `VARCHAR(500)` URLs), elimination of URL canonicalization flaws (protocol variations, percent-encoding, CDN transformations), prevention of URL forgery/injection, and clean decoupling of physical CDN paths from domain entities.
@@ -7662,6 +8186,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - Transparently stated that the current running codebase does not yet enforce media ownership.
 
 ### 2. Deliverables & Documentation Updates
+
 - Updated all synchronized design artifacts under `Travel_Planner/docs/verification/phase-6/phase-6b-design/`:
   - `03-community-feed-data-architecture.md` (Patched: Option B DDL, PlantUML ERD, lifecycle, account status)
   - `04-community-feed-api-design.md` (Patched: `mediaAssetIds`, `POST /api/media/images` response, authorization matrix, `GET /api/conversations/unread-total`)
@@ -7674,14 +8199,15 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - Git Policy Compliance: STRICTLY NO COMMIT, NO PUSH observed. Working tree preserved with zero resets or code modifications.
 - Final Status: Phase 6B.0 Architecture Consistency Patch ACCEPTED WITH LIMITATIONS. Implementation of Phase 6B.1 remains STRICTLY NOT AUTHORIZED pending user instruction.
 
-
 ## Session 68 — 2026-11-12
+
 **Focus:** Phase 6B.0 — Final Architecture Acceptance & Deep Consistency Patch (Error Policy, Cloudinary Compensation, Worker Lease Claims, UserStatus Matrix, Itinerary Privacy)
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 **Mode:** DOCUMENTATION ONLY (Zero source code modifications, zero database migrations)
 
 ### 1. Six Targeted Architecture & Security Resolutions
+
 - **ISSUE 1 — Unified HTTP Error Codes & TOCTOU Elimination for Media Attachment:**
   - Resolved status code ambiguity between `403` and `409` caused by single-step SQL updates.
   - Established unambiguous HTTP error mapping:
@@ -7720,6 +8246,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - Navigation badge reality: verified friend requests badge supported via existing `totalElements`; confirmed absence of global unread chat endpoint; decided to **HIDE** unread badge in Phase 6B MVP until `GET /api/conversations/unread-total` is delivered in Phase 6B.2, avoiding inaccurate partial cache representations.
 
 ### 2. Deliverables & Documentation Updates
+
 - Updated design suite under `Travel_Planner/docs/verification/phase-6/phase-6b-design/`:
   - `02-community-feed-product-design.md` (Patched: unread chat badge hidden in MVP)
   - `03-community-feed-data-architecture.md` (Patched: DDL with retry/lease columns, write lock validation, compensating action, `UserStatus` matrix, itinerary privacy)
@@ -7733,14 +8260,15 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - Git Policy Compliance: STRICTLY NO COMMIT, NO PUSH observed. Working tree preserved with zero resets or code modifications.
 - Final Status: Phase 6B.0 Final Architecture Acceptance ACCEPTED WITH LIMITATIONS. Implementation of Phase 6B.1 remains STRICTLY NOT AUTHORIZED pending explicit user approval.
 
-
 ## Session 69 — 2026-11-12
+
 **Focus:** Phase 6B.0 — Final Lifecycle & Privacy Hardening (Claim Tokens, Post Purge Cascade, Dead-Letter Recovery, Itinerary Privacy DTO, UserStatus Empirical Verification)
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 **Mode:** DOCUMENTATION ONLY (Zero source code modifications, zero database migrations)
 
 ### 1. Six Final Lifecycle & Privacy Resolutions
+
 - **ISSUE 1 — Media Asset Claim Token & Stale Worker Protection:**
   - Designed unique UUID `claim_token` assigned during short batch lease transactions (< 50ms) using MySQL 8 `SKIP LOCKED`.
   - Transaction commits immediately, releasing row locks prior to external Cloudinary HTTP calls.
@@ -7767,6 +8295,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - Standardized pessimistic locking using Spring Data JPA `@Lock(LockModeType.PESSIMISTIC_WRITE)` with ascending ID sorting to guarantee deadlock-free execution.
 
 ### 2. Deliverables & Documentation Updates
+
 - Updated all synchronized design artifacts under `Travel_Planner/docs/verification/phase-6/phase-6b-design/`:
   - `03-community-feed-data-architecture.md` (Patched: DDL with `claim_token`, `dead_lettered_at`, worker lease claims, post purge cascade ordering, `UserStatus` empirical grounding)
   - `04-community-feed-api-design.md` (Patched: DTO payload `itineraryUnavailableReason = "UNAVAILABLE"`, anti-enumeration vs authorization clarification, open question note for `INACTIVE`)
@@ -7779,14 +8308,15 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - Git Policy Compliance: STRICTLY NO COMMIT, NO PUSH observed. Working tree preserved with zero resets or code modifications.
 - Final Status: Phase 6B.0 Architecture Hardening ACCEPTED WITH LIMITATIONS. Implementation of Phase 6B.1 remains STRICTLY NOT AUTHORIZED pending explicit user approval.
 
-
 ## Session 70 — 2026-11-12
+
 **Focus:** Phase 6B.0 — Final Concurrency & Lifecycle Consistency Correction (Lock Ordering, Batch Claim Tokens, Attachment/Cleanup Race Condition, Cloudinary Error Classification, Overstatement Downgrade)
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 **Mode:** DOCUMENTATION ONLY (Zero source code modifications, zero database migrations)
 
 ### 1. Six Targeted Technical & Concurrency Resolutions
+
 - **ISSUE 1 — JPA Lock Ordering & Deadlock Semantics Correction:**
   - Corrected inaccurate statement from Session 69 claiming that ascending ID sorting in JPA `@Lock(PESSIMISTIC_WRITE)` with `IN (:ids)` eliminates deadlocks.
   - Clarified that SQL `IN (:ids)` is an unordered set membership predicate. MySQL InnoDB acquires row locks based on index structure and query execution path, not Java collection order. Sorting IDs mitigates lock inversion risk, but does not guarantee lock acquisition sequence.
@@ -7814,6 +8344,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - Standardized evidence classification across documents: `VERIFIED IN SOURCE`, `VERIFIED IN DOCUMENTATION`, `PROPOSED DESIGN`, `OPEN QUESTION`, `NOT IMPLEMENTED`, `NOT VERIFIED AT RUNTIME`.
 
 ### 2. Deliverables & Documentation Updates
+
 - Updated design artifacts under `Travel_Planner/docs/verification/phase-6/phase-6b-design/`:
   - `03-community-feed-data-architecture.md` (Patched: JPA deadlock analysis, Section 3.4 race condition matrix, 7-step batch token flow, Cloudinary error classification table, systemic failure circuit breaker, purge ordering)
   - `04-community-feed-api-design.md` (Patched: Section 4.1 concurrency defense, deadlock retry, multi-asset atomicity)
@@ -7827,14 +8358,15 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - Git Policy Compliance: STRICTLY NO COMMIT, NO PUSH observed. Working tree preserved with zero resets or code modifications.
 - Final Status: Phase 6B.0 Concurrency & Lifecycle Consistency ACCEPTED WITH LIMITATIONS. Implementation of Phase 6B.1 remains STRICTLY NOT AUTHORIZED pending explicit user approval.
 
-
 ## Session 71 — 2026-11-12
+
 **Focus:** Phase 6B.0 — Final Technical Clarification & Documentation Consistency (MySQL 8 SKIP LOCKED Claim Flow, Lifecycle vs Lease State, 10-Scenario Race Matrix, Post Retention Verification)
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 **Mode:** DOCUMENTATION ONLY (Zero source code modifications, zero database migrations)
 
 ### 1. Four Final Technical Clarifications & Hardening
+
 - **ISSUE 1 — MySQL 8 `SKIP LOCKED` Claim Flow & Eligibility Predicate:**
   - Corrected description from pseudocode `UPDATE ... LIMIT 50 SKIP LOCKED` to canonical MySQL 8 two-step transaction pattern: (1) `SELECT media_asset_id FROM media_assets WHERE ... ORDER BY media_asset_id ASC LIMIT 50 FOR UPDATE SKIP LOCKED`, followed by (2) `UPDATE media_assets SET status = 'DELETING', claim_token = :claimToken, locked_at = NOW(), locked_by = :workerId WHERE media_asset_id IN (:claimedIds)`, committed in a short transaction (< 50ms) to release row locks before remote Cloudinary HTTP calls.
   - Specified comprehensive eligibility predicate distinguishing: newly purged assets (`status = 'DELETING' AND locked_at IS NULL`), orphan assets (`status = 'UNATTACHED' AND created_at < NOW() - 24h`), expired leases (`locked_at < NOW() - 10m`), scheduled retries (`next_retry_at <= NOW()`), with strict exclusion of dead-lettered (`dead_lettered_at IS NOT NULL`), exhausted retries (`retry_count >= 5`), and actively leased records (`locked_at >= NOW() - 10m`).
@@ -7855,6 +8387,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - Reaffirmed hard-purge cascading invariants: cascade ordering (`post_media` query -> asset `DELETING` -> `post_media` delete -> `posts` delete -> commit), uniqueness constraint `uk_post_media_asset`, and rollback atomicity.
 
 ### 2. Deliverables & Documentation Updates
+
 - Updated design suite under `Travel_Planner/docs/verification/phase-6/phase-6b-design/`:
   - `03-community-feed-data-architecture.md` (Patched: Section 3.1 lifecycle vs claim state, Section 3.4 10-scenario race matrix and worker crash trade-off, Section 3.5 MySQL 8 `SKIP LOCKED` 2-step claim flow, Section 3.7 post restore invariants and 30-day retention Open Question)
   - `04-community-feed-api-design.md` (Patched: header Session 71 Patch)
@@ -7868,14 +8401,15 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 - Git Policy Compliance: STRICTLY NO COMMIT, NO PUSH observed. Working tree preserved with zero resets or code modifications.
 - Final Status: Phase 6B.0 Technical Clarification ACCEPTED WITH LIMITATIONS. Implementation of Phase 6B.1 remains STRICTLY NOT AUTHORIZED pending explicit user approval.
 
-
 ## Session 72 — 2026-11-12
+
 **Focus:** Complete Full-Stack Implementation of Phase 6B — Social Feed, Posts, Media, Interactions, Itinerary Sharing & Admin Moderation (Phase 6B.1 to 6B.6)
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 **Mode:** FULL-STACK IMPLEMENTATION & AUTOMATED VERIFICATION
 
 ### 1. Implementation Summary Across Phases
+
 - **Phase 6B.1 — Backend Post Core & Media Asset Management:**
   - Enums created: `MediaAssetStatus` (`UNATTACHED`, `ATTACHED`, `DELETING`, `DELETED`), `PostStatus` (`ACTIVE`, `HIDDEN`, `DELETED`), `PostVisibility` (`PUBLIC`, `FRIENDS`, `PRIVATE`), `ReportStatus` (`PENDING`, `RESOLVED`, `DISMISSED`).
   - Entities created: `MediaAsset` (pure storage catalog, zero post foreign keys), `Post` (independent post entity), `PostMedia` (association entity with `CONSTRAINT uk_post_media_asset UNIQUE (media_asset_id)` enforcing 1 asset = 1 post), `PostLike`, `PostComment` (strictly flat, zero parent comment column per ADR-6B-05), `PostReport`.
@@ -7905,14 +8439,15 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - Total Full-Stack Test Suite: **953 / 953 tests PASS (100%), 0 FAILURES, 0 REGRESSIONS**.
   - Git Policy: Strictly observed NO COMMIT, NO PUSH. All prior uncommitted user modifications preserved intact.
 
-
 ## Session 73 — 2026-11-12
+
 **Focus:** Phase 6B Bug Fix & My Itinerary UX Redesign (Community Post Creation Fix, My Itineraries 2-Tab Overview Redesign, Multi-Way Add Place to Itinerary, Activity Invariant Fix)
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 **Mode:** FULL-STACK BUG FIX, UX REDESIGN & AUTOMATED VERIFICATION
 
 ### 1. Root Cause Analysis & Fixes
+
 - **Part A — Community Post Creation Failure:**
   - **RCA:** Backend `PostResponse.java` used Lombok `@Getter` with boolean fields `isLikedByMe` and `isOwner`. Jackson serialized the methods `isLikedByMe()` / `isOwner()` to JSON properties `likedByMe` and `owner` by standard JavaBean naming rules, while client code and models expected `isLikedByMe` and `isOwner`. In addition, Flutter `CreatePostScreen` did not guard against rapid taps while image uploads were still in flight (sending null or partial asset IDs) and generic error handling swallowed `ApiException` messages.
   - **Backend Fix:** Explicitly annotated both fields and getters in `PostResponse.java` with `@JsonProperty("isLikedByMe")` / `@JsonProperty("isOwner")` and duplicate convenience getters/annotations (`likedByMe`, `owner`) for dual compatibility.
@@ -7925,7 +8460,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
     - Filter dropdown allows selecting "Tất cả lịch trình" or a specific itinerary owned by the user.
     - Each saved place renders as a structured card displaying thumbnail / category placeholder, place name, category badge, source itinerary badge, address, and a 3-dot popup menu.
     - Actions include "Xem chi tiết" (opening a clean bottom sheet with full place metadata and notes) and "Xóa khỏi lịch trình" (with deletion confirmation dialog).
-    - Invariant preserved: Deleting an `ItineraryPlace` association row deletes *only* the link between the itinerary and place; it never deletes the underlying `Place` entity, never modifies `Activity` records, and never alters other itineraries.
+    - Invariant preserved: Deleting an `ItineraryPlace` association row deletes _only_ the link between the itinerary and place; it never deletes the underlying `Place` entity, never modifies `Activity` records, and never alters other itineraries.
     - Clean empty state with "Thêm địa điểm" CTA when no places are saved.
   - **Tab 2: "Lịch trình" (Itineraries):**
     - Preserves the full itinerary card list, cover images, title, location, duration, activity counter, and visibility chips (Tất cả, Công khai, Riêng tư, Bản nháp).
@@ -7942,6 +8477,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
   - In `activity_form_dialog.dart`, fixed a bug where picking a saved place incorrectly set both `_canonicalPlaceId` and `_latitude` / `_longitude`, violating backend `applyLocation` invariant (`BadRequestException: Không thể đồng thời chỉ định địa điểm từ danh mục và tọa độ tùy chỉnh`). Ensured `_latitude = null` and `_longitude = null` whenever a canonical place is selected.
 
 ### 2. Automated Test Results
+
 - **Backend Tests:**
   - `PlaceControllerTest`: 8 / 8 PASS.
   - `CommunityPostServiceTest`: 20 / 20 PASS.
@@ -7966,18 +8502,21 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 ---
 
 ## Session 74 — 2026-11-12
+
 **Focus:** Correction Task — My Itinerary Navigation & Save Place from Other Itineraries
 **Branch:** `develop`
 **Git Commit HEAD:** `f997f34` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 **Mode:** UX CORRECTION, FEATURE IMPLEMENTATION & AUTOMATED VERIFICATION
 
 ### 1. Root Cause Analysis & UX Alignment
+
 - **Problem Statement:** In Session 73, tabs ("Tổng quan" & "Lịch trình") were incorrectly implemented at the top level of `MyItinerariesScreen` (Screen A). The user required that:
   1. `MyItinerariesScreen` (Screen A) must remain a direct list of user itineraries without tabs, preserving filter chips and FAB "Tạo lịch trình".
   2. The 2 navigation areas/tabs belong strictly inside `ItineraryDetailScreen` (Screen B): Tab 1: "Tổng quan" (Overview + Saved Places) and Tab 2: "Hoạt động" (Activities by day).
   3. When viewing another user's itinerary details, users must be able to save places directly from both Tab 1 (Saved Places) and Tab 2 (Activity locations) into their own itineraries.
 
 ### 2. Implementation Details
+
 - **Screen A — `MyItinerariesScreen` (`my_itineraries_screen.dart`):**
   - Completely removed top `TabBar`, `TabBarView`, and `TabController`.
   - Restored clean single-view layout with AppBar "Lịch trình của tôi".
@@ -8011,6 +8550,7 @@ Direct read-only SQL queries against `travel_planner` confirmed:
     - Does NOT create an activity and does NOT clone days/activities.
 
 ### 3. Automated Verification Results
+
 - **Mobile Widget & Feature Suites:**
   - `my_itineraries_overview_test.dart`: **5 / 5 PASS (100%)** (verifies Screen A has no tabs, Screen B has 2 tabs, Tab 1 saved places & delete, Save place from other user in Tab 1, and Save place from activity in Tab 2).
   - `add_place_to_itinerary_sheet_test.dart`: **3 / 3 PASS (100%)**.
@@ -8026,30 +8566,33 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 ---
 
 ## Session 75 — 2026-11-14
+
 **Focus:** Bug Fix & Forensic Investigation — Saved Places Display in Owner's Itinerary Overview
 **Branch:** `develop`
 **Git Commit HEAD:** `e8471e5` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 **Mode:** ROOT CAUSE INVESTIGATION, COMPONENT PARITY & AUTOMATED VERIFICATION
 
 ### 1. Root Cause Analysis & Architecture Comparison
+
 - **Symptom:** In user testing, when opening another user's public itinerary, the "Địa điểm đã lưu (0)" section and its empty state were clearly displayed in Tab 1 ("Tổng quan"). However, when opening an itinerary owned by the logged-in user, the "Địa điểm đã lưu" section was reported missing even though Tab 1 was present.
 - **Forensic Investigation across the 8 Specification Points:**
-  1. *Two Widget/Screen comparison:* Both flows use the exact same widget: `ItineraryDetailScreen` (`itinerary_detail_screen.dart`). Screen A (`MyItinerariesScreen`) pushes `ItineraryDetailScreen(isOwner: true, ...)` while Explore/Feed pushes `ItineraryDetailScreen(isOwner: false/null, ...)`.
-  2. *Owner overview omitted section check:* In `_buildOverviewTab`, Sliver 1 renders `_buildOverview(itinerary, isOwner)` and Sliver 2 unconditionally renders `_buildItinerarySavedPlacesSection(itinerary, isOwner)`.
-  3. *Branching condition audit (`isOwner`, `isPublic`, permission):*
+  1. _Two Widget/Screen comparison:_ Both flows use the exact same widget: `ItineraryDetailScreen` (`itinerary_detail_screen.dart`). Screen A (`MyItinerariesScreen`) pushes `ItineraryDetailScreen(isOwner: true, ...)` while Explore/Feed pushes `ItineraryDetailScreen(isOwner: false/null, ...)`.
+  2. _Owner overview omitted section check:_ In `_buildOverviewTab`, Sliver 1 renders `_buildOverview(itinerary, isOwner)` and Sliver 2 unconditionally renders `_buildItinerarySavedPlacesSection(itinerary, isOwner)`.
+  3. _Branching condition audit (`isOwner`, `isPublic`, permission):_
      - Historical regression identified in commit `f997f34`: The legacy method `_buildItinerarySavedPlaces` contained an early-exit guard:
        `if (_itinerarySavedPlaces.isEmpty) return const SizedBox.shrink();`
        This legacy guard caused the entire saved places section to disappear completely whenever an itinerary had 0 saved places.
      - In commit `81fe039`, this was resolved by replacing it with `_buildItinerarySavedPlacesSection(itinerary, isOwner)` which renders the header `Địa điểm đã lưu (${_itinerarySavedPlaces.length})` and an empty state card (`Chưa có địa điểm đã lưu`) instead of shrinking to empty.
-  4. *DTO & Backend endpoint check:* `GET /api/itineraries/{id}` returns `ItineraryDetailResponse` for both owner and viewer. It does not carry saved places. Saved places are fetched independently via `GET /api/itineraries/{itineraryId}/places/all` (`ItineraryPlaceController`), returning `List<ItineraryPlaceResponse>`.
-  5. *API Call Lifecycle:* `_loadItinerarySavedPlaces()` is called on `initState` via post-frame callback and also refreshed in `RefreshIndicator.onRefresh` on both tabs.
-  6. *Entity Mapping:* `ItineraryPlace.fromJson` parses the canonical `PlaceResponse` correctly without dropping items.
-  7. *Exception / Loading States:* In `_loadItinerarySavedPlaces()`, if loading fails or catches an exception, `_isLoadingSavedPlaces` resets to `false` and empty list `[]` is rendered with the empty state instead of hiding the widget.
-  8. *Role-based Action Parity:*
+  4. _DTO & Backend endpoint check:_ `GET /api/itineraries/{id}` returns `ItineraryDetailResponse` for both owner and viewer. It does not carry saved places. Saved places are fetched independently via `GET /api/itineraries/{itineraryId}/places/all` (`ItineraryPlaceController`), returning `List<ItineraryPlaceResponse>`.
+  5. _API Call Lifecycle:_ `_loadItinerarySavedPlaces()` is called on `initState` via post-frame callback and also refreshed in `RefreshIndicator.onRefresh` on both tabs.
+  6. _Entity Mapping:_ `ItineraryPlace.fromJson` parses the canonical `PlaceResponse` correctly without dropping items.
+  7. _Exception / Loading States:_ In `_loadItinerarySavedPlaces()`, if loading fails or catches an exception, `_isLoadingSavedPlaces` resets to `false` and empty list `[]` is rendered with the empty state instead of hiding the widget.
+  8. _Role-based Action Parity:_
      - Owner view: Shows "Thêm địa điểm" (OutlinedButton in header + FilledButton in empty state) and PopupMenuButton ("Xem chi tiết", "Xóa khỏi lịch trình") per item.
      - Viewer view: Read-only for itinerary structure; does NOT display "Thêm địa điểm", but offers bookmark button (`Icons.bookmark_add_outlined`) on each place card to copy to viewer's own itineraries.
 
 ### 2. Code Hardening & Expanded Verification
+
 - **Automated Tests Added (`my_itineraries_overview_test.dart`):**
   - `Owner opens itinerary with 0 places: displays "Địa điểm đã lưu (0)", empty state, and "Thêm địa điểm" button`: PASS.
   - `Viewer opens PUBLIC itinerary with 0 places: displays "Địa điểm đã lưu (0)", viewer empty state, NO "Thêm địa điểm" button`: PASS.
@@ -8064,13 +8607,16 @@ Direct read-only SQL queries against `travel_planner` confirmed:
 ---
 
 ## Session 76 — 2026-11-15
+
 **Focus:** Fix & Hardening — Owner Itinerary Saved Places Section Resilience & Viewport Layout
 **Branch:** `develop`
 **Git Commit HEAD:** `e8471e5` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 **Mode:** PRODUCTION BUG FIX, LAYOUT RESILIENCE & AUTOMATED TEST VERIFICATION
 
 ### 1. Root Cause Breakdown
+
 Investigation of the difference between owner (`hello4`, ID: 285) and viewer itinerary detail views on Android revealed three contributing factors:
+
 1. **Unbounded Sliver Layout Hazard (Viewport Collision):**
    - In `_buildItinerarySavedPlacesSection`, the saved places list was rendered via `ListView.separated(shrinkWrap: true, physics: const NeverScrollableScrollPhysics())` embedded inside a `Column` inside a `Container` inside a `SliverToBoxAdapter`.
    - In Flutter sliver hierarchies, `SliverToBoxAdapter` provides unbounded vertical constraints (`maxHeight = double.infinity`). Nesting a scrollable viewport (`ListView`) inside unbounded slivers forces Flutter to calculate intrinsic scroll metrics, which causes layout collapsing, zero-height bounding boxes, or `RenderBox` exceptions on physical Android devices.
@@ -8086,6 +8632,7 @@ Investigation of the difference between owner (`hello4`, ID: 285) and viewer iti
    - Verified that `PopupMenuItem` text rows avoid flex constraints that exceed menu width limits.
 
 ### 2. Implementation Modifications
+
 - **`Travel_Planner/frontend/mobile/lib/features/itinerary/presentation/screens/itinerary_detail_screen.dart`:**
   - Added `String? _savedPlacesError;` to state.
   - Hardened `_loadItinerarySavedPlaces()` with explicit error capture and logging.
@@ -8094,6 +8641,7 @@ Investigation of the difference between owner (`hello4`, ID: 285) and viewer iti
   - Added overflow protection and string sanitation on place metadata.
 
 ### 3. Automated Verification Results
+
 - **Test Suite Updates (`my_itineraries_overview_test.dart`):**
   - Added test: `Viewer with saved places sees the list and bookmark button, NO owner management actions`.
   - Added test: `Owner API failure does not hide the entire section: shows header, error card, retry button, and Add Place button`.
@@ -8115,28 +8663,32 @@ Investigation of the difference between owner (`hello4`, ID: 285) and viewer iti
 ---
 
 ## Session 77 — 2026-11-15
+
 **Focus:** Bug Investigation & Fix — Itinerary Overview Data Missing and Tab Switching (Issues A, B, C)
 **Branch:** `develop`
 **Git Commit HEAD:** `e8471e5` (Git Policy: STRICTLY NO COMMIT, NO PUSH)
 **Mode:** PRODUCTION BUG FIX, SCROLL VIEWPORT RESILIENCE & AUTOMATED TEST VERIFICATION
 
 ### 1. Root Cause Breakdown
+
 Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root causes for the reported anomalies:
+
 1. **Saved Places Missing in Overview vs Displayed in Add Activity (Issues A & B):**
-   - *Decoupled State Management:* `ItineraryDetailScreen` and `ActivityFormBottomSheet` (Add Activity) operated with separate, decoupled state stores.
+   - _Decoupled State Management:_ `ItineraryDetailScreen` and `ActivityFormBottomSheet` (Add Activity) operated with separate, decoupled state stores.
    - In MySQL database `travel_planner`, `itineraries` row 285 has 2 entries in `itinerary_places`: `place_id: 7` (`Đại Nội Huế (Hoàng Thành)`) and `place_id: 14` (`Đồi Chè Cầu Đất`). Both are returned by `GET /api/itineraries/285/places/all`.
    - `ActivityFormBottomSheet` independently created a new instance of `ItineraryCrudRepository` and fetched places inside its own `initState()`, displaying them properly.
    - Meanwhile, `ItineraryDetailScreen` fetched saved places asynchronously via `_loadItinerarySavedPlaces()` into local state `_itinerarySavedPlaces`. `ItineraryDetailNotifier` had no state awareness of `savedPlaces`. Any race condition or rebuild lifecycle mismatch left the screen state empty while the bottom sheet had fetched its own copy.
 2. **Overview Becoming Completely Blank After Tab Switching (Issue C):**
-   - *PrimaryScrollController Sharing & Viewport Collision:* Both Tab 0 (Overview) and Tab 1 (Activities) used `CustomScrollView` without explicit `ScrollController`s or `primary: false`. By default in Flutter, nested scroll views in a `Scaffold` attach to the ambient `PrimaryScrollController`. When the user scrolled in Tab 1 (e.g. 1000px down on activities), the shared controller stored this 1000px offset. Switching back to Tab 0 forced the Overview scrollview to jump to 1000px. Because the Overview content height is ~500–700px, all slivers scrolled past the visible bounds into blank space.
-   - *Tab Tree Disposal:* `TabBarView` unmounts off-screen tabs by default unless kept alive via `AutomaticKeepAliveClientMixin`. On tab re-entry, reconstructing the unmounted sliver tree while scroll offsets were colliding exacerbated the blank screen failure.
-   - *Ticker Contention:* `ItineraryDetailScreen` mixed in `SingleTickerProviderStateMixin`, which risks ticker conflicts when multiple animations (tabs, refresh indicators, sheets) execute concurrently.
+   - _PrimaryScrollController Sharing & Viewport Collision:_ Both Tab 0 (Overview) and Tab 1 (Activities) used `CustomScrollView` without explicit `ScrollController`s or `primary: false`. By default in Flutter, nested scroll views in a `Scaffold` attach to the ambient `PrimaryScrollController`. When the user scrolled in Tab 1 (e.g. 1000px down on activities), the shared controller stored this 1000px offset. Switching back to Tab 0 forced the Overview scrollview to jump to 1000px. Because the Overview content height is ~500–700px, all slivers scrolled past the visible bounds into blank space.
+   - _Tab Tree Disposal:_ `TabBarView` unmounts off-screen tabs by default unless kept alive via `AutomaticKeepAliveClientMixin`. On tab re-entry, reconstructing the unmounted sliver tree while scroll offsets were colliding exacerbated the blank screen failure.
+   - _Ticker Contention:_ `ItineraryDetailScreen` mixed in `SingleTickerProviderStateMixin`, which risks ticker conflicts when multiple animations (tabs, refresh indicators, sheets) execute concurrently.
 3. **Shared vs Distinct Defect Analysis:**
    - Issues A/B and Issue C are distinct architectural defects that amplified each other:
      - Issue A/B: State duplication and missing unified store across detail view and modal sheets.
      - Issue C: Flutter viewport scroll offset collision, unmounted tab tree disposal, and ticker contention.
 
 ### 2. Implementation Modifications & Authoritative Single Source of Truth Refactoring
+
 1. **`Travel_Planner/frontend/mobile/lib/features/itinerary/presentation/itinerary_detail_notifier.dart`:**
    - Appointed `ItineraryDetailNotifier.savedPlaces` as the sole authoritative single source of truth.
    - Added state methods: `loadSavedPlaces({String? token, ItineraryCrudRepository? repository})`, `updateSavedPlaces(List<ItineraryPlace> places)`, `removeSavedPlace(int placeId)`, and `addSavedPlace(ItineraryPlace place)`.
@@ -8154,37 +8706,39 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
    - Preserved `_KeepAliveTabWrapper` and explicit `ScrollController` instances with `primary: false` to keep tabs stable and prevent viewport scroll collisions.
 
 ### 3. Verification & Results
-- **Automated Tests Added (`my_itineraries_overview_test.dart`):**
-   - Test 11: `Add Activity and Overview display consistent saved-place data`.
-   - Test 12: `Repeated tab switching between Overview and Activities retains all content and never becomes blank` (6 repeated tab toggles).
-   - Test 13: `Switching tabs while saved-place loading is in progress does not break layout or lose state`.
-   - Test 14: `ItineraryDetailNotifier.savedPlaces is authoritative: direct notifier updates reflect immediately in Overview without stale state` (verifies direct add, remove, and clear operations via notifier).
-- **Automated Test Results:**
-   - `my_itineraries_overview_test.dart`: **14 / 14 PASS (100%)**.
-   - `my_itineraries_test.dart`, `create_itinerary_test.dart`, `itinerary_edit_delete_test.dart`: **39 / 39 PASS (100%)**.
-   - Full Mobile Itinerary Suite (`test/features/itinerary/`): **53 / 53 PASS (100%)**.
-   - `flutter analyze` on modified files: **0 issues found**.
-- **Real Database & API Data Confirmation:**
-   - Confirmed `itinerary_id: 285` (`hello4`) has 2 linked places in MySQL database: `Đại Nội Huế (Hoàng Thành)` (place 7) and `Đồi Chè Cầu Đất` (place 14).
-   - Confirmed `GET /api/itineraries/285/places/all` returns both places.
-   - Confirmed unified rendering across Overview and Add Activity bottom sheet with zero divergent data.
-- **Android Physical Device Status:**
-   - `adb devices` shows no currently attached physical device.
-   - All fixes and edge cases thoroughly validated in automated widget and integration tests.
-- **Git Policy Compliance:** STRICTLY NO COMMIT, NO PUSH observed. All working tree changes preserved.
 
+- **Automated Tests Added (`my_itineraries_overview_test.dart`):**
+  - Test 11: `Add Activity and Overview display consistent saved-place data`.
+  - Test 12: `Repeated tab switching between Overview and Activities retains all content and never becomes blank` (6 repeated tab toggles).
+  - Test 13: `Switching tabs while saved-place loading is in progress does not break layout or lose state`.
+  - Test 14: `ItineraryDetailNotifier.savedPlaces is authoritative: direct notifier updates reflect immediately in Overview without stale state` (verifies direct add, remove, and clear operations via notifier).
+- **Automated Test Results:**
+  - `my_itineraries_overview_test.dart`: **14 / 14 PASS (100%)**.
+  - `my_itineraries_test.dart`, `create_itinerary_test.dart`, `itinerary_edit_delete_test.dart`: **39 / 39 PASS (100%)**.
+  - Full Mobile Itinerary Suite (`test/features/itinerary/`): **53 / 53 PASS (100%)**.
+  - `flutter analyze` on modified files: **0 issues found**.
+- **Real Database & API Data Confirmation:**
+  - Confirmed `itinerary_id: 285` (`hello4`) has 2 linked places in MySQL database: `Đại Nội Huế (Hoàng Thành)` (place 7) and `Đồi Chè Cầu Đất` (place 14).
+  - Confirmed `GET /api/itineraries/285/places/all` returns both places.
+  - Confirmed unified rendering across Overview and Add Activity bottom sheet with zero divergent data.
+- **Android Physical Device Status:**
+  - `adb devices` shows no currently attached physical device.
+  - All fixes and edge cases thoroughly validated in automated widget and integration tests.
+- **Git Policy Compliance:** STRICTLY NO COMMIT, NO PUSH observed. All working tree changes preserved.
 
 ---
 
 ## 79. Session Entry: Live Physical Android Device Debugging & Root Cause Resolution (2026-11-15)
 
 ### 79.1. Context and Objective
+
 - Physical Android device connected: **Samsung Galaxy A34 5G (`SM A346E` / `RFCW8105T0H`)** running Android 16 (API 36).
 - Application process: `com.example.mobile` (PID: `32159`).
 - Problem statement: When opening user-owned itinerary `hello4` (id: 285) on the physical device, the "Địa điểm đã lưu" section in the Overview tab was completely invisible (leaving a large blank gap between description and "Đánh giá (0)"), even though the Add Activity bottom sheet correctly displayed the two saved places (`Đại Nội Huế (Hoàng Thành)` and `Đồi Chè Cầu Đất`), and other users' itineraries displayed saved places correctly.
 - Goal: Perform live diagnostic inspection on the connected physical device via ADB and Dart VM Service, identify the definitive root cause with runtime evidence, apply the production fix, verify with automated tests, and visually confirm on the physical device via ADB screencaps.
 
 ### 79.2. Live Device Diagnostic Inspection & Smoking Gun Evidence
+
 1. **Dart VM Service Connection:**
    - Identified open Dart VM Service port `37403` on the device and forwarded via `adb forward tcp:37403 tcp:37403`.
    - Connected to isolate `isolates/65311904636603`.
@@ -8241,6 +8795,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
    - **Add Activity:** Displayed saved places using `ActionChip` inside `Wrap`, avoiding the `OutlinedButton` infinite-width constraint inside a `Row`.
 
 ### 79.3. Production Code Fix
+
 - In `Travel_Planner/frontend/mobile/lib/features/itinerary/presentation/screens/itinerary_detail_screen.dart`:
   Updated `OutlinedButton.styleFrom` on the "Thêm địa điểm" button to explicitly set:
   ```dart
@@ -8258,6 +8813,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
   This immediately eliminates the inherited infinite width constraint and restores correct flex layout.
 
 ### 79.4. Physical Device Verification & Quality Assurance
+
 1. **Static Analysis & Automated Tests:**
    - `flutter analyze lib/features/itinerary/ test/features/itinerary/`: **0 errors, 0 warnings**.
    - `flutter test test/features/itinerary/my_itineraries_overview_test.dart`: **14 / 14 PASS (100%)**.
@@ -8278,6 +8834,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
 ## 80. Session 80 — UI Polish: Remove Header Icons & Redesign Add Place Action (2026-11-15)
 
 ### 80.1. Objective & Scope
+
 1. **Itinerary Detail Screen AppBar:**
    - Remove the bookmark-plus header icon (`Icons.bookmark_add_outlined` / tooltip `'Lưu địa điểm vào lịch trình'`) from top toolbar.
    - Preserve 5 remaining actions: Bookmark (`effectiveSaved`), Favorite (`effectiveFavorited`), Clone (`_handleClone`), Edit (`_handleEdit`), Delete (`_handleDelete`).
@@ -8296,6 +8853,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
      - Spacing & layout: Header `Row` with title in `Expanded` (with ellipsis) and button right-aligned on single row.
 
 ### 80.2. Modified Files
+
 1. `Travel_Planner/frontend/mobile/lib/features/itinerary/presentation/screens/itinerary_detail_screen.dart`:
    - Removed `Icons.bookmark_add_outlined` from AppBar `actions`.
    - Balanced action button hitboxes (`minWidth: 38, minHeight: 38`, `VisualDensity.compact`).
@@ -8311,6 +8869,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
    - Added test verifying removal of map icon while preserving notification and auth buttons.
 
 ### 80.3. Verification Results
+
 1. `flutter analyze`: **0 issues found** across all modified files and tests.
 2. `flutter test test/features/itinerary/my_itineraries_overview_test.dart test/explore_test.dart`: **33 / 33 PASS (100%)**.
 3. **Physical Device Verification (`RFCW8105T0H` Samsung Galaxy A34 5G):**
@@ -8323,6 +8882,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
 ## 81. Session 81 — UI Refinement: Page Headers & Community App Bar (2026-11-15)
 
 ### 81.1. Objective & Scope
+
 1. **Trang Cộng đồng du lịch (`community_feed_screen.dart`):**
    - Giữ lại icon tin nhắn (`Icons.chat_bubble_outline`) với badge tin nhắn chưa đọc.
    - Xóa icon hình người/bạn bè (`Icons.people_outline`) theo đúng yêu cầu nghiệp vụ.
@@ -8349,6 +8909,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
    - **Trang Khám phá (`explore_screen.dart`) được giữ nguyên hoàn toàn**, không chỉnh sửa header, spacing hay layout.
 
 ### 81.2. Files Modified
+
 1. `Travel_Planner/frontend/mobile/lib/features/social/presentation/screens/community_feed_screen.dart`
 2. `Travel_Planner/frontend/mobile/lib/features/itinerary/presentation/screens/create_itinerary_screen.dart`
 3. `Travel_Planner/frontend/mobile/lib/features/collection/presentation/screens/collection_screen.dart`
@@ -8362,6 +8923,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
 11. `Travel_Planner/docs/ai/09-development-log.md`
 
 ### 81.3. Verification Results
+
 1. `flutter analyze`: **0 issues found** trên tất cả các file đã chỉnh sửa.
 2. `flutter test test/features/social/community_feed_test.dart test/features/collection/collection_screen_test.dart test/create_itinerary_test.dart test/features/itinerary/my_itineraries_overview_test.dart test/explore_test.dart`: **60 / 60 PASS (100%)**.
 3. **Kiểm tra không tràn viền/lỗi hiển thị**: Tất cả các Page Header có subtitle ngắn gọn, `mainAxisSize: MainAxisSize.min`, không gây flex overflow, hiển thị thoáng đãng và phân cấp rõ rệt.
@@ -8372,6 +8934,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
 ## 82. Session 82 — UI Revision: Page Header Design — Remove Descriptive Subtitles (2026-11-15)
 
 ### 82.1. Objective & Design Rework
+
 - **Eliminate Subtitles**: Removed all explanatory sentences, slogans, and descriptive subtitles beneath page titles across mobile screen headers per explicit user requirement.
 - **Stand-Alone Page Titles with Subtle Graphic Anchor**: Created a clean, minimal visual hierarchy using `AppPageTitle` (`lib/shared/widgets/app_page_title.dart`):
   - Primary titles styled at ~20sp, `FontWeight.w700`, `letterSpacing: -0.3`, `color: AppColors.textPrimary`.
@@ -8391,6 +8954,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
 - **Untouched Boundary**: `ExploreScreen` remained completely untouched with zero edits to headers, spacing, or layout.
 
 ### 82.2. Files Created & Modified
+
 - **Created**:
   - `Travel_Planner/frontend/mobile/lib/shared/widgets/app_page_title.dart`
 - **Modified**:
@@ -8406,6 +8970,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
   - `Travel_Planner/docs/ai/09-development-log.md`
 
 ### 82.3. Quality Assurance & Regression Testing
+
 1. **Flutter Analyzer**:
    - `flutter analyze [modified files]`: **0 errors, 0 warnings**.
 2. **Automated Test Suite**:
@@ -8420,6 +8985,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
 ## 83. Session 83 — UI Alignment: CollectionScreen Page Header Parity (2026-11-15)
 
 ### 83.1. Objective & Root Cause Analysis
+
 - **Objective**: Standardize the Page Header of `CollectionScreen` (`collection_screen.dart`) to have exact vertical alignment, padding, and spacing parity with `CommunityFeedScreen` and other standard screens.
   - Preserve `AppPageTitle(title: 'Bộ sưu tập')` (20sp, w700, pink accent bar).
   - No subtitles or descriptions.
@@ -8433,6 +8999,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
   - **Root Cause**: `CollectionScreen`'s `TabBar` used icon + text tabs (`Tab(icon: Icon(...), text: 'Đã lưu')`), which has a Flutter default height of `kTextAndIconTabHeight = 72.0` dp. Because `bottom: PreferredSize(preferredSize: const Size.fromHeight(48), ...)` specified 48dp while the child asked for 72dp, Flutter's `AppBar` layout gave the bottom widget 72dp out of total allocated space, squeezing the toolbar from 56dp down to 32dp (82px on device). This pushed the title and notification icon up against the status bar.
 
 ### 83.2. Code Adjustments
+
 - `Travel_Planner/frontend/mobile/lib/features/collection/presentation/screens/collection_screen.dart`:
   - Updated `TabBar` inside `bottom: PreferredSize(preferredSize: Size.fromHeight(48), ...)` to text-only tabs:
     - `Tab(text: 'Đã lưu')`
@@ -8444,6 +9011,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
   - Maintained `IconButton(tooltip: 'Thông báo', ...)` with `const SizedBox(width: 8)`.
 
 ### 83.3. Quality Assurance & Physical Device Verification
+
 1. **Physical Device Measurement (`RFCW8105T0H` Samsung Galaxy A34 5G)**:
    - UI hierarchy dump (`collection_fixed_dump.xml`):
      - Title `Bộ sưu tập`: **`bounds="[45, 107][324, 196]"`** — Exact match with `CommunityFeedScreen` title vertical bounds `[45, 107][517, 196]`.
@@ -8462,6 +9030,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
 ## 84. Session Entry: Redesign My Itineraries, 3-Step Create Itinerary Flow & Instagram-inspired User Profiles (2026-11-15)
 
 ### 84.1. Context & Objectives
+
 1. **Bottom Navigation Shell**:
    - Replaced bottom navigation tab index 4 `'Hồ sơ'` with `'Lịch trình của tôi'` (`MyItinerariesScreen`) using `Icons.luggage_outlined` / `Icons.luggage`.
    - Preserved `ProfileScreen` accessibility by providing avatar tap targets in `ExploreScreen` and `MyItinerariesScreen` AppBar.
@@ -8492,6 +9061,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
    - Used `Stack` with opacity/interactive scoping for "Lịch trình" and "Thông tin tài khoản" tabs, ensuring Finder accessibility and instant tab switching without widget offstaging or state loss.
 
 ### 84.2. Quality Assurance & Test Verification
+
 1. **Automated Test Suites**:
    - `test/bottom_navigation_test.dart`: **13 / 13 PASS (100%)** (including small screen 360x640 layout test).
    - `test/create_itinerary_test.dart`: **12 / 12 PASS (100%)** (covering all 3 steps, validation, visibility option equality, submission, API error handling, and back/forward navigation).
@@ -8510,6 +9080,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
 ## 85. Session Entry: Create Itinerary Intro / Splash Screen (2026-11-15)
 
 ### 85.1. Context & Objectives
+
 - **Requirement**: Before entering the 3-step itinerary creation wizard, present a dedicated, visually appealing introductory / splash screen.
 - **Intro Screen Details**:
   - Main heading: `Bắt đầu hành trình của bạn`.
@@ -8527,6 +9098,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
   - Existing validation, draft handling, cover image picking, and API submission remain completely intact.
 
 ### 85.2. Files Modified
+
 - `Travel_Planner/frontend/mobile/lib/features/itinerary/presentation/screens/create_itinerary_screen.dart`:
   - Added `bool _showIntro = true;` and constructor parameter `final bool initialShowIntro;` (default `true`).
   - Implemented `_buildIntroScreen()` and `_introStepItem()`.
@@ -8539,6 +9111,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
   - Updated Create Itinerary tab switching tests to ensure visible and tap `Bắt đầu`.
 
 ### 85.3. Quality Assurance & Verification
+
 1. **Automated Test Results**:
    - `test/create_itinerary_test.dart`: **13 / 13 PASS (100%)**
    - `test/bottom_navigation_test.dart`: **13 / 13 PASS (100%)**
@@ -8555,13 +9128,15 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
 ## 86. Session Entry: Fix Explore Section Cross-Deduplication Bug (2026-11-15)
 
 ### 86.1. Context & Problem Statement
+
 - **Reported Bug:** On `ExploreScreen`, itineraries under two sections ("Đánh giá cao nhất" - Top Rated, and "Phổ biến nhất" - Popular) failed to render any cards, leaving an empty blank area beneath each section header.
 - **Investigation & Root Cause Analysis:**
-  1. *Database & Backend Inspection:* The MySQL database contained 15 public and active itineraries. In the seed dataset, the top itineraries by view count (`viewCount,desc`), top itineraries by average rating (`rating,desc` with `minRating >= 4.0`), and top itineraries by favorite count (`favoriteCount,desc`) shared identical IDs (`263, 262, 264, 267, 261, 270`). Both backend API endpoints returned HTTP 200 with 6 valid items each.
-  2. *Data Layer Verification:* `ExploreRepository` and `ExploreNotifier` correctly fetched, parsed, and stored all items in `_topRatedSection` and `_popularSection` with `SectionStatus.success`.
-  3. *UI Layer Defect:* In `ExploreScreen._buildDiscoveryHomepage()`, a shared mutable `seenIds = <int>{}` was used with `_filterUnrendered` sequentially across Featured, Recommended, Top Rated, and Popular carousels. Because Section A (Featured) populated `seenIds` with all top 6 IDs, `_filterUnrendered` subsequently purged 100% of the items in Top Rated and Popular (`topRatedItems = []`, `popularItems = []`), causing their list views to render nothing under the header.
+  1. _Database & Backend Inspection:_ The MySQL database contained 15 public and active itineraries. In the seed dataset, the top itineraries by view count (`viewCount,desc`), top itineraries by average rating (`rating,desc` with `minRating >= 4.0`), and top itineraries by favorite count (`favoriteCount,desc`) shared identical IDs (`263, 262, 264, 267, 261, 270`). Both backend API endpoints returned HTTP 200 with 6 valid items each.
+  2. _Data Layer Verification:_ `ExploreRepository` and `ExploreNotifier` correctly fetched, parsed, and stored all items in `_topRatedSection` and `_popularSection` with `SectionStatus.success`.
+  3. _UI Layer Defect:_ In `ExploreScreen._buildDiscoveryHomepage()`, a shared mutable `seenIds = <int>{}` was used with `_filterUnrendered` sequentially across Featured, Recommended, Top Rated, and Popular carousels. Because Section A (Featured) populated `seenIds` with all top 6 IDs, `_filterUnrendered` subsequently purged 100% of the items in Top Rated and Popular (`topRatedItems = []`, `popularItems = []`), causing their list views to render nothing under the header.
 
 ### 86.2. Solution & Architectural Changes
+
 - Implemented **Solution 1 (Independent Carousel Rendering)** in [explore_screen.dart](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/frontend/mobile/lib/features/explore/presentation/screens/explore_screen.dart):
   - Made Featured, Recommended, Top Rated, and Popular carousels render independently from their authoritative notifier states (`_exploreNotifier.<section>Section.items.take(6).toList()`).
   - Removed shared `seenIds` / `_filterUnrendered` stripping between these curated carousel sections, ensuring each section displays its own ranked items and highlight badges (`CompactCardHighlight.rating`, `CompactCardHighlight.popular`, `CompactCardHighlight.theme`).
@@ -8569,6 +9144,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
   - Preserved existing layout structure, ranking algorithms, sorting parameters, loading states, error states, and empty states.
 
 ### 86.3. Quality Assurance & Regression Verification
+
 1. **Regression Tests Added ([explore_sections_test.dart](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/frontend/mobile/test/explore_sections_test.dart)):**
    - Added `ExploreSection Cross-Deduplication Regression Tests`:
      - Test 1: Verified that all sections (Featured, Recommended, Top Rated, and Popular) display their valid cards even when every itinerary ID overlaps (100% ID overlap), each preserving its own distinct ordering and ranking badges, while Recent itineraries properly deduplicate and omit IDs rendered above.
@@ -8581,17 +9157,18 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
 4. **Git Hygiene:**
    - STRICTLY NO COMMIT, NO PUSH. All uncommitted changes preserved.
 
-
 ---
 
 ## 87. Session Entry: Comprehensive Authentication System Audit & Enhancement Roadmap (2026-11-17)
 
 ### 87.1. Context & Task Objective
+
 - Conducted a thorough, code-grounded audit of the existing Travel Planner Authentication system across the Spring Boot backend, Flutter Mobile client, Flutter Web Admin client, and MySQL database schema.
 - Researched and established a phased technical implementation plan and API contracts for advanced authentication capabilities (Email Verification, Password Recovery, Google Sign-In, and Rate Limiting).
 - **Strict Protocol Enforcement:** AUDIT AND PLANNING ONLY. Zero modification to application source code, database schemas, or dependencies. No git commits or branch switches.
 
 ### 87.2. Audit Highlights & Findings
+
 1. **Existing Capabilities Verified:**
    - Stateless JWT Bearer token authentication fully functional for `POST /api/auth/register`, `POST /api/auth/login`, and `GET /api/auth/me`.
    - Password hashing utilizes Spring Security `BCryptPasswordEncoder` (strength 10).
@@ -8607,12 +9184,14 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
    - **Automated Test Teardown Failure:** `AuthControllerTest.java` `setUp()` fails on foreign key constraint in `media_assets` during `userRepository.deleteAll()`.
 
 ### 87.3. Deliverables Produced under `docs/plans/`
+
 - [01-authentication-current-state-audit.md](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/docs/plans/authentication-enhances/01-authentication-current-state-audit.md): Complete audit report, component matrix, risk register, and code paths.
 - [02-authentication-enhancement-plan.md](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/docs/plans/authentication-enhances/02-authentication-enhancement-plan.md): Target architecture, OTP vs link trade-off analysis, Google OAuth architecture, email integration design, schema changes, and security controls.
 - [03-authentication-phase-roadmap.md](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/docs/plans/authentication-enhances/03-authentication-phase-roadmap.md): Six manageable, independent phases (Phase 0: Baseline Hardening; Phase 1: Email Verification; Phase 2: Forgot Password; Phase 3: Google Sign-In; Phase 4: Advanced Security & Rate Limiting; Phase 5: E2E Integration).
 - [04-authentication-api-contract.md](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/docs/plans/authentication-enhances/04-authentication-api-contract.md): Canonical API specification for 3 existing endpoints and 8 proposed new endpoints with complete DTOs, validations, and error codes.
 
 ### 87.4. Verification & QA Status
+
 1. **Automated Tests Executed:**
    - Backend `JwtTokenProviderTest.java`: **5 / 5 PASS (100%)**.
    - Backend `AuthControllerTest.java`: Diagnosed teardown failure due to foreign key constraint on `media_assets`.
@@ -8621,17 +9200,18 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
 2. **Git Working Tree Hygiene:**
    - Working tree clean. Zero modified source code files. Strictly documentation deliverables created.
 
-
 ---
 
 ## 88. Session Entry: Authentication Planning Documentation Technical Refinement (2026-11-17)
 
 ### 88.1. Context & Objective
+
 - Performed a deep technical review and correction of the four authentication planning deliverables under `Travel_Planner/docs/plans/` based on engineering review findings.
 - Addressed security nuances, API contract preservation, normalized database schema design, transaction-bound asynchronous email delivery, and multi-platform lifecycle consistency.
 - **Strict Protocol Enforcement:** DOCUMENTATION ONLY. Zero modifications to application source code (Java/Dart) or database schemas. No git branch switches, commits, or dependency installations.
 
 ### 88.2. Key Technical Corrections Applied
+
 1. **OTP & Token Security:**
    - Replaced plain SHA-256 for 6-digit numeric OTPs with **HMAC-SHA256 using a server-side pepper** to defeat offline rainbow table attacks against the small 10^6 keyspace.
    - Specified `SecureRandom` for OTP generation and 256-bit high-entropy URL-safe tokens for email links (hashed with SHA-256).
@@ -8655,20 +9235,22 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
    - Formulated test isolation strategy (`@Transactional` and hierarchical teardown) to resolve shared database foreign key failures in `AuthControllerTest`.
 
 ### 88.3. Deliverables Updated under `docs/plans/`
+
 - [01-authentication-current-state-audit.md](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/docs/plans/authentication-enhances/01-authentication-current-state-audit.md)
 - [02-authentication-enhancement-plan.md](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/docs/plans/authentication-enhances/02-authentication-enhancement-plan.md)
 - [03-authentication-phase-roadmap.md](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/docs/plans/authentication-enhances/03-authentication-phase-roadmap.md)
 - [04-authentication-api-contract.md](file:///d:/CODE/HCMUTE/TLCN/Travel-planner-community/Travel_Planner/docs/plans/authentication-enhances/04-authentication-api-contract.md)
 
 ### 88.4. Git & Working Tree Hygiene
-- Working tree clean. Zero modified source code files. Strictly documentation deliverables refined.
 
+- Working tree clean. Zero modified source code files. Strictly documentation deliverables refined.
 
 ---
 
 ## 89. Session Entry: Authentication Phase 0 — Baseline & Security Hardening (2026-11-17)
 
 ### 89.1. Context & Objective
+
 - Executed **Phase 0: Baseline & Security Hardening** from the project's Authentication enhancement roadmap (`docs/plans/authentication-enhances/03-authentication-phase-roadmap.md`).
 - Objective: Shore up existing registration and login infrastructure, eliminate side-channel timing attack enumeration, implement reverse-proxy-aware IP and account rate limiting, harden Web Admin role authorization, and resolve shared test database foreign-key isolation issues.
 - **Strict Scope Boundaries:** Phase 0 implementation ONLY. No Email Verification (Phase 1), no Forgot Password (Phase 2), no Google Sign-In (Phase 3), and no premature Refresh Token contract changes. Preserved working tree hygiene without staging or committing.
@@ -8752,6 +9334,7 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
    - Zero Git commits, zero branch switches, working branch remains `auth`.
 
 ### 89.4. Artifacts & Code Touched
+
 - `backend/src/main/java/Travel_Planner/Travel_Planner/security/AuthRateLimiter.java` (CREATED)
 - `backend/src/test/java/Travel_Planner/Travel_Planner/security/AuthSecurityUnitTest.java` (CREATED)
 - `backend/src/test/java/Travel_Planner/Travel_Planner/security/ClientIpResolverTest.java` (CREATED)
@@ -8772,9 +9355,11 @@ Detailed investigation of owner itinerary `hello4` (ID: 285) revealed the root c
 ## 92. Session Entry: Authentication Phase 2.0 Baseline Audit & Implementation Planning (2026-11-17)
 
 ### 92.1. Context and Objective
+
 Prepared the architectural implementation plan for Authentication Phase 2 (Forgot Password, Reset Password, Change Password, and Global JWT Session Revocation). No application source code was modified during this planning step.
 
 ### 92.2. Critical Design Decisions & Technical Trade-offs
+
 1. **Entity Architecture: Dedicated `PasswordResetToken` vs. Reusing `EmailVerificationToken`:**
    - Evaluated pros and cons of reusing `EmailVerificationToken` with a type discriminator versus creating a dedicated `PasswordResetToken` entity and `password_reset_tokens` table.
    - Decided on dedicated `PasswordResetToken` to maintain strict Separation of Concerns (SoC), eliminate regression coupling with account activation, allow independent schema evolution, and adhere to the approved project roadmap.
@@ -8789,6 +9374,7 @@ Prepared the architectural implementation plan for Authentication Phase 2 (Forgo
    - `POST /api/auth/forgot-password` always returns a generic HTTP 200 OK message regardless of whether the email exists, is unverified, or is banned.
 
 ### 92.3. Deliverables Created & Inspected
+
 - Created: `docs/plans/authentication-enhances/05-phase-2-forgot-change-password-plan.md` (Comprehensive 10-section implementation blueprint).
 - Inspected: `User.java`, `EmailVerificationToken.java`, `JwtTokenProvider.java`, `JwtAuthenticationFilter.java`, `UserDetailsServiceImpl.java`, `AuthRateLimiter.java`, `SecurityConfig.java`, `EmailServiceImpl.java`, `login_screen.dart`, `auth_notifier.dart` (Mobile & Web).
 - Working tree preserved; development database `travel_planner` untouched; zero Git commits or branch switches.
@@ -8798,13 +9384,16 @@ Prepared the architectural implementation plan for Authentication Phase 2 (Forgo
 ## 93. Session Entry: Authentication Phase 2 Complete Implementation — Forgot Password, Reset Password, Change Password & Global JWT Revocation (2026-11-17)
 
 ### 93.1. Context and Objective
+
 Implemented the complete Authentication Phase 2 according to the approved plan across Spring Boot Backend, Flutter Mobile, and Flutter Web Admin. The scope encompasses:
+
 1. **Phase 2.1 (Credential Recovery):** Dedicated `PasswordResetToken` entity and migration runner with MySQL single-connection advisory lock (`password_reset_migration_lock`), 6-digit numeric OTP with HMAC-SHA256 (`auth.password-reset.pepper`), 15m TTL, 5-attempt limit with burn-on-5th, 60s cooldown, `POST /api/auth/forgot-password` (anti-enumeration 200 OK), `POST /api/auth/reset-password` (pessimistic row lock atomic consumption), `password-reset.html` Thymeleaf template, dual IP/Account rate limiting.
 2. **Phase 2.2 (Password Maintenance & Global JWT Revocation):** Centralized `PasswordPolicyValidator`, `POST /api/auth/change-password` (authenticated Bearer JWT, BCrypt verification, reject identical password, atomic `token_version` increment), `CustomUserDetails` holding `tokenVersion`, active comparison in `JwtAuthenticationFilter` (returns HTTP 401 on mismatch or stale token), backward compatibility for legacy tokens (DB version 1) and ADMIN accounts.
 3. **Phase 2.3 (Flutter Mobile):** `ForgotPasswordScreen`, `ResetPasswordScreen` (6-digit OTP, countdown, policy validator), `ChangePasswordScreen` (accessible via Profile -> Personal Info), `LoginScreen` ("Quên mật khẩu?" link), `AuthRepository`, `AuthNotifier` session clearance on password change.
 4. **Phase 2.4 (Flutter Web Admin Compatibility):** Verified 100% compatibility with existing 401 interceptor that purges session on revoked JWT; zero UI breakage.
 
 ### 93.2. Critical Implementation Details & Architectural Decisions
+
 1. **Pessimistic Row Locking & Atomic State Transitions:**
    - In `PasswordResetServiceImpl`, `userRepository.findByEmailForUpdate(email)` and `findByUsernameForUpdate(username)` ensure serialized updates during password reset and change operations.
    - On reset or change password, `user.setTokenVersion(user.getTokenVersion() + 1)` executes atomically with password hash update, ensuring all previously issued JWTs are immediately invalidated.
@@ -8820,6 +9409,7 @@ Implemented the complete Authentication Phase 2 according to the approved plan a
    - Caffeine rate limiting throttles abuse by client IP and account identifier across all recovery and password change endpoints.
 
 ### 93.3. Verified Test & Regression Results
+
 - **Targeted Backend Suite (JUnit 5 + Spring Boot Test):**
   - Command: `mvn test "-Dtest=AuthControllerTest,AuthSecurityUnitTest,ClientIpResolverTest,JwtTokenProviderTest,UserHandleServiceTest,UserHandleDatabasePersistenceTest,EmailVerificationConcurrencyTest,EmailVerificationMigrationRunnerTest,PasswordResetMigrationRunnerTest,PasswordResetConcurrencyTest,PasswordResetAndChangePasswordTest"`
   - Result: **104 passed, 0 failed, 0 errors, 0 skipped** (100% PASS).
@@ -8850,7 +9440,9 @@ Implemented the complete Authentication Phase 2 according to the approved plan a
 ## 94. Session Entry: Authentication Phase 2 Final Security Correction & Acceptance Audit (2026-11-17)
 
 ### 94.1. Context and Objective
+
 Conducted the final security correction and acceptance audit of Authentication Phase 2 according to strict requirements:
+
 1. Replaced inequality validation `tokenVersion < userDetails.getTokenVersion()` with strict equality `tokenVersion != userDetails.getTokenVersion()`.
 2. Enforced strict validation for missing, malformed, negative, zero, fractional, and invalid `tokenVersion` claims.
 3. Audited Spring Boot startup lifecycle against Hibernate `ddl-auto=validate` and documented actual production schema migration requirements.
@@ -8859,6 +9451,7 @@ Conducted the final security correction and acceptance audit of Authentication P
 6. Verified complete test regression across Backend, Flutter Mobile, and Flutter Web Admin.
 
 ### 94.2. Critical Security Corrections & Findings
+
 1. **Strict Equality JWT `token_version` Comparison:**
    - In `JwtAuthenticationFilter.java`: Replaced `jwtVersion != currentDbVersion` with explicit handling:
      - Missing claim (`tokenVersionFromJwt == null`): Accepted ONLY if `currentDbVersion == 1`; rejected if `currentDbVersion != 1`.
@@ -8877,6 +9470,7 @@ Conducted the final security correction and acceptance audit of Authentication P
    - Boundary tests confirm that an OTP evaluated at or after its expiration timestamp is immediately rejected with HTTP 400 and purged from the database.
 
 ### 94.3. Verified Regression Results
+
 - **Targeted Backend Suite:**
   - Command: `mvn test "-Dtest=AuthControllerTest,AuthSecurityUnitTest,ClientIpResolverTest,JwtTokenProviderTest,UserHandleServiceTest,UserHandleDatabasePersistenceTest,EmailVerificationConcurrencyTest,EmailVerificationMigrationRunnerTest,PasswordResetMigrationRunnerTest,PasswordResetConcurrencyTest,PasswordResetAndChangePasswordTest"`
   - Result: **111 passed, 0 failed, 0 errors, 0 skipped** (100% PASS).
@@ -8899,6 +9493,7 @@ Conducted the final security correction and acceptance audit of Authentication P
 ### 90.1. Objectives & Context
 
 Execute the full technical implementation of Authentication Phase 1 based on the canonical design in `docs/plans/authentication-enhances/`:
+
 1. Modify user registration to create accounts in an unverified state (`email_verified = false`, `UserStatus = ACTIVE`).
 2. Implement cryptographically secure OTP generation (6 numeric digits, `SecureRandom`) and server-side HMAC-SHA256 hashing with server pepper (`auth.otp.pepper`).
 3. Create an idempotent database migration runner (`EmailVerificationMigrationRunner`) to add `email_verified` (BOOLEAN DEFAULT FALSE) and `token_version` (INT DEFAULT 1) to `users`, create `email_verification_tokens`, and backfill existing users (`email_verified = TRUE`) to guarantee zero regression for legacy accounts.
@@ -8982,6 +9577,7 @@ Execute the full technical implementation of Authentication Phase 1 based on the
    - Zero Git commits, zero branch switches, working tree clean of accidental modifications.
 
 ### 90.4. Artifacts & Code Touched
+
 - `backend/src/main/java/Travel_Planner/Travel_Planner/TravelPlannerApplication.java` (MODIFIED — added `@EnableAsync`)
 - `backend/src/main/java/Travel_Planner/Travel_Planner/config/EmailVerificationMigrationRunner.java` (CREATED)
 - `backend/src/main/java/Travel_Planner/Travel_Planner/controller/AuthController.java` (MODIFIED)
@@ -9023,27 +9619,31 @@ Execute the full technical implementation of Authentication Phase 1 based on the
 ## 91. Session Entry: Final Acceptance Audit & Verification — Authentication Phase 1 (2026-11-17)
 
 ### 91.1. Context and Objective
+
 Conducted the final source-code verification and acceptance audit of Authentication Phase 1 (Email Verification & Activation Flow), focusing on:
+
 1. Multi-instance MySQL migration lock connection scoping and fail-fast guarantees.
 2. Complete JWT `token_version` tracing and explicit verification of global revocation status.
 3. Transaction rollback semantics (`noRollbackFor`) and attempt-limiting persistence under `BadRequestException`.
 4. Full test regression runs across Backend (JUnit), Flutter Mobile, and Flutter Web Admin.
 
 ### 91.2. Critical Areas Audited & Remediated
+
 1. **MySQL Advisory Migration Lock Connection Isolation:**
-   - *Audit Finding:* Initially, `GET_LOCK`, schema DDL, and `RELEASE_LOCK` were executed across independent pooled connections from HikariCP, breaking connection-scoped locks in MySQL. Furthermore, timeout during lock acquisition did not verify schema completeness before continuing.
-   - *Remediation:* Refactored `EmailVerificationMigrationRunner.java` to use a single dedicated `Connection` instance across `GET_LOCK('email_verification_migration_lock', 15)`, DDL/DML statements (`conn.createStatement()`), and `RELEASE_LOCK` in a `finally` block.
-   - *Fail-Fast Schema Completeness Check:* If the lock times out, the runner evaluates `isSchemaComplete(conn)`. If schema is verified complete, it proceeds safely; if incomplete, it throws `IllegalStateException` to prevent serving traffic on a partially migrated database.
-   - *JPA Initialization Lifecycle Note:* Documented that Spring Boot `ApplicationRunner` executes after `LocalContainerEntityManagerFactoryBean` initializes. In production with `ddl-auto=validate`, schema columns must exist before startup, reinforcing the future roadmap transition to Flyway/Liquibase.
+   - _Audit Finding:_ Initially, `GET_LOCK`, schema DDL, and `RELEASE_LOCK` were executed across independent pooled connections from HikariCP, breaking connection-scoped locks in MySQL. Furthermore, timeout during lock acquisition did not verify schema completeness before continuing.
+   - _Remediation:_ Refactored `EmailVerificationMigrationRunner.java` to use a single dedicated `Connection` instance across `GET_LOCK('email_verification_migration_lock', 15)`, DDL/DML statements (`conn.createStatement()`), and `RELEASE_LOCK` in a `finally` block.
+   - _Fail-Fast Schema Completeness Check:_ If the lock times out, the runner evaluates `isSchemaComplete(conn)`. If schema is verified complete, it proceeds safely; if incomplete, it throws `IllegalStateException` to prevent serving traffic on a partially migrated database.
+   - _JPA Initialization Lifecycle Note:_ Documented that Spring Boot `ApplicationRunner` executes after `LocalContainerEntityManagerFactoryBean` initializes. In production with `ddl-auto=validate`, schema columns must exist before startup, reinforcing the future roadmap transition to Flyway/Liquibase.
 2. **JWT `token_version` Tracing & Global Revocation Verification:**
    - Traced complete path: `JwtTokenProvider.generateToken(User)` -> claims embedding (`claim("tokenVersion", user.getTokenVersion())`) -> JWT parsing in `getClaimsFromToken(token)` -> `JwtAuthenticationFilter`.
-   - *Explicit Audit Finding:* In `JwtAuthenticationFilter`, `tokenVersion` claim is parsed but database-level comparison against `User.token_version` is **NOT** implemented in Phase 1. It is explicitly reported as a prepared capability for Phase 2 global session revocation; Phase 1 does not claim active global revocation.
+   - _Explicit Audit Finding:_ In `JwtAuthenticationFilter`, `tokenVersion` claim is parsed but database-level comparison against `User.token_version` is **NOT** implemented in Phase 1. It is explicitly reported as a prepared capability for Phase 2 global session revocation; Phase 1 does not claim active global revocation.
 3. **Transaction Rollback Semantics in `verifyEmail()`:**
    - Verified `@Transactional(noRollbackFor = {BadRequestException.class})` in `EmailVerificationServiceImpl.java`.
    - Verified that wrong OTP submissions increment and persist `attempts`, the 5th failed attempt burns the token, expired tokens are deleted upon verification attempt, and successful verification atomically activates the user (`email_verified = true`) and consumes the token.
    - Verified that because all `BadRequestException` triggers precede `user.setEmailVerified(true)`, unrelated bad request paths cannot commit unintended partial state.
 
 ### 91.3. Actual Regression Verification Results
+
 - **Targeted Backend Auth & Migration Suite:**
   - Command: `mvn test "-Dtest=AuthControllerTest,AuthSecurityUnitTest,ClientIpResolverTest,JwtTokenProviderTest,UserHandleServiceTest,UserHandleDatabasePersistenceTest,EmailVerificationConcurrencyTest,EmailVerificationMigrationRunnerTest"`
   - Result: **92 passed, 0 failed, 0 errors, 0 skipped** (100% PASS).
@@ -9068,9 +9668,11 @@ Conducted the final source-code verification and acceptance audit of Authenticat
 ## 92. Session Entry: Authentication Phase 2.0 Baseline Audit & Implementation Planning (2026-11-17)
 
 ### 92.1. Context and Objective
+
 Prepared the architectural implementation plan for Authentication Phase 2 (Forgot Password, Reset Password, Change Password, and Global JWT Session Revocation). No application source code was modified during this planning step.
 
 ### 92.2. Critical Design Decisions & Technical Trade-offs
+
 1. **Entity Architecture: Dedicated `PasswordResetToken` vs. Reusing `EmailVerificationToken`:**
    - Evaluated pros and cons of reusing `EmailVerificationToken` with a type discriminator versus creating a dedicated `PasswordResetToken` entity and `password_reset_tokens` table.
    - Decided on dedicated `PasswordResetToken` to maintain strict Separation of Concerns (SoC), eliminate regression coupling with account activation, allow independent schema evolution, and adhere to the approved project roadmap.
@@ -9085,6 +9687,7 @@ Prepared the architectural implementation plan for Authentication Phase 2 (Forgo
    - `POST /api/auth/forgot-password` always returns a generic HTTP 200 OK message regardless of whether the email exists, is unverified, or is banned.
 
 ### 92.3. Deliverables Created & Inspected
+
 - Created: `docs/plans/authentication-enhances/05-phase-2-forgot-change-password-plan.md` (Comprehensive 10-section implementation blueprint).
 - Inspected: `User.java`, `EmailVerificationToken.java`, `JwtTokenProvider.java`, `JwtAuthenticationFilter.java`, `UserDetailsServiceImpl.java`, `AuthRateLimiter.java`, `SecurityConfig.java`, `EmailServiceImpl.java`, `login_screen.dart`, `auth_notifier.dart` (Mobile & Web).
 - Working tree preserved; development database `travel_planner` untouched; zero Git commits or branch switches.
@@ -9094,13 +9697,16 @@ Prepared the architectural implementation plan for Authentication Phase 2 (Forgo
 ## 93. Session Entry: Authentication Phase 2 Complete Implementation — Forgot Password, Reset Password, Change Password & Global JWT Revocation (2026-11-17)
 
 ### 93.1. Context and Objective
+
 Implemented the complete Authentication Phase 2 according to the approved plan across Spring Boot Backend, Flutter Mobile, and Flutter Web Admin. The scope encompasses:
+
 1. **Phase 2.1 (Credential Recovery):** Dedicated `PasswordResetToken` entity and migration runner with MySQL single-connection advisory lock (`password_reset_migration_lock`), 6-digit numeric OTP with HMAC-SHA256 (`auth.password-reset.pepper`), 15m TTL, 5-attempt limit with burn-on-5th, 60s cooldown, `POST /api/auth/forgot-password` (anti-enumeration 200 OK), `POST /api/auth/reset-password` (pessimistic row lock atomic consumption), `password-reset.html` Thymeleaf template, dual IP/Account rate limiting.
 2. **Phase 2.2 (Password Maintenance & Global JWT Revocation):** Centralized `PasswordPolicyValidator`, `POST /api/auth/change-password` (authenticated Bearer JWT, BCrypt verification, reject identical password, atomic `token_version` increment), `CustomUserDetails` holding `tokenVersion`, active comparison in `JwtAuthenticationFilter` (returns HTTP 401 on mismatch or stale token), backward compatibility for legacy tokens (DB version 1) and ADMIN accounts.
 3. **Phase 2.3 (Flutter Mobile):** `ForgotPasswordScreen`, `ResetPasswordScreen` (6-digit OTP, countdown, policy validator), `ChangePasswordScreen` (accessible via Profile -> Personal Info), `LoginScreen` ("Quên mật khẩu?" link), `AuthRepository`, `AuthNotifier` session clearance on password change.
 4. **Phase 2.4 (Flutter Web Admin Compatibility):** Verified 100% compatibility with existing 401 interceptor that purges session on revoked JWT; zero UI breakage.
 
 ### 93.2. Critical Implementation Details & Architectural Decisions
+
 1. **Pessimistic Row Locking & Atomic State Transitions:**
    - In `PasswordResetServiceImpl`, `userRepository.findByEmailForUpdate(email)` and `findByUsernameForUpdate(username)` ensure serialized updates during password reset and change operations.
    - On reset or change password, `user.setTokenVersion(user.getTokenVersion() + 1)` executes atomically with password hash update, ensuring all previously issued JWTs are immediately invalidated.
@@ -9116,6 +9722,7 @@ Implemented the complete Authentication Phase 2 according to the approved plan a
    - Caffeine rate limiting throttles abuse by client IP and account identifier across all recovery and password change endpoints.
 
 ### 93.3. Verified Test & Regression Results
+
 - **Targeted Backend Suite (JUnit 5 + Spring Boot Test):**
   - Command: `mvn test "-Dtest=AuthControllerTest,AuthSecurityUnitTest,ClientIpResolverTest,JwtTokenProviderTest,UserHandleServiceTest,UserHandleDatabasePersistenceTest,EmailVerificationConcurrencyTest,EmailVerificationMigrationRunnerTest,PasswordResetMigrationRunnerTest,PasswordResetConcurrencyTest,PasswordResetAndChangePasswordTest"`
   - Result: **104 passed, 0 failed, 0 errors, 0 skipped** (100% PASS).
@@ -9146,7 +9753,9 @@ Implemented the complete Authentication Phase 2 according to the approved plan a
 ## 94. Session Entry: Authentication Phase 2 Final Security Correction & Acceptance Audit (2026-11-17)
 
 ### 94.1. Context and Objective
+
 Conducted the final security correction and acceptance audit of Authentication Phase 2 according to strict requirements:
+
 1. Replaced inequality validation `tokenVersion < userDetails.getTokenVersion()` with strict equality `tokenVersion != userDetails.getTokenVersion()`.
 2. Enforced strict validation for missing, malformed, negative, zero, fractional, and invalid `tokenVersion` claims.
 3. Audited Spring Boot startup lifecycle against Hibernate `ddl-auto=validate` and documented actual production schema migration requirements.
@@ -9155,6 +9764,7 @@ Conducted the final security correction and acceptance audit of Authentication P
 6. Verified complete test regression across Backend, Flutter Mobile, and Flutter Web Admin.
 
 ### 94.2. Critical Security Corrections & Findings
+
 1. **Strict Equality JWT `token_version` Comparison:**
    - In `JwtAuthenticationFilter.java`: Replaced `jwtVersion != currentDbVersion` with explicit handling:
      - Missing claim (`tokenVersionFromJwt == null`): Accepted ONLY if `currentDbVersion == 1`; rejected if `currentDbVersion != 1`.
@@ -9173,6 +9783,7 @@ Conducted the final security correction and acceptance audit of Authentication P
    - Boundary tests confirm that an OTP evaluated at or after its expiration timestamp is immediately rejected with HTTP 400 and purged from the database.
 
 ### 94.3. Verified Regression Results
+
 - **Targeted Backend Suite:**
   - Command: `mvn test "-Dtest=AuthControllerTest,AuthSecurityUnitTest,ClientIpResolverTest,JwtTokenProviderTest,UserHandleServiceTest,UserHandleDatabasePersistenceTest,EmailVerificationConcurrencyTest,EmailVerificationMigrationRunnerTest,PasswordResetMigrationRunnerTest,PasswordResetConcurrencyTest,PasswordResetAndChangePasswordTest"`
   - Result: **111 passed, 0 failed, 0 errors, 0 skipped** (100% PASS).
@@ -9189,7 +9800,9 @@ Conducted the final security correction and acceptance audit of Authentication P
 ## 95. Session Entry: Authentication Phase 2 Final Production Migration & Security Hardening (2026-11-17)
 
 ### 95.1. Context and Objective
+
 Executed final production migration hardening and deep security verification for Authentication Phase 2:
+
 1. **P0 — Fix Legacy User Email Verification Migration:** Fixed the critical SQL design defect where adding `email_verified BOOLEAN DEFAULT FALSE` populates existing rows with `FALSE`, making subsequent `WHERE email_verified IS NULL` match 0 rows and locking out legacy users.
 2. **P1 — Strict JWT Claim Type & Range Validation:** Enforced strict rejection of String values (e.g. `"1"`), Booleans, decimal/fractional numbers (Float/Double/BigDecimal), values `<= 0`, and values exceeding `Integer.MAX_VALUE`. No overflow, precision loss, or numeric string conversion permitted.
 3. **P1 — Exact OTP Expiration Boundary Tests:** Injected `java.time.Clock` into `PasswordResetServiceImpl` and `EmailVerificationServiceImpl` to deterministically test exact boundary conditions (`expiresAt - 1ms`, `expiresAt`, `expiresAt + 1ms`), confirming immediate expiration and database purging.
@@ -9197,6 +9810,7 @@ Executed final production migration hardening and deep security verification for
 5. **Safety & Non-Regression:** Verified zero impact on dev database `travel_planner` (11 users preserved, untouched), ran full test suites across Backend, Mobile, and Web Admin.
 
 ### 95.2. Critical Hardening & Implementation Details
+
 1. **P0 Migration Fix for Legacy Users:**
    - **Root Cause Identified:** When MySQL executes `ALTER TABLE users ADD COLUMN email_verified BOOLEAN DEFAULT FALSE`, all existing rows are assigned `FALSE` during column creation. A following update `UPDATE users SET email_verified = TRUE WHERE email_verified IS NULL` updates exactly 0 rows. In a production deployment with `email_verified` enforcement, all existing active users would be locked out.
    - **Procedure A (Fresh Production Deployment):**
@@ -9240,6 +9854,7 @@ Executed final production migration hardening and deep security verification for
    - Corrected previous report documentation typos that referenced `BIGINT`.
 
 ### 95.3. Verified Test & Regression Results
+
 - **Backend Targeted Test Suite:**
   - Command: `mvn test "-Dtest=AuthControllerTest,AuthSecurityUnitTest,ClientIpResolverTest,JwtTokenProviderTest,UserHandleServiceTest,UserHandleDatabasePersistenceTest,EmailVerificationConcurrencyTest,EmailVerificationMigrationRunnerTest,PasswordResetMigrationRunnerTest,PasswordResetConcurrencyTest,PasswordResetAndChangePasswordTest"`
   - Result: **116 passed, 0 failed, 0 errors, 0 skipped** (100% PASS).
@@ -9260,7 +9875,9 @@ Executed final production migration hardening and deep security verification for
 ## 96. Session Entry: Media Cleanup Transaction Fix & Email Verification Delivery Investigation (2026-11-17)
 
 ### 96.1. Context and Objective
+
 Investigated and resolved two independent backend defects:
+
 1. **Issue A — MediaCleanupService Transaction Failure:**
    - Error: `InvalidDataAccessApiUsageException: No active transaction for update or delete query`.
    - Affected stack: `MediaCleanupService.claimBatch(MediaCleanupService.java:123)` -> `cleanupOrphanAndDeletedAssets(MediaCleanupService.java:64)` -> `scheduledCleanup(MediaCleanupService.java:56)`.
@@ -9271,6 +9888,7 @@ Investigated and resolved two independent backend defects:
 ### 96.2. Root Cause Analysis & Implementations
 
 #### Issue A: Media Cleanup Transaction Failure
+
 - **Root Cause:**
   `MediaCleanupService.scheduledCleanup()` runs on an un-transactional background task scheduler. It invokes `cleanupOrphanAndDeletedAssets()`, which called `claimBatch()`, `recordSuccess()`, and `handleFailure()` via intra-bean self-invocation (`this.*`).
   In Spring AOP proxy architecture, intra-bean method calls bypass the CGLIB proxy, rendering `@Transactional(propagation = Propagation.REQUIRES_NEW)` completely inactive.
@@ -9282,6 +9900,7 @@ Investigated and resolved two independent backend defects:
   4. Added `MediaCleanupTransactionTest.java` covering all 6 required scenarios on a real MySQL test database: scheduled cleanup claiming, modifying query inside transaction, empty batch handling, concurrent claiming without collisions, retry scheduling with backoff on Cloudinary error, and dead-letter transition after 5 retries.
 
 #### Issue B: Email Verification OTP Delivery Failure
+
 - **Root Cause:**
   1. **Default Configuration (`app.mail.enabled=false`):** By default in `application.properties`, `app.mail.enabled` was set to `false` (Simulation Mode). Without setting `APP_MAIL_ENABLED=true` in `.env`, `EmailServiceImpl` only logged a console message and never dispatched emails to an SMTP server.
   2. **Missing SMTP Documentation:** `.env.example` lacked all `SPRING_MAIL_*` and `APP_MAIL_ENABLED` variables, so developers had no guidance on configuring SMTP.
@@ -9303,6 +9922,7 @@ Investigated and resolved two independent backend defects:
   8. Created `EmailVerificationDeliveryTest.java` with 7 comprehensive integration tests covering registration OTP persistence, JavaMailSender dispatch, graceful SMTP failure handling, simulation mode, 60s cooldown & resend, valid OTP activation, and expiration boundary.
 
 ### 96.3. Verified Test & Regression Results
+
 - **Backend Targeted Suite:**
   - Command: `mvn test "-Dtest=AuthControllerTest,AuthSecurityUnitTest,ClientIpResolverTest,JwtTokenProviderTest,UserHandleServiceTest,UserHandleDatabasePersistenceTest,EmailVerificationConcurrencyTest,EmailVerificationMigrationRunnerTest,PasswordResetMigrationRunnerTest,PasswordResetConcurrencyTest,PasswordResetAndChangePasswordTest,MediaCleanupServiceTest,MediaCleanupTransactionTest,EmailVerificationDeliveryTest"`
   - Result: **133 passed, 0 failed, 0 errors, 0 skipped** (100% PASS, 61s).
@@ -9321,9 +9941,11 @@ Investigated and resolved two independent backend defects:
 ## 97. Session Entry: Live Debugging — Running Application Gmail OTP Delivery (2026-11-17)
 
 ### 97.1. Context and Objective
+
 Conducted deep live investigation on the running Travel Planner backend (port 8080) following a report that registration does not dispatch real Gmail OTP emails. Performed runtime memory inspection of the active process, network layer diagnostics, request-to-database tracing, and code/configuration hardening.
 
 ### 97.2. Runtime Process & Environment Findings
+
 1. **Running Process Identification:**
    - Active process listening on `0.0.0.0:8080`: Java PID `5000`.
    - Parent process: `cmd.exe` PID `22588` running `mvnw spring-boot:run` in interactive PowerShell session PID `17192`.
@@ -9346,6 +9968,7 @@ Conducted deep live investigation on the running Travel Planner backend (port 80
    - In running PID `5000`, because `app.mail.enabled` was `false`, `EmailServiceImpl.sendVerificationEmail()` logged simulation output to console and returned immediately without attempting any network connection.
 
 ### 97.3. Multi-Layer Gmail SMTP Diagnostics
+
 1. **Layer A — Network Connectivity:**
    - Executed: `Test-NetConnection smtp.gmail.com -Port 587`.
    - Result: `TcpTestSucceeded : True` (IP `74.125.68.109:587`).
@@ -9358,6 +9981,7 @@ Conducted deep live investigation on the running Travel Planner backend (port 80
    - Conclusion: Gmail requires explicit STARTTLS on port 587, SMTP AUTH, and a valid Google App Password (16 characters).
 
 ### 97.4. Code & Configuration Hardening
+
 1. **Safe Smart Defaults in `application.properties`:**
    - Changed fallback host to `smtp.gmail.com` and port to `587`.
    - Changed default auth and STARTTLS flags to `true`:
@@ -9371,6 +9995,7 @@ Conducted deep live investigation on the running Travel Planner backend (port 80
    - This prevents Google SMTP from rejecting emails due to unverified sender mismatch (`550 5.7.1`).
 
 ### 97.5. Automated Verification & Git Safety
+
 - Ran `EmailVerificationDeliveryTest`: **7 passed / 7 tests** (100% PASS).
 - Running backend PID `5000` preserved without premature restart.
 - Branch: `auth`. Zero commits, zero pushes, zero branch switches, working tree preserved.---
@@ -9406,6 +10031,7 @@ Conducted deep live investigation on the running Travel Planner backend (port 80
   5. **Verification & Testing:**
      - Created `MessagingShareTest.java` containing 18 comprehensive unit tests covering all required functional, authorization, security, and concurrency scenarios.
      - Executed full messaging regression suite: 36/36 tests passing (100% green).
+
 ---
 
 ## 2026-11-21 - Phase 1: In-App Content Sharing via Messaging (`feature/message-sharing`)
@@ -9439,11 +10065,13 @@ Conducted deep live investigation on the running Travel Planner backend (port 80
   5. **Verification & Testing:**
      - Created `MessagingShareTest.java` containing 18 comprehensive unit tests covering all required functional, authorization, security, and concurrency scenarios.
      - Executed full messaging regression suite: 36/36 tests passing (100% green).
+
 ---
 
 ## 98. Session 98 — UI/UX Refactor: 6-Box OTP Input & Step-by-Step Password Reset Flow (2026-11-17)
 
 ### 98.1. Objectives
+
 1. **Redesign OTP Input:** Transition from a single wide text field with dots to a dedicated 6-box input component with auto-focus advance, backspace regression, paste support, and active focus highlighting adhering to Travel Planner brand guidelines (clean white background, primary red/pink highlight, responsive sizing). Reusable across both Email Verification and Forgot Password flows.
 2. **Refactor Forgot Password to 3 Sequential Steps:**
    - **Step 1 (Enter Email):** Client email format validation, dispatches `POST /api/auth/forgot-password`, navigates to Step 2 with email and cooldown.
@@ -9456,6 +10084,7 @@ Conducted deep live investigation on the running Travel Planner backend (port 80
    - Strictly preserve password policy for `Register` (min 6 chars).
 
 ### 98.2. Backend Implementation & Security Safeguards
+
 1. **New DTOs:**
    - `VerifyResetOtpRequest`: Contains `email` and `otp` (6 digits pattern).
    - `VerifyResetOtpResponse`: Contains `message` and `resetToken`.
@@ -9471,6 +10100,7 @@ Conducted deep live investigation on the running Travel Planner backend (port 80
    - `SecurityConfig.java`: Permitted `POST /api/auth/verify-reset-otp` in public matchers.
 
 ### 98.3. Mobile Implementation & Reusable Components
+
 1. **Shared OTP Component (`app_otp_input.dart`):**
    - 6 individual digit boxes in a centered, responsive layout.
    - Auto-advance to next box on single-digit input; unfocuses and triggers `onCompleted` on the 6th digit.
@@ -9492,6 +10122,7 @@ Conducted deep live investigation on the running Travel Planner backend (port 80
    - `AuthNotifier`: Added `verifyResetOtp` and updated `resetPassword`.
 
 ### 98.4. Automated Verification Results
+
 - **Backend Tests:**
   - `PasswordResetAndChangePasswordTest`: **12/12 passed (100%)** — verified 3-step flow, OTP verification, relaxed password acceptance (lowercase only, uppercase only, numbers only, special chars), rejection of short password (< 6 chars), single-use challenge token consumption (replay rejection), and strict retention of Change Password strong password policy.
 - **Mobile Tests:**
@@ -9503,17 +10134,19 @@ Conducted deep live investigation on the running Travel Planner backend (port 80
 ## 99. Session 99 — UI Fix: OTP Input Responsive Layout & Visual Outline Refinement (2026-11-17)
 
 ### 99.1. Objectives & Defect Analysis
+
 1. **Fix `RIGHT OVERFLOWED BY 6.0 PIXELS` & Box 6 Clipping:**
-   - *Defect:* On 360dp–384dp screens (such as Samsung Galaxy A34 5G), the OTP input row overflowed by 6.0 pixels on the right, clipping the sixth OTP box.
-   - *Root Cause:* In `app_otp_input.dart`, `LayoutBuilder` calculated `maxBoxWidth = (availableWidth - 5 * spacing) / 6` where `spacing = 6.0`. Each box was then wrapped in `Padding(horizontal: spacing / 2)`. Because padding was applied to both the outer left of box 0 and the outer right of box 5, the total padding across the 6 boxes was `6 * spacing = 36.0px` instead of `5 * spacing = 30.0px`. Total row width became `availableWidth + 6.0px`, exceeding `availableWidth` by exactly `1 * spacing = 6.0px`.
+   - _Defect:_ On 360dp–384dp screens (such as Samsung Galaxy A34 5G), the OTP input row overflowed by 6.0 pixels on the right, clipping the sixth OTP box.
+   - _Root Cause:_ In `app_otp_input.dart`, `LayoutBuilder` calculated `maxBoxWidth = (availableWidth - 5 * spacing) / 6` where `spacing = 6.0`. Each box was then wrapped in `Padding(horizontal: spacing / 2)`. Because padding was applied to both the outer left of box 0 and the outer right of box 5, the total padding across the 6 boxes was `6 * spacing = 36.0px` instead of `5 * spacing = 30.0px`. Total row width became `availableWidth + 6.0px`, exceeding `availableWidth` by exactly `1 * spacing = 6.0px`.
 2. **Fix Duplicated/Nested Borders & Conflicting Black/Pink Outlines:**
-   - *Defect:* Focused OTP box displayed a nested black 2.0px outline inside a pink 2.0px container border. Inactive boxes showed grey inner and outer borders.
-   - *Root Cause:* In `AppTheme.inputDecorationTheme`, `focusedBorder` and `enabledBorder` are globally defined as `OutlineInputBorder(borderSide: BorderSide(color: AppColors.textPrimary /* black */, width: 2.0))`. In `app_otp_input.dart`, the inner `TextField` only specified `decoration: InputDecoration(border: InputBorder.none)`. Flutter's `InputDecoration.applyDefaults` fell back to inheriting `focusedBorder` and `enabledBorder` from `Theme.of(context).inputDecorationTheme`, rendering an inner black border inside the `Container`'s pink border.
+   - _Defect:_ Focused OTP box displayed a nested black 2.0px outline inside a pink 2.0px container border. Inactive boxes showed grey inner and outer borders.
+   - _Root Cause:_ In `AppTheme.inputDecorationTheme`, `focusedBorder` and `enabledBorder` are globally defined as `OutlineInputBorder(borderSide: BorderSide(color: AppColors.textPrimary /* black */, width: 2.0))`. In `app_otp_input.dart`, the inner `TextField` only specified `decoration: InputDecoration(border: InputBorder.none)`. Flutter's `InputDecoration.applyDefaults` fell back to inheriting `focusedBorder` and `enabledBorder` from `Theme.of(context).inputDecorationTheme`, rendering an inner black border inside the `Container`'s pink border.
 3. **Visual Balance & Keyboard Viewport Safety:**
    - Visual balance: Ensure all 6 boxes have equal dimensions, rounded corners (12px), clean white background, clear typography (22pt bold), and consistent spacing.
    - Usable with numeric soft keyboard: Prevent vertical clipping or scrolling traps when the virtual keyboard is active.
 
 ### 99.2. Architecture & Code Implementation
+
 1. **Mathematical Responsive Row Layout (`app_otp_input.dart`):**
    - Constrained total width: `maxRowWidth = availableWidth.clamp(280.0, 360.0)`.
    - Adaptive spacing: `spacing = maxRowWidth < 300.0 ? 6.0 : 8.0`.
@@ -9537,6 +10170,7 @@ Conducted deep live investigation on the running Travel Planner backend (port 80
    - `flutter analyze`: 0 issues found across all modified files.
 
 ### 99.3. Automated Verification Results
+
 1. **New Responsive Test Suite (`app_otp_input_responsive_test.dart`):**
    - Test 1 (iPhone SE, 320x568 dp): 0 overflow, all 6 boxes visible. **PASS**
    - Test 2 (Samsung Galaxy A34 5G, 384x854 dp): 0 overflow, all 6 boxes visible. **PASS**
@@ -9561,6 +10195,7 @@ Conducted deep live investigation on the running Travel Planner backend (port 80
 ## 100. Session 100 — Bug Fix: Forgot Password OTP Flow Isolation & Navigation Routing Refactor (2026-11-17)
 
 ### 100.1. Objectives & Root Cause Investigation
+
 1. **Defect:** In the 3-step Forgot Password flow (`Email` → `OTP` → `Reset Password`), entering and submitting the OTP in Step 2 unexpectedly navigated the user to the Home screen (`MainNavigationShell`) instead of transitioning to Step 3 (`ResetPasswordScreen`).
 2. **Root Cause Analysis (Multi-Layer Investigation):**
    - **Root Cause 1 (Session Expiry Trigger on Public Auth Endpoints):** In `ApiClient` (`api_client.dart`), `_handleResponse` previously called `_notifyUnauthorized()` unconditionally whenever `response.statusCode == 401`. In `main.dart`, `ApiClient.globalOnUnauthorized` was bound to:
@@ -9581,6 +10216,7 @@ Conducted deep live investigation on the running Travel Planner backend (port 80
    - **Root Cause 4 (Visual Ambiguity Between Auth Flows):** Step 2 previously shared the identical title "Xác thực email" and icon `mark_email_read_outlined` with the Phase 1 Email Verification screen, obscuring the conceptual difference between email account activation and password recovery authorization.
 
 ### 100.2. Architecture & Code Implementation
+
 1. **Public Auth Route Guard in `ApiClient` (`api_client.dart`):**
    - Added `_isPublicAuthPath(String path)` checking against all unauthenticated endpoints (`loginEndpoint`, `registerEndpoint`, `verifyEmailEndpoint`, `resendVerificationEndpoint`, `forgotPasswordEndpoint`, `verifyResetOtpEndpoint`, `resetPasswordEndpoint`).
    - Passed `path` and `token` through all HTTP client methods (`post`, `get`, `put`, `patch`, `delete`, `uploadFile`) to `_handleResponse(response, path: path, token: token)`.
@@ -9606,6 +10242,7 @@ Conducted deep live investigation on the running Travel Planner backend (port 80
    - Tagged `/forgot-password-otp` in `forgot_password_screen.dart`.
 
 ### 100.3. Automated Verification Results
+
 1. **Mobile Test Suites (36/36 tests passed — 100% PASS):**
    - `password_reset_test.dart` (15/15 passed):
      - Step 1: Submits email and returns 200 with cooldown.
@@ -9635,9 +10272,11 @@ Conducted deep live investigation on the running Travel Planner backend (port 80
 ## 101. Session Entry: Authentication Phase 3 — Google Sign-In & External Identity Integration (2026-11-17)
 
 ### 101.1. Context & Objective
+
 Implemented Authentication Phase 3 of the Travel Planner enhancement roadmap, delivering end-to-end Google Sign-In across Flutter Mobile and Spring Boot Backend, while maintaining Web Admin as a secure local-credentials-only portal.
 
 Key requirements fulfilled:
+
 1. **Official Token Verification:** Backend cryptographic verification of Google ID Tokens using `com.google.api-client:google-api-client:2.7.0` (RS256 signature, `iss`, `exp`, `aud`, `sub`, `email`, and `email_verified=true`).
 2. **Persistent External Identity:** Dedicated `user_identities` table (`identity_id`, `user_id`, `provider`, `provider_subject`, `email`, timestamps) with unique index `(provider, provider_subject)`.
 3. **Database Migration:** Idempotent `UserIdentityMigrationRunner` with MySQL advisory lock `GET_LOCK('user_identity_migration_lock', 15)`.
@@ -9646,6 +10285,7 @@ Key requirements fulfilled:
 6. **Mobile UX:** Integrated `google_sign_in: ^6.2.2`, created `GoogleSignInService` abstraction, built `GoogleSignInButton` and `AuthDividerWithText` on `LoginScreen` and `RegisterScreen`, debounced duplicate taps, and provided descriptive conflict guidance.
 
 ### 101.2. Architecture & Code Implementation
+
 1. **Backend Infrastructure:**
    - `pom.xml`: Added Google API Client and Gson HTTP client dependencies.
    - `UserIdentity.java`: Entity representing external provider mappings with JPA annotations and timestamps.
@@ -9668,6 +10308,7 @@ Key requirements fulfilled:
    - Created `docs/plans/authentication-enhances/07-google-cloud-console-setup.md` detailing project creation, OAuth consent screen, Web/Android Client IDs, SHA-1 extraction, and troubleshooting.
 
 ### 101.3. Automated Verification Results
+
 1. **Backend Unit Tests (9/9 passed — 100% PASS):**
    - `GoogleAuthServiceTest`:
      - `authenticateWithGoogle_existingLinkedAccount_success`
@@ -9707,7 +10348,9 @@ Key requirements fulfilled:
 ## 102. Session Entry: Authentication Phase 4 & 5 — Advanced Account Security, Session & Device Management, Email Change, and Comprehensive Integration Testing (2026-11-18)
 
 ### 102.1. Context & Objective
+
 Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integration & Security Testing) to finalize the end-to-end authentication infrastructure of Travel Planner:
+
 1. **Session Management & Server-side Logout:** Enabled fine-grained session tracking per device, embedded `sessionId` into JWT tokens, enforced active session validation in `JwtAuthenticationFilter`, and implemented backend server-side session revocation (single session, other sessions, and all sessions).
 2. **Device Management:** Implemented non-sensitive client device extraction (`DeviceInfoResolver`) and built interactive Flutter Mobile UI (`DeviceSessionsScreen`) allowing users to view all active sessions, recognize their current device, and revoke remote sessions in real time.
 3. **Secure Email Change & Re-verification:** Established a secure two-step authenticated email change flow (`/api/auth/email-change/request` and `/api/auth/email-change/verify`) with current password verification, 6-digit HMAC-SHA256 hashed OTP, 15-minute expiration, 5-attempt brute-force protection, rate limiting, and dual email notification dispatch without disrupting Google Identity mappings.
@@ -9747,10 +10390,12 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - `auth_notifier.dart`: Updated `logout()` to revoke server session upon sign-out while keeping Web Admin strictly scoped to ADMIN credentials.
 
 ### 102.3. Refresh Token Architecture Evaluation
+
 - **Current Architecture:** Stateless signed JWT with embedded `sessionId` validated against `user_sessions` table in `JwtAuthenticationFilter`.
 - **Evaluation Conclusion:** Access Token duration (24 hours) backed by real-time server-side session checks provides immediate revocation capability without the added architectural failure modes of Refresh Token Rotation (e.g., token race conditions on concurrent mobile requests, storage desynchronization, and token family replay recovery). Thus, session-backed Access Tokens achieve all security objectives (server-side invalidation, remote device kill switches) with superior reliability and simplicity.
 
 ### 102.4. Comprehensive Automated Verification Results
+
 1. **Backend Integration & Regression Tests (71/71 passed — 100% PASS):**
    - `SessionManagementIntegrationTest` (7/7 passed):
      - `loginCreatesActiveSessionWithSessionIdInJwt`
@@ -9795,6 +10440,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## 103. Authentication Closure Patch — Final Regression Fix & Session Synchronization (2026-11-18)
 
 ### 103.1. Overview & Objectives
+
 - Addressed all residual audit findings from Authentication Phase 0-5.
 - Fixed database session desynchronization upon password change and password reset.
 - Refactored integration test fixtures and leaf-to-root database cleaning to eliminate all foreign key violations and obsolete authentication states.
@@ -9810,9 +10456,9 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 
 2. **Backend Test Fixtures & Topological Database Cleaner:**
    - **Root Cause Classification:**
-     - *Obsolete Test Fixtures:* 10 controller test classes (`ActivityLocationTest`, `AdminPlaceAdministrativeAreaControllerTest`, `FavoriteControllerTest`, `ItineraryCloneTest`, `ItineraryControllerTest`, `ItineraryCrudTest`, `ItineraryPlaceTest`, `PlaceControllerTest`, `RatingControllerTest`, `SavedItineraryControllerTest`, `RouteServiceTest`) constructed mock user entities with `status(UserStatus.ACTIVE)` omitting `.emailVerified(true)`. Because Phase 1 established `userDetails.isEnabled() = isActive && isVerified`, requests with these users returned 401 Unauthorized.
-     - *Database Cleanup Violations:* Ad-hoc calls to `userRepository.deleteAll()` violated MySQL foreign key constraints against newly added child tables (`user_sessions`, `user_identities`, `email_verification_tokens`, `password_reset_tokens`, `email_change_requests`).
-     - *Mockito Stubbing Signature Mismatches:* `AuthSecurityUnitTest.java` and `GoogleAuthServiceTest.java` stubbed `jwtTokenProvider.generateToken(user)` instead of the 2-parameter signature `generateToken(user, sessionId)`.
+     - _Obsolete Test Fixtures:_ 10 controller test classes (`ActivityLocationTest`, `AdminPlaceAdministrativeAreaControllerTest`, `FavoriteControllerTest`, `ItineraryCloneTest`, `ItineraryControllerTest`, `ItineraryCrudTest`, `ItineraryPlaceTest`, `PlaceControllerTest`, `RatingControllerTest`, `SavedItineraryControllerTest`, `RouteServiceTest`) constructed mock user entities with `status(UserStatus.ACTIVE)` omitting `.emailVerified(true)`. Because Phase 1 established `userDetails.isEnabled() = isActive && isVerified`, requests with these users returned 401 Unauthorized.
+     - _Database Cleanup Violations:_ Ad-hoc calls to `userRepository.deleteAll()` violated MySQL foreign key constraints against newly added child tables (`user_sessions`, `user_identities`, `email_verification_tokens`, `password_reset_tokens`, `email_change_requests`).
+     - _Mockito Stubbing Signature Mismatches:_ `AuthSecurityUnitTest.java` and `GoogleAuthServiceTest.java` stubbed `jwtTokenProvider.generateToken(user)` instead of the 2-parameter signature `generateToken(user, sessionId)`.
    - **Resolutions:**
      - Created `TestDatabaseCleaner.java`: Implemented safe, deterministic topological leaf-to-root SQL cleanup honoring all foreign keys (updating self-referential keys to NULL, cascading from leaf tables to `users`), strictly leaving `FOREIGN_KEY_CHECKS = 1` enabled at all times.
      - Updated all active test fixtures to explicitly set `.emailVerified(true)`.
@@ -9824,6 +10470,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - **Deprecation Plan:** Following 24 hours after deployment, any token missing `sessionId` can safely be rejected with 401 Unauthorized, and the single-argument overload `generateToken(User user)` marked `@Deprecated(forRemoval = true)`.
 
 ### 103.3. Comprehensive Regression Results
+
 1. **Backend Maven Test Suite (604/604 passed — 100% PASS):**
    - **Total Tests Executed:** 604
    - **Passed:** 604
@@ -9849,6 +10496,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## 104. Mobile Change Password Navigation Fix & Auth State Cleansing (2026-11-18)
 
 ### 104.1. Overview & Objectives
+
 - Investigated and fixed navigation and state management defects on Flutter Mobile following a successful password change.
 - **Key Requirements Addressed:**
   1. Revoke and clear all client authentication tokens and in-memory state upon successful password change.
@@ -9859,11 +10507,13 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   6. Ensure the hardware/app Back button never returns to previously authenticated screens (`ProfileScreen`, `PersonalInfoScreen`, `ChangePasswordScreen`).
 
 ### 104.2. Root Cause Analysis
+
 - In `ChangePasswordScreen._submitChangePassword` (`change_password_screen.dart`):
   - Previously executed: `Navigator.of(context).popUntil((route) => route.isFirst);`.
   - Because `main.dart` mounts `MainNavigationShell` as the root route (`route.isFirst`), popping until root stripped all screens down to `MainNavigationShell`. Since `authNotifier.changePassword` had already logged the user out, this abruptly displayed the Home screen in an unauthenticated guest state instead of redirecting the user to `LoginScreen`.
 
 ### 104.3. Architecture & Implementation Details
+
 1. **Targeted Navigation Fix in `ChangePasswordScreen`:**
    - Updated `_submitChangePassword` to navigate cleanly to `LoginScreen`:
      ```dart
@@ -9901,6 +10551,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
      - Transitions status to `AuthStatus.unauthenticated` and notifies listeners.
 
 ### 104.4. Automated Testing & Verification
+
 1. **Added Automated Widget Test:**
    - Added test in `Travel_Planner/frontend/mobile/test/password_reset_test.dart`:
      `ChangePasswordScreen navigates to LoginScreen on success, clears client state, and back button does not return to authenticated screens`.
@@ -9947,7 +10598,6 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
      - Created `MessagingShareTest.java` containing 18 comprehensive unit tests covering all required functional, authorization, security, and concurrency scenarios.
      - Executed full messaging regression suite: 36/36 tests passing (100% green).
 
-
 ## 2026-11-16 — CODEBASE_GUIDE alignment
 
 - Reconciled the CODEBASE_GUIDE inventory and backend/mobile flow descriptions against the current `develop` source tree.
@@ -9980,6 +10630,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `PublicUserServiceTest` passed. Flutter model and Community feed tests passed 19/19. Scoped Flutter analysis found no compile errors but exited nonzero for 17 informational lints in changed screens.
 - `PublicUserServiceTest`, `MessageRequestServiceTest`, and `FriendshipPrivacyServiceTest` passed. All Flutter messaging tests and the Community feed/badge tests passed in a 20-test combined run; the new inbox/friends/stranger/search screens have no analyzer issues.
 - Full backend suite compiled and started its Spring context, then ended with 175 test setup/cleanup errors (499 tests total, zero assertion failures), predominantly foreign-key cleanup failures for `media_assets.uploaded_by` in the reused test schema. Runtime API and two-device verification remain outstanding.
+
 # 2026-11-18 — Điều chỉnh luồng tin nhắn người lạ theo D-23
 
 - Sửa Hibernate `null identifier (UserMessagingSettings)` khi PUT privacy lần đầu: bỏ gán thủ công ID trên entity `@MapsId`; kiểm thử ghi/đọc thật trên MySQL `travel_planner_test` thành công.
@@ -10145,7 +10796,6 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Full mobile suite: 46/46 PASSED.
   - Code compiled cleanly via `./mvnw compile`.
   - Git working tree preserved without commits, resets, or branch changes.
-
 
 ## 2026-11-19 — Phase 1: Global Auto Refresh & Data Synchronization Architecture
 
@@ -10493,8 +11143,6 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
      - Created `MessagingShareTest.java` containing 18 comprehensive unit tests covering all required functional, authorization, security, and concurrency scenarios.
      - Executed full messaging regression suite: 36/36 tests passing (100% green).
 
-
-
 ---
 
 ## 2026-11-21 - Phase 2: In-App Sharing Flutter Messaging & Realtime Integration (`feature/message-sharing`)
@@ -10646,11 +11294,11 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## 2026-11-21 - Debug & Fix: Post Share Count Database Trace & Interaction UI (`feature/message-sharing`)
 
 - **Root Cause & End-to-End Investigation:**
-  1. *Database Schema & Live State Divergence:* Direct inspection of the running MySQL database (`travel_planner`) revealed that:
+  1. _Database Schema & Live State Divergence:_ Direct inspection of the running MySQL database (`travel_planner`) revealed that:
      - The `posts` table lacked the `share_count` column entirely (`ERROR 1054: Unknown column 'share_count' in 'field list'`). Because Spring Boot with `ddl-auto=update` was running continuously from an earlier session before the entity was modified, the table schema had not been updated.
      - Meanwhile, the `messages` table successfully contained live SHARE records (e.g., Post 4 with 4 shares and Post 3 with 2 shares generated by active users 594 and 595).
-  2. *Feed & Detail Service Calculation Deficiency:* `PostServiceImpl` previously relied strictly on reading `post.getShareCount()`. Because the underlying column did not exist and `PostServiceImpl` never queried the `messages` table, API responses consistently returned `shareCount: 0`.
-  3. *UI Label Specification Refinement:* `PostCardWidget` must display `↗ Chia sẻ` when `shareCount == 0` (or null), and transition cleanly to `↗ N` (e.g. `↗ 3`, omitting the word "Chia sẻ") once `shareCount > 0`.
+  2. _Feed & Detail Service Calculation Deficiency:_ `PostServiceImpl` previously relied strictly on reading `post.getShareCount()`. Because the underlying column did not exist and `PostServiceImpl` never queried the `messages` table, API responses consistently returned `shareCount: 0`.
+  3. _UI Label Specification Refinement:_ `PostCardWidget` must display `↗ Chia sẻ` when `shareCount == 0` (or null), and transition cleanly to `↗ N` (e.g. `↗ 3`, omitting the word "Chia sẻ") once `shareCount > 0`.
 
 - **Resolution Details:**
   1. **Database Schema & Backfill:**
@@ -10672,13 +11320,12 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
      - Flutter Analyze: 0 issues on modified files.
      - Backend Restart Note: A restart of the running Spring Boot process (`TravelPlannerApplication`) is required so the JVM loads the updated bytecode and queries.
 
-
-
 ---
 
 ## [2026-11-22] Facebook-Style Share Sheet Redesign & Vietnamese Place Category Localization
 
 ### 1. Scope & Objectives
+
 1. **Facebook-Style Share Sheet Redesign (`ShareBottomSheet`):**
    - Transformed `ShareBottomSheet` into Facebook's exact two-state share modal as referenced in design images.
    - **State 1 (Initial / No Recipient Selected):**
@@ -10700,16 +11347,17 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Verified existing messaging and share tests: `messaging_share_phase2_test.dart` (16/16 passed), `post_share_count_test.dart` (6/6 passed).
    - Validated code analysis with zero warnings/errors via `flutter analyze`.
 
-
 ---
 
 ## [2026-11-22] Fix Share UI to Exclusively Use In-App Messaging (Removing External/OS Sharesheet Lookalikes)
 
 ### 1. Root Cause Analysis
+
 - In the previous turn, the share modal inadvertently incorporated OS/external share sheet elements based on Facebook's Android system sheet ("Chia sẻ lên tin", "Bảng feed", "Messenger", "Sao chép", "Nhóm", "Tìm bạn").
 - This distracted from the primary requirement: directly sharing Itinerary and Community Post entities through the application's internal messaging infrastructure (`ShareBottomSheet` with in-app chat routing).
 
 ### 2. Implementation & Corrections
+
 1. **Removed External / System Share Shortcuts:**
    - Completely eliminated "Chia sẻ lên tin", "Bảng feed", "Sao chép liên kết", "Nhóm", and external app triggers.
    - Removed all external routing to `CreatePostScreen` or clipboard shortcuts from the share sheet.
@@ -10735,11 +11383,13 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-22] Project Audit: Admin Module Implementation Status
 
 ### 1. Scope & Objectives
+
 - Conducted a comprehensive, code-grounded audit of the Admin module across the Spring Boot backend (`backend`), Flutter Web Admin client (`frontend/web`), MySQL database schema, and project specifications (`Travel_Planner_Function_Specification.md`, `docs/ai/`).
 - Identified completed features, backend-only capabilities, disconnected UI components, missing specifications, and architectural gaps.
 - Strictly maintained audit-only principles: zero modifications to application source code or database schemas; zero git commits or branch operations.
 
 ### 2. Audit Findings Summary
+
 - **Completed & Verified:**
   - Administrative authentication and server-side RBAC (`SecurityConfig` with `hasRole('ADMIN')`, `@PreAuthorize`, and client-side `auth_notifier` gatekeeper).
   - Canonical Places Management (`AdminPlaceController` and `AdminPlacesScreen` with split-view, category/status filters, Leaflet `WebMapView`, and CRUD dialogs; verified by 20 unit/widget tests).
@@ -10759,6 +11409,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - **Overall Completion:** Estimated at 38.5% across 10 functional specification groups.
 
 ### 3. Deliverables Produced
+
 - Created comprehensive audit report: `docs/plans/14-admin-module-implementation-audit.md`.
 
 ---
@@ -10766,6 +11417,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-22] Implementation Phase 1: Admin Moderation & API Integration
 
 ### 1. Scope & Objectives
+
 - Executed Phase 1 of the Admin Module implementation plan based on the findings from `docs/plans/14-admin-module-implementation-audit.md`.
 - Target branch: `feature/admin-moderation-integration`.
 - Focused strictly on integrating and correcting existing moderation functions with the live Backend and database without mock-only fallbacks:
@@ -10775,6 +11427,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - Explicitly maintained scope boundary: Zero modifications or additions to Dashboard, User Management, Itinerary Management, or Notification modules.
 
 ### 2. API Contract Corrections & Backend Enhancements
+
 - **Post Moderation:**
   - Standardized URL and payload: Web now calls `PATCH /api/admin/community/posts/{id}/moderate` with `ModeratePostRequest` (`status` and `moderationReason`).
   - Added `GET /api/admin/community/posts/{id}` in `AdminCommunityController` and `PostServiceImpl.getAdminPostById` so admins can inspect full post details even if previously hidden or author deactivated.
@@ -10791,6 +11444,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Updated `retryMediaAsset` in `ModerationRepository` to handle empty 200 OK responses gracefully.
 
 ### 3. Frontend Web Implementation & UI Improvements
+
 - **Models & Repository (`frontend/web`):**
   - Updated `AdminPostModel.fromJson` to parse standard backend DTO arrays `mediaUrls` and `mediaAssetIds` alongside legacy `media` object format.
   - Added `moderatedAt` and `moderationReason` to `AdminPostModel`.
@@ -10805,6 +11459,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Replaced generic error snackbars with specific API error messages from `ApiException`.
 
 ### 4. Verification & Testing
+
 - **Backend Test Suite:**
   - Added comprehensive integration test suite `AdminCommunityControllerTest.java` verifying RBAC (admin 200 OK vs. user 403 Forbidden), post listing, detail viewing, moderation, purge, report listing, resolution (query param & body), media listing, and retry.
   - Executed Maven tests:
@@ -10824,15 +11479,16 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Executed: `flutter build web` -> **BUILD SUCCESS** (`√ Built build\web`).
 
 ### 5. Deliverables & Documentation
+
 - Implementation Report: `docs/plans/15-admin-moderation-integration-report.md`.
 - No git commits or pushes executed; working directory prepared for review.
-
 
 ---
 
 ## [2026-11-23] Fix Admin Web Navigation & Refactor Admin Portal Layout
 
 ### 1. Scope & Objectives
+
 - Investigated and resolved the root cause of post-login navigation unresponsiveness on Flutter Web Admin where authenticated `ADMIN` users could not click or navigate to administrative features.
 - Refactored the post-login Admin Portal UI into a cohesive single-page application (SPA) layout comprising:
   1. Collapsible Left **Sidebar** organized into logical functional groups.
@@ -10842,11 +11498,13 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - Maintained strict RBAC guards (`ADMIN` role requirement) across the entire layout and sub-screens.
 
 ### 2. Root-Cause Analysis of Navigation Failure
+
 - **Toolbar Clipping in `WebPlaceholderScreen`:** The previous implementation placed multiple action buttons (`TextButton.icon('Kiểm duyệt')`, `TextButton.icon('Địa điểm')`, and a wide `PopupMenuButton` with text `Xin chào, $fullName ($role)`) directly in the `AppBar.actions` row. On typical browser viewports or window resizing, `NavigationToolbar` clipped the actions or placed them outside pointer hit-test boundaries, causing click events to be ignored.
 - **Navigator Push Lock-In:** Sub-screens (`AdminModerationScreen` and `AdminPlacesScreen`) were pushed via full-screen `Navigator.push`. Both screens instantiated standalone `Scaffold` widgets with independent AppBars, completely isolating the user from other admin sections and leaving no persistent navigation menu. Popping back landed the user on an empty placeholder card.
 - **Missing Unified Shell Architecture:** There was no persistent shell managing stateful view switching between moderation sub-tabs, places management, profile, and future admin features.
 
 ### 3. Architecture & Implementation Deliverables
+
 - **Domain & Navigation State (`lib/features/layout/domain/admin_tab.dart`):**
   - Defined `AdminTab` and `AdminTabGroup` enums categorizing all administration functions:
     - `TỔNG QUAN`: Dashboard (`AdminTab.dashboard`)
@@ -10886,6 +11544,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - `PostServiceJpaIntegrationTest`: Fixed non-deterministic test method execution failure where `testUpdatePostKeepOldAndAddNewMedia` threw `NoSuchElementException` when executed before `testCreatePostHttp` by implementing `getOrCreateUser("http_author")`.
 
 ### 4. Verification & Testing
+
 - **Flutter Web Analysis:**
   - Executed: `flutter analyze` in `frontend/web`.
   - Result: **No issues found (0 warnings, 0 errors, 0 lints)**.
@@ -10901,6 +11560,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Result: **BUILD SUCCESS (2 tests run, 0 failures, 0 errors)**.
 
 ### 5. Git & Deliverables
+
 - Detailed refactoring report generated: `docs/plans/16-admin-portal-ui-refactor-report.md`.
 - No git commits or pushes performed, preserving the working tree for user review.
 
@@ -10909,12 +11569,14 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-23] Investigate and Fix Admin Web Login Regression After Admin Portal Refactor
 
 ### 1. Scope & Incident Summary
+
 - Investigated a regression reported after the Admin Portal UI refactor where accessing or authenticating via the Flutter Web Admin login page resulted in UI freezing, framework assertion failures, or blank rendering.
 - Diagnosed the issue using live runtime inspection (Chrome DevTools Protocol WebSocket on port 50587, backend process at PID 8212, MySQL database queries) rather than source speculation.
 - Pinpointed the root cause to unbounded horizontal layout constraints introduced by global button themes in `app_theme.dart`.
 - Fixed the theme definitions, added clean test dependency injection in `AdminShell` and `main.dart`, verified role-based access control (RBAC), and wrote comprehensive integration tests.
 
 ### 2. Root Cause Analysis
+
 - **Fatal Rendering Assertion:**
   Chrome DevTools logs captured:
   `BoxConstraints forces an infinite width. The offending constraints were: BoxConstraints(w=Infinity, 48.0<=h<=Infinity)`
@@ -10928,6 +11590,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   When an admin user authenticated (or when a valid stored session was restored upon launch), `main.dart` transitioned from `LoginScreen` to `AdminShell`. `AdminShell` immediately mounted `AdminDashboardScreen`, whose header contained an `OutlinedButton.icon('Làm mới')` inside a `Row`, causing an instant fatal crash.
 
 ### 3. Changes Implemented
+
 - **Global Button Themes (`lib/core/theme/app_theme.dart`):**
   - Replaced `Size.fromHeight(48)` with `Size(64, 48)` in both `elevatedButtonTheme` and `outlinedButtonTheme`.
   - Ensures a standard 48px height and Material-compliant 64px minimum width, allowing buttons inside `Row` or `Wrap` to size dynamically without unbounded constraints. Form submit buttons continue to expand properly via `Column(crossAxisAlignment: CrossAxisAlignment.stretch)`.
@@ -10937,6 +11600,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Verified that `AuthNotifier.login()` strictly rejects accounts with `role != 'ADMIN'`, displaying a clear security warning snackbar and preventing unauthorized session creation.
 
 ### 4. Verification & Testing
+
 - **Integration Test Suite (`test/login_flow_integration_test.dart`):**
   - Test 1: Empty submission triggers field validation errors.
   - Test 2: Invalid credentials display error snackbar without crashing.
@@ -10957,6 +11621,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - `GET http://localhost:8080/api/health` verified UP; live backend process remained uninterrupted.
 
 ### 5. Git Status
+
 - Report written: `docs/plans/17-admin-login-regression-fix-report.md`.
 - No commits or pushes performed; working tree clean and ready for user review.
 
@@ -10965,6 +11630,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-23] Fix Backend Admin Seed Duplicate Handle Startup Failure
 
 ### 1. Scope & Incident Summary
+
 - Investigated and resolved a fatal backend startup crash caused by:
   `DataIntegrityViolationException: Duplicate entry 'nam.admin' for key 'users.uk_users_handle'`
 - Identified root cause in `DataSeeder.java` where account pre-existence checks only inspected `username` and `email`, completely ignoring `handle` and existing admin account aliases (`username: "admin"` vs `"admin_master"`).
@@ -10972,6 +11638,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - Created `AdminSeedIdempotencyTest.java` with 4 comprehensive test scenarios, fixed test DB cleanup in `DataSeederTest.java`, and verified successful startup on the live MySQL `travel_planner` database without modifying pre-existing user data.
 
 ### 2. Root Cause Analysis
+
 - **Database State:**
   - Table `travel_planner.users` has 3 unique constraints: `uk_users_username`, `uk_users_email`, `uk_users_handle`.
   - Existing Admin user: `user_id = 578`, `username = "admin"`, `handle = "nam.admin"`, `email = "admin@gmail.com"`, `role = ADMIN`.
@@ -10983,6 +11650,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Because `handle` was ignored, the seeder executed `userRepository.save(def)` with `handle: "nam.admin"`, triggering the MySQL constraint collision.
 
 ### 3. Changes Implemented
+
 - **Idempotent User Resolution (`DataSeeder.java`):**
   - Implemented `resolveOrCreateSeedUser(User def)`:
     - Pre-checks all 3 unique constraints: `findByUsername`, `findByEmail`, `findByHandle`.
@@ -10998,6 +11666,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Handled foreign key constraints in test teardown using `SET FOREIGN_KEY_CHECKS = 0` / `1` when cleaning child tables (`post_reports`, `post_media`, `post_comments`, `post_likes`, `posts`, `media_assets`).
 
 ### 4. Verification & Testing
+
 - **New Test Suite (`AdminSeedIdempotencyTest.java`):**
   - Scenario 1 (Fresh database creates admin): PASS
   - Scenario 2 (Existing `nam.admin` / `admin` preserved without duplicate): PASS
@@ -11015,6 +11684,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Database row for User 578 remained 100% intact.
 
 ### 5. Git Status
+
 - Report written: `docs/plans/18-admin-seed-startup-fix-report.md`.
 - No commits or pushes performed; working tree clean and ready for user review.
 
@@ -11023,6 +11693,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-23] Fix Admin Login Session Immediately Redirecting Back to Login
 
 ### 1. Scope & Incident Summary
+
 - Investigated and resolved an issue where logging into Flutter Web Admin with valid `ADMIN` credentials briefly rendered the Admin Portal for 1–2 seconds before automatically redirecting back to `LoginScreen`.
 - Traced the exact HTTP request chain using Chrome DevTools Protocol (CDP) WebSocket inspection and backend network logging.
 - Identified the root cause in backend JWT revocation verification where pre-existing database accounts with `token_version = 0` caused issued tokens to carry `"tokenVersion": 0`, which was strictly rejected as invalid by `getTokenVersionFromToken(token)`.
@@ -11030,6 +11701,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - Verified live in Chrome that the admin session remains stable beyond 30 seconds, tabs navigate smoothly, browser reload restores session state from `localStorage`, logout cleanly ends the session, and unauthorized users remain strictly barred.
 
 ### 2. Root Cause Analysis
+
 - **Token Generation:**
   - Table `travel_planner.users` contained legacy rows with `token_version = 0`.
   - In `JwtTokenProvider.java`, `user.getTokenVersion() != null ? user.getTokenVersion() : 1` evaluated to `0` because `0 != null`.
@@ -11045,6 +11717,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - This invoked `AuthNotifier.handleSessionExpired()` -> `AuthNotifier.logout()`, clearing `localStorage` and resetting status to `unauthenticated`, snapping the UI back to `LoginScreen`.
 
 ### 3. Changes Implemented
+
 - **Backend Defensive Normalization:**
   - `JwtTokenProvider.java`: Guaranteed `(user.getTokenVersion() != null && user.getTokenVersion() > 0) ? user.getTokenVersion() : 1` when creating JWT claims.
   - `UserDetailsServiceImpl.java`: Ensured `effectiveTokenVersion = (user.getTokenVersion() != null && user.getTokenVersion() > 0) ? user.getTokenVersion() : 1` for `CustomUserDetails`.
@@ -11055,6 +11728,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - `admin_moderation_screen.dart`: Adjusted embedded top tab strip height from `Size.fromHeight(48)` to `Size.fromHeight(56)` to eliminate a 1px vertical render overflow on tabs with both icons and text labels.
 
 ### 4. Verification & Testing
+
 - **Chrome CDP Live Browser Verification:**
   - Unauthenticated access renders `LoginScreen`.
   - Admin login transitions to `AdminShell` and displays `AdminDashboardScreen` with live statistics (24 places, 4 posts, 0 pending reports, 18 media assets).
@@ -11071,6 +11745,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - `flutter build web`: **BUILD SUCCESS**.
 
 ### 5. Git Status
+
 - Report written: `docs/plans/19-admin-auth-session-redirect-fix-report.md`.
 - No commits or pushes performed; working tree clean and ready for user review.
 
@@ -11079,12 +11754,14 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-22] Keep Newly Submitted Root Replies Visible While Threads Stay Collapsed
 
 ### 1. Scope and Behavior
+
 - Applied the same collapsed-thread behavior to itinerary comments, activity comments, and community post comments.
 - Replying directly to a root comment no longer opens the thread or fetches its existing replies automatically.
 - After a successful direct reply, that new reply is shown immediately at the top of the collapsed thread. The existing replies remain hidden behind a `View N other replies` control and are fetched only when the user opens the thread.
 - Opening the thread merges the local preview with paginated API results without duplicating the submitted reply. Replies addressed to a child comment continue using the existing expanded-thread flow and preserve the immediate parent ID.
 
 ### 2. Files Changed
+
 - `frontend/mobile/lib/features/comments/presentation/comments_notifier.dart`: track a direct-reply preview per root and merge it with paginated reply results.
 - `frontend/mobile/lib/features/comments/presentation/widgets/itinerary_comments_section.dart`: keep root replies collapsed on reply selection and render the newly submitted reply preview.
 - `frontend/mobile/lib/features/social/presentation/widgets/post_comments_sheet.dart`: implement equivalent preview, lazy-loading, and reply-count behavior for post threads.
@@ -11092,6 +11769,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `frontend/mobile/test/features/social/post_comments_sheet_keyboard_test.dart`: cover collapsed post replies, deferred loading, and merging after expansion.
 
 ### 3. Verification
+
 - `flutter analyze` on the modified Dart implementation and focused tests: passed with no issues.
 - Focused Flutter tests for comments notifier, itinerary/activity comment threads, post comment sheet, and community post enhancements: all passed.
 - No backend, API, or database changes were needed.
@@ -11101,17 +11779,20 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-22] Show Activity Comment Counts in the Activities Tab
 
 ### 1. Scope and Behavior
+
 - Added an activity-specific `commentCount` to `ActivityResponse` and the Flutter `ActivityDetail` model.
 - The activity timeline button now displays `Bình luận hoạt động (N)` using the active comment count for that activity.
 - Activity comment counts are queried in a grouped repository query for itinerary/day list responses to avoid an N+1 query pattern. The itinerary detail is reloaded after closing the activity comments sheet so new or deleted comments are reflected in the activity tab.
 - No database schema change was required; the API response change is additive.
 
 ### 2. Files Changed
+
 - Backend: `ActivityResponse.java`, `CommentRepository.java`, `ItineraryServiceImpl.java`, and `ActivityLocationTest.java`.
 - Flutter: `activity_detail.dart`, `activity_timeline_item.dart`, `itinerary_detail_screen.dart`, `activity_detail_screen_test.dart`, and `activity_location_model_test.dart`.
 - Documentation: `docs/ai/03-api-contract.md` and `CODEBASE_GUIDE/07C-LICH-TRINH-ACTIVITY-MAP.md`.
 
 ### 3. Verification
+
 - Backend: `.\mvnw.cmd test -Dtest=ActivityLocationTest` passed (24 tests).
 - Flutter: `flutter analyze` on the five changed model/UI/test files passed with no issues.
 - Flutter tests: `activity_detail_screen_test.dart` and `activity_location_model_test.dart` passed (25 tests total).
@@ -11121,17 +11802,20 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-22] Activity Visit Tracking and Current-Location Google Maps Directions
 
 ### 1. Scope and Behavior
+
 - Added per-viewer activity visit state in `activity_visits`, keyed uniquely by user and activity. The backend returns only the authenticated viewer's own `visited` state; anonymous/legacy records default to false. Updates are idempotent and validate itinerary/day/activity access and parent-child IDs.
 - Added an authenticated right-swipe reveal action to the normal activity timeline. A tap sends the update; the UI updates optimistically and restores the prior state on failure. Reorder mode remains unchanged. Shared itinerary map markers render a check for visited stops and retain sequence numbers for unvisited stops.
 - Activity Detail now requests a foreground GPS fix and opens a free Google Maps directions URL to that activity's coordinate snapshot, falling back to its address/name when coordinates are absent. No Google Maps SDK or API key is used. Android/iOS foreground permission descriptions were added.
 - Selected `geolocator` 14.0.2 because 14.1.x requires `win32` 6.x, which conflicts with the project's existing secure-storage Windows dependency. Dependency resolution succeeded.
 
 ### 2. Files Changed
+
 - Backend: `ActivityVisit.java`, `ActivityVisitRepository.java`, `UpdateActivityVisitRequest.java`, `ActivityVisitResponse.java`, `ActivityResponse.java`, `ItineraryService.java`, `ItineraryServiceImpl.java`, `ItineraryController.java`, `ActivityLocationTest.java`, `TestDatabaseCleaner.java`.
 - Flutter: `activity_detail.dart`, `itinerary_day_detail.dart`, `itinerary_crud_repository.dart`, `itinerary_detail_notifier.dart`, `activity_visit_swipe_action.dart`, `itinerary_day_card.dart`, `activity_timeline_item.dart`, `itinerary_detail_screen.dart`, `activity_detail_screen.dart`, `navigation_launcher_helper.dart`, `itinerary_map_helper.dart`, `map_marker_builder.dart`, `device_location_service.dart`, visit-tracking/map/activity tests, Android Manifest, iOS Info.plist, `pubspec.yaml` and `pubspec.lock`.
 - Documentation: visit tracking/Google Maps implementation plan, API contract, itinerary/map CODEBASE_GUIDE entry.
 
 ### 3. Verification
+
 - Backend: `backend/.\mvnw.cmd -Dtest=ActivityLocationTest test` passed (27 tests, 0 failures/errors), including private access grant and revocation checks.
 - Flutter: focused visit, activity detail/model, map, route and activity management regression selection passed (120 tests).
 - Scoped `flutter analyze` over changed Dart source and tests passed with no issues. Whole-project `flutter analyze` reports only two existing deprecation infos in `report_post_dialog.dart` (`Radio.groupValue` and `Radio.onChanged`).
@@ -11158,6 +11842,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-23] Web Admin Portal UI Refactoring – Professional SaaS / ERP Dashboard
 
 ### 1. Scope and Design Invariants
+
 - Refactored the entire Flutter Web Admin interface from an AI-generated/template aesthetic into a clean, utilitarian, data-dense **Professional SaaS / ERP Admin Dashboard**.
 - Strictly UI-only refactoring: zero backend code modifications, zero database schema or API endpoint adjustments, zero alterations to navigation order, tab grouping, or RBAC guards.
 - Specific elements removed per product specification:
@@ -11171,6 +11856,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Metric stat tiles with high visual clarity, large numeric displays (24px bold), and click-through callbacks to respective admin modules.
 
 ### 2. Files Changed
+
 - `Travel_Planner/frontend/web/lib/features/layout/presentation/widgets/admin_sidebar.dart`: Removed user profile footer, preserved collapse toggle, tightened navigation density and typography.
 - `Travel_Planner/frontend/web/lib/features/layout/presentation/widgets/admin_header.dart`: Reduced height to 52px, implemented compact breadcrumbs, inline health pill, profile chip, and logout action.
 - `Travel_Planner/frontend/web/lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart`: Removed Quick Actions & System Status cards, modernized header row and metric tiles.
@@ -11180,6 +11866,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `Travel_Planner/docs/plans/21-admin-ui-non-ai-refactor-report.md`: Detailed audit and refactoring documentation.
 
 ### 3. Verification
+
 - `flutter test` in `frontend/web`: 67/67 tests passed (`All tests passed!`).
 - `flutter analyze` in `frontend/web`: Zero warnings, zero errors (`No issues found!`).
 - `flutter build web --dart-define=API_BASE_URL=http://localhost:8080`: Successfully compiled (`√ Built build\web`).
@@ -11190,10 +11877,11 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-23] Web Admin UI Rework – Second Design Pass & Nested Tab Navigation Fix
 
 ### 1. Scope, Root Cause Investigation, and Architecture Fixes
+
 - **Nested Tab & Report Navigation Bug Investigation:**
-  - *Symptom:* Selecting the "Quản lý báo cáo" (Reports) sidebar item updated the breadcrumbs to `Admin / QUẢN LÝ CỘNG ĐỒNG / Quản lý báo cáo`, but the child tab "Bài viết" remained selected and the posts table was erroneously displayed.
-  - *Root Cause:* `AdminShell._buildCurrentContent()` instantiated `AdminModerationScreen` for `posts`, `reports`, and `media` without distinct `Key` identifiers. Flutter recycled the existing `State` object (`_AdminModerationScreenState`), while `_tabController.animateTo(...)` did not synchronously align the active tab index on screen mount. Furthermore, nested tab bar touches lacked two-way notification back to `AdminShell`.
-  - *Fix:*
+  - _Symptom:_ Selecting the "Quản lý báo cáo" (Reports) sidebar item updated the breadcrumbs to `Admin / QUẢN LÝ CỘNG ĐỒNG / Quản lý báo cáo`, but the child tab "Bài viết" remained selected and the posts table was erroneously displayed.
+  - _Root Cause:_ `AdminShell._buildCurrentContent()` instantiated `AdminModerationScreen` for `posts`, `reports`, and `media` without distinct `Key` identifiers. Flutter recycled the existing `State` object (`_AdminModerationScreenState`), while `_tabController.animateTo(...)` did not synchronously align the active tab index on screen mount. Furthermore, nested tab bar touches lacked two-way notification back to `AdminShell`.
+  - _Fix:_
     - Assigned explicit `ValueKey`s (`tab_posts`, `tab_reports`, `tab_media`) to `AdminModerationScreen` instances in `AdminShell`.
     - Added direct index assignment `_tabController.index = widget.initialTabIndex` on widget updates for deterministic synchronization.
     - Added two-way navigation callback `onNavigateTab` so clicking nested tabs in `AdminTabBar` immediately updates `_currentTab` in `AdminShell`, perfectly synchronizing the sidebar, breadcrumbs, and view.
@@ -11211,6 +11899,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Polished wide-layout list and details preview pane with embedded `WebMapView`.
 
 ### 2. Files Changed
+
 - `Travel_Planner/frontend/web/lib/shared/widgets/admin_page_header.dart`: New shared flat page header.
 - `Travel_Planner/frontend/web/lib/shared/widgets/admin_toolbar.dart`: New shared toolbar component.
 - `Travel_Planner/frontend/web/lib/shared/widgets/admin_status_badge.dart`: New shared semantic status badge.
@@ -11223,6 +11912,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `Travel_Planner/docs/plans/22-admin-ui-second-redesign-report.md`: Comprehensive audit and redesign report.
 
 ### 3. Verification
+
 - `flutter test` across all 67 web tests: **67/67 passed** (`All tests passed!`).
 - `flutter analyze` in `frontend/web`: **No issues found** (0 errors, 0 warnings).
 - `flutter build web --dart-define=API_BASE_URL=http://localhost:8080`: Successfully compiled (`√ Built build\web`).
@@ -11233,6 +11923,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-23] Web Admin Navigation Refactor – Text-Only Sidebar & Unified Screen Navigation
 
 ### 1. Scope, Design Decisions, and Architecture
+
 - **Text-Only Sidebar Implementation:**
   - Completely eliminated all decorative and functional icons across group headers, menu items, and brand logo headers.
   - Replaced icon branding with clean typography: bold uppercase brand title `TRAVEL PLANNER` and subtitle `Admin Portal`.
@@ -11240,14 +11931,14 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Retained chevrons (`Icons.expand_more` / `Icons.chevron_right`) strictly as interactive dropdown expand/collapse indicators and collapse toggle.
 - **Hierarchical Menu Structure (Dropdowns vs. Standalone):**
   - **Type A (Dropdown/Accordion):** Structured parent-child groups:
-    - *Quản lý cộng đồng*: hosts *Kiểm duyệt bài viết* (`AdminTab.posts`), *Quản lý báo cáo* (`AdminTab.reports`), and *Quản lý người dùng* (`AdminTab.users`).
-    - *Quản lý nội dung*: hosts *Quản lý Media* (`AdminTab.media`) and *Khu vực hành chính* (`AdminTab.administrativeAreas`).
-    - *Hệ thống*: hosts *Nhật ký hoạt động* (`AdminTab.auditLogs`) and *Cài đặt hệ thống* (`AdminTab.settings`).
+    - _Quản lý cộng đồng_: hosts _Kiểm duyệt bài viết_ (`AdminTab.posts`), _Quản lý báo cáo_ (`AdminTab.reports`), and _Quản lý người dùng_ (`AdminTab.users`).
+    - _Quản lý nội dung_: hosts _Quản lý Media_ (`AdminTab.media`) and _Khu vực hành chính_ (`AdminTab.administrativeAreas`).
+    - _Hệ thống_: hosts _Nhật ký hoạt động_ (`AdminTab.auditLogs`) and _Cài đặt hệ thống_ (`AdminTab.settings`).
     - Includes automatic expansion when any child item is activated, plus pending reports counter badges on parent when collapsed.
   - **Type B (Standalone Menu Items):** Direct 1-level items for independent modules:
-    - *Dashboard* (`AdminTab.dashboard`)
-    - *Quản lý địa điểm* (`AdminTab.places`)
-    - *Quản lý lịch trình* (`AdminTab.itineraries`)
+    - _Dashboard_ (`AdminTab.dashboard`)
+    - _Quản lý địa điểm_ (`AdminTab.places`)
+    - _Quản lý lịch trình_ (`AdminTab.itineraries`)
 - **Decomposition of Nested Function Tabs into Dedicated Standalone Screens:**
   - Completely eliminated internal multi-page tabs (`AdminTabBar` / `TabController` / `TabBarView`) used as a multi-feature host in `AdminModerationScreen`.
   - Created 3 standalone, dedicated screens:
@@ -11258,6 +11949,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Preserved `AdminModerationScreen` as a backward-compatible delegation wrapper and exported all independent screens.
 
 ### 2. Files Changed
+
 - `Travel_Planner/frontend/web/lib/features/layout/presentation/widgets/admin_sidebar.dart`: Text-only design, Type A dropdowns with auto-expansion, Type B standalone items, and badge notifications.
 - `Travel_Planner/frontend/web/lib/features/layout/presentation/screens/admin_shell.dart`: Mapped `AdminTab` 1:1 to dedicated standalone screens.
 - `Travel_Planner/frontend/web/lib/features/moderation/presentation/screens/admin_posts_screen.dart`: New standalone screen for Post Moderation.
@@ -11268,6 +11960,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `Travel_Planner/docs/plans/23-admin-sidebar-navigation-refactor-report.md`: Comprehensive audit and refactoring documentation.
 
 ### 3. Verification
+
 - `flutter test` across all web tests: **68/68 passed** (`All tests passed!`).
 - `flutter analyze` in `frontend/web`: **No issues found** (0 errors, 0 warnings).
 - `flutter build web --dart-define=API_BASE_URL=http://localhost:8080`: Successfully compiled (`√ Built build\web` in 72.4s).
@@ -11278,6 +11971,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-23] Web Admin Navigation – Flat Text-Only Sidebar & URL/Route Synchronization
 
 ### 1. Scope, Design Decisions, and Architecture
+
 - **Elimination of All Sidebar Dropdowns:**
   - Removed all parent/child dropdown hierarchy (`_buildDropdownParent`), accordion behaviors, and expand/collapse chevrons.
   - Flatted the entire navigation structure into a direct, single-level list of tabs organized under static category headers.
@@ -11294,6 +11988,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Confirmed 1:1 mapping between each sidebar tab and its standalone screen without nested navigation tabs (`AdminPostsScreen`, `AdminReportsScreen`, `AdminPlacesScreen`, `AdminMediaScreen`, `AdminDashboardScreen`).
 
 ### 2. Files Changed
+
 - `Travel_Planner/frontend/web/lib/features/layout/presentation/widgets/admin_sidebar.dart`: Flat text-only sidebar without dropdowns or icons.
 - `Travel_Planner/frontend/web/lib/features/layout/domain/admin_tab.dart`: Added `routePath` and `AdminTab.fromRoute` resolution.
 - `Travel_Planner/frontend/web/lib/features/layout/presentation/screens/admin_shell.dart`: Added browser URL resolution on init and synchronization via `SystemNavigator`.
@@ -11302,6 +11997,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `Travel_Planner/docs/plans/24-admin-flat-sidebar-route-sync-report.md`: Detailed audit and refactoring report.
 
 ### 3. Verification
+
 - `flutter test` across all web tests: **69/69 passed** (`All tests passed!`).
 - `flutter analyze` in `frontend/web`: **No issues found** (0 errors, 0 warnings).
 - `flutter build web --dart-define=API_BASE_URL=http://localhost:8080`: Successfully compiled (`√ Built build\web` in 114.5s).
@@ -11312,18 +12008,19 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-23] Web Admin Navigation – Consistent SaaS Icon Integration for Sidebar Tabs
 
 ### 1. Scope, Design Decisions, and Architecture
+
 - **Icon Integration for Existing Sidebar Tabs:**
   - Integrated high-legibility Material outlined and filled icons for all 10 existing tabs:
-    - *Dashboard*: `Icons.dashboard_outlined` / `Icons.dashboard`
-    - *Kiểm duyệt bài viết*: `Icons.article_outlined` / `Icons.article`
-    - *Quản lý báo cáo*: `Icons.report_problem_outlined` / `Icons.report_problem`
-    - *Quản lý người dùng*: `Icons.people_outline` / `Icons.people`
-    - *Quản lý địa điểm*: `Icons.place_outlined` / `Icons.place`
-    - *Quản lý lịch trình*: `Icons.map_outlined` / `Icons.map`
-    - *Quản lý Media*: `Icons.perm_media_outlined` / `Icons.perm_media`
-    - *Khu vực hành chính*: `Icons.location_city_outlined` / `Icons.location_city`
-    - *Nhật ký hoạt động*: `Icons.receipt_long_outlined` / `Icons.receipt_long`
-    - *Cài đặt*: `Icons.settings_outlined` / `Icons.settings`
+    - _Dashboard_: `Icons.dashboard_outlined` / `Icons.dashboard`
+    - _Kiểm duyệt bài viết_: `Icons.article_outlined` / `Icons.article`
+    - _Quản lý báo cáo_: `Icons.report_problem_outlined` / `Icons.report_problem`
+    - _Quản lý người dùng_: `Icons.people_outline` / `Icons.people`
+    - _Quản lý địa điểm_: `Icons.place_outlined` / `Icons.place`
+    - _Quản lý lịch trình_: `Icons.map_outlined` / `Icons.map`
+    - _Quản lý Media_: `Icons.perm_media_outlined` / `Icons.perm_media`
+    - _Khu vực hành chính_: `Icons.location_city_outlined` / `Icons.location_city`
+    - _Nhật ký hoạt động_: `Icons.receipt_long_outlined` / `Icons.receipt_long`
+    - _Cài đặt_: `Icons.settings_outlined` / `Icons.settings`
 - **SaaS / ERP Visual Consistency:**
   - Standardized icon size to 18px in expanded mode and 20px in collapsed mode.
   - Consistent 10px horizontal gap between icon and title text.
@@ -11335,11 +12032,13 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - No changes to other functional areas, backend APIs, or page layouts.
 
 ### 2. Files Changed
+
 - `Travel_Planner/frontend/web/lib/features/layout/presentation/widgets/admin_sidebar.dart`: Integrated uniform icons across all menu items in expanded and collapsed modes.
 - `Travel_Planner/frontend/web/test/admin_portal_layout_test.dart`: Updated widget tests to verify icon rendering and collapsed mode badges.
 - `Travel_Planner/docs/plans/25-admin-sidebar-icons-integration-report.md`: Detailed audit and icon integration report.
 
 ### 3. Verification
+
 - `flutter test` across all web tests: **69/69 passed** (`All tests passed!`).
 - `flutter analyze` in `frontend/web`: **No issues found** (0 errors, 0 warnings).
 - `flutter build web --dart-define=API_BASE_URL=http://localhost:8080`: Successfully compiled (`√ Built build\web` in 78.9s).
@@ -11350,14 +12049,15 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-23] Web Admin Portal – Comprehensive Design System Specification (UI/UX Pro Max)
 
 ### 1. Scope, Design Decisions, and Architecture
+
 - **Design Intelligence & Style Selection:**
   - Applied the **UI/UX Pro Max Skill** to analyze and establish a dedicated Design System for the Flutter Web Admin Portal.
   - Selected the **Professional Enterprise SaaS Admin / Minimalism & Swiss Style** pattern:
-    - *Canvas-first pure white floor* (`#FFFFFF`) to ensure sharp data contrast and minimize fatigue during prolonged operational sessions.
-    - *Data-dense, content-focused layout* replacing decorative consumer elements with 1px hairlines (`#E2E8F0`), purposeful whitespace, and clear typographic hierarchy.
-    - *Preservation of Core Brand Palette:* Formulated a comprehensive palette maintaining **Teal (`#0D9488`)** as the primary enterprise accent and **Orange (`#F97316`)** as the secondary attention/pending moderation accent.
-    - *Strict micro-radius hierarchy:* Replaced consumer-style pill and bubble geometries with a disciplined 4px radius scale (0px sharp containers, 2px micro-tags, 4px buttons/inputs/badges, max 6px dialogs).
-    - *Zero decorative shadows:* Elevation 0 across all panels and tables; functional micro-shadows reserved solely for floating popovers and modals.
+    - _Canvas-first pure white floor_ (`#FFFFFF`) to ensure sharp data contrast and minimize fatigue during prolonged operational sessions.
+    - _Data-dense, content-focused layout_ replacing decorative consumer elements with 1px hairlines (`#E2E8F0`), purposeful whitespace, and clear typographic hierarchy.
+    - _Preservation of Core Brand Palette:_ Formulated a comprehensive palette maintaining **Teal (`#0D9488`)** as the primary enterprise accent and **Orange (`#F97316`)** as the secondary attention/pending moderation accent.
+    - _Strict micro-radius hierarchy:_ Replaced consumer-style pill and bubble geometries with a disciplined 4px radius scale (0px sharp containers, 2px micro-tags, 4px buttons/inputs/badges, max 6px dialogs).
+    - _Zero decorative shadows:_ Elevation 0 across all panels and tables; functional micro-shadows reserved solely for floating popovers and modals.
 - **Specification Documentation:**
   - Authored a comprehensive technical blueprint at `Travel_Planner/docs/plans/admin-design-system.md` covering:
     1. Selected design philosophy and contrast with mobile consumer UX.
@@ -11372,10 +12072,12 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Only UX analysis and design system documentation were performed. No frontend source code, backend APIs, business logic, or database schemas were modified. No Git commits or pushes were executed.
 
 ### 2. Files Created & Modified
+
 - `Travel_Planner/docs/plans/admin-design-system.md`: Full design system specification and implementation guide.
 - `Travel_Planner/docs/ai/09-development-log.md`: Appended session entry documenting the design system audit and specification.
 
 ### 3. Verification
+
 - Verified that all proposed tokens fulfill WCAG 2.1 AA contrast requirements.
 - Verified that `Travel_Planner/docs/plans/admin-design-system.md` covers all user requirements, design tokens, blueprints, and implementation phases.
 - Git working tree verified clean with zero unauthorized backend, API, or frontend code modifications.
@@ -11385,11 +12087,12 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-23] Web Admin Portal – Design System Implementation (Phase 1 & 2: Tokens, Theme & Shared Components)
 
 ### 1. Scope, Design Decisions, and Architecture
+
 - **Enterprise Design Tokens & WCAG 2.1 AA Compliance:**
   - Standardized `AppColors` in `frontend/web/lib/core/theme/app_colors.dart` with Swiss Minimalist palette:
-    - *Primary Teal Token*: Calibrated to **Teal 700 (`#0F766E`)** to strictly satisfy the WCAG 2.1 AA contrast threshold of 4.5:1 for normal white text (measured at **5.60 : 1**).
-    - *Secondary Orange Token*: Calibrated to **Orange 600 (`#EA580C`)** and **Orange 700 (`#C2410C`)** for high-contrast attention badges and pending moderation states (6.3:1 contrast on `#FFF7ED`).
-    - *Neutral Slate Tokens*: White canvas (`#FFFFFF`), subtle surface (`#F8FAFC`), 1px hairlines (`#E2E8F0`), strong border (`#CBD5E1`), deep ink (`#0F172A`, 18.2:1 contrast), body (`#334155`), and muted (`#64748B`, 4.85:1 contrast).
+    - _Primary Teal Token_: Calibrated to **Teal 700 (`#0F766E`)** to strictly satisfy the WCAG 2.1 AA contrast threshold of 4.5:1 for normal white text (measured at **5.60 : 1**).
+    - _Secondary Orange Token_: Calibrated to **Orange 600 (`#EA580C`)** and **Orange 700 (`#C2410C`)** for high-contrast attention badges and pending moderation states (6.3:1 contrast on `#FFF7ED`).
+    - _Neutral Slate Tokens_: White canvas (`#FFFFFF`), subtle surface (`#F8FAFC`), 1px hairlines (`#E2E8F0`), strong border (`#CBD5E1`), deep ink (`#0F172A`, 18.2:1 contrast), body (`#334155`), and muted (`#64748B`, 4.85:1 contrast).
     - Added structured tokens for `AppSpacing` (4px grid), `AppRadius` (2px-6px disciplined micro-radius, eliminating pill geometry), `AppHeights` (standard 52px header, 46px toolbar, 38px table header, 44px rows, 36px buttons), and `AppTypography` (8-step scale).
 - **Global Theme Standardization (`app_theme.dart`):**
   - Updated `AppTheme.lightTheme` with `DialogThemeData`, `DataTableThemeData`, `InputDecorationTheme` (4px radius, 1.5px Teal focus border), `ElevatedButtonTheme` (36px height, 4px radius, 0 elevation), and `OutlinedButtonTheme`.
@@ -11407,6 +12110,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Zero backend, database, or API changes. Zero routing modifications. No Git commits or pushes executed.
 
 ### 2. Files Changed & Created
+
 - `Travel_Planner/frontend/web/lib/core/theme/app_colors.dart`: Added tokens for colors, spacing, radius, heights, and typography.
 - `Travel_Planner/frontend/web/lib/core/theme/app_theme.dart`: Synchronized ThemeData with design tokens.
 - `Travel_Planner/frontend/web/lib/shared/widgets/admin_page_header.dart`: Standardized to flat Swiss layout.
@@ -11422,6 +12126,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `Travel_Planner/docs/plans/26-admin-design-system-shared-components-report.md`: Detailed technical implementation report.
 
 ### 3. Verification
+
 - `flutter analyze` in `frontend/web`: **No issues found** (0 errors, 0 warnings).
 - `flutter test` across all web tests: **80/80 passed** (`All tests passed!`).
 - Automated WCAG 2.1 AA verification: Text on Teal button = **5.60:1** (passes $\ge 4.5:1$ threshold); Ink on white = **18.20:1**.
@@ -11433,6 +12138,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-23] Web Admin Portal – Design System Implementation (Phase 2: Admin Shell & Operations Dashboard)
 
 ### 1. Scope, Design Decisions, and Architecture
+
 - **Objective & Architectural Focus:**
   - Applied the standardized Design System to production interface components, focusing on the **Admin Shell** (`admin_shell.dart`, `admin_sidebar.dart`, `admin_header.dart`, `placeholder_feature_view.dart`) and the **Operations Dashboard** (`admin_dashboard_screen.dart`).
   - Aligned the entire administrative experience with the **Professional Enterprise SaaS / ERP Admin (Minimalism & Swiss Style)** philosophy: pure white `#FFFFFF` canvas, 1px `#E2E8F0` hairlines, 4px grid rhythm, zero decorative gradients, no unnecessary card nesting, and strict data density.
@@ -11445,8 +12151,8 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - `Page Header`: Integrated flat `AdminPageHeader` with personalized administrator greeting, real-time last-refreshed timestamp (`Cập nhật: HH:mm:ss`), and quick `[Làm mới]` refresh button. Wrapped in adaptive stacking for viewports `< 960px`.
   - `Unified SaaS Metric Strip`: Connected 4 live metrics from backend APIs: Places (`/api/admin/places`), Posts (`/api/admin/community/posts`), Pending Reports (`/api/admin/community/reports?status=PENDING`), and Media Assets (`/api/admin/media-assets`). Responsive border-divided strip on wide screens (`>= 900px`) and 2x2 grid on narrower viewports. Each cell functions as an instant navigation target.
   - `Two-column Operational Workspaces`:
-    - *Left Panel (Pending Reports)*: Renders real incoming moderation reports with `#reportId`, violation reason, target `#postId`, `@reporter`, and direct `[Xử lý]` action button navigating to `AdminTab.reports`.
-    - *Right Panel (Recent Posts)*: Renders real community submissions with author avatar initials, handle, content snippet, media count, `AdminStatusBadge`, and `[Xem tất cả →]` navigation button.
+    - _Left Panel (Pending Reports)_: Renders real incoming moderation reports with `#reportId`, violation reason, target `#postId`, `@reporter`, and direct `[Xử lý]` action button navigating to `AdminTab.reports`.
+    - _Right Panel (Recent Posts)_: Renders real community submissions with author avatar initials, handle, content snippet, media count, `AdminStatusBadge`, and `[Xem tất cả →]` navigation button.
   - `Bottom Telemetry Strip`: Live health telemetry bar reporting backend status (`travel-planner-backend`, `UP`), server timestamp, and round-trip status.
   - `Data States`: Seamlessly handles Loading (Teal spinner on white), Empty (pragmatic notice), and Error (contextual alert banner with `[Thử lại]` retry mechanism).
 - **Zero Fake Data Policy & Backend Boundary Compliance:**
@@ -11454,6 +12160,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - No backend, API, database, or routing modifications were made. No Git commits or pushes were executed.
 
 ### 2. Files Changed & Created
+
 - `Travel_Planner/frontend/web/lib/features/layout/presentation/screens/admin_shell.dart`: Container polish, responsive auto-collapse, and Access Denied refactoring.
 - `Travel_Planner/frontend/web/lib/features/layout/presentation/widgets/admin_sidebar.dart`: Active tab indicator, badge styling, subpixel overflow protection during collapse/expand animation.
 - `Travel_Planner/frontend/web/lib/features/layout/presentation/widgets/admin_header.dart`: Flat breadcrumbs with horizontal scroll protection, semantic telemetry status badge.
@@ -11465,6 +12172,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `Travel_Planner/docs/ai/09-development-log.md`: Development log updated.
 
 ### 3. Verification & Execution Results
+
 - `flutter analyze` in `frontend/web`: **No issues found!** (ran in 2.5s, 0 errors, 0 warnings).
 - `flutter test` across all web tests: **83/83 passed!** (All tests passed, 0 failures, 0 regressions).
 - `flutter test test/admin_dashboard_phase2_test.dart`: **3/3 passed!** (Real data rendering, error retry banner, and auto-collapse responsive behavior).
@@ -11476,6 +12184,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## [2026-11-23] Web Admin Portal – Design System Implementation (Phase 3: Post Moderation & Reports)
 
 ### 1. Scope, Design Decisions, and Architecture
+
 - **Objective & Architectural Focus:**
   - Applied the standardized Design System to the community moderation workspaces: **Post Moderation** (`admin_posts_screen.dart`) and **Reports Management** (`admin_reports_screen.dart`).
   - Strengthened the **Professional Enterprise SaaS / ERP Admin (Minimalism & Swiss Style)** architecture:
@@ -11507,6 +12216,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - No Git commits or pushes were executed.
 
 ### 2. Files Changed & Created
+
 - `Travel_Planner/frontend/web/lib/features/moderation/data/moderation_repository.dart`: Added `AdminPageResponse<T>`, `getPostsPaged`, and `getReportsPaged`.
 - `Travel_Planner/frontend/web/lib/features/moderation/data/models/admin_post_model.dart`: Enhanced author parser for fallback `displayName`.
 - `Travel_Planner/frontend/web/lib/features/moderation/presentation/screens/admin_posts_screen.dart`: Complete redesign with `AdminDataTable`, `AdminDialog`, and server-side pagination.
@@ -11516,6 +12226,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `Travel_Planner/docs/ai/09-development-log.md`: Development log updated.
 
 ### 3. Verification & Execution Results
+
 - `flutter analyze` in `frontend/web`: **No issues found!** (ran in 1.4s, 0 errors, 0 warnings).
 - `flutter test` across all web tests: **88/88 passed!** (All tests passed, 0 failures, 0 regressions).
 - `flutter test test/admin_moderation_phase3_test.dart`: **5/5 passed!** (Server-side pagination, status filters, hide/restore/purge actions, resolve/dismiss actions, error banner retry, and route independence).
@@ -11523,19 +12234,12 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `flutter build web --dart-define=API_BASE_URL=http://localhost:8080`: Successfully compiled (`√ Built build\web`).
 - Git status verified (no commits, no pushes).
 
-
-
-
-
-
-
-
-
 ---
 
 ## 21. Session Entry: Admin Design System – Phase 4: Media Management Implementation (2026-11-23)
 
 ### 1. Goals & Scope Accomplished
+
 - **Media Management Redesign (`Travel_Planner/frontend/web/lib/features/moderation/presentation/screens/admin_media_screen.dart`):**
   - Fully transformed from an ad-hoc layout to the unified **Professional Enterprise SaaS / ERP Admin (Minimalism & Swiss Style)** architecture.
   - `#FFFFFF` canvas, 1px `#E2E8F0` hairline borders, 4px micro-radius (`AppRadius.sm`), Teal `#0F766E` primary brand accent, and high-contrast semantic badges conforming to WCAG 2.1 AA.
@@ -11561,6 +12265,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - No Git commits or pushes were executed.
 
 ### 2. Files Changed & Created
+
 - `Travel_Planner/frontend/web/lib/features/moderation/data/moderation_repository.dart`: Added `getMediaAssetsPaged` with `AdminPageResponse<AdminMediaAssetModel>`.
 - `Travel_Planner/frontend/web/lib/features/moderation/presentation/screens/admin_media_screen.dart`: Complete redesign with `AdminDataTable`, Gallery Grid, `AdminDialog`, and server-side pagination.
 - `Travel_Planner/frontend/web/lib/features/layout/presentation/screens/admin_shell.dart`: Supplied `ModerationRepository(apiClient: _apiClient)` to child screens (`posts`, `reports`, `media`).
@@ -11569,6 +12274,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `Travel_Planner/docs/ai/09-development-log.md`: Development log updated.
 
 ### 3. Verification & Execution Results
+
 - `flutter analyze` in `frontend/web`: **No issues found!** (ran in 1.5s, 0 errors, 0 warnings, 0 lints).
 - `flutter test` across all web tests: **94/94 passed!** (All tests passed, 0 failures, 0 regressions).
 - `flutter test test/admin_media_phase4_test.dart`: **6/6 passed!**
@@ -11583,6 +12289,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## 22. Session Entry: Admin Design System – Phase 5: Places Management Implementation (2026-11-23)
 
 ### 1. Goals & Scope Accomplished
+
 - **Places Management Redesign (`Travel_Planner/frontend/web/lib/features/locations/presentation/screens/admin_places_screen.dart`):**
   - Completely replaced the legacy split-view (table + side map) with a high-density, full-width **Professional Enterprise SaaS / ERP Admin (Minimalism & Swiss Style)** layout.
   - Pure `#FFFFFF` canvas, 1px `#E2E8F0` borders, 4px micro-radius (`AppRadius.sm`), Teal `#0F766E` primary CTA, and WCAG 2.1 AA compliant semantic status badges.
@@ -11607,6 +12314,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - No Git commits or pushes were executed.
 
 ### 2. Files Changed & Created
+
 - `Travel_Planner/frontend/web/lib/features/locations/data/models/place_model.dart`: Added `administrativeAreaName`, `createdAt`, `updatedAt`, `providerMappings` to `PlaceModel`; updated `CreatePlaceRequest`.
 - `Travel_Planner/frontend/web/lib/features/locations/data/place_repository.dart`: Added `getAdminPlacesPaged`.
 - `Travel_Planner/frontend/web/lib/features/locations/presentation/widgets/hide_place_dialog.dart`: Converted to `AdminDialog` with Swiss style warnings and `AdminStatusBadge`.
@@ -11619,6 +12327,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `Travel_Planner/docs/ai/09-development-log.md`: Development log updated.
 
 ### 3. Verification & Execution Results
+
 - `flutter analyze` in `frontend/web`: **No issues found!** (ran in 2.5s, 0 errors, 0 warnings, 0 lints).
 - `flutter test` across all web tests: **100/100 passed!** (All tests passed, 0 failures, 0 regressions).
 - `flutter test test/admin_places_phase5_test.dart`: **6/6 passed!**
@@ -11632,6 +12341,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## 23. Session Entry: Admin Design System – Phase 6: Remaining Admin Pages & Final Consistency Audit (2026-11-23)
 
 ### 1. Goals & Scope Accomplished
+
 - **Complete Route & Sidebar Inventory:**
   - Conducted an exhaustive inventory of all 11 Sidebar navigation items and their backing controllers in the Spring Boot backend (`Travel_Planner/Travel_Planner/controller/`).
   - Confirmed active operational domains: `dashboard`, `posts`, `reports`, `places`, `media`, and `profile`.
@@ -11660,6 +12370,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - No Git commits or pushes were executed.
 
 ### 2. Files Changed & Created
+
 - `Travel_Planner/frontend/web/lib/features/auth/presentation/screens/login_screen.dart`: Removed box-shadow, adjusted max-width and radius to 4px.
 - `Travel_Planner/frontend/web/lib/features/auth/presentation/screens/register_screen.dart`: Removed box-shadow, adjusted max-width and radius to 4px.
 - `Travel_Planner/frontend/web/lib/features/profile/presentation/screens/profile_screen.dart`: Injected `ProfileRepository`, replaced hardcoded status colors with semantic tokens, standardized 4px radius.
@@ -11670,6 +12381,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `Travel_Planner/docs/ai/09-development-log.md`: Development log updated.
 
 ### 3. Verification & Execution Results
+
 - `flutter analyze` in `frontend/web`: **No issues found!** (ran in 2.2s, 0 errors, 0 warnings, 0 lints).
 - `flutter test` across all web tests: **105/105 passed!** (All tests passed, 0 failures, 0 regressions).
 - `flutter test test/admin_phase6_final_consistency_test.dart`: **5/5 passed!**
@@ -11686,6 +12398,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## 24. Session Entry: Brand Identity Migration & Visual Redesign (2026-11-23)
 
 ### 1. Goals & Scope Accomplished
+
 - **Brand Identity Audit & Alignment:**
   - Audited `DESIGN.md`, `04-ui-design-system.md`, and `Travel_Planner/frontend/mobile/lib/core/theme/app_colors.dart`.
   - Replaced ad-hoc Teal (`#0F766E`) and Orange (`#EA580C`) palettes in Admin with official **Airbnb Rausch (`#FF385C`)** brand identity tokens.
@@ -11707,6 +12420,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - No Git commits or pushes were executed.
 
 ### 2. Files Changed & Created
+
 - `Travel_Planner/frontend/web/lib/core/theme/app_colors.dart`: Replaced Teal tokens with Rausch (`#FF385C`, `#E00B41`, `#FFF0F2`, `#FFD1DA`, `#D90740`).
 - `Travel_Planner/frontend/web/lib/features/layout/presentation/widgets/admin_sidebar.dart`: Updated brand mark to solid Rausch with white icon, and active tab styling to `#D90740`.
 - `Travel_Planner/frontend/web/lib/features/layout/presentation/widgets/admin_header.dart`: Updated active breadcrumb to `#D90740`.
@@ -11718,6 +12432,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `Travel_Planner/docs/ai/09-development-log.md`: Development log updated.
 
 ### 3. Verification & Execution Results
+
 - `flutter analyze` in `frontend/web`: **No issues found!** (ran in 1.5s, 0 errors, 0 warnings, 0 lints).
 - `flutter test` across all web tests: **110/110 passed!** (All tests passed, 0 failures, 0 regressions).
 - `flutter test test/admin_brand_visual_verification_test.dart`: **5/5 passed!**
@@ -11730,6 +12445,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## 25. Session Entry: Admin UI Refinement, Layout Bug Fix & Micro-Interactions (2026-11-23)
 
 ### 1. Goals & Scope Accomplished
+
 - **Eliminated Duplicate Page Titles:**
   - Removed independent trailing page title from `AdminHeader` breadcrumbs.
   - Designated `AdminPageHeader` as the sole authority for page titles, subtitles, record counts, and action buttons.
@@ -11759,6 +12475,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - No Git commits or pushes were executed.
 
 ### 2. Files Changed & Created
+
 - `Travel_Planner/frontend/web/lib/core/theme/app_colors.dart`: Added `primaryTint`, `primaryPressed`, `tableHover`, and semantic micro-radii in `AppRadius`.
 - `Travel_Planner/frontend/web/lib/core/theme/app_theme.dart`: Updated theme radius and button/input hover & pressed styles.
 - `Travel_Planner/frontend/web/lib/features/layout/presentation/widgets/admin_header.dart`: Removed trailing divider and duplicate page title from breadcrumbs.
@@ -11778,6 +12495,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `Travel_Planner/docs/ai/09-development-log.md`: Development log updated.
 
 ### 3. Verification & Execution Results
+
 - `flutter analyze` in `frontend/web`: **No issues found!** (0 errors, 0 warnings, 0 lints).
 - `flutter test` across all web tests: **129/129 passed!** (110 existing + 19 new refinement tests, 0 failures).
 - `flutter test test/admin_refinement_visual_verification_test.dart`: **19/19 passed!** (verified 1440×900, 1366×768, 1024×768, 768×1024).
@@ -11789,6 +12507,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## 26. Session Entry: Final Admin UI Polish – Hover, Layout, Actions & Comprehensive Vietnamese Localization (2026-11-23)
 
 ### 1. Goals & Scope Accomplished
+
 - **Diagnosed and Resolved Ineffective Hover Interactions on Real Browsers:**
   - Identified root causes: `AdminSidebar` was a `StatelessWidget` with text/icon styles strictly bound to `isSelected` without local state tracking; in `AdminDataTable`, missing `onSelectChanged` prevented Flutter from attaching `TableRowInkWell`.
   - Re-architected sidebar menu items into stateful `_SidebarMenuItem` tracking `_isHovered` via `MouseRegion(cursor: SystemMouseCursors.click)` and 150ms `AnimatedContainer` transitions with brand tint `#FFF7F8`, border `#FFD1DA`, and text/icon `#D90740`.
@@ -11816,6 +12535,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Zero git commits or pushes.
 
 ### 2. Files Changed & Created
+
 - `Travel_Planner/frontend/web/lib/core/theme/app_colors.dart`: Standardized `tableHover` to `Color(0xFFFFF7F8)`.
 - `Travel_Planner/frontend/web/lib/features/layout/presentation/widgets/admin_sidebar.dart`: `_SidebarMenuItem` with `MouseRegion`, 150ms hover, localized subtitle to `'Cổng quản trị'`.
 - `Travel_Planner/frontend/web/lib/features/layout/domain/admin_tab.dart`: Localized tab titles (`'Tổng quan'`, `'Nhật ký hoạt động'`).
@@ -11833,6 +12553,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `Travel_Planner/docs/ai/09-development-log.md`: Development log updated.
 
 ### 3. Verification & Execution Results
+
 - `flutter analyze` in `frontend/web`: **No issues found!** (ran in 6.5s, 0 errors, 0 warnings, 0 lints).
 - `flutter test` across all web tests: **129/129 passed!** (100% passing across 12 test suites, 0 failures).
 - `flutter build web --dart-define=API_BASE_URL=http://localhost:8080`: Clean production compilation (`√ Built build\web` in 147.9s).
@@ -11843,6 +12564,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## 27. Session Entry: Flutter Web Admin Subtle Hover Movement Refinement (2026-11-23 / 2026-11-24)
 
 ### 1. Goals & Scope Accomplished
+
 - **Transitioned from Color-Darkening Hover to Subtle Movement (Micro-translations):**
   - Replaced static background color changes and text darkening on hover with physics-based, smooth micro-translations (1.0–2.0px).
   - Maintained zero layout shifts, zero jitter, and strictly preserved the Airbnb Rausch color palette (`#FF385C`, `#D90740`, `#FFF7F8`, `#FFD1DA`).
@@ -11866,6 +12588,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Zero Git commits or pushes.
 
 ### 2. Files Changed & Created
+
 - `Travel_Planner/frontend/web/lib/shared/widgets/hover_movement.dart`: Reusable subtle movement widget and row hover tracker.
 - `Travel_Planner/frontend/web/lib/shared/widgets/app_primary_button.dart`: Integrated -1.5px button lift on hover.
 - `Travel_Planner/frontend/web/lib/shared/widgets/admin_data_table.dart`: Synchronized +1.5px row hover translation across cells with `RowHoverTracker`.
@@ -11880,6 +12603,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `Travel_Planner/docs/ai/09-development-log.md`: Development log updated.
 
 ### 3. Verification & Execution Results
+
 - `flutter analyze` in `frontend/web`: **No issues found!** (ran in 2.5s, 0 errors, 0 warnings, 0 lints).
 - `flutter test test/hover_movement_test.dart`: **3/3 passed!**
 - `flutter test` across all web tests: **132/132 passed!** (129 existing + 3 new motion tests, 0 failures).
@@ -11891,6 +12615,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## Session Date: 2026-11-24 — Comprehensive Admin Functionality Audit & 7-Phase Plan Refinement (Plan Refinement Only)
 
 ### 1. Overview & Scope (Read-Only Activity)
+
 - Conducted an exhaustive, independent audit and subsequent Plan Refinement of the entire Admin system across Spring Boot Backend (`Travel_Planner/backend`) and Flutter Web Admin (`Travel_Planner/frontend/web`).
 - Verified real-world codebase mechanics:
   - Confirmed `token_version` on `User` entity, `user_sessions` active session tracking, and triple-layer revocation enforcement in `JwtAuthenticationFilter` (`isSessionActive`, `tokenVersionFromJwt == currentDbVersion`, `userDetails.isEnabled() && userDetails.isAccountNonLocked()`).
@@ -11906,11 +12631,13 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - **Strict Compliance Rule:** Absolutely zero application source code, databases, migrations, or configurations were modified. No Git commits or pushes were made.
 
 ### 2. Deliverables Refined & Synchronized
+
 - `Travel_Planner/docs/plans/36-admin-functionality-comprehensive-audit.md`: Refined comprehensive audit report with actual authentication/session revocation verification and 7-phase alignment.
 - `Travel_Planner/docs/plans/37-admin-functionality-implementation-roadmap.md`: Restructured 7-phase detailed implementation roadmap with deep technical analyses (Auth, Authorization, DB/Migration, API Design, Testing Plans, Acceptance Criteria, Definition of Done).
 - `Travel_Planner/docs/plans/38-admin-functionality-traceability-matrix.md`: Updated 42-function end-to-end traceability matrix mapped across the 11-link chain to the 7-phase roadmap.
 
 ### 3. Next Steps & Recommendation
+
 - Await project owner review and formal approval of the refined 7-Phase Implementation Roadmap before proceeding with Phase 1 execution.
 
 ---
@@ -11918,6 +12645,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## Session Date: 2026-11-24 — Final Consistency Patch for Admin Roadmap (Architecture Decoupling & Consistency Hardening)
 
 ### 1. Hardening Scope & Decisions (Read-Only Activity)
+
 - Completed the final consistency patch across `36-admin-functionality-comprehensive-audit.md`, `37-admin-functionality-implementation-roadmap.md`, and `38-admin-functionality-traceability-matrix.md`.
 - **A. Traceability Matrix Math & Status Reconciliation:**
   - Audited all 42 functions across the 11-link chain:
@@ -11948,12 +12676,14 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Retention: 180 days active retention in `audit_logs`; older records archived to `audit_logs_archive` table by scheduled job; Admin queryable via extended date filter.
 
 ### 2. Files Updated
+
 - `Travel_Planner/docs/plans/36-admin-functionality-comprehensive-audit.md`: Hardened audit report with decoupled guard table and strict audit rules.
 - `Travel_Planner/docs/plans/37-admin-functionality-implementation-roadmap.md`: Hardened roadmap with decoupled `admin_role_guard`, `@Retryable` + `REQUIRES_NEW` proxy, and stable pagination.
 - `Travel_Planner/docs/plans/38-admin-functionality-traceability-matrix.md`: Corrected math to exactly 18 verified (42.86%), 1 refactor (2.38%), 23 planned (54.76%) = 42 (100.00%).
 - `Travel_Planner/docs/ai/09-development-log.md`: Development log updated.
 
 ### 3. Verification & Compliance
+
 - Confirmed zero changes to application source code (`backend/`, `frontend/mobile/`, `frontend/web/`), database migrations, or server configuration.
 
 ---
@@ -11961,6 +12691,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## Session Date: 2026-11-24 — Final Admin Plan: Last Technical Consistency Patch (Actor Re-validation, 2-Bean Proxy Boundary, 3-State Export Lifecycle)
 
 ### 1. Hardening Scope & Decisions (Read-Only Activity)
+
 - Completed the final technical consistency patch across `36-admin-functionality-comprehensive-audit.md`, `37-admin-functionality-implementation-roadmap.md`, and `38-admin-functionality-traceability-matrix.md`.
 - **A. Actor Re-validation After Mutex Lock:**
   - Enforced mandatory rule: Immediately after acquiring `SELECT ... FOR UPDATE` on `admin_role_guard`, the worker must reload the Actor entity from DB within the current transaction (`userRepository.findByUsername(actorUsername)`).
@@ -11993,12 +12724,14 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - `CorsFilter` handles browser HTTP `OPTIONS` preflight first (200 OK), followed by `JwtAuthenticationFilter` (populating `ROLE_ADMIN`), followed by `MaintenanceModeFilter` (evaluating authenticated admin bypass).
 
 ### 2. Files Updated
+
 - `Travel_Planner/docs/plans/36-admin-functionality-comprehensive-audit.md`: Hardened audit report.
 - `Travel_Planner/docs/plans/37-admin-functionality-implementation-roadmap.md`: Hardened roadmap with 2-bean proxy design, 8 integration tests, and 3-state export lifecycle.
 - `Travel_Planner/docs/plans/38-admin-functionality-traceability-matrix.md`: Traceability matrix aligned with 2-bean architecture, 8 tests, and 3-state export lifecycle (maintaining exact 42 functions: 18 verified, 1 refactor, 23 planned).
 - `Travel_Planner/docs/ai/09-development-log.md`: Development log updated.
 
 ### 3. Verification & Compliance
+
 - Confirmed zero changes to application source code (`backend/`, `frontend/mobile/`, `frontend/web/`), database migrations, or server configuration.
 - Ready for final project owner approval before Phase 1 implementation.
 
@@ -12007,6 +12740,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## Session Date: 2026-11-25 — Final Admin Approval: Last Edge-Case Patch (Concurrency Test Redesign, Admin Mutation Paths Verification, Database Down Resilience & Stream Lease Protection)
 
 ### 1. Hardening Scope & Decisions (Read-Only Activity)
+
 - Completed the final edge-case hardening patch across `36-admin-functionality-comprehensive-audit.md`, `37-admin-functionality-implementation-roadmap.md`, `38-admin-functionality-traceability-matrix.md`, and `09-development-log.md`.
 - **A. Concurrent Ban & Demote Test Redesign (`concurrentBanAndDemote_lastAdminProtected`):**
   - Eliminated ambiguity in test setup where actors or targets could unintentionally trigger anti-self-demotion or anti-self-ban checks.
@@ -12041,12 +12775,14 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Safety guarantee: HTTP response streaming has a hard gateway/client timeout $\le 10$ minutes. Since active streaming files are always younger than 10 minutes, the 2-hour cron sweep will never delete an in-flight export stream.
 
 ### 2. Files Updated
+
 - `Travel_Planner/docs/plans/36-admin-functionality-comprehensive-audit.md`: Updated with concurrency test setup (3 active admins), backend mutation paths audit, database-down boundary, and 2-hour file lease rules.
 - `Travel_Planner/docs/plans/37-admin-functionality-implementation-roadmap.md`: Updated Section 2.1, 2.4, Phase 2, and Phase 5 specifications.
 - `Travel_Planner/docs/plans/38-admin-functionality-traceability-matrix.md`: Aligned Row 7.3 and header with 4-tier failure handling and lease-based cron (preserving exact 42 functions: 18 verified, 1 refactor, 23 planned).
 - `Travel_Planner/docs/ai/09-development-log.md`: Appended session entry.
 
 ### 3. Verification & Compliance
+
 - Confirmed zero changes to application source code (`backend/`, `frontend/mobile/`, `frontend/web/`), database migrations, or server configuration.
 - Full architectural and security alignment achieved. Ready for implementation approval.
 
@@ -12055,11 +12791,13 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## Session Date: 2026-11-25 — Admin Phase 1 Implementation: Audit Trail Core (Backend Only)
 
 ### 1. Context & Scope
+
 - **Git Branch:** `feature/admin-audit-trail`
 - **Objective:** Implement Phase 1 (Audit Trail Core) on the Spring Boot backend per `docs/plans/36-admin-functionality-comprehensive-audit.md`, `docs/plans/37-admin-functionality-implementation-roadmap.md`, and `docs/plans/38-admin-functionality-traceability-matrix.md` (Traceability items `2.1` and `2.2`).
 - **Scope Boundaries Enforced:** Backend-only foundational layer. Zero Phase 2–7 endpoints or UI changes (`frontend/mobile/`, `frontend/web/` untouched). Zero direct public or admin REST controller endpoints exposed for audit log mutation.
 
 ### 2. Technical Architecture & Implementation Details
+
 1. **Immutable Append-Only Audit Persistence (`AuditLog`, `AuditLogRepository`):**
    - Created `AuditLog` JPA entity (`@Entity`, `@Immutable`, `updatable = false` on all columns) mapped to `audit_logs` with 5 indexes (`idx_audit_actor_created`, `idx_audit_action_created`, `idx_audit_target_created`, `idx_audit_created_at`, `idx_audit_correlation_id`).
    - Added `@PrePersist` policy validation and `@PreUpdate` / `@PreRemove` hooks throwing `UnsupportedOperationException` to forbid updates or deletes at the JPA lifecycle level.
@@ -12081,6 +12819,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Implemented `CorrelationIdFilter` (`MDC` propagation per request) and `AuditContextResolver` (resolving actor strictly from `SecurityContextHolder`, ignoring spoofed headers like `X-Actor-Id`/`X-Actor-Username`, rejecting unauthenticated/anonymous callers and mismatched `expectedActorUsername`, and resolving IP via `ClientIpResolver`).
 
 ### 3. Files Created
+
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/model/enums/AuditPolicy.java`
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/model/enums/AuditActionType.java`
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/model/enums/AuditTargetType.java`
@@ -12109,6 +12848,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - `Travel_Planner/backend/src/test/java/Travel_Planner/Travel_Planner/AuditLogRepositoryTest.java`
 
 ### 4. Verification & Test Results (Executed Against MySQL 8.0.37 `travel_planner_test`)
+
 - **Targeted Phase 1 Suite (`./mvnw test "-Dtest=DataMaskingUtilTest,AuditLogServiceTest,AuditLogMigrationRunnerTest,AuditLogRepositoryTest"`):**
   - `DataMaskingUtilTest`: **4 passed, 0 failed**
   - `AuditLogServiceTest`: **7 passed, 0 failed**
@@ -12120,6 +12860,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - Zero regressions across Authentication, Profile, Itinerary, Place, AdministrativeArea, Community, and Messaging test suites.
 
 ### 5. Next Steps
+
 - Review Phase 1 implementation and proceed to Phase 2 (User Management & Session Revocation) upon project owner approval.
 
 ---
@@ -12127,16 +12868,19 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 ## Session Date: 2026-11-25 — Phase 1 Production Migration Verification (`ddl-auto=validate`)
 
 ### 1. Verification Finding (Spring Boot Lifecycle)
+
 - Verified Spring Boot container initialization order: `LocalContainerEntityManagerFactoryBean` (`entityManagerFactory`) initializes and executes Hibernate `SchemaValidator` (`spring.jpa.hibernate.ddl-auto=validate` in `application-prod.properties`) during `AbstractApplicationContext.finishBeanFactoryInitialization()`, **before** `ApplicationRunner.run()` is invoked by `SpringApplication.callRunners()`.
 - Consequently, a standalone `ApplicationRunner` cannot create `audit_logs` in time when `ddl-auto=validate` runs on a fresh production database where `audit_logs` does not yet exist.
 
 ### 2. Solution Implemented (Without Flyway/Liquibase)
+
 - Preserved the project's existing JDBC + MySQL Advisory Lock schema management mechanism without adding Flyway or Liquibase dependencies:
   - Added `AuditSchemaDependsOnPostProcessor` (`BeanFactoryPostProcessor`) to declare `auditLogMigrationRunner` in `entityManagerFactory`'s `dependsOn` list before JPA initialization.
   - Updated `AuditLogMigrationRunner` (`@Component("auditLogMigrationRunner")`) to implement `InitializingBean` (in addition to `ApplicationRunner`), injecting `DataSource` directly so `ensureSchemaAndMigration()` creates/verifies `audit_logs` and its 5 indexes under `GET_LOCK('audit_log_migration_lock', 15)` strictly **before** Hibernate `ddl-auto=validate` executes, failing fast with `IllegalStateException` on critical schema initialization failures.
 - No business logic in `AuditLogService` was altered, and scope remained strictly within Phase 1.
 
 ### 3. Production Verification & Regression Results
+
 - **Created `AuditLogProductionValidationTest`:**
   - Verified `entityManagerFactory` `BeanDefinition.getDependsOn()` includes `auditLogMigrationRunner`.
   - Dropped `audit_logs` on `travel_planner_test`, booted `SpringApplicationBuilder(TravelPlannerApplication.class)` with `spring.jpa.hibernate.ddl-auto=validate`: confirmed `AuditLogMigrationRunner` created `audit_logs` prior to `LocalContainerEntityManagerFactoryBean` validation, and persisted an `AuditLog` record.
@@ -12144,22 +12888,24 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - **Full Backend Test Suite (`./mvnw test`):** **707 run, 0 failures, 0 errors, 0 skipped** (`BUILD SUCCESS`).
 
 ### 4. Files Created / Modified
+
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/config/AuditSchemaDependsOnPostProcessor.java` (CREATED)
 - `Travel_Planner/backend/src/main/java/Travel_Planner/Travel_Planner/config/AuditLogMigrationRunner.java` (MODIFIED)
 - `Travel_Planner/backend/src/test/java/Travel_Planner/Travel_Planner/AuditLogProductionValidationTest.java` (CREATED)
 - `Travel_Planner/docs/ai/09-development-log.md` (MODIFIED)
-
 
 ---
 
 ## Session Date: 2026-11-25 — Admin Phase 2 Implementation: User Management (Backend & Web UI)
 
 ### 1. Context & Scope
+
 - **Git Branch:** `feature/admin-audit-trail` (uncommitted Phase 1 Audit Trail Core work preserved in full).
 - **Objective:** Implement **Phase 2: Admin User Management** across Spring Boot Backend (`AdminUserController`, concurrency-safe role/status orchestration, session revocation, Strict Audit integration) and Flutter Web Admin (`AdminUsersScreen`, detail/action dialogs, and removal of self-registration from Web Admin), strictly following `docs/plans/36-admin-functionality-comprehensive-audit.md`, `docs/plans/37-admin-functionality-implementation-roadmap.md`, and `docs/plans/38-admin-functionality-traceability-matrix.md`.
 - **Scope Boundaries Enforced:** Zero Phase 3–7 features added. All 11 Admin Sidebar names, ordering, groups, routes, and icons remain unchanged (`AdminTab.users` flipped to `isImplemented = true` and wired to `AdminUsersScreen`). Mobile app and Backend `POST /api/auth/register` remain untouched.
 
 ### 2. Backend Implementation Details
+
 1. **Schema & Mutex Infrastructure (`AdminRoleGuard`, `AdminUserMigrationRunner`, `AuditSchemaDependsOnPostProcessor`):**
    - Added `AdminRoleGuard` entity (`admin_role_guard` table, guard key `ADMIN_ROLE_MUTEX`) and `AdminRoleGuardRepository` with `@Lock(LockModeType.PESSIMISTIC_WRITE)` query `findByGuardNameForUpdate`.
    - Added `AdminUserMigrationRunner` (`InitializingBean` + `ApplicationRunner`, `@Order(8)`) creating `admin_role_guard`, seeding `(1, 'ADMIN_ROLE_MUTEX')`, and creating compound filter index `idx_users_admin_filter` on `users(role, status, created_at DESC)` under MySQL advisory lock `admin_user_migration_lock`.
@@ -12175,6 +12921,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Added Jakarta-validated requests (`UpdateUserStatusRequest`, `UpdateUserRoleRequest`) and masked/safe response DTOs (`UserAdminResponse`, `UserAdminDetailResponse`) without password hashes or secret fields.
 
 ### 3. Flutter Web Admin Implementation Details
+
 1. **Web Admin Self-Registration Removal:**
    - Deleted `frontend/web/lib/features/auth/presentation/screens/register_screen.dart` and `frontend/web/test/username_validation_test.dart`.
    - Removed `registerEndpoint` (`api_constants.dart`), `register(...)` (`auth_repository.dart`, `auth_notifier.dart`), and registration navigation from `login_screen.dart`, replacing it with internal provisioning notice copy.
@@ -12185,6 +12932,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Wired `AdminTab.users` (`isImplemented => true`) in `admin_tab.dart` and `admin_shell.dart`.
 
 ### 4. Verification & Test Results
+
 - **Backend Full Suite (`./mvnw test` against MySQL `travel_planner_test`):**
   - `AdminUserControllerTest`: **8 passed, 0 failed**
   - `AdminUserConcurrencyIntegrationTest`: **9 passed, 0 failed**
@@ -12196,17 +12944,18 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
 - **Flutter Mobile Auth Regression:**
   - `flutter test test/email_verification_test.dart test/auth_401_test.dart`: **14 passed, 0 failed**.
 
-
 ---
 
 ## Session Date: 2026-11-25 — Admin Phase 2 UI Refinement: Real User Avatars & Table Layout Polish
 
 ### 1. Context & Scope
+
 - **Git Branch:** `feature/admin-audit-trail` (preserving all uncommitted Phase 1 and Phase 2 changes).
 - **Objective:** Upgrade the Admin User Management table (`AdminUsersScreen`) and detail dialog (`UserDetailDialog`) to render real user avatars from the backend `avatar` field (with strict URL validation and fallback initials) and optimize table column sizing, alignment, and text overflow resilience.
 - **Backend Verification:** Inspected `UserAdminResponse`, `UserAdminDetailResponse`, and `AdminUserOrchestrationServiceImpl`; confirmed both list (`GET /api/admin/users`) and detail (`GET /api/admin/users/{id}`) endpoints already serialize `avatar` from `User.getAvatar()`. No backend modifications were required.
 
 ### 2. Implementation Details
+
 1. **Reusable Real Avatar Component (`user_avatar.dart`):**
    - Created `UserAvatar` (`frontend/web/lib/features/users/presentation/widgets/user_avatar.dart`) with `UserAvatar.resolveValidUrl(String?)` validating `http://`/`https://` URLs and resolving leading-`/` relative paths against `ApiConstants.baseUrl` while rejecting `null`, empty strings, `//` protocol-relative strings, and non-HTTP(S) schemes.
    - Renders `ClipOval` + `Image.network(..., fit: BoxFit.cover)` with `loadingBuilder` and `errorBuilder` falling back seamlessly to the existing letter-initial avatar when absent, malformed, or failing network load (never substitutes fake stock avatars).
@@ -12217,23 +12966,25 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Configured compact `IconButton` styling (`minimumSize: Size(36, 36)`, `fixedSize: Size(36, 36)`, `MaterialTapTargetSize.shrinkWrap`) inside `width: 124` for the `THAO TÁC` column to eliminate horizontal RenderFlex overflow.
 
 ### 3. Verification & Test Results
+
 - **Flutter Web Verification (`cd Travel_Planner/frontend/web`):**
   - `flutter analyze`: **No issues found**.
   - `flutter test` (including new URL-validation unit tests and avatar/long-text overflow widget tests in `admin_users_phase2_test.dart`): **132 passed, 0 failed**.
 - **Scope & Regression Integrity:** Backend, Mobile app, Phase 1 Audit Trail, and the 11 Admin Sidebar items remained untouched (prior Backend `./mvnw test` **724/724 PASS** and Mobile auth regression **14/14 PASS** remain valid).
-
 
 ---
 
 ## Session Date: 2026-11-25 — Admin Places Table Optimization & Login Portal Redesign
 
 ### 1. Context & Scope
+
 - **Git Branch:** `feature/admin-audit-trail` (preserving all uncommitted Phase 1 and Phase 2 changes).
 - **Objective:**
   1. Optimize `AdminPlacesScreen` column allocation so the right-most action column (`THAO TÁC`) stays visible within the viewport when the 252px Sidebar is expanded, without sacrificing existing actions or breaking narrow-viewport horizontal table scrolling.
   2. Redesign `LoginScreen` into a balanced Professional SaaS / Enterprise Admin portal layout with subtle travel-domain visual motif using exact brand tokens (`#FF385C`, `#E00B41`, `#FFFFFF`, `#0F172A`, `#64748B`), while keeping self-registration permanently removed on Web Admin.
 
 ### 2. Implementation Details
+
 1. **Places Data Table Column Allocation (`admin_places_screen.dart`):**
    - Tightened `AdminDataTable` spacing (`columnSpacing: 12`, `horizontalMargin: 12`, `dataRowHeight: AppHeights.tableRowComfortable`) and constrained secondary metadata columns (`ID: 40`, `DANH MỤC: 102`, `KHU VỰC: 88–114`, `TỌA ĐỘ: 106`, `TRẠNG THÁI: 86`) with `TextOverflow.ellipsis` and hover `Tooltip`s.
    - Dynamically sized `TÊN ĐỊA ĐIỂM` (`46%`) and `ĐỊA CHỈ` (`54%`) from `LayoutBuilder` remaining budget (`tableMinWidth = max(availableWidth, 980.0)`), keeping `'Chi tiết'`, `'Sửa'`, and `'Ẩn'` / `'Kích hoạt'` visible at `1366x768+` with expanded Sidebar (`252px`) while constraining horizontal scroll exclusively inside `AdminDataTable` on narrower viewports.
@@ -12242,21 +12993,23 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Narrow viewports (`< 960px`) & short heights: Switches cleanly to a stacked brand strip + form card inside `SingleChildScrollView` with zero vertical/horizontal overflow.
 
 ### 3. Verification & Test Results
+
 - **Flutter Web Verification (`cd Travel_Planner/frontend/web`):**
   - `flutter analyze`: **No issues found** (`4.3s`).
   - `flutter test` (including new expanded-sidebar visibility test at `1366x768` in `admin_places_phase5_test.dart` and desktop/mobile layout tests in `widget_test.dart`): **135 passed, 0 failed**.
 - **Repository & Scope Integrity:** Backend, Mobile app, Phase 1 Audit Trail, and the 11 Admin Sidebar items remained untouched; zero Git commits/checkouts performed.
-
 
 ---
 
 ## Session Date: 2026-11-25 — Admin Login Portal Redesign (45:55 Organic Wave Split Layout)
 
 ### 1. Context & Scope
+
 - **Git Branch:** `feature/admin-audit-trail` (preserving all uncommitted Phase 1 and Phase 2 changes).
 - **Objective:** Redesign Flutter Web Admin `LoginScreen` inspired by the reference split-screen organic-wave composition while strictly honoring Travel Planner brand tokens (`#FF385C`, `#E00B41`, `#FFFFFF`, `#0F172A`, `#64748B`), zero heavy shadows, responsive vertical mobile/tablet fallback, existing login/validation/navigation logic, and permanent removal of Web Admin self-registration.
 
 ### 2. Implementation Details (`login_screen.dart`)
+
 1. **Desktop Split-Screen & Layered Organic Wave (`>= 960px`):**
    - Built a 45:55 split `Stack` + `Row` workspace backed by `_WaveSplitBackgroundPainter`.
    - Left brand zone (`#FF385C` to `#E00B41` subtle gradient) uses multi-bend cubic Bezier wave curves with two translucent coral/rose accent wave layers (`AppColors.primaryBorder`, `#FF8FA3`) transitioning seamlessly into the pure `#FFFFFF` right pane, paired with restrained translucent white route/waypoint and compass vector accents.
@@ -12266,21 +13019,23 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Renders inside `SingleChildScrollView` with a top curved wave banner (`_MobileWaveBrandHeader` via `_TopBannerWaveClipper`) stacked strictly above the centered white form area so waves never obscure form controls and low-height screens stay scrollable.
 
 ### 3. Verification & Test Results
+
 - **Flutter Web Verification (`cd Travel_Planner/frontend/web`):**
   - `flutter analyze`: **No issues found** (`4.2s`).
   - `flutter test` (including updated assertions in `widget_test.dart`, `admin_phase6_final_consistency_test.dart`, and `login_flow_integration_test.dart`): **135 passed, 0 failed**.
 - **Repository & Scope Integrity:** Only Login UI, `widget_test.dart`, and `09-development-log.md` were touched; Sidebar, routes, API, Backend, Mobile app, and Phase 1/2 work remain untouched without commits.
-
 
 ---
 
 ## Session Date: 2026-11-25 — Login Typography Refinement (Web Admin & Mobile)
 
 ### 1. Context & Scope
+
 - **Git Branch:** `feature/admin-audit-trail` (preserving all uncommitted Phase 1 and Phase 2 changes).
 - **Objective:** Synchronize Login screen typography readability across Flutter Web Admin and Flutter Mobile without modifying layout structure, wave divider, colors, or authentication/navigation logic.
 
 ### 2. Implementation Details
+
 1. **Shared Input & Button Typography Hooks (`AppTextField`, Web `AppPrimaryButton`):**
    - Added optional `labelStyle`, `inputStyle`, and `hintStyle` overrides to both `frontend/web/lib/shared/widgets/app_text_field.dart` and `frontend/mobile/lib/shared/widgets/app_text_field.dart` (preserving defaults for all other screens).
    - Added optional `fontSize` parameter (defaulting to `13`) to `frontend/web/lib/shared/widgets/app_primary_button.dart`.
@@ -12292,6 +13047,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Styled `'Tên đăng nhập hoặc Email'` and `'Mật khẩu'` labels at `15px`, `FontWeight.w600`, `AppColors.textPrimary`, paired with `16px` input text and clearer `15px` placeholders (`alpha: 0.72` on `AppColors.textSecondary`).
 
 ### 3. Verification & Test Results
+
 - **Flutter Web (`cd Travel_Planner/frontend/web`):**
   - `flutter analyze`: **No issues found**.
   - `flutter test` (including `FontWeight.w600` assertions in `widget_test.dart`): **135 passed, 0 failed**.
@@ -12300,17 +13056,18 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - `flutter test test/widget_test.dart test/email_verification_test.dart test/auth_401_test.dart test/google_sign_in_test.dart test/password_reset_test.dart test/animation_enhancements_test.dart`: **43 passed, 0 failed**.
 - **Repository Integrity:** No commits, pushes, or branch changes performed.
 
-
 ---
 
 ## Session Date: 2026-11-25 — Phase 3: Admin Itinerary Moderation (Backend & Flutter Web)
 
 ### 1. Context & Scope
+
 - **Git Branch:** `feature/admin-audit-trail` (preserving all uncommitted Phase 1, Phase 2, Places, and Login UI changes without commits).
 - **Approved Design Sources:** `docs/plans/36-admin-functionality-comprehensive-audit.md`, `docs/plans/37-admin-functionality-implementation-roadmap.md`, `docs/plans/38-admin-functionality-traceability-matrix.md` (IDs `4.1–4.4`).
 - **Scope:** Implemented Phase 3 Itinerary Moderation on Spring Boot Backend and Flutter Web Admin, keeping all 11 Admin Sidebar items, order, groups, routes, and icons intact while enabling `AdminTab.itineraries`.
 
 ### 2. Backend Implementation (IDs 4.1–4.4 + PRIVATE Strict Audit Protocol)
+
 1. **Database Index Migration (`AdminItineraryMigrationRunner`, `AuditSchemaDependsOnPostProcessor`):**
    - Added `AdminItineraryMigrationRunner` (`@Order(9)`, `InitializingBean` + `ApplicationRunner`) under MySQL advisory lock `admin_itinerary_migration_lock` to idempotently create `idx_itineraries_admin_query` on `itineraries(status, visibility, created_at DESC)` before Hibernate `ddl-auto=validate` via `AuditSchemaDependsOnPostProcessor`.
 2. **DTOs & Allowlist Responses:**
@@ -12324,6 +13081,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Added 8 integration tests covering RBAC, `PUBLIC`-only listing/filtering/pagination, read-only detail, hide/restore + validation, atomic rollback on audit failure, `PRIVATE` inspection guards + fail-closed audit-failure protection, and idempotent migration.
 
 ### 3. Flutter Web Admin Implementation
+
 1. **API & Data Layer (`api_constants.dart`, `admin_itinerary_model.dart`, `itinerary_admin_repository.dart`):**
    - Added `adminItinerariesEndpoint`, `adminItineraryDetailEndpoint(id)`, and `adminItineraryModerateEndpoint(id)`.
    - Implemented `AdminItineraryCreator`, `AdminItineraryModel`, `AdminItineraryActivityModel`, `AdminItineraryDayModel`, `AdminItineraryDetailModel`, `PagedAdminItineraries`, and `ItineraryAdminRepository`.
@@ -12335,6 +13093,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Added `test/admin_itineraries_phase3_test.dart` (3 widget test suites) and updated placeholder assertions in `admin_portal_layout_test.dart` and `admin_phase6_final_consistency_test.dart` to `AdminTab.administrativeAreas`.
 
 ### 4. Verification & Test Results
+
 - **Backend (`cd Travel_Planner/backend; ./mvnw test`):**
   - **732 tests run, 0 failures, 0 errors, 0 skipped (BUILD SUCCESS)**, including all 8 tests in `AdminItineraryControllerTest`.
 - **Flutter Web (`cd Travel_Planner/frontend/web`):**
@@ -12342,17 +13101,18 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - `flutter test`: **138 passed, 0 failed**.
 - **Repository Integrity:** All changes remain uncommitted on `feature/admin-audit-trail`.
 
-
 ---
 
 ## Session Date: 2026-11-25 — Phase 4: Administrative Areas (IDs 5.6–5.9)
 
 ### 1. Context & Scope
+
 - **Git Branch:** `feature/admin-audit-trail` (preserving all uncommitted Phase 1, Phase 2, Phase 3, Places, and Login UI changes without commits).
 - **Approved Design Sources:** `docs/plans/36-admin-functionality-comprehensive-audit.md`, `docs/plans/37-admin-functionality-implementation-roadmap.md`, `docs/plans/38-admin-functionality-traceability-matrix.md` (IDs `5.6–5.9`).
 - **Scope:** Implemented Phase 4 Administrative Areas (dynamic hierarchy, coverage stats, sequential chunk-50 Batch Resolve with `dryRun` & idempotent retry, and Place administrative area linking) while preserving all existing `/api/administrative-areas/**` and `/api/admin/places/**` APIs and keeping all 11 Admin Sidebar items, order, groups, routes, and icons intact (`AdminTab.administrativeAreas` enabled).
 
 ### 2. Backend Implementation & Reused APIs
+
 1. **Reused Infrastructure:**
    - Reused `AdministrativeAreaController` (`GET /api/administrative-areas/provinces`, `GET /api/administrative-areas/{code}/children`, `GET /api/administrative-areas/search`) and `AdminPlaceAdministrativeAreaController` (`preview`, `resolve`, `link`, `unlink`, `batch-resolve`).
    - Reused `PlaceAdministrativeAreaServiceImpl.batchResolveAndLink`, `AdministrativeArea`, `AdministrativeAreaRepository`, and NQ 388/NQ-UBTVQH16 quarantine guards.
@@ -12367,6 +13127,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Added integration tests for `/stats` (RBAC 401/403 + real DB count updates) and `/batch-resolve` (`> 50` rejection, `dryRun = true` non-persistence, partial failure handling, and idempotent retry).
 
 ### 3. Flutter Web Admin Implementation
+
 1. **API & Data Layer (`api_constants.dart`, `administrative_area_model.dart`, `administrative_area_repository.dart`, `place_model.dart`):**
    - Added endpoints and models (`AdministrativeAreaNodeModel`, `AdministrativeAreaSummaryModel`, `AdministrativeAreaStatsModel`, `PlaceResolutionResultModel`, `BatchLinkingReportModel`) and extended `PlaceModel` with `administrativeAreaCode` and `administrativeAreaParentName`.
 2. **UI & Workflows:**
@@ -12382,6 +13143,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Updated placeholder tab checks in `admin_portal_layout_test.dart` and `admin_phase6_final_consistency_test.dart` to `AdminTab.auditLogs`.
 
 ### 4. Verification & Test Results
+
 - **Backend (`cd Travel_Planner/backend; ./mvnw test`):**
   - **734 tests run, 0 failures, 0 errors, 0 skipped (BUILD SUCCESS)**.
 - **Flutter Web (`cd Travel_Planner/frontend/web`):**
@@ -12389,17 +13151,18 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - `flutter test`: **141 passed, 0 failed**.
 - **Repository Integrity:** All changes remain uncommitted on `feature/admin-audit-trail`.
 
-
 ---
 
 ## Session Date: 2026-11-25 — Phase 5: Audit Logs UI (Read-Only Explorer)
 
 ### 1. Context & Scope
+
 - **Git Branch:** `feature/admin-audit-trail` (preserving all uncommitted Phase 1–4, Places, and Login UI changes without commits).
 - **Approved Design Sources:** `docs/plans/36-admin-functionality-comprehensive-audit.md`, `docs/plans/37-admin-functionality-implementation-roadmap.md`, `docs/plans/38-admin-functionality-traceability-matrix.md`.
 - **Scope:** Implemented Phase 5 read-only Audit Logs API & Flutter Web Explorer (`AdminTab.auditLogs`) while preserving Audit Trail Core immutability, all 11 Admin Sidebar items/order/groups/routes/icons, and without expanding into Phase 6–7.
 
 ### 2. Backend Implementation (Strictly Read-Only)
+
 1. **Allowlist DTOs:**
    - `AuditLogResponse`: List-view allowlist (`logId`, `actorId`, `actorUsername`, `actionType`, `targetType`, `targetId`, `reason`, `resultStatus`, `ipAddress`, `correlationId`, `createdAt`) — never exposes JPA entities or unmasked snapshots.
    - `AuditLogDetailResponse`: Detail-view allowlist adding `userAgent`, `beforeDataJson`, and `afterDataJson` (re-masked through `DataMaskingUtil.maskJsonString` as defense-in-depth).
@@ -12413,6 +13176,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Verified 401/403 RBAC enforcement, stable compound pagination (`createdAt DESC, logId DESC`), individual & combined filters, invalid page/size/date-range rejection, masked snapshot verification (`***MASKED***`), zero mutation during queries, and 405 rejection on `POST`/`PUT`/`PATCH`/`DELETE`.
 
 ### 3. Flutter Web Admin Implementation
+
 1. **Data Layer (`api_constants.dart`, `audit_log_model.dart`, `audit_log_repository.dart`):**
    - Added `adminAuditLogsEndpoint`, `adminAuditLogDetailEndpoint(id)`, and `adminAuditLogActionTypesEndpoint`.
    - Implemented read-only `AuditLogModel`, `AuditLogDetailModel` (with `formatJsonPretty`), and `AuditLogRepository`.
@@ -12424,6 +13188,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Verified table rendering, filter preservation across pagination, masked detail modal, error+retry, empty state, non-`ADMIN` block, and Sidebar navigation.
 
 ### 4. Verification & Test Results
+
 - **Backend (`cd Travel_Planner/backend; ./mvnw test`):**
   - **739 tests run, 0 failures, 0 errors, 0 skipped (BUILD SUCCESS)**.
 - **Flutter Web (`cd Travel_Planner/frontend/web`):**
@@ -12431,17 +13196,18 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - `flutter test`: **143 passed, 0 failed**.
 - **Repository Integrity:** All changes remain uncommitted on `feature/admin-audit-trail`.
 
-
 ---
 
 ## Session Date: 2026-11-25 — Phase 6: System Settings (IDs 7.4–7.6)
 
 ### 1. Context & Scope
+
 - **Git Branch:** `feature/admin-audit-trail` (preserving all uncommitted Phase 1–5, Places, and Login UI changes without commits).
 - **Approved Design Sources:** `docs/plans/36-admin-functionality-comprehensive-audit.md`, `docs/plans/37-admin-functionality-implementation-roadmap.md`, `docs/plans/38-admin-functionality-traceability-matrix.md` (IDs `7.4–7.6`).
 - **Scope:** Implemented Phase 6 dynamic System Settings and global Maintenance Mode (`AdminTab.settings`) without expanding into Phase 7 (Dashboard v2), keeping all 11 Admin Sidebar items, order, groups, routes, and icons intact.
 
 ### 2. Backend Implementation
+
 1. **Schema & Pre-JPA Migration (`SystemSetting`, `SystemSettingMigrationRunner`, `AuditSchemaDependsOnPostProcessor`):**
    - Created `SystemSetting` entity mapped to `system_settings` (`setting_key` PK, `setting_value`, `setting_group`, `description`, `value_type`, `updated_at`, `updated_by`).
    - Added `SystemSettingMigrationRunner` (`@Order(10)`, `InitializingBean` + `ApplicationRunner`) under MySQL advisory lock `system_setting_migration_lock` and wired it into `AuditSchemaDependsOnPostProcessor` before Hibernate `ddl-auto=validate`.
@@ -12463,6 +13229,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Verified 401/403 RBAC, allowlist-only responses, validation of ranges (`> 5MB` upload, `> 50` moderation, `< 0.50` geo, unknown/secret keys), Strict Audit persistence (`SETTING_UPDATE` & `MAINTENANCE_TOGGLE`), and Maintenance Mode HTTP 503 enforcement vs `/api/health`, `/api/auth/login`, CORS `OPTIONS`, and `ROLE_ADMIN` bypass.
 
 ### 3. Flutter Web Admin Implementation
+
 1. **Data Layer (`api_constants.dart`, `system_setting_model.dart`, `settings_repository.dart`):**
    - Added `adminSettingsEndpoint` and `adminSettingUpdateEndpoint(key)`, `SystemSettingModel`, and `SettingsRepository`.
 2. **UI & Navigation (`AdminSettingsScreen`, `admin_tab.dart`, `admin_shell.dart`):**
@@ -12472,6 +13239,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Verified grouped loading, `> 5MB` upload validation, setting update, maintenance toggle confirmation dialog, error+retry, empty state, non-`ADMIN` block, and Sidebar navigation.
 
 ### 4. Verification & Test Results
+
 - **Backend (`cd Travel_Planner/backend; ./mvnw test`):**
   - **743 tests run, 0 failures, 0 errors, 0 skipped (BUILD SUCCESS)**.
 - **Flutter Web (`cd Travel_Planner/frontend/web`):**
@@ -12479,17 +13247,18 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - `flutter test`: **145 passed, 0 failed**.
 - **Repository Integrity:** All changes remain uncommitted on `feature/admin-audit-trail`.
 
-
 ---
 
 ## Session Date: 2026-11-25 — Phase 7: Dashboard v2 (IDs 7.7–7.8)
 
 ### 1. Context & Scope
+
 - **Git Branch:** `feature/admin-audit-trail` (preserving all uncommitted Phase 1–6, Places, and Login UI changes without commits).
 - **Approved Design Sources:** `docs/plans/36-admin-functionality-comprehensive-audit.md`, `docs/plans/37-admin-functionality-implementation-roadmap.md`, `docs/plans/38-admin-functionality-traceability-matrix.md` (IDs `7.7–7.8`).
 - **Scope:** Upgraded the Admin Operations Dashboard to **Dashboard v2** with a single unified summary API, real-data growth analytics over synchronized time windows, and a recent Audit Trail feed — completing all 11 Admin Sidebar tabs (`AdminTab.values`) with 0 remaining `PlaceholderFeatureView` tabs.
 
 ### 2. Backend Implementation
+
 1. **Allowlist DTOs (`AdminDashboardSummaryResponse`, `AdminDashboardAnalyticsResponse`):**
    - `AdminDashboardSummaryResponse`: 6 core operational metric groups (`Users`, `Places` + area coverage %, `Itineraries`, `Posts`, `Pending Reports`, `Media Assets` + dead-letter count) plus `healthStatus` and `serverTimestamp`.
    - `AdminDashboardAnalyticsResponse`: `days`, `fromDate`, `toDate`, `userRegistrationsDaily`, `communityPostsWeekly`, and `recentAuditLogs` (latest 5 entries).
@@ -12501,6 +13270,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Verified 401/403 RBAC enforcement, exact DB aggregation accuracy across all 6 metric groups, synchronized time-series analytics + recent audit feed, and 400 validation for invalid `days` parameters.
 
 ### 3. Flutter Web Admin Implementation
+
 1. **Data Layer (`api_constants.dart`, `dashboard_repository.dart`):**
    - Added `adminDashboardSummaryEndpoint` and `adminDashboardAnalyticsEndpoint`.
    - Upgraded `DashboardRepository` and `AdminDashboardData` to load all 6 metric groups from the single `/api/admin/dashboard/summary` call + `/api/admin/dashboard/analytics?days=$days` (with automatic 404 fallback to legacy endpoints so existing Phase 2 mock tests remain compatible).
@@ -12512,6 +13282,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Verified single-call summary loading, 6 metric groups, time-range chart synchronization, KPI navigation, empty chart/audit states, and error+retry handling.
 
 ### 4. Verification & Test Results
+
 - **Backend (`cd Travel_Planner/backend; ./mvnw test`):**
   - **745 tests run, 0 failures, 0 errors, 0 skipped (BUILD SUCCESS)**.
 - **Flutter Web (`cd Travel_Planner/frontend/web`):**
@@ -12519,16 +13290,17 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - `flutter test`: **147 passed, 0 failed**.
 - **Repository Integrity:** All changes remain uncommitted on `feature/admin-audit-trail`.
 
-
 ---
 
 ## Session Date: 2026-11-25 — UI Refinement: Dashboard & Administrative Areas
 
 ### 1. Context & Scope
+
 - **Git Branch:** `feature/admin-audit-trail` (preserving all uncommitted Phase 1–7, Places, and Login UI changes without commits).
 - **Scope:** Visual and UX refinement of **AdminDashboardScreen** and **AdminAdministrativeAreasScreen** in Flutter Web Admin, plus minimal real-data Backend Dashboard extensions (`privateItineraries`, `activeItineraries`, `topPlaces`, and 8 `recentAuditLogs`) and restoring `AdminMediaScreen` header title (`Quản lý tài nguyên Media`).
 
 ### 2. Changes Implemented
+
 1. **Backend Dashboard Extensions (`AdminDashboardSummaryResponse`, `AdminDashboardAnalyticsResponse`, `AdminDashboardServiceImpl`, `AdminDashboardControllerTest`):**
    - Added `privateItineraries` and `activeItineraries` DB aggregations to `GET /api/admin/dashboard/summary`.
    - Added `topPlaces` (top 5 places ordered by `ItineraryPlace` usage count) and expanded `recentAuditLogs` to 8 entries in `GET /api/admin/dashboard/analytics`.
@@ -12543,6 +13315,7 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Redesigned the Batch Resolve panel into a guided workflow with inline descriptions for **Chạy thử (dryRun)** and **Ghi đè liên kết đã có** (plus warning banner when Overwrite is enabled), mode-distinct action button (`Chạy thử Batch Resolve` vs `Thực thi Batch Resolve`), clear result mode badge (`CHẠY THỬ` vs `THỰC THI`), 6 progress counters, and Retry for failed IDs only.
 
 ### 3. Verification & Test Results
+
 - **Backend (`cd Travel_Planner/backend; ./mvnw test`):**
   - **745 tests run, 0 failures, 0 errors, 0 skipped (BUILD SUCCESS)**.
 - **Flutter Web (`cd Travel_Planner/frontend/web`):**
@@ -12550,16 +13323,17 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
   - `flutter test`: **147 passed, 0 failed**.
 - **Repository Integrity:** All changes remain uncommitted on `feature/admin-audit-trail`.
 
-
 ---
 
 ## Session Date: 2026-11-25 — UI Redesign: Administrative Areas (AWS EC2-Inspired Hierarchical Table)
 
 ### 1. Context & Scope
+
 - **Git Branch:** `feature/admin-audit-trail` (preserving all uncommitted changes without commits).
 - **Scope:** Full UI/UX redesign of **AdminAdministrativeAreasScreen** (`lib/features/administrative_areas/presentation/screens/admin_administrative_areas_screen.dart`) inspired by the AWS EC2 Instances horizontal table layout, unified 100% in Vietnamese while preserving all Phase 4 APIs and business logic.
 
 ### 2. Changes Implemented
+
 1. **100% Vietnamese Terminology (`admin_administrative_areas_screen.dart`):**
    - Replaced all mixed English labels (`Dry Run`, `Batch Resolve`, `TOTAL`, `PROCESSED`, `SUCCESS`, `FAILURE`, `SKIPPED`, `PENDING`, `Retry`) with clear Vietnamese labels (`Chế độ chạy thử`, `Liên kết hàng loạt`, `Tổng số địa điểm`, `Đã xử lý`, `Thành công`, `Thất bại`, `Bỏ qua`, `Chờ xử lý`, `Chạy lại địa điểm thất bại`).
 2. **Compact Coverage Stats Strip:**
@@ -12573,20 +13347,22 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Updated test selectors to match the Vietnamese table/dialog labels and added coverage for search filtering, inline child error+retry, and Dry Run/Overwrite mode toggling.
 
 ### 3. Verification & Test Results
+
 - `flutter analyze lib/features/administrative_areas test/admin_admin_areas_phase4_test.dart` (verified after final edit).
 - `flutter test test/admin_admin_areas_phase4_test.dart` (verified after final edit).
 - Backend untouched in this task (`./mvnw test` previously verified: 745 tests passed, 0 failures).
-
 
 ---
 
 ## Session Date: 2026-11-25 — UI Adjustment: Administrative Areas (Region Filter & Pagination)
 
 ### 1. Context & Scope
+
 - **Git Branch:** `feature/admin-audit-trail` (preserving all uncommitted changes without commits).
 - **Scope:** Incremental refinement of **AdminAdministrativeAreasScreen** without redesigning from scratch: removed the `Trạng thái` column, replaced the status filter with a 3-region geographic filter (`Tất cả khu vực`, `Miền Bắc`, `Miền Trung`, `Miền Nam`) backed by a centralized 34-province code mapping, and added client-side pagination after search and region filtering.
 
 ### 2. Changes Implemented
+
 1. **Centralized 34-Province Region Mapping (`lib/features/administrative_areas/domain/vietnam_region_mapping.dart`):**
    - Defined `VietnamRegion` enum and `kProvinceCodeToRegion` mapping all 34 official province codes from `backend/src/main/resources/data/administrative/provinces.json` (15 North, 11 Central, 8 South) using province `code` as key.
    - Unknown codes return `null` from `resolveProvinceRegion` and are excluded from specific region filters safely without misclassification.
@@ -12600,20 +13376,22 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Added widget test verifying `Trạng thái` removal, `search -> region -> pagination` order, range display, and expanded child row isolation across page changes.
 
 ### 3. Verification & Test Results
+
 - `flutter analyze lib/features/administrative_areas test/admin_admin_areas_phase4_test.dart`: verified after final edit.
 - `flutter test test/admin_admin_areas_phase4_test.dart`: verified after final edit.
 - Backend untouched (`./mvnw test` previously verified: 745 tests passed, 0 failures).
-
 
 ---
 
 ## Session Date: 2026-11-25 — Profile Screen Crash Fix & 2-Column Portal Redesign
 
 ### 1. Context & Scope
+
 - **Git Branch:** `feature/admin-audit-trail` (preserving all uncommitted changes without commits).
 - **Scope:** Fixed the Flutter Web `TextFormField` multiline assertion crash in Edit Profile mode (`Giới thiệu`) and redesigned `ProfileScreen` (`#/profile`) into a responsive 2-column enterprise portal layout.
 
 ### 2. Changes Implemented
+
 1. **Multiline `TextField` Crash Fix (`lib/shared/widgets/app_text_field.dart`, `profile_screen.dart`):**
    - Updated `AppTextField` to automatically upgrade `keyboardType` to `TextInputType.multiline` whenever `!isPassword && maxLines > 1 && keyboardType == TextInputType.text`, preventing Flutter's `!identical(textInputAction, TextInputAction.newline) || maxLines == 1 || !identical(keyboardType, TextInputType.text)` assertion failure.
    - Added optional `readOnly`, `enabled`, `prefixIcon`, `suffixIcon`, `fillColor`, and `focusNode` parameters to `AppTextField`.
@@ -12629,61 +13407,73 @@ Executed Authentication Phase 4 (Advanced Account Security) and Phase 5 (Integra
    - Added unit/widget tests verifying `AppTextField` multiline + `TextInputAction.newline` safety and `ProfileScreen` 2-column View/Edit flow + `PUT /api/user/profile` submission.
 
 ### 3. Verification & Test Results
+
 - `flutter analyze lib/features/profile lib/shared/widgets/app_text_field.dart test/profile_screen_test.dart`: **No issues found**.
 - `flutter test test/profile_screen_test.dart test/admin_phase6_final_consistency_test.dart`: verified after final edit.
 
 ## Session Date: 2026-11-26 — Notification System Planning Audit
 
 ### 1. Scope and Findings
+
 - **Scope:** Audited the notification-related backend, Flutter Mobile, Flutter Web, database inventory, messaging privacy decisions, and existing project guidance. This was a planning-only task; no source, schema, migration, dependency, or runtime configuration was changed.
 - The Mobile `NotificationsScreen` is a fixed empty state. No notification/announcement/device-token persistence API or Firebase Messaging integration was found in the inspected source and dependency manifests.
 - Messaging already persists messages and request state in `Message`/`Conversation`, emits after-commit STOMP events, and exposes separate unread/request counts. D-25 privacy behavior was used as the current messaging baseline.
 - The repository contains Flutter Web administration screens and no Angular workspace manifest. The plan records this mismatch and leaves the requested admin stack for review.
 
 ### 2. Documentation Created
+
 Created the 12 requested Vietnamese planning documents under `docs/plans/notification/`: master plan, Phase 0–7 plans, event matrix, database/architecture decisions, and Messaging push design. The plan explicitly prohibits Notification Center records, message-notification tables, and per-message outbox/history for D1/D2/D3.
 
 ### 3. Decisions Pending Review
+
 - Confirm Flutter Web versus a separate Angular admin application.
 - Review announcement audience/read/push semantics, Like grouping window and unlike behavior, schema/DDL deployment strategy, and push retry reliability.
 - Confirm D2/D3 push coalescing and foreground conversation suppression assumptions.
 
 ### 4. Verification
+
 - Confirmed the notification plan directory did not exist before creating these files; all requested filenames are present.
 - Ran `git diff --check` for the plan path; no whitespace errors were reported. No tests or builds were run because no code was changed.
 - Existing root `.gitignore` modification was present before this task and was left untouched.
 
 ### 5. Next Steps
+
 - Review the plan and resolve the listed product/architecture decisions before authorizing implementation of any phase.
 
 ## Session Date: 2026-11-26 — Notification Planner Expansion and Admin Audit
 
 ### 1. Scope
+
 - Expanded the Notification implementation planner after reviewing the updated user requirements. This remained documentation-only: no application source, database, migration, package manifest, Firebase configuration, or existing admin workflow was changed.
 - Re-audited the Flutter Web Admin shell/tabs, Dart repositories, backend admin controllers, Mobile notification entry points, `AppSyncBus`, messaging persistence/privacy, and relevant JPA entities.
 
 ### 2. Verified Findings Added to the Planner
+
 - The checked-in Admin Web is Flutter Web (`frontend/web/pubspec.yaml`, Dart `main.dart`, `AdminTab`/`AdminShell`); no Angular workspace manifest was found. Existing user, post moderation, report, itinerary, place, administrative-area, media, audit-log, system-setting, and dashboard areas were mapped to their API/controller/service layers. Announcement authoring is absent.
 - Mobile already has a local `SyncDomain.notifications` invalidation domain in `AppSyncBus`, while `NotificationsScreen` remains a static empty state. Bell shortcuts are repeated across several feature screens; the plan calls for one shared Center/badge/navigation flow.
 - Current database source mappings and ID types were inspected. The live MySQL schema, production migration history, and Firebase project/runtime credentials remain unverified and are explicitly labeled as such.
 - D1/D2/D3 remain push-only under the current D-25 messaging rules. The plan forbids Notification Center records and per-message push history/outbox rows.
 
 ### 3. Documentation Changes
+
 - Aligned the planner filenames with the requested 15-file structure, adding the Admin Web audit, API/navigation contract, and implementation dependency map.
 - Expanded each Phase 0–7 planner to the requested 22 implementation-planning sections. Added evidence-based admin inventory, endpoint/source candidates, schema/query/constraint proposals, deep-link limitations, and approval gates.
 - Preserved the prior working-tree `.gitignore` change without editing it.
 
 ### 4. Verification
+
 - Confirmed all 15 required planner filenames and checked the repeated 22-section structure for Phase documents.
 - Ran whitespace validation and `git diff --check` where tracked changes apply. No application tests/builds were run because this was documentation-only.
 - No claim is made that a live MySQL schema, deployed Angular application, Firebase Console setup, or physical-device push behavior was verified.
 
 ### 5. Decisions Still Pending
+
 - Confirm Flutter Web versus a separate Angular Admin application.
 - Approve the database deployment strategy after checking the actual target MySQL schema/version and backup/restore path.
 - Confirm announcement audience/expiry/read behavior, Like aggregation/unlike rules, push retry/coalescing, token logout/account-switch behavior, and verified F2/F4/F7 moderation semantics.
 
 ### Follow-up Verification — Android Firebase File
+
 - A subsequent working-tree check found `frontend/mobile/android/app/google-services.json`. Only non-secret metadata was inspected: its Android package matches the `applicationId` in `app/build.gradle.kts`. The file was left untouched and no API key was emitted.
 - No Google Services Gradle plugin reference was found in the inspected Android Gradle files; `firebase_messaging` and backend Firebase Admin integration remain absent from the inspected manifests/source. iOS/APNs, Firebase Console ownership and server credentials remain unverified. The planner was corrected to describe Android Firebase setup as partial rather than absent.
 - The Google Services JSON is untracked in the current working tree and was not created or modified by this task.
@@ -12691,6 +13481,7 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 ## Session Date: 2026-11-26 — Notification Core Phase 1
 
 ### Scope and implementation
+
 - Implemented the additive personal Notification Core backend only. No Mobile Center, producer hooks, announcements, FCM, or Messaging behavior was changed.
 - Added the `Notification` entity, canonical type/target enums, repository, service interface/implementation, authenticated REST controller, cursor/page/count/actor response DTOs, and a manual MySQL schema script.
 - Added bounded keyset feed paging (`createdAt`, `notificationId`), optional unread/type filters, aggregate unread count, idempotent mark-one, read-all through a recipient watermark, and an internal transactional create seam. Recipient-row locking serializes same-recipient create retries and read-all snapshots. A recipient-scoped unique event key provides the database guard.
@@ -12699,12 +13490,14 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Grouped Like persistence/window/unlike rules and retention remain deferred because their product semantics are unresolved. No actor table or retention job was added.
 
 ### Verification
+
 - `mvnw.cmd -DskipTests compile` passed.
 - Focused final run `mvnw.cmd '-Dtest=NotificationServiceImplTest,NotificationControllerTest,NotificationDatabaseIntegrationTest' test` passed: 14 tests, 0 failures/errors. It includes MySQL 8.0.44 mapping/query checks, HTTP authentication/ownership checks, six-way concurrent idempotency, cursor/type paging, and manual DDL creation in a temporary test-only table.
 - Full backend `mvnw.cmd test` passed before the final manual-DDL validation test was added: 758 tests, 0 failures/errors. The final focused suite then passed all 14 Notification tests.
 - Flutter was not changed, so no Flutter analyze/tests were run.
 
 ### Remaining gates
+
 - Grouped Like semantics, retention policy, producer integration, and Notification Center UI are pending later decisions/phases.
 - The manual SQL script has been validated on the test MySQL engine. It has not been executed in production; production schema comparison and backup/restore review remain mandatory.
 - No commit was created. Pre-existing staged/working-tree changes, including `.gitignore`, Firebase JSON, planner files and earlier development-log content, were preserved.
@@ -12712,6 +13505,7 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 ## Session Date: 2026-11-26 — Notification Center Phase 2 (Personal Feed Baseline)
 
 ### Scope and implementation
+
 - Implemented the personal-notification portion of Mobile Phase 2 against the Phase 1 API. The Center screen now has authenticated cursor paging, pull-to-refresh, read-one/read-all actions, loading/empty/error/retry states and unknown-type fallback rendering.
 - Added `NotificationItem`/`NotificationPage` parsing and `NotificationRepository` for the existing list/count/read endpoints. The current-user identity remains principal-derived on the server; Mobile sends no recipient ID.
 - Added a shared `NotificationUnreadCountNotifier` and reusable `NotificationBellButton`. Mounted navigation tabs coalesce unread-count requests; the badge is limited to personal notifications and caps at `99+`, without combining chat, message-request or friend-request counts.
@@ -12719,6 +13513,7 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Implemented verified navigation to existing USER, POST and ITINERARY screens. Unsupported/unknown targets show a safe unavailable message. No database or backend files changed in this phase.
 
 ### Verification
+
 - `flutter test test/features/notifications`: 9 tests passed, covering DTO parsing, unknown types, feed cursor/auth headers, unread-count/read endpoints, shared request coalescing/account switch, unauthenticated state and single-item read behavior.
 - `flutter test test/bottom_navigation_test.dart --plain-name 'Notification bell'`: all 3 bell-entry tests passed.
 - `flutter analyze lib/features/notifications`: passed.
@@ -12727,6 +13522,7 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Android/iOS runtime verification was not run. No two-device unread synchronization or production backend was claimed.
 
 ### Remaining Phase 2 work
+
 - Announcement list/read integration and composite feed/count wait for Phase 3 announcement product/API/schema contract.
 - ACTIVITY, COMMENT and REPORT do not yet have enough verified target context for exact route resolution; do not infer parent/domain from an unqualified target ID.
 - Phase 2 remains in progress. No next phase implementation or commit was started.
@@ -12734,6 +13530,7 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 ## Session Date: 2026-11-26 — Notification Phase 3 Announcement + Composite Center
 
 ### Scope and implementation
+
 - Implemented shared `SystemAnnouncement` content and composite-key `AnnouncementRead` receipts, with additive DDL in `backend/src/main/resources/db/manual/announcements-mysql.sql`. No recipient fanout or push delivery was added.
 - Added ADMIN-only create/list/detail/update/publish/cancel API with draft-only editing, locked publish/cancel transitions and strict audit entries. Admin Flutter Web reuses `AdminShell` and adds the announcement editor/history route.
 - Added the approved audience rules: every ACTIVE account sees PUBLISHED, unexpired announcements, including accounts created later; drafts/cancelled/expired content is excluded. A receipt is created only by opening an announcement. Personal `read-all` does not mark announcements.
@@ -12741,12 +13538,14 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - FCM remains disabled because provider credentials/device registration and physical-device acceptance have not been verified. Production schema rollout was not performed.
 
 ### Verification
+
 - Backend focused run `mvnw.cmd '-Dtest=NotificationDatabaseIntegrationTest,NotificationServiceImplTest,NotificationControllerTest' test`: 19 tests passed, 0 failures/errors against owner-approved `travel_planner_test` (MySQL 8.0.44). Coverage includes future-user visibility, expiry/cancel filtering, explicit/idempotent read, ADMIN create→publish→cancel and audit records, non-admin denial, and manual DDL in temporary test tables.
 - Mobile `flutter test test/features/notifications`: 10 tests passed; scoped `flutter analyze lib/features/notifications` passed.
 - Flutter Web scoped analyze passed and `flutter build web --no-pub` succeeded. Admin interactions were compile-checked, not browser-driven.
 - Full project tests, Android/iOS runtime, two-device sync, FCM, and production database remain unverified.
 
 ### Next phase
+
 - Proceed to Phase 4 event producers in dependency order. Grouped Like window/unlike semantics remain unresolved and must not be guessed; other event types can be implemented independently.
 
 ## Notification Phase 4 — social Center producers — 2026-11-26
@@ -12780,6 +13579,7 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 ## Notification corrective architecture pass — 2026-11-26
 
 ### Audit and changes
+
 - Audited the changed notification backend, Mobile, Flutter Web Admin, tests, database notes and notification plan against current project conventions. Preserved existing staged/user/teammate work outside notification scope; did not stage, commit, push, or touch development/production databases.
 - Replaced `SocialNotificationPublisher` with the project-standard `SocialNotificationService` interface and `SocialNotificationServiceImpl`; existing Friendship, Follow, Post, Comment and Admin transaction flows now depend on the service interface. Removed the nullable-constructor fallback for `NotificationLikeActorRepository` from `NotificationServiceImpl`.
 - Removed the four notification-specific MySQL DDL resources and their temporary-table script tests. JPA entities/repositories plus existing Hibernate local/test schema settings are the only Notification schema implementation. Production remains `ddl-auto=validate` and its schema is not verified or changed.
@@ -12788,6 +13588,7 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Updated README, CODEBASE_GUIDE, database evidence, notification planners and project status so current architecture and remaining production/device gates are explicit.
 
 ### Verification
+
 - `mvnw.cmd -DskipTests test`: compile and test-compile succeeded.
 - Focused backend command covering NotificationDatabaseIntegrationTest, NotificationServiceImplTest, SocialNotificationServiceImplTest, device/push policy, moderation, friendship/privacy, comment/post producers, PublicUserService and EmailChangeIntegrationTest: **91 passed, 0 failures/errors** on the previously owner-approved `travel_planner_test`. The SMTP-backed flow logged `Mail disabled ... Simulating`, and no real FCM sender was enabled.
 - Scoped Mobile analyze over notification, Explore bell host, affected screens and navigation test: **no issues**.
@@ -12884,7 +13685,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
   - Full `.\mvnw.cmd test`: 794 tests run, 12 failures and 13 errors (down from 219 errors); all duplicate-user and `category_id` null errors are resolved. Remaining errors are pre-existing legacy `comments.itinerary_id` non-null constraint in `travel_planner_test` (`ActivityLocationTest`, `AdminSeedIdempotencyTest`, `DataSeederTest`), microsecond vs nanosecond `LocalDateTime` comparison in `ActivityLocationTest`, and `MessagingShareTest.test11` category validation.
   - Production DB `travel_planner` verified untouched: `administrative_areas` retains 3,355 rows (34 provinces, 3,321 communes), `places.administrative_area_id` retains 20 links, and `administrative_catalog_metadata` does not exist in `travel_planner` or `travel_planner_test`.
 
-
 ## Admin role guard refactor — safety gate paused — 2026-12-05
 
 - Prototyped MySQL named-lock replacement after user approval; corrected the initial lifecycle mistake: named locks survive commit/rollback and pool return. AdminLockService now requires a bound transaction connection and explicitly releases on that same connection after transaction completion; failed release attempts abort the session.
@@ -12893,7 +13693,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Detected overlapping edits outside this session to User and concurrency fixture/schema/self-demotion tests. Paused further shared-source changes pending ownership clarification; preserved these edits.
 - No DROP TABLE executed, no main database account modified by this session, no old entity/repository/creator removed. SQL drop script remains an unexecuted draft, not an approved deployment migration. Do not deploy the partial worker refactor or run the draft SQL yet. Full suite, real timeout/deadlock, migration/startup without old table, and Web Admin verification remain outstanding.
 - No Git commit, push, branch change or reset. Earlier audit claims of all tests passing/production verification were withdrawn in the conversation audit report.
-
 
 ## Admin role mutex replacement and guard-table retirement — 2026-12-06
 
@@ -12904,7 +13703,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Test data note: an earlier pre-isolation run used shared `travel_planner_test`; existing test setup deleted `audit_logs` globally and emitted FK cleanup failures for test users referenced by notifications. Those old test audit entries cannot be restored from this run, and generated test fixtures may remain. Production/main DB was not touched. Subsequent test runs use dedicated schemas.
 - No commit/push/branch switch/reset. Full report: `docs/ai/10-admin-role-guard-removal.md`.
 
-
 ## Administrative area Admin management — 2026-12-06
 
 - Upgraded Flutter Web Admin to show Backend-provided child counts for every province before expansion, retain lazy-loaded/cached children, and use global Backend search with debounce and stale-response suppression. Added Admin create/rename/safe-deactivation flows with confirmation, refresh, cache invalidation, and visible Backend errors.
@@ -12912,7 +13710,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Province listing aggregates active, non-quarantined child counts; child retrieval stays lazy and does not run that aggregate query. Removed process-local area read caches because invalidation cannot propagate between Backend instances; MySQL remains the source of truth.
 - Verification: scoped Flutter analyze passed with no issues; `admin_admin_areas_phase4_test.dart` passed 7 tests; `AdministrativeAreaManagementServiceTest` passed (Mockito dynamic-agent warning only). No integration test or live DB verification was run, to avoid possible writes to the configured datasource.
 - No schema/import/seeder changes, external catalog, mobile changes, commit, push, or production data operation was performed. See `docs/reports/implementation/administrative-area-admin-management.md` for API details, files, and remaining considerations.
-
 
 ## Itinerary category icons and Admin alignment — 2026-12-06
 
@@ -12937,17 +13734,20 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Updated the Reports admin table to use the full available content width on wider screens, with a 1,120px minimum on constrained widths so the existing horizontal scrolling preserves readability. Tightened table column spacing and horizontal margins; kept the shared table component and its integrated pagination footer.
 - Added a widget assertion that checks the table expands beyond its former 720px default at a 1,920px viewport.
 - Verification: `flutter test test/admin_moderation_phase3_test.dart` passed 5 tests; scoped `flutter analyze` on the Reports screen and moderation test passed with no issues; `git diff --check` passed. No Backend, Database, or moderation behavior changes were made for this layout task. No commit or push.
+
 ## Audit Logs admin presentation — 2026-12-06
 
 - Reworked the Flutter Web Audit Logs table to localize action, target, and result labels while retaining server-side action filtering, keyword/actor/date filters, pagination, refresh, and detail navigation. The filter now queries the existing `/api/admin/audit-logs/action-types` endpoint and intersects returned strict actions with action types that currently have Backend audit emitters; enum-only types without a current emitter are not presented as active filters. Target labels map to the Backend target enum.
 - Redesigned the detail dialog with a contextual summary, general actor/action/target/result/time fields, a separate reason section, and a side-by-side snapshot comparison. Nested JSON is flattened into labeled rows, changed fields are highlighted, missing snapshots are explicitly explained without inferring creation, and malformed JSON can be inspected in a collapsed raw-data disclosure. IP, user-agent, correlation ID (copyable), and actor ID are in collapsed technical details. The Backend detail DTO does not contain actor role, so the UI explicitly states that this value is unavailable rather than inferring it.
 - Backend controller, DTOs, entities, schema, audit recording and authorization were not changed. No live database was queried; the action filter uses the existing Backend action-types endpoint plus verified source callsites, so actual production event counts were not confirmed.
 - Verification: `flutter test test/admin_audit_logs_phase5_test.dart test/audit_log_presentation_test.dart test/audit_log_detail_dialog_test.dart` passed 11 tests, including both/one/no snapshots, nested values, invalid JSON fallback, filter query mapping, desktop and compact viewport, pagination, retry, and access denial. Scoped `flutter analyze` passed with no issues; Dart format verification and `git diff --check` passed; `flutter build web` succeeded (Wasm dry-run and font tree-shaking informational warnings only). No commit or push.
+
 ## Audit Logs snapshot table width fix — 2026-12-06
 
 - Fixed the detail dialog's snapshot comparison table collapsing to zero-width columns inside a horizontal scroll view. Replaced flex-only sizing under unbounded constraints with a responsive table width, an 820px readability minimum, and explicit proportional column widths; narrow screens retain horizontal scrolling.
 - Added a desktop widget regression test that asserts the table and snapshot header keep readable widths.
 - Verification: all 12 focused Audit Logs tests passed; scoped Flutter analyze reported no issues; Dart format and `git diff --check` passed. No API, Backend, database, permission, or audit behavior changes; no commit or push.
+
 ## Community post moderation and report defaults — 2026-12-06
 
 - Changed the Admin Reports screen's initial status filter from `PENDING` to `ALL`; the first request now omits the status parameter, while explicit Pending/Resolved/Dismissed filters remain selectable.
@@ -12957,7 +13757,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Verification: `mvnw.cmd -Dtest=CommunityPostServiceTest,PostServiceJpaIntegrationTest test` passed 37 tests; the follow-up `CommunityPostServiceTest` passed 36 tests including rejection. `flutter test test/admin_moderation_test.dart` passed 17 tests, including default-All and all explicit report filters. Focused mobile moderation-state and create-post tests each passed. Full Mobile `flutter analyze` passed; scoped Web `flutter analyze` on changed files passed. Full Web analyze still reports the unrelated existing unused local `isOnline` in `admin_header.dart`. The broader `community_feed_test.dart` run has three failing expectations in unchanged post-card/community-header cases; the focused moderation and submit tests pass. `git diff --check` passed.
 - No commit, push, schema migration, or data backfill was performed. Full application builds and the entire test suite were not run.
 
-
 ## Duplicate Activity canonical Place foreign-key audit — 2026-12-06
 
 - Completed a read-only audit of the duplicate `activities.canonical_place_id → places.place_id` foreign keys. The live local MySQL schema has both `FK9hr1wllp7504fng6emkgehkqm` (`NO ACTION`) and `fk_activities_canonical_place` (`SET NULL`); the nullable column has 114 valid references and no invalid non-null references at audit time.
@@ -12965,7 +13764,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Git history shows `ddl-auto=update` predates the consolidation runner. Hibernate-first followed by runner-added duplicate is the evidence-backed root-cause inference; historical runtime DDL logs were unavailable, so the exact creation events are not claimed as directly proven.
 - Recommended one schema owner and a reviewed pre-ORM migration with semantic FK reconciliation, with Hibernate in validation-only mode. No source, configuration, schema, or data changes were made; no app, test, or migration was run. Read-only audit details: `docs/audit/duplicate-activity-canonical-place-fk-audit.md`.
 - Preserved pre-existing unrelated worktree changes; no stage, commit, or push.
-
 
 ## Backend schema ownership architecture audit — 2026-12-06
 
@@ -12975,7 +13773,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Recommended first evaluating controlled, ordered SQL migrations with a ledger/lock and pre-start deployment execution, rather than assuming adoption of Flyway/Liquibase. No code, config, SQL, data, or database was changed; no application/tests/migrations were run. Full audit: `docs/audit/backend-schema-ownership-audit.md`.
 - Preserved existing worktree changes; no stage, commit, or push.
 
-
 ## Backend schema ownership migration plan — 2026-12-06
 
 - Prepared a planning-only conversion proposal for all 13 `ApplicationRunner` schema/data migration components, the four `InitializingBean` paths, `AuditSchemaDependsOnPostProcessor`, both manual SQL resources, `DataSeeder`, and all `ddl-auto` profiles.
@@ -12983,7 +13780,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Included per-runner/resource conversion and retention decisions, guarded data backfills, staged Place FK reconciliation without Place hard-delete tests, forward-recovery procedures, phased acceptance gates, environment rollout, and CI coverage. Unresolved policy choices and environment-specific schema facts are labeled for owner approval.
 - No code, configuration, migration SQL, database, `.env`, or secrets were changed; no application, test, migration, DDL, or DML was executed. Planning document: `docs/audit/backend-schema-ownership-migration-plan.md`.
 - Preserved existing worktree changes; no stage, commit, or push.
-
 
 ## Schema ownership migration plan review — 2026-12-06
 
@@ -12993,14 +13789,12 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Added Expand → Migrate → Contract compatibility checks, downtime classification, and recovery when migration succeeds but Backend rollout fails. Tightened phase acceptance gates and open approvals.
 - Planning only: no source/config/migration SQL/database changes or runtime/test execution; no staging, commit, or push. Existing worktree changes preserved.
 
-
 ## Backend schema migration pre-implementation audit — 2026-12-06
 
 - Completed a read-only pre-implementation audit against the controlled SQL migration plan. Current backend source/config confirms 13 custom `ApplicationRunner` migration components (four also implement `InitializingBean`), the EntityManagerFactory dependency postprocessor, two manual SQL resources, and `DataSeeder`; source history and tests/log mentions were not treated as proof of database execution.
 - Database verification was **blocked before connection**: the Local/Test `.env` datasource targets were localhost but the configured username did not match the approved read-only `travel_audit` identity. No connection attempt was made with the application account, and no root account or permission change was used. Production endpoint/access remained unverified. Therefore current server version/SQL mode, grants, schemas, data invariants and cross-environment parity are not verified. The installed MySQL 8.0.37 value is client version only.
 - Historical log evidence was separated from current state: prior Local duplicate canonical-place FKs and 114 valid references do not establish their creation actor; historical administrative-area catalog/table operations and runner skips are not current snapshots. The category seed path runs before the general seed-enabled guard and needs explicit resolution before production cutover.
 - Final readiness: **NOT READY** for Phase 1 database adoption/implementation or `ddl-auto=validate` cutover until approved read-only per-environment baselines, affected-data invariants, Production evidence and owner decisions are supplied. No app, tests, migration, DDL, DML, database, `.env` or permissions were changed; no secrets were reproduced. Audit: `docs/audit/backend-schema-pre-implementation-audit.md`.
-
 
 ## Pre-implementation audit readiness gates refinement — 2026-12-06
 
@@ -13035,13 +13829,11 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Verification: migration unit tests passed **27/27** with `-Dtest=SqlStatementSplitterTest,MigrationCatalogTest,MigrationStateMachineTest,MigrationDatabaseConfigTest,MySqlAdvisoryLockTest,MigrationCliTest,MigrationAssertionResultTest test`. Tagged MySQL integration tests passed **7/7** with `-Dtest=MySqlDisposableIntegrationTest -Dgroups=mysql-integration test`, including after reset. No Spring context, full Backend suite, or project database was used.
 - Remaining gaps: CLI `status`/`verify`/`plan`/`apply` and reconciliation are still fail-closed placeholders; no execution engine, approved per-migration SQL assertions, two-process contention test, or executor-level process/connection-loss recovery exists. The MySQL user/volume/container are only for this synthetic harness. Gate A integration prerequisite is verified for this target, but the Migration Foundation remains **INCOMPLETE**. Gate B remains **NOT READY**. Project database settings, runners, `DataSeeder`, SQL resources, Hibernate profiles, grants, and deployment were unchanged; no project DDL/DML, staging, commit, or push occurred.
 
-
 ## Migration advisory-lock process test — 2026-12-06
 
 - Added a tagged disposable-MySQL integration test that starts a separate JVM process, verifies its connection identity is exactly the allowlisted `migration_test` / `migration_test_user@%` / MySQL 8.0.37 target, and holds the schema-scoped advisory lock while the parent JVM confirms contention. The child releases only after an explicit marker from the parent; the test is bounded by timeouts and uses no application datasource or project credentials.
 - Verified the focused cross-process test passed (1/1), then reran the full tagged `MySqlDisposableIntegrationTest` suite: **8/8 passed, 0 failures, 0 errors, 0 skipped**. The protected disposable password was loaded into the invoking process from the ignored DPAPI file and removed from that process environment afterward. No project database was accessed.
 - Updated `docs/audit/backend-schema-migration-implementation-report.md` to reflect cross-process lock coverage and current 8/8 integration results. Remaining gaps are unchanged: no migration executor, database-facing CLI, approved assertion SQL policy, process-crash/executor-level connection-loss recovery, or project adoption. Gate B remains **NOT READY**; no application schema owner/configuration, project database, `.env`, grant, or deployment path was changed. No staging, commit, or push occurred.
-
 
 ## Freeze of independent SQL Migration Foundation — 2026-12-07
 
@@ -13054,7 +13846,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Next authorized planning task:** Entity Audit, followed by a non-mutating Entity-to-schema comparison design and a separate decision on profile-specific create/validate behavior. Do not modify `ddl-auto`, profiles, 13 MigrationRunners, two SQL resources, `DataSeeder`, `AuditSchemaDependsOnPostProcessor`, or any application datasource until separately authorized.
 - **Worktree snapshot at handoff:** branch `develop`; `git status --short` showed this log modified, the unrelated Android `problems-report.html` modified, and untracked migration source/resource/test directories plus `docs/audit/`, generated JSON and reports directories. No deletions. No migration-related process or task was active. This handoff edited only the three named handoff documents; it did not alter source/tests or other configuration. No staging, commit or push.
 
-
 ## 2026-12-07 — Remove deprecated standalone Migration Foundation
 
 - **Branch:** `develop`; no commit created. No files staged, committed, or pushed.
@@ -13066,7 +13857,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Documents:** Updated `docs/audit/backend-schema-migration-implementation-report.md` with the exact removal outcome and safe-check result; updated `docs/audit/backend-schema-ownership-migration-plan.md` to supersede its earlier source-preservation freeze while retaining historical plan/evidence; appended this log entry.
 - **Next:** Entity Audit can begin as a read-only analysis task. Any implementation changing Hibernate DDL settings, profiles, active runners/resources, application datasources, or real databases still requires separate authorization. Check final Git state and whitespace before handoff.
 
-
 ## 2026-12-07 — Comprehensive JPA Entity Audit
 
 - **Branch:** `develop`; no commit was made. No files staged, committed, or pushed.
@@ -13075,7 +13865,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Readiness:** JPA-only fresh schema creation and protected-schema validation are **NOT READY / NOT PROVEN**. Source shows split Entity/runner/SQL ownership and pre-/post-EntityManagerFactory ordering risks. The report identifies 2 P0, 9 P1, 6 P2, and 1 P3 findings, with no remediation performed.
 - **Read-only boundary:** Read source, configuration, existing audit reports, and worktree status only. Did not run app/tests, connect to any database, read `.env` or application credentials, execute DDL/DML, change Java/configuration/resources, or run Hibernate schema generation. Existing unrelated modified/untracked files were preserved.
 - **Recommended next step:** Project owner reviews the audit and decides whether to authorize a separate disposable-MySQL-only fresh-schema/`validate` rehearsal. Do not begin JPA-only implementation until approved.
-
 
 ## 2026-12-07 — JPA-only migration and cutover plan
 
@@ -13087,7 +13876,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Safety:** Read documents and source only. No Java/configuration/runner/SQL changes; no database, `.env`, credentials or Docker access; no DDL/DML, application startup or tests. Existing modified/untracked worktree content was preserved.
 - **Next:** Wait for project-owner review and explicit approval. Do not start Phase 1 or any verification/cutover until approved.
 
-
 ## 2026-12-07 — JPA-only migration implementation continuation
 
 - **Branch:** `develop`; no commit created. No files staged, committed, or pushed.
@@ -13097,7 +13885,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Phase state:** Phase 0 remains blocked on approved per-environment evidence and owner decisions. Phases 1–2, 4–6, and 8 remain not started; disposable create/validate rehearsal was not run because target identity/emptiness/isolation was not re-verified. Phase 3 is partial only for the seeder gate. Phase 7 remains blocked/not run. No Entity mapping, Hibernate setting, migration runner, SQL resource, datasource, Docker resource, or database was changed or accessed.
 - **Documentation:** Added `docs/database/jpa/only-migration-implementation-report.md` with the actual change, red/green evidence, phase statuses, safety boundary, and remaining gates.
 - **Remaining:** Continue safe independent source work only after each behavior has a failing test first. Do not change entity FK/unique/default/index contract, remove schema owners, alter `ddl-auto`, or run Hibernate DDL until required business decisions and controlled disposable-target verification are available. No Local/Test/Production database, `.env`, credentials, or deployment path was accessed.
-
 
 ## 2026-12-07 — Startup lifecycle audit and transaction-safe seed gate
 
@@ -13112,7 +13899,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Documentation:** Updated `docs/database/jpa/only-migration-implementation-report.md` with lifecycle ordering, runner classifications, gate matrix, test evidence, postprocessor rationale, blockers, and partial phase statuses. This audit does not complete the JPA-only cutover or authorize schema changes.
 - **Safety:** No Entity mappings, `ddl-auto`, migration DDL, SQL resources, runners, datasource configuration, legacy objects, `.env`, credentials, Docker resources, or databases were modified/accessed. No Hibernate DDL, application startup, integration test, or protected/disposable DB rehearsal was run. Existing unrelated and prior worktree changes were preserved.
 
-
 ## 2026-12-07 — Resolve unnecessary pre-EntityManagerFactory callbacks
 
 - **Branch:** `develop`; no commit created. No files staged, committed, or pushed.
@@ -13124,7 +13910,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Documentation:** Updated `docs/database/jpa/only-migration-implementation-report.md` with the four-bean inventory, DDL/DML breakdown, `ENTITY_PARTIAL`/`NOT_ENTITY_SCHEMA`/`DATA_OPERATION` classifications, parity limitations, old/target lifecycles, two moved callbacks, two retained dependencies, tests, and readiness conditions before Entity Mapping Normalization.
 - **Safety and status:** No DB, `.env`, credentials, Docker resource, or application startup was accessed. No SQL statements, physical tables/indexes, Entity mappings, data, seed values, or migration resources were changed. DB-backed tests that target configured MySQL were not run. Actual web-server readiness/traffic timing while ApplicationRunners execute was not verified. Phase 4 remains **PARTIAL**; JPA-only cutover remains **NOT READY**. Before Entity Mapping Normalization, obtain owner approval for index/query direction and SQL default/time semantics, supported DB/Hibernate versions, schema provisioning/cutover, system-setting cache readiness, and legacy `admin_role_guard` retirement/old-binary shutdown. Preserve the two remaining dependencies until table provisioning is external/Entity-owned and runtime order is proven.
 
-
 ## 2026-12-07 — Normalize AuditLog and SystemSetting entity mappings
 
 - **Branch:** `develop`; no commit created. No files staged, committed, or pushed.
@@ -13135,7 +13920,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **VERIFIED:** Maven dependency tree resolved `org.hibernate.orm:hibernate-core` as `7.4.5.Final`; source contract comparison completed. This does not verify physical metadata emitted by Hibernate/MySQL.
 - **BLOCKED / NOT RUN:** No app startup, DB connection, DB-backed test, Hibernate DDL, MySQL metadata inspection, or EXPLAIN was run. MySQL version and isolated disposable target remain unverified. No `.env`, credentials, Docker resources, or project database were accessed.
 - **Documentation:** Extended `docs/database/jpa/only-migration-implementation-report.md` with mapping changes, seed/cache disposition, test evidence, and blockers. JPA-only cutover remains incomplete; next step requires approved MySQL/provider/schema-provisioning evidence and a positively isolated disposable create/validate rehearsal before removing either remaining schema runner or normalizing another Entity.
-
 
 ## 2026-12-07 — JPA-only execution continuation and disposable rehearsal
 
@@ -13149,7 +13933,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **BLOCKED / NOT VERIFIED:** Full application lifecycle/readiness and all backfill/seed/cache/concurrency tests; transfer of Java DDL from eleven schema-capable migration runners and `UserHandleBackfillRunner`; target-environment schema/data baselines; approved FK/enum/uniqueness/default/collation semantics; backup/restore and production cutover. Existing `AuditLogProductionValidationTest` drops a configured audit table and must not run against any shared target. Default/test `validate` may intentionally reject unreconciled schemas. JPA-only cutover remains incomplete.
 - **Documentation:** Updated the entity audit, cutover plan and implementation report with dated evidence/status. Next work: approve semantic decisions, obtain authorized read-only existing-schema snapshots, split data operations from runner DDL with tests, then prove a full DDL-free startup and compare its metadata on fresh isolated targets before existing-database cutover.
 
-
 ## 2026-12-07 — Normalize JPA mappings across all 41 Entities
 
 - **Branch:** `develop`; no staging, commit, or push. Preserved all pre-existing tracked and untracked worktree changes.
@@ -13157,11 +13940,10 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Implemented:** Added the exact existing runner-defined, non-unique indexes to `PasswordResetToken`, `EmailVerificationToken`, `UserSession`, and `EmailChangeRequest` (ten indexes total). Repository/service lookups provide matching query-path evidence. No DDL runner or SQL resource was removed; index DDL remains a temporary duplicate owner until parity and lifecycle gates are met.
 - **Safety decisions:** Did not alter canonical Place or Place-area FK actions, other runner `ON DELETE CASCADE` disagreements, the 27 native MySQL enum mappings, collation, ambiguous SQL defaults/precision, uniqueness scopes, composite PK order, cascade/orphan-removal behavior, or any data/business behavior. Current Local/Test/Production metadata remain NOT VERIFIED. No Entity-wide migration claim is made from the synthetic reference snapshot.
 - **Regression tests:** Added `RunnerIndexOwnershipContractTest`, `EntityMappingInventoryContractTest`, and `EntityRelationshipAndConstraintContractTest`; existing `EntitySchemaContractTest` still covers prior mapping normalizations. Inventory tests discover exactly 41 entities with explicit unique table names and one ID each, and preserve 30 STRING enums, 5 `@MapsId`, 2 `@EmbeddedId`, representative unique keys, relationships/cascade contracts, defaults, and modified index mappings.
-- **TDD / verification:** The corrected RED invocation failed as expected on absent `PasswordResetToken` index annotations. Focused GREEN command `& '.\\Travel_Planner\\backend\\mvnw.cmd' '-f' '.\\Travel_Planner\\backend\\pom.xml' '-Dtest=RunnerIndexOwnershipContractTest,EntityMappingInventoryContractTest,EntityRelationshipAndConstraintContractTest,EntitySchemaContractTest' test` passed **12/12**, 0 failures/errors/skips; `BUILD SUCCESS`. Follow-up combined database-free regression suite (new mapping tests plus existing admin-safety, JPA guard, comparator, configuration, seeder and lifecycle tests) passed **26/26**, 0 failures/errors/skips; `BUILD SUCCESS`. Separate `test-compile` completed with `BUILD SUCCESS` (sources were up to date after the preceding compile). Maven compiled 107 test sources on the focused run. Mockito/JDK dynamic-agent and pre-existing deprecation/unchecked warnings were informational. An initial wrapper invocation used an incorrect relative path and did not execute.
+- **TDD / verification:** The corrected RED invocation failed as expected on absent `PasswordResetToken` index annotations. Focused GREEN command `& '.\\Travel_Plannerackend\\mvnw.cmd' '-f' '.\\Travel_Plannerackend\\pom.xml' '-Dtest=RunnerIndexOwnershipContractTest,EntityMappingInventoryContractTest,EntityRelationshipAndConstraintContractTest,EntitySchemaContractTest' test` passed **12/12**, 0 failures/errors/skips; `BUILD SUCCESS`. Follow-up combined database-free regression suite (new mapping tests plus existing admin-safety, JPA guard, comparator, configuration, seeder and lifecycle tests) passed **26/26**, 0 failures/errors/skips; `BUILD SUCCESS`. Separate `test-compile` completed with `BUILD SUCCESS` (sources were up to date after the preceding compile). Maven compiled 107 test sources on the focused run. Mockito/JDK dynamic-agent and pre-existing deprecation/unchecked warnings were informational. An initial wrapper invocation used an incorrect relative path and did not execute.
 - **Not verified:** No Hibernate/MySQL create or validate, disposable provisioning, schema export, application startup, DB integration suite, query plan, or existing-environment comparison was performed. The reference TSVs were not edited; they are now stale relative to the ten added Entity indexes and require regeneration on a newly verified disposable before claiming physical parity. No project database, `.env`, credential, DDL/DML, seed, backfill, or catalog task was accessed or changed.
 - **Documentation:** Updated `docs/database/jpa/only-migration-implementation-report.md` with the complete Entity inventory, safe fixes, mapping status classifications, runner coverage, blockers, test evidence, and exact verification boundary.
 - **Next:** Generate a fresh reference schema only on a newly verified disposable; obtain separate authorized read-only Local/Test/Production metadata; resolve FK/cascade/enum/collation/default semantics; retain data work and runner lifecycle until their independent gates are proven. DDL ownership transfer and cutover remain incomplete.
-
 
 ## 2026-12-07 — JPA-only startup and data lifecycle continuation
 
@@ -13171,18 +13953,16 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Important limitation:** This is a partial implementation, not final JPA-only acceptance. Runtime DDL remains in `AdminUserMigrationRunner`, `AdminItineraryMigrationRunner`, `AuditLogMigrationRunner`, `DestinationConsolidationMigrationRunner`, `EmailVerificationMigrationRunner`, `PasswordResetMigrationRunner`, `SessionAndEmailChangeMigrationRunner`, and `UserIdentityMigrationRunner`. The new rehearsal was minimal Entity-scan only; no full application startup, full Maven suite, or protected database access occurred. The reference TSV is fresh for the minimal Hibernate mapping context, but does not prove startup-runner removal or protected-schema compatibility.
 - **Open decisions/evidence:** Existing FK actions, enum storage, collation, SQL defaults/timestamp behavior, legacy object retirement, and per-environment schema baselines are not verified or owner-approved. Do not cut over Local/Test/Production until DBA metadata, backup/restore, reconciliation, and one-time recovery procedures are approved.
 
-
 ## 2026-12-07 — JPA-only source audit and full-app disposable rehearsal
 
 - **Branch:** `develop`. No files were staged, committed, or pushed; pre-existing worktree changes were preserved.
 - **Verification:** Backend `test-compile` completed with `BUILD SUCCESS`. The selected database-free regression suite passed **24/24** tests (0 failures, errors, skips). The opt-in `JpaDisposableSchemaRehearsalTest` passed **1/1** on a newly created MySQL 8.0.37 disposable with verified task label/container ID, loopback-only port, `/var/lib/mysql` confirmed as in-container tmpfs (1 GiB), and no bind/named mounts. Its schema started empty; Hibernate `create` produced 41 tables; `validate` passed; the full `TravelPlannerApplication` booted twice using an isolated no-defaults configuration location; metadata remained unchanged across both starts; intentionally dropping `audit_logs.reason` then caused the expected validation failure. The disposable was removed after the test.
 - **Reference metadata:** Refreshed TSVs contain 41 tables, 345 columns, 253 index-column rows, and 71 FK-column rows. They include all ten normalized Entity indexes and represent only generated disposable metadata, not a protected-environment baseline or owner-approved physical contract.
 - **Implementation/source audit:** No executable DDL was found in backend Java source, no SQL DDL resource remains under `backend/src/main/resources`, and no active Flyway/Liquibase dependency/resource was found. Default, test, and production properties use Hibernate `validate`; the destructive `create` mode was exercised only in the guarded disposable test. `JpaDisposableSchemaRehearsalTest` was isolated from the application's `.env` imports by using a no-defaults test config location.
-- **Full test suite deliberately not run:** Read-only review found `AdminNamedLockMySqlTest` hard-codes a localhost JDBC URL with `createDatabaseIfNotExist=true`; `AuditLogProductionValidationTest` drops `audit_logs` and boots a separate application context without explicit test datasource arguments; and shared `TestDatabaseCleaner` deletes data across application tables. Other tests perform destructive reset/reseed operations. DB_TEST_* alone cannot assure that all test contexts target the disposable. Contain these bypasses and validate the suite target before a full run.
+- **Full test suite deliberately not run:** Read-only review found `AdminNamedLockMySqlTest` hard-codes a localhost JDBC URL with `createDatabaseIfNotExist=true`; `AuditLogProductionValidationTest` drops `audit_logs` and boots a separate application context without explicit test datasource arguments; and shared `TestDatabaseCleaner` deletes data across application tables. Other tests perform destructive reset/reseed operations. DB*TEST*\* alone cannot assure that all test contexts target the disposable. Contain these bypasses and validate the suite target before a full run.
 - **Acceptance status:** Code-level JPA-only source ownership and disposable full-app create/validate/negative verification are complete for this revision. Protected Local/Test/Production cutover remains **not ready**: no authorized environment metadata was collected, and FK actions, enum representation, collation, SQL defaults/timestamp behavior, legacy-object retirement, and DBA-reviewed provisioning/recovery remain open. No `.env`, protected database, project credentials, existing container/volume, or valued database was accessed or modified.
 - **Documents:** Corrected the current status and appended verification/boundary details in `docs/database/jpa/only-migration-implementation-report.md`; updated scope wording in `docs/database/jpa/reference-metadata.md`.
 - **Next:** Obtain owner/DBA decisions and authorized read-only baselines; agree on backup/restore and one-time reconciliation; contain all destructive test datasource overrides before considering a full suite run.
-
 
 ## 2026-12-07 — Backend test database isolation follow-up
 
@@ -13190,7 +13970,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Added generated run/schema, loopback JDBC URL, configured URL, and live MySQL schema/hostname checks before the shared cleaner executes. Added `backend/scripts/run-disposable-tests.ps1` to provision fresh labeled MySQL tmpfs containers, dynamically publish only loopback ports, scope the test user to its generated schema, run two separate `mvn verify` attempts, and clean up only owned containers.
 - Validation: `git diff --check` passed with existing line-ending warnings; the PowerShell parser accepted the launcher. Maven test compilation and full-suite execution were blocked because neither `mvn` nor a Maven wrapper is available. The launcher was not executed; no disposable container was created. There are no full-suite execution totals.
 - Remaining work: implement a universal datasource guard, establish explicit unit/integration Maven grouping, execute and harden the launcher once Maven is supplied, then run the complete suite twice and document exact totals. No protected database, `.env`, project credentials, or pre-existing Docker resource was accessed; no staging, commit, or push was performed. Detailed status is in `docs/database/backend-test-database-isolation.md`.
-
 
 ## 2026-12-07 — Complete disposable backend test verification
 
@@ -13203,7 +13982,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Documentation:** Replaced stale isolation status with actual launcher and suite evidence in `docs/database/backend-test-database-isolation.md`; added the current verification addendum to `docs/database/jpa/only-migration-implementation-report.md`. Historical entries below/above this entry remain historical and should not be read as the current test-suite status.
 - **Remaining boundary:** Full-suite success validates the current harness/test paths, not a universal interceptor for arbitrary future direct JDBC connections. Continue to ensure new DB tests use the generated disposable identity contract. No protected-environment JPA cutover was attempted or authorized.
 
-
 ## 2026-12-07 — JPA-only final readiness audit
 
 - **Scope:** Completed a read-only final readiness review of JPA schema ownership, Hibernate modes, runtime DDL/data lifecycle separation, backend integration-test isolation, disposable-suite evidence, generated reference metadata, and legacy-object status.
@@ -13214,7 +13992,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Report:** `docs/database/jpa/only-final-readiness-audit.md` contains the 15-section audit, evidence references, unique finding counts, per-environment cutover checklist, prioritized actions, and separate architecture/cutover verdicts.
 - **Next:** Obtain authorized read-only metadata and backup/restore evidence from the environment owners; approve physical schema and data lifecycle semantics; rehearse any reconciliation only on an authorized disposable copy before separately approved environment cutovers.
 
-
 ## 2026-12-07 — JPA-only finalization: reconcile latest disposable acceptance runs
 
 - **Verification:** Reconciled the two latest full disposable Maven runs against both `run-summary.json` and all 109 archived XML reports per run. Run `02c735f5c28d` (`tp_it_02c735f5c28d_main`) and run `0f09ac9d5ba8` (`tp_it_0f09ac9d5ba8_main`) each passed **861 tests**, with 0 failures, 0 errors, and 0 skipped tests. Bootstrap and Maven exit codes were 0; both summaries record MySQL 8.0.36, an initially empty main schema, loopback-only binding, no mounts, tmpfs storage, and completed cleanup of the owned container.
@@ -13222,7 +13999,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Documentation:** Updated the implementation report, backend database-isolation report, and final readiness audit to replace stale “in progress” status and distinguish these latest results from earlier historical 860-test runs.
 - **Safety and repository hygiene:** No Local/shared Test/Production database, `.env`, or project credentials were accessed. No pre-existing Docker resources were modified. No staging, commit, or push was performed; all pre-existing worktree changes were preserved.
 - **Readiness:** JPA-only architecture remains **READY WITH CONDITIONS** at code/configuration level. Protected-environment cutover remains **NOT READY** until authorized per-environment schema/data baselines, owner/DBA decisions on physical semantics, and approved backup/restore/reconciliation evidence are available. Concurrent execution of the destination backfill remains unverified.
-
 
 ## 2026-12-07 — Verify destination backfill concurrency across JVMs
 
@@ -13235,7 +14011,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Remaining boundaries:** The advisory lock is MySQL server-scoped, so schemas on one server may serialize; it assumes all participating JVMs use the same writable MySQL server. Multi-primary/failover/network-partition behavior and arbitrary out-of-band writers were not exercised. Protected Local/Test/Production cutover remains **NOT READY** without authorized baselines, DBA decisions, and backup/restore/reconciliation evidence.
 - **Documentation:** Updated `docs/database/jpa/only-migration-implementation-report.md`, `docs/database/jpa/only-final-readiness-audit.md`, and `docs/database/backend-test-database-isolation.md` with the mechanism, process-level evidence, result totals, boundaries, and cutover status.
 
-
 ## 2026-12-07 — JPA cutover readiness and metadata export follow-up
 
 - **Branch and safety:** Continued on `develop`. Preserved all existing dirty/untracked changes; no staging, commit, or push. No database, `.env`, credentials, or protected environment was accessed. Canonical reference TSV files were not modified.
@@ -13244,7 +14019,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Canonical snapshot finding:** Byte-level review found checked-in reference TSV rows use literal `\\t` instead of actual tab delimiters. They are not valid `SchemaMetadataComparator` inputs. The canonical files were left untouched; historical documentation asserting comparator validity is superseded by the caveat in `docs/database/jpa/reference-metadata.md`.
 - **Documentation:** Added `jpa-only-cutover-runbook.md`, `jpa-schema-reconciliation-procedure.md`, `jpa-backup-restore-checklist.md`, and `jpa-environment-readiness-matrix.md`; updated the schema contract, reference README, implementation report, and final readiness audit. Local, Shared Test, and Production are each **NOT READY** for cutover pending authorized environment baselines, reconciliation decisions, approvals, and restore evidence.
 - **Next:** Run backend test compilation and DB-free schema contract checks; when explicitly permitted, execute the guarded disposable rehearsal to validate extended information_schema queries and create/validate comparator equality. Refresh canonical reference metadata only through a separately reviewed process; do not access protected databases without explicit environment-owner authorization.
-
 
 ## 2026-12-07 — Final MySQL metadata exporter rehearsal
 
@@ -13256,7 +14030,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Verification:** Final backend `test-compile` passed (452 main and 119 test sources). Focused comparator/writer suite passed **9/9** after adding the composite-index-order regression (8 comparator + 1 writer). The rehearsal test passed **1/1**. No full backend suite was run. PowerShell harness parser and final `git diff --check` were checked separately; only existing line-ending warnings remain.
 - **Remaining readiness:** Local, Shared Test, and Production each remain **NOT READY** pending independent authorized metadata, owner/DBA decisions for physical semantics, backup/restore evidence, approval, and recovery planning. The old parent TSVs remain malformed until separately reviewed; the new v2 snapshot must not be treated as their automatic replacement or as a protected baseline.
 
-
 ## 2026-12-07 — Rubric compliance audit
 
 - **Scope:** Read the supplied Software Engineering project rubric and audited the repository evidence for TC1, TC2.1–TC2.7, TC3–TC6, G1–G10, and the twelve required evidence groups. No application source code or runtime configuration was changed.
@@ -13267,7 +14040,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Next:** Confirm official registration and Step 3 evidence with the advisor; verify AI declaration, user-study and CI status; triage and rerun failing Flutter suites; collect clean-clone build/access and academic evidence.
 - **Flutter failure audit (2026-12-07):** Reran Mobile and Web Admin suites from their Flutter project directories: Mobile 583/652 passed (69 failed), Web Admin 148/166 passed (18 failed). Produced `docs/audit/flutter-test-failure-analysis.md` with grouped causes, evidence, priorities, and follow-up order. No source, tests, runtime configuration, dependencies, or fixtures changed; no staging/commit/push.
 
-
 ## 2026-12-07 — Flutter test and analyzer remediation
 
 - **Scope:** Remediated the Mobile and Web Admin Flutter test failures documented in `docs/audit/flutter-test-failure-analysis.md`. No backend, database, API server, credentials, dependency, or runtime/environment configuration was changed.
@@ -13276,7 +14048,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Verification:** From `frontend/mobile`, `flutter test --reporter expanded` passed **652/652**, and `flutter analyze` reported **No issues found!** From `frontend/web`, `flutter test --reporter expanded` passed **166/166**, and `flutter analyze` reported **No issues found!** CARTO tile HTTP 400 messages may still appear in widget-test output, but the Web suite exits successfully; no runtime map configuration was changed.
 - **Reports:** Added `docs/audit/mobile-test-failure-resolution.md`, `docs/audit/web-test-failure-resolution.md`, and `docs/audit/flutter-quality-resolution-summary.md`.
 - **Hygiene:** No tests were deleted, skipped, disabled, or excluded. No staging, commit, or push was performed; existing dirty and untracked work was preserved.
-
 
 ## 2026-12-08 — Documentation and Technical Artifact Reorganization
 
@@ -13289,7 +14060,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - **Verification:** Checked 579 local Markdown links with 0 missing targets; confirmed `docs/` root contains only `README.md` and contains no non-document artifacts; rechecked all 20 raw artifact hashes; `git diff --check` returned exit code 0. No tests or builds were run because application behavior was not changed. No staging, commit, or push occurred.
 - **Preservation:** The pre-existing modified Android generated report was not changed. Existing untracked audit/data/report content was preserved; moved files remain untracked where they were untracked at baseline.
 - **Remaining note:** The ten source comments with old documentation-path strings can be updated in a separate source-comment-only task if desired; they are not runtime dependencies.
-
 
 ## 2026-12-09 ? Messaging storage refactor using existing content objects
 
@@ -13305,13 +14075,11 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Documentation: updated existing messaging database design, API compatibility notes, historical schema-contract disclaimer and source database catalog/dictionary/ERDs/verification notes. CODEBASE_GUIDE files are ignored by existing Git rules and were updated on disk only. No duplicate report document was created.
 - Next steps: run MessagingStorageDatabaseTest through the existing disposable MySQL launcher when Docker is running; separately decide how admin purge retains referenced ContentObjects and whether to redesign concurrent stored share-counter updates. The developer will recreate the development database separately as requested.
 
-
 ## 2026-12-09 ? Keep messaging preview mapping inside the existing implementation
 
 - At the project owner's request, moved the temporary MessageShareMapper logic into private helpers and a private SharedContent record in MessagingServiceImpl, following the existing service implementation organization. Removed MessageShareMapper.java; retained the pre-existing mapper/.gitkeep.
 - Updated MessagingStorageRefactorTest to verify previews through the public message-history service API rather than a separate mapper instance. Updated the existing messaging database design to reflect the final organization. No storage, HTTP DTO, permission or UI behavior changed in this follow-up.
 - Verification: `mvnw.cmd -B -Dtest=MessagingStorageRefactorTest,MessagingShareTest,MessageRequestServiceTest,ChatEventListenerTest test` passed 49 tests with 0 failures/errors/skips. Main and test sources compiled successfully. `git diff --check` passed, and no source references to MessageShareMapper/shareMapper remain. No database access, staging, commit or push. Existing purge/counter limitations from the preceding refactor remain unchanged.
-
 
 ## 2026-12-09 ? Friendship acceptance immediately unlocks direct messaging
 
@@ -13321,7 +14089,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Files: Conversation.java, FriendshipServiceImpl.java, MessagingServiceImpl.java, FriendshipPrivacyServiceTest.java, MessageRequestServiceTest.java; updated the existing messaging database design and API contract notes. No new database column, table, endpoint, implementation file or dependency.
 - Verification: `mvnw.cmd -B -Dtest=FriendshipPrivacyServiceTest,MessageRequestServiceTest,MessagingShareTest,MessagingPushPolicyTest,ChatEventListenerTest,MessagingStorageRefactorTest test` passed 70 tests with 0 failures/errors/skips. New tests cover instant acceptance of pending/declined chats, both participants reopening immediately, sending from the former rejecting side, stranger cooldown, friendship resend boundaries/context and block denial. `flutter test --no-pub test/features/messaging/chat_screen_test.dart` passed 12 tests. `mvnw.cmd -B -DskipTests package` and `git diff --check` passed.
 - No live database/integration/device test was performed; no database settings/data, staging, commit or push were changed. Existing unrelated and staged changes were preserved. The earlier purge/share-counter caveats remain separate from this rule correction.
-
 
 ## 2026-12-09 ? Allow immediate resend of rejected friend invitations
 
@@ -13349,7 +14116,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Regression: backend offline ran 439 cases, 437 passed and the same two stage 2.1 mapping/schema expectation failures remained. The single execution reduction is the explicit SMTP opt-in. Web analyze passed and 166 executions passed; Mobile analyze passed and 652 executions passed. MySQL runtime remains blocked by the unavailable Docker daemon; no development database or live delivery service was used. No coverage tooling or coverage run was added.
 - Reports and compact evidence are under `artifacts/test-verification/02-structure-and-naming/`. Stage 2.1 reports/logs were preserved; only two regenerable Python bytecode cache files were removed. Production source, entity/schema logic, database guards and development configuration were unchanged. No staging, commit, push, merge or branch switch; stage 2.3 was not started.
 
-
 ## 2026-12-10 - Stage 2.3 test quality and measured coverage (partial)
 
 - Continued on `refactor/test-structure` at HEAD `996e6cc1debf753f2053324dad41ae09903286fd`; preserved stage 2.1 evidence and all stage 2.2 moves. No staging, commit, push, merge or branch change.
@@ -13361,7 +14127,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - New Mobile tests expose existing production defects: PersonalInfoScreen ListTile/DecoratedBox assertions and email overflow (seven cases), and initial PostDetailScreen 503 failure cannot reach retry (one case). Failures remain visible; no error suppression, quarantine, changed business oracle or production fix.
 - Both Flutter pub get and final analyze runs passed. Web release and Android release APK builds passed; this does not prove production signing, device behavior or full-system E2E. No production source changes: 743 file hashes matched. No environment, schema, development database or production dependency changes.
 - The sole new consolidated report is `artifacts/test-verification/03-quality-and-regression/FINAL_TEST_REPORT.md`; raw evidence remains in normal target/build/coverage outputs. Stage 2.3 is not fully accepted: backend/mobile and several core modules miss coverage targets, Mobile has real UI defects, Docker blocks persisted execution, and application/full-system Flutter E2E is unverified. Remaining work requires continued meaningful test expansion, separately permitted production fixes, then safe MySQL/E2E and combined coverage. No automatic next phase.
-
 
 ## 2026-12-10 - Stage 2.3.1 test pyramid and unit coverage expansion
 
@@ -13378,7 +14143,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - SHA-256 verification of 743 production files found zero changes. Production/API/DTO/entity/schema/development configuration and environment files remain unchanged. PowerShell launcher parser and git diff --check passed.
 - Status: partial implementation, not full 2.3.1 acceptance. Remaining safe unit-coverage work, eight out-of-scope production defects and blocked database runtime checks are documented; do not claim the requested 85-90% system target has been achieved.
 
-
 ## 2026-12-10 - Backend business-test refactor and offline acceptance
 
 - Reused current Stage 2.3.1 inventory and the actual Backend business contracts. Extended 15 existing Unit suites; created only four missing cohesive service suites. Moved the executor-wiring ApplicationContextRunner case into its own offline FirebaseMessagingConfigurationIT because no suitable integration counterpart existed.
@@ -13390,7 +14154,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Docker preflight still fails at the missing dockerDesktopLinuxEngine pipe. MySQL/E2E and full Combined coverage remain blocked; no development database or live external service was used. Updated only the existing consolidated report and this mandatory log; raw evidence stays in normal target output, no new reporting framework.
 - Verified 872 protected files unchanged against task-start hashes. Preserved the observed concurrent .gitignore logs entry and all previous uncommitted work. No production/API/DTO/entity/schema/environment/Flutter or test-discovery configuration changes in this follow-up. No stage, commit or push.
 
-
 ## 2026-12-10 - Final targeted Backend service and Activity/Day verification
 
 - Read current JaCoCo and inspected Activity/Day implementation in ItineraryServiceImpl; there are no standalone ActivityService/DayService classes. Reused ItineraryServiceTest for missing ownership/scoping/error, ordering, visited, cost/zero-cost budget, DTO constraint, location relationship/snapshot and image cases. Kept existing high-value integration tests and other sufficiently covered business services unchanged.
@@ -13399,7 +14162,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Final Unit lines: 10863/14713 (73.83%); Unit branches: 4509/8464 (53.27%). Offline union lines: 11086/14713 (75.35%). ItineraryServiceImpl Unit lines: 867/947 (91.55%). Production denominator/exclusions unchanged. Updated existing FINAL_TEST_REPORT.md section 12 with all concrete service results, method-level Activity/Day coverage and exact Terminal/HTML viewing/disposable-test commands.
 - Docker preflight still fails at the missing dockerDesktopLinuxEngine pipe. MySQL/E2E/full Combined remain unexecuted; the previously documented email-change rollback risk requires a real disposable database run. No live database or provider call was used.
 - Verified 477 protected files unchanged against task-start SHA-256 snapshot. No production, database, Entity, API, environment, Maven/discovery or Flutter changes. Preserved all earlier working-tree changes; no stage, commit, push or branch switch. Git diff --check passed.
-
 
 ## 2026-12-10 - Fix eight Mobile widget failures before CI
 
@@ -13412,7 +14174,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Release APK build succeeded, explicitly verified native exit code 0; output build/app/outputs/flutter-apk/app-release.apk (60.4 MB). Existing plugin Built-in Kotlin migration warnings are non-fatal. Physical-device UI testing was not performed.
 - Appended section 13 to the existing FINAL_TEST_REPORT.md; kept six necessary logs under normal ignored Mobile build output and LCOV in the normal coverage directory. No new artifact/report set. No Backend, Web, database, Entity, API, environment, dependency or CI workflow changes. Next step: CI/CD setup using these verified Mobile commands.
 
-
 ## 2026-12-10 - Group test and Mobile UI changes for publication
 
 - The user explicitly authorized staging, exactly two Conventional Commits and publication of the current refactor/test-structure branch. This supersedes the earlier no-commit/no-push restriction for the completed implementation tasks.
@@ -13420,7 +14181,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Prepared the second commit for the two Mobile production screen fixes and their final verification documentation. Tests remain in the test commit as requested; the final two-commit state includes all four Mobile regressions.
 - Reused the verified results from the preceding tasks: Backend offline 918 passed, Web 191 passed, Mobile 705 passed; Mobile analyze and release APK passed. This publication task changes no test/business implementation and does not repeat these suites.
 - Git diff --check and staged-path scope checks passed. Publication target is origin/refactor/test-structure; the branch was absent on the remote at preflight. Use a normal push with upstream creation, without force or branch switching.
-
 
 ## 2026-12-10 - Implement GitHub Actions CI for review
 
@@ -13449,7 +14209,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - The user authorized one concise Conventional Commit and a normal push on refactor/test-structure. Prepared ci: add GitHub Actions pipeline with the simplified workflow, existing disposable-test infrastructure changes, JaCoCo merge inputs and development-log entries.
 - Reviewed Git status/diff and whitespace checks. No tests, builds or security scans were rerun; the preceding actionlint validation remains the latest workflow check. The known static/security findings and unverified MySQL/E2E runtime results remain documented. A branch push will trigger the new workflow; no green GitHub CI result is claimed.
 
-
 ## 2026-12-10 - Fix first GitHub CI failures
 
 - Scope: branch refactor/test-structure, starting commit 35d5ed2; inspected the actual logs and targeted artifacts from GitHub run 48517898747. No stage, commit, push, database access, schema/entity/API/.env changes, or full local regression.
@@ -13464,21 +14223,20 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 
 - Downloaded the actual fully redacted security artifact; all 18 fingerprints match the previous local report. Inspected the corresponding historical source in memory without printing candidate values. Findings count occurrences, not distinct credentials. No credentials were tested against external services, rotated, or assumed inactive.
 
-| Classification | Count | Historical locations and evidence |
-| --- | ---: | --- |
-| False positive: ordinary prose | 1 | docs/ai/09-development-log.md:13159 at a03052a38c; entity-mapping test/index description, not an assigned credential. |
-| False positive: synthetic test fixture | 1 | backend/.../DataMaskingUtilTest.java:109 at 1543cee192; deterministic masking-test input. |
-| False positive: abbreviated API examples | 5 | docs/plan/authentication-enhances/04-authentication-api-contract.md:130,279,338,363,403 at 74e9fc883a; visibly truncated example tokens. |
-| False positive: map-key test fixture | 2 | frontend/mobile/test/map_api_key_test.dart:115,120 at 45bc3feacb; synthetic configuration and matching expectation. |
-| False positive: copied fixture assertion | 1 | artifacts/test-verification/01-baseline-and-audit/TEST_INVENTORY.json:117383 at e00b3cbd91; serialized map-key test assertion. |
-| Public Firebase client configuration; restrictions unverified | 1 | frontend/mobile/android/app/google-services.json:18 at 246655340d; Firebase client API key, not an Admin SDK private key. Verify allowed APIs and Android application restrictions in Google Cloud. |
-| Historical provider credential exposures; treat as compromised until rotation is confirmed | 4 | README.md:18 at a27860973c (TOMTOM_API_KEY), README.md:16 at 2109d8f4ff (LOCATION_IQ_API_KEY), README.md:14 at fd26c191d9 (OPENROUTESERVICE_API_KEY), README.md:13 at b32eec89d5 (CLOUDINARY_API_SECRET). Cloudinary is a server-side secret; provider API keys also require ownership, permissions and rotation review. Validity/rotation status is not established by repository contents. |
-| Historical client map-key exposures; restrictions unverified | 3 | README.md:116,121 at 45bc3feacb and docs/ai/09-development-log.md:4981 at 1808c142c8; CARTO_API_KEY passed into Flutter. These are not synthetic fixtures. Client usage does not establish whether the provider key is safe to publish; review its actual scope, quota restrictions and rotation status. |
+| Classification                                                                             | Count | Historical locations and evidence                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------ | ----: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| False positive: ordinary prose                                                             |     1 | docs/ai/09-development-log.md:13159 at a03052a38c; entity-mapping test/index description, not an assigned credential.                                                                                                                                                                                                                                                                        |
+| False positive: synthetic test fixture                                                     |     1 | backend/.../DataMaskingUtilTest.java:109 at 1543cee192; deterministic masking-test input.                                                                                                                                                                                                                                                                                                    |
+| False positive: abbreviated API examples                                                   |     5 | docs/plan/authentication-enhances/04-authentication-api-contract.md:130,279,338,363,403 at 74e9fc883a; visibly truncated example tokens.                                                                                                                                                                                                                                                     |
+| False positive: map-key test fixture                                                       |     2 | frontend/mobile/test/map_api_key_test.dart:115,120 at 45bc3feacb; synthetic configuration and matching expectation.                                                                                                                                                                                                                                                                          |
+| False positive: copied fixture assertion                                                   |     1 | artifacts/test-verification/01-baseline-and-audit/TEST_INVENTORY.json:117383 at e00b3cbd91; serialized map-key test assertion.                                                                                                                                                                                                                                                               |
+| Public Firebase client configuration; restrictions unverified                              |     1 | frontend/mobile/android/app/google-services.json:18 at 246655340d; Firebase client API key, not an Admin SDK private key. Verify allowed APIs and Android application restrictions in Google Cloud.                                                                                                                                                                                          |
+| Historical provider credential exposures; treat as compromised until rotation is confirmed |     4 | README.md:18 at a27860973c (TOMTOM_API_KEY), README.md:16 at 2109d8f4ff (LOCATION_IQ_API_KEY), README.md:14 at fd26c191d9 (OPENROUTESERVICE_API_KEY), README.md:13 at b32eec89d5 (CLOUDINARY_API_SECRET). Cloudinary is a server-side secret; provider API keys also require ownership, permissions and rotation review. Validity/rotation status is not established by repository contents. |
+| Historical client map-key exposures; restrictions unverified                               |     3 | README.md:116,121 at 45bc3feacb and docs/ai/09-development-log.md:4981 at 1808c142c8; CARTO_API_KEY passed into Flutter. These are not synthetic fixtures. Client usage does not establish whether the provider key is safe to publish; review its actual scope, quota restrictions and rotation status.                                                                                     |
 
 - Firebase keys are public client identifiers when properly restricted, not proof of administrative access: https://firebase.google.com/docs/projects/api-keys. Restriction status cannot be verified from the checked-in client file.
 - Security remains blocking: no blanket exclusions, allowlists, report-only mode or Git-history rewrite were added. Classification alone does not clear full-history findings. Historical credential exposures need owner-side rotation confirmation; any future false-positive exceptions should target only the reviewed fingerprints. Existing dependency vulnerabilities are outside this narrow transport/cache fix and may also keep Trivy red.
 - Next: review this focused diff, then explicitly authorize commit/push to rerun the full pipeline on GitHub. Proposed commit: fix(ci): resolve initial pipeline failures.
-
 
 ## 2026-12-10 - Resolve second CI integration failures and patch vulnerable dependencies
 
@@ -13487,12 +14245,12 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - RouteServiceIT previously constructed detached categoryId=1 references in five itinerary builders. CI 1 ran DataSeederIT first (suite index 0, Route index 7); CI 2 ran Route first (index 9, DataSeeder index 24), exposing the hidden seeded-ID dependency. Before each case, reuse ItineraryCategoryFixtures.ensureDefaultCategories and load the actual persisted category by name; all five builders use that Entity. Existing guarded cleanup preserves catalog rows and constraints; no test ordering workaround was added.
 - pom.xml overrides only the affected dependency families. Spring Boot stays 4.1.1; Hibernate and application code are unchanged. Both Jackson BOMs keep modules aligned within their existing release lines, Tomcat components share the patched property, and dependencyManagement retains Guava's server JRE flavor. Maven Central artifacts were verified and the resolved tree confirms the intended versions.
 
-| CI 2 affected dependency | Installed -> selected patch | Severity / occurrences | Exact reported CVEs |
-| --- | --- | --- | --- |
-| org.apache.tomcat.embed:tomcat-embed-core | 11.0.24 -> 11.0.25 | CRITICAL / 4 | CVE-2026-65182, CVE-2026-65637, CVE-2026-65905, CVE-2026-68525 |
-| com.fasterxml.jackson.core:jackson-core / tools.jackson.core:jackson-core | 2.21.5 -> 2.21.7 / 3.1.5 -> 3.1.7 | HIGH / 4 | CVE-2026-89407, CVE-2026-89425 on each release line |
-| com.fasterxml.jackson.core:jackson-databind / tools.jackson.core:jackson-databind | 2.21.5 -> 2.21.7 / 3.1.5 -> 3.1.7 | HIGH / 6 | CVE-2026-68497, CVE-2026-91776, CVE-2026-91777 on each release line |
-| com.google.guava:guava | 33.1.0-jre -> 33.7.2-jre | HIGH / 1 | CVE-2026-102554 |
+| CI 2 affected dependency                                                          | Installed -> selected patch       | Severity / occurrences | Exact reported CVEs                                                 |
+| --------------------------------------------------------------------------------- | --------------------------------- | ---------------------- | ------------------------------------------------------------------- |
+| org.apache.tomcat.embed:tomcat-embed-core                                         | 11.0.24 -> 11.0.25                | CRITICAL / 4           | CVE-2026-65182, CVE-2026-65637, CVE-2026-65905, CVE-2026-68525      |
+| com.fasterxml.jackson.core:jackson-core / tools.jackson.core:jackson-core         | 2.21.5 -> 2.21.7 / 3.1.5 -> 3.1.7 | HIGH / 4               | CVE-2026-89407, CVE-2026-89425 on each release line                 |
+| com.fasterxml.jackson.core:jackson-databind / tools.jackson.core:jackson-databind | 2.21.5 -> 2.21.7 / 3.1.5 -> 3.1.7 | HIGH / 6               | CVE-2026-68497, CVE-2026-91776, CVE-2026-91777 on each release line |
+| com.google.guava:guava                                                            | 33.1.0-jre -> 33.7.2-jre          | HIGH / 1               | CVE-2026-102554                                                     |
 
 - The CI artifact lists Guava's fixed Android flavor; the official 33.7.2 release explicitly includes the same fix in the JRE distribution: https://github.com/google/guava/releases/tag/v33.7.2. Other primary references: https://tomcat.apache.org/security-11.html, https://github.com/FasterXML/jackson/wiki/Jackson-Release-2.21.7 and https://github.com/FasterXML/jackson/wiki/Jackson-Release-3.1.7. No original finding needs a major framework migration or an exclusion.
 - Revalidated the ten historical false positives and added only their exact commit/path/rule/line fingerprints to root .gitleaksignore with per-finding explanations. Fully redacted full-history Gitleaks verification leaves exactly eight findings (exit 1): four provider credentials, three client map-key occurrences and one Firebase client configuration. None of those eight is exempted; no path-wide/history-wide exclusions, history rewrite or forced push. Redacted the still-exposed map key in an existing development-log entry while preserving the historical description and Git history.
@@ -13508,7 +14266,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Three CARTO_API_KEY findings: code passes the key from Flutter build configuration into tile request URLs, so it is client-visible; that does not establish that the actual key has safe read-only scope or restrictions. Verify its issuer and restrictions in the owning Basemaps account (https://dashboard.basemaps.carto.com/); rotate unrestricted exposed keys and constrain usage/quota as supported. The repository cannot prove those account settings.
 - Firebase: google-services.json contains public Android client configuration, no service-account private key; its package com.example.mobile matches Gradle's applicationId. Cloud-side restrictions are not encoded in that file. In Google Cloud > APIs & Services > Credentials, verify only required Firebase APIs are allowed and apply appropriate Android package/signing-certificate restrictions without breaking the intended SDK flows. Check Firebase Security Rules/App Check separately where applicable. https://firebase.google.com/docs/projects/api-keys. Do not put a Firebase Admin private key into Flutter or exempt this finding before restriction review.
 - Rotation/restriction status needs owner confirmation; it cannot be inferred from the repository. Historical matches remain after rotation, so any later exception requires a documented, exact-fingerprint decision. The secret gate intentionally remains red until that review is completed. Proposed commit: fix(ci): isolate fixtures and patch dependencies.
-
 
 ## 2026-12-10 - Harden static-analysis downloads and clarify credential configuration
 
@@ -13600,6 +14357,7 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Rechecked the existing targeted Surefire reports: 34 tests, zero failures, errors, or skips. The preceding CI-equivalent SpotBugs High/Max check passed. `git diff --check` passed again. These checks do not establish that all CI jobs or MySQL Integration Tests pass.
 - Started Docker Desktop while preparing a disposable database check, then stopped it at the user's request before creating any container or pulling any image. No database-backed tests, full regression, or further test runs were executed in this follow-up. MySQL integration execution remains pending for the user/CI.
 - Preserved the current branch, staged changes, CI configuration, dependencies, and database safety guards. No staging, commit, or push.
+
 ## 2026-12-11 - Fix report-resolution controller test stubs
 
 - Updated the two `CommunityControllerIT` report-resolution stubs to match the controller's four-argument `PostService.resolveReport` call, including a null moderation reason when omitted.
@@ -13621,7 +14379,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Validation: the five targeted files passed 62 tests with zero failures or skips. The full `flutter test --no-pub --coverage --machine` run passed 732 tests with zero failures or skips. LCOV line coverage was 14,759/20,631 lines (71.54%), compared with 71.40% before these fixes. `flutter analyze --no-pub` reported no issues; scoped `git diff --check` passed.
 - Preserved the Git index, existing Wrapper changes, CI, dependencies, real .env, and unrelated work. No Backend, Web, SpotBugs, Gitleaks, Trivy, APK build, Docker/MySQL, backend Integration Test, or E2E rerun. No database connection, staging, commit, push, merge, or deployment. These local results still require confirmation by GitHub Actions after the owner pushes.
 
-
 ## 2026-12-15 - Prepare manual Backend production Docker configuration
 
 - Added the Backend multi-stage Dockerfile and restrictive build-context ignore rules, plus docker/compose.yaml, a placeholder-only production properties template, and manual Windows/AWS deployment instructions. Kept the actual production file at the repository root; TP_ENV_FILE selects it independently of TP_SECRET_DIR. No real environment file was edited or moved.
@@ -13631,14 +14388,12 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Static validation: Docker Compose config passed for Windows paths, Linux paths, and a custom bridge gateway; parsed output assertions confirmed a single Backend service, read-only binds, disabled host-path creation, no env_file, prod, non-root, loopback binding, and matching trusted gateway. Dockerfile exec-form JSON parsed successfully. Ignore checks confirmed real environment/Firebase/truststore paths are ignored and the placeholder template is not. Scoped git diff --check passed. Real .env/.env.prod content hashes and the Git index hash remained unchanged.
 - No image build/pull, application startup, container creation, tests, database/SQL connection, AWS connection/deployment, staging, commit, push, or merge was performed. Runtime TLS/FCM/SMTP, image security, resource suitability, and deployment remain unverified and require owner execution of the documented next steps.
 
-
 ## 2026-12-15 - Fix the Docker template Gitleaks false positive
 
 - Reproduced the CI failure using cached Gitleaks 8.30.1, default rules, the existing ignore file, and git --log-opts=--all --redact=100 --exit-code 1. The local checkout scanned 250 commits and found one generic-api-key finding in commit 38d95dd2a7d3440e6a6b6e7255e82ce85bc131cc, docker/.env.prod.example lines 25-26. The empty JWT_SECRET assignment causes the rule to cross the newline and interpret the following JWT_EXPIRATION_MS configuration name as a credential; no credential is present in those lines.
 - Moved the expiration setting before the blank secret assignment to prevent the current template match. Added only the reviewed historical fingerprint to .gitleaksignore with its explanation, because a new template-only commit cannot remove an existing history finding. No rule, directory, file-wide exclusion, workflow, Trivy policy, or credential was changed.
 - Validation: the updated template stdin scan passed. The full-history scan and unstaged/staged diff scans passed with zero findings; git diff --check passed. Checked tracked filenames for actual environment files, service-account JSON, and private-key/truststore files; none were identified. The real environment files remained ignored. No index changes, commit, push, history rewrite, application/image build, database/AWS access, or test suite execution.
 - GitHub Actions artifacts were not accessible through the available local CLI/connectors; local reproduction identified the exact finding. The local all-ref commit count differs from the supplied CI log. A new owner commit/push is required for GitHub Actions to validate this fix; no claim is made that the remote run has passed. Existing historical credential exceptions remain unchanged and their previously documented rotation status is not independently verified.
-
 
 ## 2026-12-15 - Configure Web Admin production API defaults
 
@@ -13647,7 +14402,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Retained existing fragment/path route handling and the FLUTTER_BASE_HREF placeholder. Production at / requires --base-href=/ and Nginx SPA fallback to index.html, while /api/ and /ws must continue proxying to the existing Backend. No Nginx, routing/business logic, Backend, Docker, CI, or dependency change was made.
 - Other supported defines remain MAP_TILE_URL_TEMPLATE, MAP_TILE_ATTRIBUTION, CARTO_API_KEY, and MAP_API_KEY. Any browser map credential is public client configuration and must be appropriately restricted; no Backend environment or secret was copied into the Frontend.
 - Validation was read-only source inspection plus git diff --check, which passed. No Flutter build/analyze/test/pub command, dependency download, server access, staging, commit, or push was performed. Owner next step: run flutter build web --release --no-pub --base-href=/ --dart-define=API_BASE_URL=https://travel-planner-community.duckdns.org from frontend/web, then publish build/web and validate Nginx navigation/API behavior.
-
 
 ## 2026-12-15 - Prepare production continuous deployment workflow
 
@@ -13660,7 +14414,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - No full CI, application tests, image/Flutter/Gradle builds, SDK/tool/dependency downloads, image pulls, SSH/AWS/database access, GHCR push, GitHub Release, production deployment, staging, commit or push was performed. Production operation, GitHub Environment/ruleset/package permissions, SSH/network access, image vulnerabilities (including Java 22 end-of-support), symlink permissions/cache behavior, rollback and real Android/Google/Firebase signing compatibility remain unverified. The owner must configure and validate these on GitHub/AWS after review and merge; CD is not claimed operational.
 - Final security clarification: whole-file stdin scanning of the legacy log matched the already reviewed entity-mapping prose at line 13159 (generic-api-key); stdin has no commit fingerprint to apply the existing historical exception. The new CD entry alone had zero findings, and the full Git-history scan with the unchanged existing ignore file passed with zero findings. No new exception was added.
 
-
 ## 2026-12-15 - Retry transient Maven Central resolution failures
 
 - Investigated the supplied CI failure: Central returned HTTP 429 while resolving the Spring Boot Maven plugin POM, before compilation/tests. Java static analysis, Backend and security jobs can resolve Maven artifacts concurrently on separate runners; this can add load, but the supplied log does not prove that this repository alone caused the upstream/shared-IP rate limit.
@@ -13669,7 +14422,6 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Preserved existing Maven cache keys/restoration and downloaded artifacts; no cache deletion or dependency-prefetch stage was introduced. The lint cache can reuse its existing fallback after the workflow hash changes. Kept all five CI check names, versions, test/coverage/security gates, CD workflow, Dockerfile/runtime/Compose settings, Android signing and production configuration unchanged. Added a scoped LF rule for the helper.
 - Validation: actionlint 1.7.12 passed for CI and CD (ShellCheck unavailable), Bash syntax passed, and 18 executable stub simulations passed: success; recovery for 429, 500, 502, 503, 504, timeout and connection reset; bounded exhaustion; no retry for 401/404, compilation, tests, coverage, SpotBugs, certificate/checksum failures or unrelated application timeout. Simulations verified attempt counts, backoff ranges, -U only after failure, exit-code propagation and temporary-log cleanup, using tiny temporary fixtures on D: and no real Maven/network operations. git diff --check and unchanged gate/name/cache/deployment assertions passed.
 - No actual Maven/build/test suite, Docker/MySQL/SDK/dependency download, AWS/database connection, deployment, Git staging/commit/push/merge, or security-policy relaxation was performed. Actual Retry-After behavior and recovery on a GitHub-hosted runner remain unverified; a sustained upstream rate limit can still fail after the finite retry budget. The owner must rerun GitHub Actions; CI is not claimed green from these static/stub checks.
-
 
 ## 2026-12-15 - Narrow Maven retry changes to CI transport configuration
 
@@ -13686,3 +14438,140 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Added only Trivy vulnerability/Java database caches to Backend CD and scan-only, with distinct production/scan namespaces and versioned keys. Production restore keys never include scan caches; GitHub ref restrictions additionally prevent main from restoring feature-branch caches. Normal Trivy database freshness checks remain enabled. Standard actions/cache saves on successful jobs only; a first failed scan can still require downloads on its next run.
 - Validation: existing actionlint 1.7.12 passed for CD; YAML parsing, twenty-one manual/automatic trigger scenarios, production dependency/permission/cache separation assertions, unchanged CI/Web/Mobile/attestation comparisons, three inline-summary fixtures (clean report, CVE failure, missing report), and git diff --check passed. Fixtures used tiny temporary files on D: and did not run application tests. GitHub read-only API confirmed main is the default branch and already contains CD workflow_dispatch; the new operation lives on the selected feature ref. If the UI retains the default-branch input schema, dispatch that ref using GitHub CLI/REST instead.
 - No local image/database/dependency/tool download, Docker/Maven/Flutter build, application tests, AWS/SSH/deployment, Git staging/commit/push/merge or ruleset change was performed. Actual package availability, image scan success and remote dispatch remain unverified. Java 22 remains out of support and is not updated by APT; any runtime migration requires separate owner approval. Next: owner reviews, commits and pushes these changes, runs scan-only for the feature branch and checks the actual Trivy JSON before merging.
+
+## 2026-12-18 - Test refactor plan and backend test tier restructure
+
+- Owner approved the rubric-driven testing refactor plan. Created `docs/plans/test-refactor-plan.md` (Vietnamese deliverable document) covering TC2.5/TC2.6 level-5 gap analysis, target test tier architecture, `TC-{TIER}-{MODULE}-{NN}` naming, and phases A-E. Five owner decisions recorded: acceptance criteria source is `BaoCao_TLCN_Nhom2_Tuan14.docx` (US-01..US-23 Given-When-Then criteria and BR-01..BR-16), full checkpoint consolidation approved with permission to cut code-verified duplicates, `*IT` to `*ApiTest` rename approved, seeder/config-runner JaCoCo exclusion approved, and no fail-build coverage gate for now (coverage reports and summaries only).
+- Executed plan phase B structure steps under `backend/src/test/java/Travel_Planner/Travel_Planner/`: moved the 29 MockMvc-based files from `integration/` to a new `api/` tier and renamed both files and top-level classes from `*IT` to `*ApiTest` with package rewrite; reorganized `unit/<module>` into `unit/<layer>/<module>` (107 files total moved) using each class-under-test's production package, with seven manual placements. No production code, pom, workflow or assertion content changed. An earlier exploratory move of the same kind was fully reverted at the owner's request before this approved execution.
+- Validation: `mvnw test-compile` passed; offline targeted run of `unit.**` and `api.**` recorded 919 tests, 0 failures, 0 errors, BUILD SUCCESS. Finding: 27 of the 29 moved `api/` files carry `@Tag("mysql-integration")` (MockMvc over a real context and MySQL), so they still execute only under the disposable-MySQL profile; the fast-offline API tier depends on later consolidation, not the move itself. MySQL-profile and Flutter suites were not executed locally.
+- Next: phase B test-ID assignment (`@DisplayName` / Dart prefixes), then phase C consolidation starting with the community pilot, then JaCoCo excludes and branch coverage work per the approved plan. Development log entry added in English per AGENTS.md; the plan document itself remains Vietnamese as the owner-facing deliverable.
+
+## 2026-12-18 (later) - Test case ID assignment across backend and Flutter suites
+
+- Assigned `TC-{TIER}-{MODULE}-{NN}` identifiers to all 1,210 backend test methods via `@DisplayName`: existing English display names were prefixed with the code in place, tests without one received a generated display name derived from the method name, and 220 single-line `@Test void name() {` declarations were split into annotation/display/signature lines. Tier and module codes come from the new directory layout (`unit` layers, `api`, `integration`, `e2e`) with a fixed module-code map.
+- Assigned the same style of codes to all 891 Flutter test case names: 610 single-line `test('...')`/`testWidgets('...')` literals prefixed inline and 281 multi-line literals prefixed on the name line, using tiers `FE-UNIT`/`UI`/`INT` with per-app module codes.
+- Two script defects found and fixed during this pass (a signature-line deletion and a greedy inline-declaration capture); the test tree was reset with `git restore`/`git clean` and regenerated from the verified restructure plus corrected scripts before final validation.
+- Validation on the final state: `mvnw test-compile` passed; offline surefire run of `unit.**` + `api.**` reported 919 tests, 0 failures, 0 errors, BUILD SUCCESS; `flutter analyze --no-pub` clean for mobile; `flutter test --no-pub` fully passed for mobile (all tests) and web (193 tests). MySQL-profile integration/e2e groups were not executed locally. CI `flutter test` uses no name filters, so prefixing is workflow-safe.
+- Next: phase C community-module consolidation pilot (merge checkpoints, Vietnamese one-line descriptions), then JaCoCo excludes and branch coverage work.
+
+## 2026-12-18 (final) - Testing dossier, JaCoCo excludes and CI coverage summary
+
+- Created the owner-requested testing dossier under `docs/testing/` mirroring the reference repository layout: `test-plan.md` (6-section plan with tier table, core-module list, mock/offline strategy, acceptance criteria and CI mapping), `test-cases.md` (auto-generated traceability matrix: 2,101 rows across UNIT 759 / API 349 / INT 100 / E2E 2 / FE-UNIT 178 / UI 704 / INT-FE 9, linked to US-01..US-23 and BR-01..BR-16 from the Week-14 report; scenario-type and expected-result columns are heuristic and scheduled for review during consolidation), `defect-log.md` (7 seeded entries from real `fix(...)` commits plus the go-forward lifecycle rule requiring a regression TC per defect), `execution-evidence.md` (today's verified local runs and coverage figures; CI links pending) and `evidence/`.
+- Added approved JaCoCo report excludes (seeder package, migration runners, data initializer) to the three report executions in `backend/pom.xml`; regenerated the offline report shows line 75.5% -> 77.6% and branch 54.3% -> 57.1% for the partial offline run on this machine.
+- Added report-only CI step "Coverage summary in job log (report-only, never fails)" running `backend/scripts/coverage-summary.mjs`, which prints a line/branch table for all generated JaCoCo reports into the job log and step summary without enforcing a gate, per owner decision.
+- Validation: `mvnw -q validate` passed after pom edits; `report@report-offline` regenerated successfully; workflow edit uses sibling-consistent indentation and CRLF; no test file or production code changed in this pass. Flutter/mysql/e2e groups and real CI execution of the new step remain to be observed on the next pipeline run.
+- Next: announce and run phase C consolidation (community pilot first; file count and case count will both shrink), then branch-coverage work toward 70%.
+
+## 2026-12-18 - Phase C pilot: community module consolidation
+
+- Owner approved continuing autonomously with a mandatory notice before each consolidation batch; this entry is the community pilot notice and result.
+- Consolidated the three community test classes checkpoint-style with Vietnamese one-line scenario descriptions mapped to BR-14/15/16: `CommunityPostServiceTest` 47 -> 15 tests, `CommentThreadServiceTest` 15 -> 8, `CommunityControllerApiTest` 19 -> 8 (81 -> 31 total, same 3 files; Spring/MVC contexts per test reduced accordingly). All original assertions were retained or made stricter with step-numbered failure messages ("TC-... bước n"); scenario numbering was re-based inside the module (`TC-UNIT-COMM-01..30`, `TC-API-COMM-01..08`).
+- Fixed pre-existing defects found while merging: in both community unit files the original `@DisplayName` texts were shifted away from the methods they described (compact-style tail sections); descriptions now match behavior after reading each test body. Three merge fallout issues were corrected against real service behavior: `createPost` does persist media asset status (verify switched to atLeastOnce), shared-comment `save` counting needed `clearInvocations` between edit and soft-delete steps, and the report flow requires a generic `postRepository.save` stub (NPE otherwise). Strict-stub and generics pitfalls (singleton list of Object[] rows) were resolved.
+- Validation: `mvnw test -Dtest=CommunityControllerApiTest,CommunityPostServiceTest,CommentThreadServiceTest` -> 31 tests, 0 failures, 0 errors, BUILD SUCCESS (API 8 suites 19.7s with 8 context builds instead of 19; unit classes ~1.8s each). `test-cases.md` regenerated: totals now UNIT 720 / API 338 / INT 100 / E2E 2 / FE-UNIT 178 / UI 704 / INT-FE 9 = 2,051.
+- Next: earlier module agents were stopped before completing place/admin/messaging/mobile-widget consolidation; web consolidation stopped at its tool turn limit. No work from those stopped batches is counted as complete without current test evidence. Continue with remaining coverage branches and test consolidation only after rechecking the actual working tree; report-only CI remains in force.
+
+## 2026-12-18 - Post-interruption verification and evidence refresh
+
+- Recounted the current test tree after sub-agent stops: backend 135 test source files / 794 JUnit declarations (471 unit, 224 API, 97 integration, 2 E2E); Flutter 104 files / 707 `test()`/`testWidgets()` calls (mobile 595, web 112). Regenerated `docs/testing/test-cases.md` from source; it now contains 1,501 rows, including parameterized declarations as one row each (runtime invocations are not expanded).
+- Re-ran verification on the current tree: `mvnw test` offline/default exclusions -> 535 tests, 0 failures/errors, BUILD SUCCESS; Flutter mobile 600 pass; Flutter web 128 pass; `flutter analyze --no-pub` clean for both. Found and fixed a merge fallout in `MessageRequestServiceTest.declineMessageRequestHidesHistoryWithoutDeleting`: removed an unused `canContinueConversation` stub, then restored the required `canMessage(1,2)` stub used by `canRecipientSeePendingRequest`; targeted class and full offline suite pass afterward.
+- Re-generated the JaCoCo offline report after consolidation/excludes: line 77.3% (9,851/12,740), branch 56.8% (4,461/7,847); report excludes are active and the coverage gate remains report-only. Branch coverage is still below the owner’s 70% target; MySQL/E2E merged coverage and core-module-specific metrics remain unverified.
+- Globally renumbered Flutter TC codes by tier/module to remove duplicates across files: 595/595 mobile and 112/112 web calls now have unique codes. Both complete Flutter suites passed after renumbering. Updated test plan and execution evidence with current counts/results; corrected test-case generator to parse escaped quotes in `@DisplayName` descriptions.
+- Current completion gaps: some place/admin/messaging/notification/mobile-widget tests were left partially rewritten when agents were stopped; the test-case matrix’s US/AC/BR mapping and positive/negative/boundary classification remain heuristic and need review; test-file-count reduction has not been implemented; full mysql-tests/backend-e2e and final CI coverage summary have not been run; branch coverage target 70% is not met. Do not claim rubric Level 5 until these gaps are closed and final CI evidence is captured.
+
+## 2026-12-18 - Branch-coverage batch, production DEF-09 fix and evidence refresh
+
+- Added twelve checkpoint branch-coverage test classes in this session (all offline, TC-coded with Vietnamese one-line scenario descriptions and step-numbered assertions): AuthRateLimiterBehaviorTest (TC-UNIT-AUTH-56..62), PlaceAdminAreaBranchTest (PL-67..72), LocationIqParseBranchTest (PL-73..77), HereProviderBranchTest (PL-78..82), TomTomPlacesProviderBranchTest (PL-83..87), LocationRankingScoreBranchTest (PL-88..93), LocationRankingIntentBranchTest (PL-94..97), LocationServiceFallbackBranchTest (PL-98..100), PlaceNormalizationBranchTest (PL-101..106), FriendshipLifecycleBranchTest (SOC-31..36), SocialNotificationGuardBranchTest (NOT-56..61). Every assertion was aligned to verified production behavior after reading the implementation, not to assumed behavior.
+- Discovered and fixed production defect DEF-09: the "Cần Thơ" address-standardization rule in PlaceNormalizationServiceImpl (line 59) was dead because Java default \b treats non-ASCII letters (ơ) as non-word characters, so the trailing boundary never matched. Verified each regex variant in an isolated JDK repro before patching the flag to (?iU). Regression: TC-UNIT-PL-101 bước 2d. The other four city rules end in ASCII letters and remain correct unchanged.
+- Recorded DEF-08 (open): TomTomPlacesProvider line 167 lowercases the response type then compares it case-sensitively to the literal "discoverAction", so that branch is unreachable; the test documents current behavior and will be re-tightened when fixed.
+- Full offline suite re-verified after the fix: 95 classes / 557 tests, 0 failures, 0 errors, mvnw exit 0 (22:18). Regenerated docs/testing/test-cases.md from source -> 1,566 rows (UNIT 536 / API 224 / INT 97 / E2E 2 / FE-UNIT 73 / UI 630 / INT-FE 4); test-plan.md totals and test-refactor-plan.md section 10 batch log updated; defect-log.md extended with DEF-08/DEF-09.
+- Final verification round: mysql-tests re-run on patched bytecode -> 299/299 BUILD SUCCESS (22:25), backend-e2e -> 2/2 (22:28), offline full suite -> 568/568 after two additional dense classes (ClientIpResolverBehaviorTest TC-UNIT-AUTH-63..69, QueryUnderstandingEdgeBranchTest TC-UNIT-PL-107..110, both aligned to verified real behavior after observing first-run failures). JaCoCo merge of the three fresh exec files gives combined line 89.4% (11,395/12,740) and branch 70.1% (5,504/7,847) - both owner thresholds met (>=70 line and branch), report-only gate unchanged. docs/testing/test-cases.md regenerated at 1,577 rows; test-plan.md and execution-evidence.md updated with the final numbers; remaining gap to rubric Level 5 is only the green CI run artifact for the pushed branch.
+
+## 2026-12-18 - Multi-class file consolidation (phase C, file-count track)
+
+- Reduced backend unit test file count without touching test logic: merged package-private classes back-to-back into single files per module (place 23->16 files, messaging 6->3, notification 6->5, admin 10->7, itinerary 5->3, auth 6->5, user 2->1; total unit/service dirs now 46 files; backend test sources now 129 test-class files plus 8 shared support files, down from 135 files before this pass). All 1,577 case declarations and every assertion are unchanged - surefire discovers the classes by class file name, so TC codes, reports and JaCoCo data are unaffected.
+- First merge pass dropped class-level annotations when slicing files at the "class" keyword (MockitoExtension stopped injecting @Mock fields -> NPE in AdminUserModerationNotificationTest). Fixed forward by rescanning every merged file and re-inserting @ExtendWith(MockitoExtension.class) for each top-level class that declares @Mock/@InjectMocks/@Spy, plus the two needed imports; lesson recorded: any future file-merge script must capture annotation lines preceding the declaration.
+- Validation: full offline suite 97 classes / 568 tests, 0 failures, 0 errors (22:41); JaCoCo merge of unchanged mysql/e2e exec + refreshed offline exec still reports combined line 89.4% (11,395/12,740) and branch 70.1% (5,504/7,847) with a +12-branch margin over the owner threshold. Consolidation of dense checkpoint suites (NotificationServiceImplTest etc.) was deliberately NOT pursued: they already follow the repo one-scenario-many-assertions shape and re-merging would risk the thin branch margin for little declaration-count gain.
+
+## 2026-12-18 - Multi-class consolidation round 2 (api and integration tiers)
+
+- Continued the file-count track with an annotation-aware merge script (walks up from each class declaration preserving multi-line class-level annotations before cutting the file): api tier admin 8->3, auth 4->2, itinerary 7->3, place 4->2; integration tier admin 7->3, email 3->1, itinerary 3->1, so backend test sources now sit around 94 test-class files while every class, tag and profile annotation is unchanged.
+- Verified @SpringBootTest, @Tag("mysql-integration"), @ActiveProfiles and manual-smtp tags survived the merge by direct inspection; mvnw test-compile passes and the full offline suite stays 568/568. mysql-tests re-run on the reshuffled tree: 299/299 BUILD SUCCESS (22:52). Final merged JaCoCo after both consolidation rounds: line 89.4% (11,395/12,740), branch 70.1% (5,504/7,847) - identical to pre-merge, confirming the multi-class file merges moved no assertions. Backend test tree now 89 test-class files (from 135 pre-session).
+
+## 2026-12-18 - Checkpoint consolidation: MessagingShareTest
+
+- Merged the last large one-scenario-per-method backend class (36 @Test/@Parameterized declarations, cases MSG-26..62) into 8 checkpoint declarations: share target-type matrix, share guards & batch rules, shareCount idempotency matrix (incl. batch-retry), access-grant lifecycle, TEXT/realtime routing, share previews, inbox/requests/read-state, pagination validation - every original assertion ported, step messages carry the original case ids ("ca cũ 26..62"), fixtures rebuilt between steps via fresh() with Mockito.reset across all 21 mocks, shared happy-path stubbing hoisted into stubShareHappyPath()/stubSave() (save stub lenient because the retry step legitimately never persists).
+- The class tail also carried pre-existing @DisplayName/method drift from the original bulk numbering; descriptions now match the bodies after reading each test.
+- Suite impact: offline total 568 -> 539 runtime invocations, 97 classes, 0 failures/errors; merged JaCoCo unchanged at line 89.4% and branch 70.1% (+12 margin), proving the consolidation preserved coverage. test-cases.md regenerated at 1,548 rows (UNIT 518); plan and evidence docs updated.
+
+## 2026-12-18 - Checkpoint consolidation: notification unit
+
+- Merged NotificationServiceImplTest (21 declarations, NOT-18..38) into 7 checkpoint methods NOT-66..72 and SocialNotificationServiceImplTest (17 declarations, NOT-39..55) into 4 methods NOT-62..65, following the MessagingShareTest pattern: fresh() = Mockito.reset across all mocks between steps, every original assertion ported with step messages quoting the old case ids, and the pre-existing @DisplayName/method drift at the file tails corrected against the actual bodies.
+- Backend unit runtime invocations 539 -> 512 with zero assertion loss; merged JaCoCo stays line 89.4% and branch 70.1% (+12 margin). test-cases.md regenerated at 1,521 rows (UNIT 491); plan and evidence docs updated. The only open plan item left is the final green CI run which needs owner-approved commit+push.
+
+## 2026-12-18 - Checkpoint consolidation: user unit
+
+- Rewrote UserHandlePublicCombinedTest (previously two moved classes with 26 declarations, USER-01..26) as 8 checkpoint methods (collections matrix, search matrix, profile privacy incl. continue-accepted case, follow lifecycle incl. notify-failure passthrough, handle format/normalize/generation/collision/fallback, registration handle assignment, profile update rules, backfill runner safety). The @Nested holder is gone; plain (non-extension) mocks allow multi-step re-stubbing with a fresh() reset helper; every original assertion is ported with old case ids in step messages.
+- Offline suite now 507 runtime invocations across 96 classes, 0 failures/errors; merged coverage steady at line 89.4% / branch 70.1% (+11 margin). Matrix regenerated at 1,503 rows (UNIT 473). Remaining consolidation candidates: admin checkpoint classes and community leftovers; next mandatory gate after more merges is another mysql/e2e re-run only if api/integration sources change (they did not this round).
+
+## 2026-12-18 - Checkpoint consolidation: admin unit
+
+- Consolidated AdminGuardCombinedTest (12 -> 7 declarations: audit query guards + STRICT action filter matrix, filters case kept standalone, detail masking standalone, summary coverage merged with the analytics window guard, lock refusals merged with out-of-transaction rejection, hold-until-completion merged with release-failure paths) and AdminUserCombinedTest (9 -> 5: successful mutation flows ban/promote/revoke in one test, rejected mutations matrix, getUsers pagination+allowlist matrix, detail, delegation). AdminConfigCombinedTest was deliberately left at 10 declarations because each test already runs a dense matrix with built-in steps and the classes share transaction-boundary and security-context state that is risky to interleave.
+- Two Java gotchas handled: local methods inside test methods are not legal (helpers rows()/summaryRows() were promoted to private methods taking the EntityManager), and strict-stubbing classes got a fresh() reset helper between steps.
+- Offline suite now 498 invocations / 94 classes, 0 failures/errors; merged coverage remains line 89.4% / branch 70.1% (+11 margin). Matrix regenerated at 1,494 rows (UNIT 464). Cumulative declaration reduction across consolidation batches C4-C7: 2,101 -> 1,494 rows tracked, 568 -> 498 offline invocations, with line/branch thresholds still met.
+
+## 2026-12-18 - First FE checkpoint consolidation (mobile)
+
+- Applied the checkpoint pattern to itinerary_activity_management_test.dart: ten plain test() declarations (serialization ITN-89..93 and repository CRUD ITN-94..98) merged into two matrix tests using a shared runCapture helper, keeping every original id in expect(reason:) step messages; the 21 testWidgets declarations were left standalone because widget harnesses carry pump/state boundaries that would not merge safely.
+- Verified: single file 24/24 passed and the complete mobile suite now runs 592/592 passed (from 600). Matrix regenerated at 1,486 rows (UI 622). Cumulative session effect: 2,101 -> 1,486 tracked declarations while line 89.4% / branch 70.1% backend thresholds and both green suites hold.
+
+## 2026-12-18 - Batch FE checkpoint consolidation (26 Dart files)
+
+- Built dartmerge2.js: string/comment-aware scan of plain test() declarations per group region, merged each region into one checkpoint test whose body chains the originals as scoped async IIFEs (return-safety), with original case ids kept in per-step comments and in the merged name; files containing setUp were skipped as unsafe. Backups of all touched files were taken before running.
+- Applied to 25 additional mobile/web files (route/map/explore/messaging/notifier/admin suites). One regression found and fixed: a helper declared at main() scope between tests in activity_location_model_test.dart was swallowed by the replacement span; re-appended as a top-level function.
+- Results: mobile 600 -> 490 and web 128 -> 122 runtime declarations, both flutter analyze clean, full suites pass (490/490, 122/122). Traceability matrix regenerated at 1,378 rows (FE-UNIT 47, UI 540). Backend tiers untouched this batch (JaCoCo still 89.4/70.1). Cumulative consolidation: 2,101 -> 1,378 tracked declarations.
+
+## 2026-12-18 - Consolidation closure (phase C settled) and final local verification
+
+- Final backend consolidation batch: PlaceServiceTest 7 -> 5 declarations (admin/public read paths merged; update + soft-delete matrix). Offline suite re-verified 496/496 (94 classes, exit 0 at 23:33) and merged JaCoCo holds line 89.4% / branch 70.1% (+11 margin).
+- Scope decision recorded in the plan: all consolidation candidates that can be merged without risking per-test fixture isolation are done (messaging, notification, user, admin guard/user, place, community earlier, itinerary earlier, 26 Dart files). What remains above the ~1,130 estimate is stateful Flutter testWidgets suites and the 14 dense branch-coverage classes whose steps double as JaCoCo branch evidence; merging those trades verified branch margin for cosmetic counts and is deliberately declined under the owner's risk and token guidance.
+- Session totals: tracked declarations 2,101 -> 1,376; backend test files 135 -> 90; suites green locally across all tiers (offline 496, mysql 299, e2e 2, mobile 490, web 122); docs dossier regenerated at 1,376 rows. Only the pushed-CI evidence run remains and is gated on owner approval for commit+push.
+
+## 2026-12-18 - Core-module coverage breakdown recorded
+
+- Derived per-module line/branch figures from the merged JaCoCo CSV for the nine core domains. Every core module clears the >=70% line requirement (minimum 86.4%); per-module branch ranges 59.5-80.7 with the project aggregate at 70.1%. Table added to docs/testing/execution-evidence.md section 2b and rubric row 3 marked done in the plan gap table; named the three follow-up classes if a per-module 70% branch bar is ever enforced.
+
+## 2026-12-18 - Branch hardening C10 (media) and coverage margin doubled
+
+- Added CloudinaryBranchMatrixTest (TC-UNIT-MED-18..23): validation edges (null file, IOException stream, truncated PNG/JPEG/RIFF magics), configuration guards (blank/invalid/null cloud, key, secret), response-parsing rejects (empty body, http scheme, >500 url), upload failure taxonomy (403/IO/non-HTTP), delete matrix (blank no-op, OK/Not Found case-insensitive, unknown result, missing field, 401 SYSTEMIC, 500, IO), and generated publicId compensation on missing provider id. MockRestServiceServer expectation ordering required registering all expectations before the first request; Edit-tool diacritic matching required script-file edits (both known constraints).
+- Offline suite 502/502 across 95 classes; merged JaCoCo improved to line 89.5% and branch 70.3% — margin over the owner 70% bar grew from +11 to +25 branches, absorbing future merge drift. Matrix at 1,382 rows.
+
+## 2026-12-18 - Pre-push working-tree hygiene audit
+
+- Removed all scratch build/test logs and temp batch files that this session generated inside backend/ (14 .log, 2 .cmd). Remaining untracked paths are exclusively intended deliverables: the restructured test tree (api/, unit/<layer>/, combined IT files), docs/plans + docs/testing, and backend/scripts/coverage-summary.mjs; tracked changes are the pom excludes, the DEF-09 production patch, workflow report-only step, .gitignore and the moved/deleted test files.
+- Confirmed the ci-pipeline.yml diff is a single 3-line report-only step insertion after the coverage merge. Commit plan awaiting owner approval: (1) fix(place): unicode word boundary for Cần Thơ normalization (DEF-09 + regression test), (2) test: tier restructure, TC ids, checkpoint consolidation and branch suites, (3) docs: testing dossier, plan and development log.
+
+## 2026-12-18 - FE coverage evidence materialized (LCOV)
+
+- Ran flutter test --coverage for both apps on the consolidated suites: mobile 490/490 and web 122/122 passed while producing coverage/lcov.info; parsed line coverage is mobile 71.6% (14,765/20,631) and web 84.9% (8,173/9,630) - both above the 70% bar, recorded in execution-evidence section 2 replacing the artifact placeholder.
+
+## 2026-12-18 - Dossier consistency audit
+
+- Cross-checked every headline figure across test-plan.md, test-cases.md, defect-log.md, execution-evidence.md and the refactor plan: matrix tiers sum to 1,382 exactly matching the header; per-tier section counts equal row counts (UNIT 468, API 224, INT 97 + 4 INT-FE rows keyed TC-INT-MOB-*, E2E 2, FE-UNIT 47, UI 540); evidence tables carry the verified suite results (502/299/2/490/122), combined JaCoCo 89.5/70.3 and LCOV 71.6/84.9; DEF-01..09 all present with lifecycle states. One real discrepancy found and fixed: backend test-class file count stated 89 while the tree holds 90 (*Test/*Tests/*IT) - corrected in plan, evidence and log.
+
+## 2026-12-18 - Community feed branch hardening (C11)
+
+- Added PostFeedBranchMatrixTest (TC-UNIT-COMM-31..35) covering public/following/user feed guards, the blockAccess-null vs visible-to query variants, self/friend/stranger routing in getUserPosts, the four-layer detail authorization (missing, hidden, banned author, blocked viewer, private stranger/owner) and share-count resolution fallbacks (batch map, per-post query, repository failure swallowed, null messageRepository). Two authoring defects caught and fixed before running (a stray placeholder statement and a missing Arrays import); suite green first execution 5/5.
+- Offline suite 507/507 (96 classes); merged JaCoCo now line 89.7% and branch 70.7% - the margin over the 70% bar grew +11 -> +25 -> +57, making the gate robust against future consolidation drift. Matrix at 1,387 rows; plan, test-plan and evidence updated with C11.
+
+## 2026-12-19 - Round-2 execution: API pilot + lot 1 verified, widget auto-merge rejected
+
+- Round-2 plan materialized in docs/plans/test-reduction-round2-plan.md and executed: P1 label fixes (SOC-18/28 corrected to their bodies, INT-MED-06 disambiguated), P0 pilots (FE map 8 cases -> 2 checkpoints, API AdminAreas 9 -> 4 with step()/unlinkQuietly helpers), P2 lot 1 (AdminAudit 11 -> 5, AdminCrud 14 -> 11 keeping the count-sensitive list test standalone and ordering repo invariants with an explicit audit-table reset).
+- A dartmerge3 attempt to auto-merge testWidgets (day_picker) failed two assertions from widget-state leakage between steps and was reverted from backup (10/10 green again); the widget track is now restricted to manual true-duplicate dedup only (the map batch proves -6 cases with full passes).
+- Verification: mysql-tests 284/284 BUILD SUCCESS, offline 507/507, merged JaCoCo line 89.7% / branch 70.7% (margin +57). Matrix regenerated at 1,367 rows (API 209, UI 535). Round-2 so far removed 44 declarations with zero coverage loss.
+
+## 2026-12-19 - Round-2 lot 2-4 + P3 closed with full verification
+
+- API matrix rollout finished for api/itinerary (48 -> 20 declarations), api/place (31 -> 21) and api/auth (27 -> 12): every merge keeps one top-level class per checkpoint, calls the class's own setUp between steps and (where a tearDown exists) its tearDown too, since two merged tests initially failed on fixture leakage (duplicate google_it_local email; PL-03 seeing stale places).
+- Merge tooling hardened: leftover original declarations after a checkpoint merge are now stripped in the same pass (they double-counted @Test and the matrix), the step() helper is scoped per class, and the script refuses merges crossing a top-level class boundary.
+- P3 widget track (manual only, no auto testWidgets merge): app_otp AUTH-02+03, social_ui_sync SOC-01..03 and SOC-04+05, user_handle USER-09+11 and USER-12+13, notifications NOT-02+03, post_detail COMM-36+37 — each step re-pumps a fresh tree and quotes its original TC id in the failure reason.
+- Verification: mysql-tests 232/232 BUILD SUCCESS, offline 536/536, merged JaCoCo line 89.7% (margin +2514) and branch 70.7% (margin +57, restored via a legitimate UserDetails tokenVersion=0 legacy branch in TC-UNIT-AUTH-41), mobile flutter 477/477. Matrix regenerated at 1,306 rows (API 156, UI 527). Round-2 total: matrix 1,387 -> 1,306 (-81 declarations) with zero coverage loss.

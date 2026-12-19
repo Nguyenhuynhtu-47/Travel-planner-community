@@ -71,307 +71,181 @@ class FakeItineraryDetailNotifier extends ItineraryDetailNotifier {
 }
 
 void main() {
-  group(
-    'CreateActivityRequest & UpdateActivityRequest Serialization Tests',
-    () {
-      test('CreateActivityRequest serializes all fields and formats times', () {
-        final request = CreateActivityRequest(
-          name: 'Ăn sáng bánh mì chảo',
-          description: 'Quán Cô Năm',
-          destinationId: 5,
-          startTime: '07:30',
-          endTime: '08:30:00',
-          cost: 45000.0,
+    test(
+    'TC-UI-ITN-89: [checkpoint] Request serialization ma trận - gom 2 ca (89,94)',
+    () async {
+    // TC-UI-ITN-89: Request serialization ma trận
+    await (() async {
+    // bước 1 (ca 89): đủ field + format giờ
+    final full = CreateActivityRequest(
+      name: 'Ăn sáng bánh mì chảo',
+      description: 'Quán Cô Năm',
+      destinationId: 5,
+      startTime: '07:30',
+      endTime: '08:30:00',
+      cost: 45000.0,
+    );
+    final json = full.toJson();
+    expect(json['name'], equals('Ăn sáng bánh mì chảo'), reason: 'TC-UI-ITN-89 bước 1');
+    expect(json['description'], equals('Quán Cô Năm'));
+    expect(json['destinationId'], equals(5));
+    expect(json['startTime'], equals('07:30:00'));
+    expect(json['endTime'], equals('08:30:00'));
+    expect(json['cost'], equals(45000.0));
+
+    // bước 2 (ca 90): optional null/blank bị bỏ
+    final minimal = CreateActivityRequest(name: 'Dạo quanh bờ hồ').toJson();
+    expect(minimal['name'], equals('Dạo quanh bờ hồ'), reason: 'TC-UI-ITN-89 bước 2');
+    expect(minimal.containsKey('description'), isFalse);
+    expect(minimal.containsKey('destinationId'), isFalse);
+    expect(minimal.containsKey('startTime'), isFalse);
+    expect(minimal.containsKey('endTime'), isFalse);
+    expect(minimal.containsKey('cost'), isFalse);
+
+    // bước 3 (ca 91): imageUrl tùy chọn khi create, luôn có khi update
+    const url = 'https://res.cloudinary.com/demo/image/upload/activity.jpg';
+    final createJson = CreateActivityRequest(name: 'Tham quan', imageUrl: url).toJson();
+    expect(createJson['imageUrl'], url, reason: 'TC-UI-ITN-89 bước 3');
+    final keepImageJson = UpdateActivityRequest(name: 'Sửa tên').toJson();
+    expect(keepImageJson.containsKey('imageUrl'), isTrue);
+    expect(keepImageJson['imageUrl'], isNull);
+    final clearImageJson = UpdateActivityRequest(name: 'Sửa tên', imageUrl: '').toJson();
+    expect(clearImageJson['imageUrl'], '');
+
+    // bước 4 (ca 92): field bị xóa giữ null, cost 0 giữ nguyên
+    final update = UpdateActivityRequest(
+      name: 'Tên hoạt động cập nhật',
+      description: '',
+      destinationId: null,
+      startTime: null,
+      endTime: null,
+      cost: 0.0,
+    ).toJson();
+    expect(update['name'], equals('Tên hoạt động cập nhật'), reason: 'TC-UI-ITN-89 bước 4');
+    expect(update['description'], isNull);
+    expect(update['destinationId'], isNull);
+    expect(update['startTime'], isNull);
+    expect(update['endTime'], isNull);
+    expect(update['cost'], equals(0.0));
+
+    // bước 5 (ca 93): reorder item
+    const item = ReorderActivityItem(activityId: 12, displayOrder: 2);
+    final itemJson = item.toJson();
+    expect(itemJson['activityId'], equals(12), reason: 'TC-UI-ITN-89 bước 5');
+    expect(itemJson['displayOrder'], equals(2));
+  })();
+    // TC-UI-ITN-94: ItineraryCrudRepository activity CRUD
+    await (() async {
+    Future<http.Request> runCapture(String path, String method, Future<void> Function(ItineraryCrudRepository repo) action, http.Response Function(http.Request req) respond) async {
+      late http.Request captured;
+      final client = MockClient((request) async {
+        captured = request;
+        if (request.method == method && request.url.path == path) return respond(request);
+        return http.Response('Not Found', 404);
+      });
+      final repository = ItineraryCrudRepository(apiClient: ApiClient(client: client));
+      await action(repository);
+      return captured;
+    }
+
+    // bước 1 (ca 94): add
+    late ActivityDetail added;
+    final addReq = await runCapture(
+      '/api/itineraries/10/days/20/activities',
+      'POST',
+      (repo) async {
+        added = await repo.addActivity(
+          10, 20,
+          const CreateActivityRequest(name: 'Cà phê sáng', description: 'View thung lũng', startTime: '08:00', endTime: '09:30', cost: 60000.0),
+          token: 'test_token',
         );
+      },
+      (req) => http.Response(
+        jsonEncode({'activityId': 101, 'name': 'Cà phê sáng', 'description': 'View thung lũng', 'startTime': '08:00:00', 'endTime': '09:30:00', 'cost': 60000.0, 'displayOrder': 1}),
+        201,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      ),
+    );
+    expect(addReq.method, equals('POST'), reason: 'TC-UI-ITN-94 bước 1');
+    expect(addReq.url.path, equals('/api/itineraries/10/days/20/activities'));
+    expect(addReq.headers['Authorization'], equals('Bearer test_token'));
+    expect(added.activityId, equals(101));
+    expect(added.name, equals('Cà phê sáng'));
+    expect(added.displayOrder, equals(1));
 
-        final json = request.toJson();
+    // bước 2 (ca 95): update
+    late ActivityDetail updated;
+    final updReq = await runCapture(
+      '/api/itineraries/10/days/20/activities/101',
+      'PUT',
+      (repo) async {
+        updated = await repo.updateActivity(
+          10, 20, 101,
+          const UpdateActivityRequest(name: 'Cà phê ngắm hoàng hôn', description: 'Đổi giờ sang chiều', startTime: '16:30', endTime: '18:00', cost: 80000.0),
+          token: 'test_token',
+        );
+      },
+      (req) => http.Response(
+        jsonEncode({'activityId': 101, 'name': 'Cà phê ngắm hoàng hôn', 'description': 'Đổi giờ sang chiều', 'startTime': '16:30:00', 'endTime': '18:00:00', 'cost': 80000.0, 'displayOrder': 1}),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      ),
+    );
+    expect(updReq.method, equals('PUT'), reason: 'TC-UI-ITN-94 bước 2');
+    expect(updReq.url.path, equals('/api/itineraries/10/days/20/activities/101'));
+    expect(updated.name, equals('Cà phê ngắm hoàng hôn'));
+    expect(updated.startTime, equals('16:30'));
 
-        expect(json['name'], equals('Ăn sáng bánh mì chảo'));
-        expect(json['description'], equals('Quán Cô Năm'));
-        expect(json['destinationId'], equals(5));
-        expect(json['startTime'], equals('07:30:00'));
-        expect(json['endTime'], equals('08:30:00'));
-        expect(json['cost'], equals(45000.0));
-      });
+    // bước 3 (ca 96): delete
+    final delReq = await runCapture(
+      '/api/itineraries/10/days/20/activities/101',
+      'DELETE',
+      (repo) => repo.deleteActivity(10, 20, 101, token: 'test_token'),
+      (req) => http.Response(jsonEncode({'message': 'Đã xóa hoạt động thành công'}), 200, headers: {'content-type': 'application/json; charset=utf-8'}),
+    );
+    expect(delReq.method, equals('DELETE'), reason: 'TC-UI-ITN-94 bước 3');
+    expect(delReq.url.path, equals('/api/itineraries/10/days/20/activities/101'));
 
-      test('CreateActivityRequest omits null or blank optional fields', () {
-        final request = CreateActivityRequest(name: 'Dạo quanh bờ hồ');
+    // bước 4 (ca 97): reorder
+    final body = jsonEncode([
+      {'activityId': 102, 'name': 'Hoạt động 2 lên 1', 'displayOrder': 1},
+      {'activityId': 101, 'name': 'Hoạt động 1 xuống 2', 'displayOrder': 2},
+    ]);
+    late List<ActivityDetail> reordered;
+    final reoReq = await runCapture(
+      '/api/itineraries/10/days/20/activities/reorder',
+      'PUT',
+      (repo) async {
+        reordered = await repo.reorderActivities(10, 20, const [
+          ReorderActivityItem(activityId: 102, displayOrder: 1),
+          ReorderActivityItem(activityId: 101, displayOrder: 2),
+        ], token: 'test_token');
+      },
+      (req) => http.Response(body, 200, headers: {'content-type': 'application/json; charset=utf-8'}),
+    );
+    expect(reoReq.method, equals('PUT'), reason: 'TC-UI-ITN-94 bước 4');
+    expect(reoReq.url.path, equals('/api/itineraries/10/days/20/activities/reorder'));
+    expect(reordered.length, equals(2));
+    expect(reordered.first.activityId, equals(102));
+    expect(reordered.first.displayOrder, equals(1));
 
-        final json = request.toJson();
-
-        expect(json['name'], equals('Dạo quanh bờ hồ'));
-        expect(json.containsKey('description'), isFalse);
-        expect(json.containsKey('destinationId'), isFalse);
-        expect(json.containsKey('startTime'), isFalse);
-        expect(json.containsKey('endTime'), isFalse);
-        expect(json.containsKey('cost'), isFalse);
-      });
-
-      test(
-        'Activity image URL is optional on create and explicit on update',
-        () {
-          const url =
-              'https://res.cloudinary.com/demo/image/upload/activity.jpg';
-          final createJson = CreateActivityRequest(
-            name: 'Tham quan',
-            imageUrl: url,
-          ).toJson();
-          expect(createJson['imageUrl'], url);
-
-          final keepImageJson = UpdateActivityRequest(name: 'Sửa tên').toJson();
-          expect(keepImageJson.containsKey('imageUrl'), isTrue);
-          expect(keepImageJson['imageUrl'], isNull);
-
-          final clearImageJson = UpdateActivityRequest(
-            name: 'Sửa tên',
-            imageUrl: '',
-          ).toJson();
-          expect(clearImageJson['imageUrl'], '');
-        },
-      );
-
-      test(
-        'UpdateActivityRequest preserves null values for cleared fields',
-        () {
-          final request = UpdateActivityRequest(
-            name: 'Tên hoạt động cập nhật',
-            description: '',
-            destinationId: null,
-            startTime: null,
-            endTime: null,
-            cost: 0.0,
-          );
-
-          final json = request.toJson();
-
-          expect(json['name'], equals('Tên hoạt động cập nhật'));
-          expect(json['description'], isNull);
-          expect(json['destinationId'], isNull);
-          expect(json['startTime'], isNull);
-          expect(json['endTime'], isNull);
-          expect(json['cost'], equals(0.0));
-        },
-      );
-
-      test('ReorderActivityItem serializes activityId and displayOrder', () {
-        const item = ReorderActivityItem(activityId: 12, displayOrder: 2);
-        final json = item.toJson();
-
-        expect(json['activityId'], equals(12));
-        expect(json['displayOrder'], equals(2));
-      });
+    // bước 5 (ca 98): lỗi 400 lan ApiException
+    final failClient = MockClient((request) async => http.Response(
+      jsonEncode({'message': 'Số lượng hoạt động sắp xếp không khớp'}), 400,
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    ));
+    final failRepo = ItineraryCrudRepository(apiClient: ApiClient(client: failClient));
+    expect(
+      () => failRepo.reorderActivities(10, 20, const [
+        ReorderActivityItem(activityId: 101, displayOrder: 1),
+      ], token: 'test_token'),
+      throwsA(isA<ApiException>().having((e) => e.message, 'message', contains('Số lượng hoạt động sắp xếp không khớp'))),
+      reason: 'TC-UI-ITN-94 bước 5',
+    );
+  })();
     },
-  );
-
-  group('ItineraryCrudRepository Activity CRUD Network Tests', () {
-    test('addActivity sends POST to /api/itineraries/{id}/days/{dayId}/activities with Bearer token', () async {
-      late http.Request capturedRequest;
-      final mockClient = MockClient((request) async {
-        capturedRequest = request;
-        if (request.method == 'POST' &&
-            request.url.path == '/api/itineraries/10/days/20/activities') {
-          return http.Response(
-            jsonEncode({
-              'activityId': 101,
-              'name': 'Cà phê sáng',
-              'description': 'View thung lũng',
-              'startTime': '08:00:00',
-              'endTime': '09:30:00',
-              'cost': 60000.0,
-              'displayOrder': 1,
-            }),
-            201,
-            headers: {'content-type': 'application/json; charset=utf-8'},
-          );
-        }
-        return http.Response('Not Found', 404);
-      });
-
-      final repository = ItineraryCrudRepository(
-        apiClient: ApiClient(client: mockClient),
-      );
-
-      final result = await repository.addActivity(
-        10,
-        20,
-        const CreateActivityRequest(
-          name: 'Cà phê sáng',
-          description: 'View thung lũng',
-          startTime: '08:00',
-          endTime: '09:30',
-          cost: 60000.0,
-        ),
-        token: 'test_token',
-      );
-
-      expect(capturedRequest.method, equals('POST'));
-      expect(
-        capturedRequest.url.path,
-        equals('/api/itineraries/10/days/20/activities'),
-      );
-      expect(
-        capturedRequest.headers['Authorization'],
-        equals('Bearer test_token'),
-      );
-      expect(result.activityId, equals(101));
-      expect(result.name, equals('Cà phê sáng'));
-      expect(result.displayOrder, equals(1));
-    });
-
-    test('updateActivity sends PUT to /api/itineraries/{id}/days/{dayId}/activities/{activityId}', () async {
-      late http.Request capturedRequest;
-      final mockClient = MockClient((request) async {
-        capturedRequest = request;
-        if (request.method == 'PUT' &&
-            request.url.path == '/api/itineraries/10/days/20/activities/101') {
-          return http.Response(
-            jsonEncode({
-              'activityId': 101,
-              'name': 'Cà phê ngắm hoàng hôn',
-              'description': 'Đổi giờ sang chiều',
-              'startTime': '16:30:00',
-              'endTime': '18:00:00',
-              'cost': 80000.0,
-              'displayOrder': 1,
-            }),
-            200,
-            headers: {'content-type': 'application/json; charset=utf-8'},
-          );
-        }
-        return http.Response('Not Found', 404);
-      });
-
-      final repository = ItineraryCrudRepository(
-        apiClient: ApiClient(client: mockClient),
-      );
-
-      final result = await repository.updateActivity(
-        10,
-        20,
-        101,
-        const UpdateActivityRequest(
-          name: 'Cà phê ngắm hoàng hôn',
-          description: 'Đổi giờ sang chiều',
-          startTime: '16:30',
-          endTime: '18:00',
-          cost: 80000.0,
-        ),
-        token: 'test_token',
-      );
-
-      expect(capturedRequest.method, equals('PUT'));
-      expect(
-        capturedRequest.url.path,
-        equals('/api/itineraries/10/days/20/activities/101'),
-      );
-      expect(result.name, equals('Cà phê ngắm hoàng hôn'));
-      expect(result.startTime, equals('16:30'));
-    });
-
-    test('deleteActivity sends DELETE to /api/itineraries/{id}/days/{dayId}/activities/{activityId}', () async {
-      late http.Request capturedRequest;
-      final mockClient = MockClient((request) async {
-        capturedRequest = request;
-        if (request.method == 'DELETE' &&
-            request.url.path == '/api/itineraries/10/days/20/activities/101') {
-          return http.Response(
-            jsonEncode({'message': 'Đã xóa hoạt động thành công'}),
-            200,
-            headers: {'content-type': 'application/json; charset=utf-8'},
-          );
-        }
-        return http.Response('Not Found', 404);
-      });
-
-      final repository = ItineraryCrudRepository(
-        apiClient: ApiClient(client: mockClient),
-      );
-
-      await repository.deleteActivity(10, 20, 101, token: 'test_token');
-
-      expect(capturedRequest.method, equals('DELETE'));
-      expect(
-        capturedRequest.url.path,
-        equals('/api/itineraries/10/days/20/activities/101'),
-      );
-    });
-
-    test('reorderActivities sends PUT to /api/itineraries/{id}/days/{dayId}/activities/reorder with list', () async {
-      late http.Request capturedRequest;
-      final mockClient = MockClient((request) async {
-        capturedRequest = request;
-        if (request.method == 'PUT' &&
-            request.url.path ==
-                '/api/itineraries/10/days/20/activities/reorder') {
-          return http.Response(
-            jsonEncode([
-              {
-                'activityId': 102,
-                'name': 'Hoạt động 2 lên 1',
-                'displayOrder': 1,
-              },
-              {
-                'activityId': 101,
-                'name': 'Hoạt động 1 xuống 2',
-                'displayOrder': 2,
-              },
-            ]),
-            200,
-            headers: {'content-type': 'application/json; charset=utf-8'},
-          );
-        }
-        return http.Response('Not Found', 404);
-      });
-
-      final repository = ItineraryCrudRepository(
-        apiClient: ApiClient(client: mockClient),
-      );
-
-      final result = await repository.reorderActivities(10, 20, const [
-        ReorderActivityItem(activityId: 102, displayOrder: 1),
-        ReorderActivityItem(activityId: 101, displayOrder: 2),
-      ], token: 'test_token');
-
-      expect(capturedRequest.method, equals('PUT'));
-      expect(
-        capturedRequest.url.path,
-        equals('/api/itineraries/10/days/20/activities/reorder'),
-      );
-      expect(result.length, equals(2));
-      expect(result.first.activityId, equals(102));
-      expect(result.first.displayOrder, equals(1));
-    });
-
-    test('reorderActivities propagates ApiException on failure', () async {
-      final mockClient = MockClient((request) async {
-        return http.Response(
-          jsonEncode({'message': 'Số lượng hoạt động sắp xếp không khớp'}),
-          400,
-          headers: {'content-type': 'application/json; charset=utf-8'},
-        );
-      });
-
-      final repository = ItineraryCrudRepository(
-        apiClient: ApiClient(client: mockClient),
-      );
-
-      expect(
-        () => repository.reorderActivities(10, 20, const [
-          ReorderActivityItem(activityId: 101, displayOrder: 1),
-        ], token: 'test_token'),
-        throwsA(
-          isA<ApiException>().having(
-            (e) => e.message,
-            'message',
-            contains('Số lượng hoạt động sắp xếp không khớp'),
-          ),
-        ),
-      );
-    });
-  });
-
-  group('ActivityFormDialog Widget Tests', () {
-    testWidgets('renders ActivityFormDialog for adding an activity', (
+  );group('ActivityFormDialog Widget Tests', () {
+    testWidgets('TC-UI-ITN-99: renders ActivityFormDialog for adding an activity', (
       tester,
     ) async {
       final mockClient = MockClient(
@@ -415,7 +289,7 @@ void main() {
       expect(find.text('Thêm hoạt động'), findsOneWidget);
     });
 
-    testWidgets('validates required name field before submitting', (
+    testWidgets('TC-UI-ITN-100: validates required name field before submitting', (
       tester,
     ) async {
       final mockClient = MockClient(
@@ -457,7 +331,7 @@ void main() {
       expect(find.text('Vui lòng nhập tên hoạt động'), findsOneWidget);
     });
 
-    testWidgets('submits add activity successfully and pops true', (
+    testWidgets('TC-UI-ITN-101: submits add activity successfully and pops true', (
       tester,
     ) async {
       bool apiCalled = false;
@@ -524,7 +398,7 @@ void main() {
       expect(find.byType(Dialog), findsNothing);
     });
 
-    testWidgets('renders ActivityFormDialog for editing prefilled values', (
+    testWidgets('TC-UI-ITN-102: renders ActivityFormDialog for editing prefilled values', (
       tester,
     ) async {
       final mockClient = MockClient(
@@ -578,7 +452,7 @@ void main() {
     });
 
     testWidgets(
-      'renders modal bottom sheet without overflowing on a small mobile screen (360x640)',
+      'TC-UI-ITN-103: renders modal bottom sheet without overflowing on a small mobile screen (360x640)',
       (tester) async {
         tester.view.physicalSize = const Size(360, 640);
         tester.view.devicePixelRatio = 1.0;
@@ -626,7 +500,7 @@ void main() {
     );
 
     testWidgets(
-      'form fields and submit button remain usable when software keyboard opens',
+      'TC-UI-ITN-104: form fields and submit button remain usable when software keyboard opens',
       (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
@@ -678,7 +552,7 @@ void main() {
     );
 
     testWidgets(
-      'tapping close icon dismisses modal bottom sheet returning null or false',
+      'TC-UI-ITN-105: tapping close icon dismisses modal bottom sheet returning null or false',
       (tester) async {
         bool? sheetResult;
         final mockClient = MockClient(
@@ -726,7 +600,7 @@ void main() {
     );
 
     testWidgets(
-      'displays error SnackBar and stays on form when API submission fails',
+      'TC-UI-ITN-106: displays error SnackBar and stays on form when API submission fails',
       (tester) async {
         final mockClient = MockClient((request) async {
           return http.Response(
@@ -783,7 +657,7 @@ void main() {
   });
 
   group('DeleteActivityConfirmationDialog Tests', () {
-    testWidgets('shows confirmation dialog and cancels when tapping Hủy', (
+    testWidgets('TC-UI-ITN-107: shows confirmation dialog and cancels when tapping Hủy', (
       tester,
     ) async {
       bool? result;
@@ -815,7 +689,7 @@ void main() {
       expect(result, isFalse);
     });
 
-    testWidgets('confirms deletion when tapping Xóa hoạt động', (tester) async {
+    testWidgets('TC-UI-ITN-108: confirms deletion when tapping Xóa hoạt động', (tester) async {
       bool? result;
       await tester.pumpWidget(
         MaterialApp(
@@ -846,7 +720,7 @@ void main() {
   });
 
   group('ReorderActivitiesDialog Tests', () {
-    testWidgets('renders list of activities and saves reordered list', (
+    testWidgets('TC-UI-ITN-109: renders list of activities and saves reordered list', (
       tester,
     ) async {
       bool reorderApiCalled = false;
@@ -975,7 +849,7 @@ void main() {
     );
 
     testWidgets(
-      'shows Add Activity, Reorder, and Activity popup menus when viewer is owner',
+      'TC-UI-ITN-110: shows Add Activity, Reorder, and Activity popup menus when viewer is owner',
       (tester) async {
         tester.view.physicalSize = const Size(800, 1600);
         tester.view.devicePixelRatio = 1.0;
@@ -1028,7 +902,7 @@ void main() {
     );
 
     testWidgets(
-      'hides Add Activity, Reorder, and Activity popup menus when viewer is NOT owner',
+      'TC-UI-ITN-111: hides Add Activity, Reorder, and Activity popup menus when viewer is NOT owner',
       (tester) async {
         tester.view.physicalSize = const Size(800, 1600);
         tester.view.devicePixelRatio = 1.0;
@@ -1077,7 +951,7 @@ void main() {
       },
     );
 
-    testWidgets('deleting an activity calls delete API and reloads detail', (
+    testWidgets('TC-UI-ITN-112: deleting an activity calls delete API and reloads detail', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(800, 1600);
@@ -1156,7 +1030,7 @@ void main() {
 
   group('Destination Query and Selection Tests', () {
     test(
-      'ItineraryCrudRepository.getDestinations parses active destinations',
+      'TC-UI-ITN-113: ItineraryCrudRepository.getDestinations parses active destinations',
       () async {
         final mockClient = MockClient((request) async {
           expect(request.url.path, equals('/api/destinations'));
@@ -1185,7 +1059,7 @@ void main() {
     );
 
     testWidgets(
-      'ActivityFormDialog renders unified location picker and submits activity',
+      'TC-UI-ITN-114: ActivityFormDialog renders unified location picker and submits activity',
       (tester) async {
         String? submittedName;
         final mockClient = MockClient((request) async {
@@ -1314,7 +1188,7 @@ void main() {
     );
 
     testWidgets(
-      'Tapping Sắp xếp enters inline reordering mode without opening any overlay or dialog',
+      'TC-UI-ITN-115: Tapping Sắp xếp enters inline reordering mode without opening any overlay or dialog',
       (tester) async {
         tester.view.physicalSize = const Size(800, 1600);
         tester.view.devicePixelRatio = 1.0;
@@ -1381,7 +1255,7 @@ void main() {
     );
 
     testWidgets(
-      'Canceling reordering restores original order and exits reorder mode',
+      'TC-UI-ITN-116: Canceling reordering restores original order and exits reorder mode',
       (tester) async {
         tester.view.physicalSize = const Size(800, 1600);
         tester.view.devicePixelRatio = 1.0;
@@ -1436,7 +1310,7 @@ void main() {
       },
     );
 
-    testWidgets('Saving reorder calls backend API and updates detail', (
+    testWidgets('TC-UI-ITN-117: Saving reorder calls backend API and updates detail', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(800, 1600);
@@ -1505,7 +1379,7 @@ void main() {
     });
 
     testWidgets(
-      'Failed reorder save displays error SnackBar and restores original order',
+      'TC-UI-ITN-118: Failed reorder save displays error SnackBar and restores original order',
       (tester) async {
         tester.view.physicalSize = const Size(800, 1600);
         tester.view.devicePixelRatio = 1.0;
@@ -1565,7 +1439,7 @@ void main() {
     );
 
     testWidgets(
-      'Inline reordering renders without overflow on a small screen (360x640)',
+      'TC-UI-ITN-119: Inline reordering renders without overflow on a small screen (360x640)',
       (tester) async {
         tester.view.physicalSize = const Size(360, 640);
         tester.view.devicePixelRatio = 1.0;
@@ -1596,7 +1470,7 @@ void main() {
     );
 
     testWidgets(
-      'Inline reordering renders with AppTheme.lightTheme without BoxConstraints forces an infinite width error',
+      'TC-UI-ITN-120: Inline reordering renders with AppTheme.lightTheme without BoxConstraints forces an infinite width error',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2340);
         tester.view.devicePixelRatio = 2.8125;

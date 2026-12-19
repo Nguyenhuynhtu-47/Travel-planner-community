@@ -30,7 +30,8 @@ void main() {
   final jsonHeaders = {'content-type': 'application/json; charset=utf-8'};
 
   group('AdminMediaScreen Enterprise Tests', () {
-    testWidgets('Renders server-side pagination, status badge, total elements chip, and changes page', (tester) async {
+    testWidgets('TC-UI-ADM-22: Bảng media phía server — dựng danh sách có phân trang rồi bật dead-letter và lọc DELETING → đúng badge, chip tổng, Trang sau và query lọc', (tester) async {
+      // bước 1: hai tài nguyên với phân trang 3 trang
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -133,9 +134,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(requestedPage, 1);
-    });
 
-    testWidgets('Filter by status and toggle deadLetterOnly filter', (tester) async {
+      // bước 2: bật dead-letter rồi đổi trạng thái DELETING
+      {
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -181,6 +182,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: AdminMediaScreen(
+            key: const ValueKey('media-filters'),
             authNotifier: authNotifier,
             repository: repo,
           ),
@@ -208,9 +210,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(capturedStatus, 'DELETING');
+      }
     });
 
-    testWidgets('Detail dialog opens and Retry Deletion succeeds', (tester) async {
+    testWidgets('TC-UI-ADM-23: Tương tác chi tiết và gallery media — mở dialog chi tiết gửi retry xóa rồi chuyển grid/table → AdminDialog đúng nội dung, call POST retry và GridView toggle sạch', (tester) async {
+      // bước 1: dialog chi tiết tài nguyên DELETING
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -298,9 +302,9 @@ void main() {
 
       expect(retryCalled, true);
       expect(find.text('Đã gửi yêu cầu thử lại xóa media.'), findsOneWidget);
-    });
 
-    testWidgets('Toggles between Data Table and Gallery Grid views seamlessly', (tester) async {
+      // bước 2: chuyển sang lưới ảnh rồi quay lại bảng
+      {
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -352,6 +356,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: AdminMediaScreen(
+            key: const ValueKey('media-gallery'),
             authNotifier: authNotifier,
             repository: repo,
           ),
@@ -380,9 +385,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(GridView), findsNothing);
+      }
     });
 
-    testWidgets('Non-admin user is denied access', (tester) async {
+    testWidgets('TC-UI-ADM-24: Phân quyền và nhúng trang media — USER mở AdminMediaScreen rồi ADMIN mount tab media trong AdminShell → chặn quyền hiển thị rõ, shell nạp đúng tài nguyên', (tester) async {
+      // bước 1: tài khoản USER bị từ chối quyền
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -419,9 +426,9 @@ void main() {
         find.text('Quyền truy cập bị từ chối: Chỉ tài khoản Quản trị viên (ADMIN) mới có quyền truy cập.'),
         findsOneWidget,
       );
-    });
 
-    testWidgets('Integrates inside AdminShell when selecting media tab', (tester) async {
+      // bước 2: ADMIN mount tab media bên trong AdminShell
+      {
       tester.view.physicalSize = const Size(1920, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -483,6 +490,7 @@ void main() {
       expect(find.text('Quản lý Hình ảnh'), findsOneWidget);
       expect(find.text('shell_media_uploader'), findsOneWidget);
       expect(find.text('tp/posts/shell_888'), findsOneWidget);
+      }
     });
   });
 }

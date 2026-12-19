@@ -31,7 +31,7 @@ Future<void> scrollActivitiesUntilVisible(
 }
 
 void main() {
-  test('ActivityDetail maps backend cost field', () async {
+  test('TC-UI-ITN-146: ActivityDetail maps backend cost field', () async {
     final client = MockClient((request) async {
       return http.Response(
         jsonEncode(_detailResponse(42)),
@@ -47,7 +47,7 @@ void main() {
     expect(detail.days.single.activities.single.estimatedCost, 1234000);
   });
 
-  testWidgets('Explore card opens details for the selected itinerary ID', (
+  testWidgets('TC-UI-ITN-147: Explore card opens details for the selected itinerary ID', (
     tester,
   ) async {
     final requestedDetailPaths = <String>[];
@@ -141,7 +141,7 @@ void main() {
     detailNotifier?.dispose();
   });
 
-  testWidgets('detail screen provides retry after API failure', (tester) async {
+  testWidgets('TC-UI-ITN-148: detail screen provides retry after API failure', (tester) async {
     var requestCount = 0;
     final client = MockClient((request) async {
       requestCount++;
@@ -182,7 +182,7 @@ void main() {
   });
 
   testWidgets(
-    'detail screen renders body properly when owner views itinerary',
+    'TC-UI-ITN-149: detail screen renders body properly when owner views itinerary',
     (tester) async {
       final detail = ItineraryDetail.fromJson(_detailResponse(42));
       final mockAuth = MockAuthNotifier(
@@ -249,7 +249,7 @@ void main() {
   );
 
   testWidgets(
-    'detail screen loads from API when opened without initialDetail and renders properly for owner',
+    'TC-UI-ITN-150: detail screen loads from API when opened without initialDetail and renders properly for owner',
     (tester) async {
       final mockAuth = MockAuthNotifier(
         currentUser: {'username': 'traveler'},
@@ -304,7 +304,7 @@ void main() {
   );
 
   testWidgets(
-    'detail screen displays empty state with action when itinerary has zero days',
+    'TC-UI-ITN-151: detail screen displays empty state with action when itinerary has zero days',
     (tester) async {
       final data = _detailResponse(42);
       data['days'] = [];
@@ -347,7 +347,7 @@ void main() {
   );
 
   testWidgets(
-    'non-owner viewing itinerary does not see edit/delete or add day buttons',
+    'TC-UI-ITN-152: non-owner viewing itinerary does not see edit/delete or add day buttons',
     (tester) async {
       final detail = ItineraryDetail.fromJson(_detailResponse(42));
       final mockAuth = MockAuthNotifier(
@@ -393,7 +393,7 @@ void main() {
   );
 
   testWidgets(
-    'newly created private itinerary with null description and 0 days renders title, visibility badge, description placeholder, and owner empty state',
+    'TC-UI-ITN-153: newly created private itinerary with null description and 0 days renders title, visibility badge, description placeholder, and owner empty state',
     (tester) async {
       final newItineraryData = {
         'itineraryId': 99,
@@ -482,7 +482,7 @@ void main() {
   );
 
   testWidgets(
-    'public sample itinerary with category displays public visibility and category tag',
+    'TC-UI-ITN-154: public sample itinerary with category displays public visibility and category tag',
     (tester) async {
       final sampleData = _detailResponse(10);
       sampleData['visibility'] = 'PUBLIC';
@@ -525,7 +525,7 @@ void main() {
   );
 
   testWidgets(
-    'newly created itinerary with 3 days, empty activities, and nullable fields renders detail completely without blanking or crashing',
+    'TC-UI-ITN-155: newly created itinerary with 3 days, empty activities, and nullable fields renders detail completely without blanking or crashing',
     (tester) async {
       final itineraryData = <String, dynamic>{
         'itineraryId': 282,
@@ -668,7 +668,7 @@ void main() {
   );
 
   testWidgets(
-    'days section is immediately visible near top and day selector filters displayed days',
+    'TC-UI-ITN-156: days section is immediately visible near top and day selector filters displayed days',
     (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
@@ -756,7 +756,7 @@ void main() {
   );
 
   testWidgets(
-    'owner view with AppTheme.lightTheme renders day section heading and "Thêm ngày" button without layout exception',
+    'TC-UI-ITN-157: owner view with AppTheme.lightTheme renders day section heading and "Thêm ngày" button without layout exception',
     (tester) async {
       final client = MockClient((request) async {
         return http.Response(
@@ -805,7 +805,7 @@ void main() {
   );
 
   testWidgets(
-    'non-owner view with AppTheme.lightTheme renders heading without owner-only "Thêm ngày" button',
+    'TC-UI-ITN-158: non-owner view with AppTheme.lightTheme renders heading without owner-only "Thêm ngày" button',
     (tester) async {
       final client = MockClient((request) async {
         return http.Response(
@@ -853,7 +853,7 @@ void main() {
     },
   );
 
-  test('ItineraryDetail.fromJson handles generic Map, string numbers, and nullables', () {
+  test('TC-UI-ITN-159: ItineraryDetail.fromJson handles generic Map, string numbers, and nullables', () {
     final raw = <dynamic, dynamic>{
       'itineraryId': '282',
       'title': 'neww',

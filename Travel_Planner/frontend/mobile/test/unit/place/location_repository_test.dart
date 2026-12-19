@@ -10,151 +10,155 @@ import 'package:mobile/features/location/data/models/location_search_result.dart
 
 void main() {
   group('LocationSearchResult Model Tests', () {
-    test('fromJson parses standard backend JSON response correctly', () {
-      final json = {
-        'placeId': 'osm_way_12345',
-        'name': 'Hồ Xuân Hương',
-        'formattedAddress': 'Phường 1, TP. Đà Lạt, Lâm Đồng, Việt Nam',
-        'latitude': 11.9404,
-        'longitude': 108.4378,
-        'category': 'tourism',
-        'provider': 'LOCATION_IQ',
-      };
+    test(
+      'TC-FE-UNIT-PL-07: Mô hình LocationSearchResult — fromJson đọc cả khóa chuẩn lẫn khóa thay thế, toJson/copyWith/equality giữ đúng giá trị',
+      () {
+        // Bước 1: JSON chuẩn của backend được parse đầy đủ và có tọa độ.
+        final standardJson = {
+          'placeId': 'osm_way_12345',
+          'name': 'Hồ Xuân Hương',
+          'formattedAddress': 'Phường 1, TP. Đà Lạt, Lâm Đồng, Việt Nam',
+          'latitude': 11.9404,
+          'longitude': 108.4378,
+          'category': 'tourism',
+          'provider': 'LOCATION_IQ',
+        };
 
-      final result = LocationSearchResult.fromJson(json);
+        final standardResult = LocationSearchResult.fromJson(standardJson);
 
-      expect(result.placeId, 'osm_way_12345');
-      expect(result.name, 'Hồ Xuân Hương');
-      expect(
-        result.formattedAddress,
-        'Phường 1, TP. Đà Lạt, Lâm Đồng, Việt Nam',
-      );
-      expect(result.latitude, 11.9404);
-      expect(result.longitude, 108.4378);
-      expect(result.category, 'tourism');
-      expect(result.provider, 'LOCATION_IQ');
-      expect(result.hasCoordinates, isTrue);
-    });
+        expect(standardResult.placeId, 'osm_way_12345');
+        expect(standardResult.name, 'Hồ Xuân Hương');
+        expect(
+          standardResult.formattedAddress,
+          'Phường 1, TP. Đà Lạt, Lâm Đồng, Việt Nam',
+        );
+        expect(standardResult.latitude, 11.9404);
+        expect(standardResult.longitude, 108.4378);
+        expect(standardResult.category, 'tourism');
+        expect(standardResult.provider, 'LOCATION_IQ');
+        expect(standardResult.hasCoordinates, isTrue);
 
-    test('fromJson supports fallback alternative keys (place_id, display_name, lat, lon)', () {
-      final json = {
-        'place_id': 'loc_9988',
-        'name': 'Chợ Đà Lạt',
-        'display_name': 'Nguyễn Thị Minh Khai, Phường 1, Đà Lạt',
-        'lat': '11.9421',
-        'lon': '108.4362',
-      };
+        // Bước 2: Nguồn dữ liệu thay thế (place_id, display_name, lat, lon) được fallback và ép kiểu số.
+        final fallbackResult = LocationSearchResult.fromJson({
+          'place_id': 'loc_9988',
+          'name': 'Chợ Đà Lạt',
+          'display_name': 'Nguyễn Thị Minh Khai, Phường 1, Đà Lạt',
+          'lat': '11.9421',
+          'lon': '108.4362',
+        });
 
-      final result = LocationSearchResult.fromJson(json);
+        expect(fallbackResult.placeId, 'loc_9988');
+        expect(fallbackResult.name, 'Chợ Đà Lạt');
+        expect(
+          fallbackResult.formattedAddress,
+          'Nguyễn Thị Minh Khai, Phường 1, Đà Lạt',
+        );
+        expect(fallbackResult.latitude, 11.9421);
+        expect(fallbackResult.longitude, 108.4362);
+        expect(fallbackResult.hasCoordinates, isTrue);
 
-      expect(result.placeId, 'loc_9988');
-      expect(result.name, 'Chợ Đà Lạt');
-      expect(result.formattedAddress, 'Nguyễn Thị Minh Khai, Phường 1, Đà Lạt');
-      expect(result.latitude, 11.9421);
-      expect(result.longitude, 108.4362);
-      expect(result.hasCoordinates, isTrue);
-    });
+        // Bước 3: Thiếu lat hoặc lon thì hasCoordinates trả về false.
+        const resultNoLat = LocationSearchResult(
+          placeId: 'id_1',
+          name: 'Địa điểm không lat',
+          formattedAddress: 'Địa chỉ',
+          latitude: null,
+          longitude: 108.4,
+        );
+        expect(resultNoLat.hasCoordinates, isFalse);
 
-    test('hasCoordinates returns false when latitude or longitude is null', () {
-      const resultNoLat = LocationSearchResult(
-        placeId: 'id_1',
-        name: 'Địa điểm không lat',
-        formattedAddress: 'Địa chỉ',
-        latitude: null,
-        longitude: 108.4,
-      );
-      expect(resultNoLat.hasCoordinates, isFalse);
+        const resultNoLon = LocationSearchResult(
+          placeId: 'id_2',
+          name: 'Địa điểm không lon',
+          formattedAddress: 'Địa chỉ',
+          latitude: 11.9,
+          longitude: null,
+        );
+        expect(resultNoLon.hasCoordinates, isFalse);
 
-      const resultNoLon = LocationSearchResult(
-        placeId: 'id_2',
-        name: 'Địa điểm không lon',
-        formattedAddress: 'Địa chỉ',
-        latitude: 11.9,
-        longitude: null,
-      );
-      expect(resultNoLon.hasCoordinates, isFalse);
-    });
+        // Bước 4: toJson serialize đúng các trường thiết yếu.
+        const result = LocationSearchResult(
+          placeId: 'p_10',
+          name: 'Quảng trường Lâm Viên',
+          formattedAddress: 'Trần Quốc Toản, Phường 10, Đà Lạt',
+          latitude: 11.9366,
+          longitude: 108.4452,
+          category: 'tourism',
+          provider: 'LOCATION_IQ',
+        );
 
-    test('toJson serializes correctly', () {
-      const result = LocationSearchResult(
-        placeId: 'p_10',
-        name: 'Quảng trường Lâm Viên',
-        formattedAddress: 'Trần Quốc Toản, Phường 10, Đà Lạt',
-        latitude: 11.9366,
-        longitude: 108.4452,
-        category: 'tourism',
-        provider: 'LOCATION_IQ',
-      );
+        final json = result.toJson();
 
-      final json = result.toJson();
+        expect(json['placeId'], 'p_10');
+        expect(json['name'], 'Quảng trường Lâm Viên');
+        expect(json['latitude'], 11.9366);
+        expect(json['longitude'], 108.4452);
+        expect(json['category'], 'tourism');
+        expect(json['provider'], 'LOCATION_IQ');
 
-      expect(json['placeId'], 'p_10');
-      expect(json['name'], 'Quảng trường Lâm Viên');
-      expect(json['latitude'], 11.9366);
-      expect(json['longitude'], 108.4452);
-      expect(json['category'], 'tourism');
-      expect(json['provider'], 'LOCATION_IQ');
-    });
+        // Bước 5: copyWith chỉ đổi trường được chọn; equality, hashCode, toString dựa trên giá trị.
+        const original = LocationSearchResult(
+          placeId: 'p_1',
+          name: 'Tiệm Cà Phê Tùng',
+          formattedAddress: '06 Khu Hòa Bình',
+          latitude: 11.9404,
+          longitude: 108.4385,
+        );
 
-    test('copyWith, equality, hashCode, and toString work as expected', () {
-      const original = LocationSearchResult(
-        placeId: 'p_1',
-        name: 'Tiệm Cà Phê Tùng',
-        formattedAddress: '06 Khu Hòa Bình',
-        latitude: 11.9404,
-        longitude: 108.4385,
-      );
+        final copy = original.copyWith(name: 'Cà phê Tùng Mới');
+        expect(copy.name, 'Cà phê Tùng Mới');
+        expect(copy.placeId, original.placeId);
+        expect(copy.formattedAddress, original.formattedAddress);
 
-      final copy = original.copyWith(name: 'Cà phê Tùng Mới');
-      expect(copy.name, 'Cà phê Tùng Mới');
-      expect(copy.placeId, original.placeId);
-      expect(copy.formattedAddress, original.formattedAddress);
+        const identicalItem = LocationSearchResult(
+          placeId: 'p_1',
+          name: 'Tiệm Cà Phê Tùng',
+          formattedAddress: '06 Khu Hòa Bình',
+          latitude: 11.9404,
+          longitude: 108.4385,
+        );
 
-      const identicalItem = LocationSearchResult(
-        placeId: 'p_1',
-        name: 'Tiệm Cà Phê Tùng',
-        formattedAddress: '06 Khu Hòa Bình',
-        latitude: 11.9404,
-        longitude: 108.4385,
-      );
-
-      expect(original, equals(identicalItem));
-      expect(original.hashCode, equals(identicalItem.hashCode));
-      expect(original.toString(), contains('Tiệm Cà Phê Tùng'));
-    });
+        expect(original, equals(identicalItem));
+        expect(original.hashCode, equals(identicalItem.hashCode));
+        expect(original.toString(), contains('Tiệm Cà Phê Tùng'));
+      },
+    );
   });
 
   group('LocationRepository Tests', () {
-    test('searchLocations returns empty list immediately if query is shorter than 2 chars', () async {
-      var clientCalled = false;
-      final mockClient = MockClient((request) async {
-        clientCalled = true;
-        return http.Response('[]', 200);
-      });
-
-      final repo = LocationRepository(apiClient: ApiClient(client: mockClient));
-
-      final resultEmpty = await repo.searchLocations('');
-      final resultShort = await repo.searchLocations('a');
-      final resultWhitespace = await repo.searchLocations('   ');
-
-      expect(resultEmpty, isEmpty);
-      expect(resultShort, isEmpty);
-      expect(resultWhitespace, isEmpty);
-      expect(
-        clientCalled,
-        isFalse,
-        reason: 'Must not call API for queries shorter than 2 characters',
-      );
-    });
-
     test(
-      'searchLocations sends correct query parameters and parses list',
-      () async {
+    'TC-FE-UNIT-PL-08: [checkpoint] searchLocations - gom 3 ca (08,09,10)',
+    () async {
+    // TC-FE-UNIT-PL-08: searchLocations
+    await (() async {
+        // Bước 1: Query ngắn/rỗng/chỉ có khoảng trắng trả kết quả rỗng mà không gọi backend.
+        var clientCalled = false;
+        final guardClient = MockClient((request) async {
+          clientCalled = true;
+          return http.Response('[]', 200);
+        });
+        final guardRepository = LocationRepository(
+          apiClient: ApiClient(client: guardClient),
+        );
+
+        final resultEmpty = await guardRepository.searchLocations('');
+        final resultShort = await guardRepository.searchLocations('a');
+        final resultWhitespace = await guardRepository.searchLocations('   ');
+
+        expect(resultEmpty, isEmpty);
+        expect(resultShort, isEmpty);
+        expect(resultWhitespace, isEmpty);
+        expect(
+          clientCalled,
+          isFalse,
+          reason: 'Must not call API for queries shorter than 2 characters',
+        );
+
+        // Bước 2: Query SUGGEST được trim, gửi limit/mode/sessionId và không gửi tọa độ hay provider.
         Uri? capturedUri;
         Map<String, String>? capturedHeaders;
 
-        final mockClient = MockClient((request) async {
+        final suggestClient = MockClient((request) async {
           capturedUri = request.url;
           capturedHeaders = request.headers;
 
@@ -186,11 +190,11 @@ void main() {
           );
         });
 
-        final repo = LocationRepository(
-          apiClient: ApiClient(client: mockClient),
+        final suggestRepository = LocationRepository(
+          apiClient: ApiClient(client: suggestClient),
         );
 
-        final results = await repo.searchLocations(
+        final results = await suggestRepository.searchLocations(
           '  Dinh Bảo Đại  ',
           limit: 5,
           token: 'test_token_123',
@@ -214,172 +218,186 @@ void main() {
           '123e4567-e89b-42d3-a456-426614174000',
         );
         expect(capturedHeaders?['authorization'], 'Bearer test_token_123');
-      },
-    );
 
-    test('resolveTomTomPlace requests selected place details', () async {
-      Uri? capturedUri;
-      final mockClient = MockClient((request) async {
-        capturedUri = request.url;
-        return http.Response(
-          jsonEncode({
-            'placeId': 'pois:poi-1',
-            'name': 'Bàu Trắng',
-            'formattedAddress': 'Bình Thuận, Việt Nam',
-            'latitude': 11.05,
-            'longitude': 108.43,
-            'provider': 'TOMTOM',
-          }),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      });
-      final repo = LocationRepository(apiClient: ApiClient(client: mockClient));
-
-      final result = await repo.resolveTomTomPlace(
-        type: 'pois',
-        id: 'poi-1',
-        sessionId: '123e4567-e89b-42d3-a456-426614174000',
-      );
-
-      expect(capturedUri?.path, '/api/locations/providers/tomtom/details');
-      expect(capturedUri?.queryParameters['type'], 'pois');
-      expect(capturedUri?.queryParameters['id'], 'poi-1');
-      expect(result?.latitude, 11.05);
-      expect(result?.longitude, 108.43);
-    });
-
-    test('full search uses the unified location search endpoint', () async {
-      Uri? capturedUri;
-      final mockClient = MockClient((request) async {
-        capturedUri = request.url;
-        return http.Response(
-          jsonEncode([
-            {
-              'placeId': 'pois:poi-1',
-              'name': 'KICA',
-              'formattedAddress': 'Đà Lạt',
-              'latitude': 11.94,
-              'longitude': 108.44,
-              'provider': 'TOMTOM',
-            },
-          ]),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      });
-      final repo = LocationRepository(apiClient: ApiClient(client: mockClient));
-
-      final results = await repo.searchLocations(
-        'Hồ Hoàn Kiếm',
-        mode: 'SEARCH',
-        sessionId: '123e4567-e89b-42d3-a456-426614174000',
-      );
-
-      expect(capturedUri?.path, '/api/locations/search');
-      expect(capturedUri?.queryParameters['query'], 'Hồ Hoàn Kiếm');
-      expect(capturedUri?.queryParameters['mode'], 'SEARCH');
-      expect(capturedUri?.queryParameters.containsKey('latitude'), isFalse);
-      expect(capturedUri?.queryParameters.containsKey('longitude'), isFalse);
-      expect(
-        capturedUri?.queryParameters['sessionId'],
-        '123e4567-e89b-42d3-a456-426614174000',
-      );
-      expect(results.single.name, 'KICA');
-    });
-
-    test(
-      'searchLocations throws ApiException on HTTP 429 Too Many Requests',
-      () async {
-        final mockClient = MockClient((request) async {
+        // Bước 3: mode SEARCH cũng dùng unified endpoint và trả danh sách đã parse.
+        Uri? fullSearchUri;
+        final fullSearchClient = MockClient((request) async {
+          fullSearchUri = request.url;
           return http.Response(
-            jsonEncode({'message': 'Bạn đã gửi quá nhiều yêu cầu'}),
-            429,
+            jsonEncode([
+              {
+                'placeId': 'pois:poi-1',
+                'name': 'KICA',
+                'formattedAddress': 'Đà Lạt',
+                'latitude': 11.94,
+                'longitude': 108.44,
+                'provider': 'TOMTOM',
+              },
+            ]),
+            200,
             headers: {'content-type': 'application/json'},
           );
         });
+        final fullSearchRepository = LocationRepository(
+          apiClient: ApiClient(client: fullSearchClient),
+        );
 
-        final repo = LocationRepository(
-          apiClient: ApiClient(client: mockClient),
+        final fullResults = await fullSearchRepository.searchLocations(
+          'Hồ Hoàn Kiếm',
+          mode: 'SEARCH',
+          sessionId: '123e4567-e89b-42d3-a456-426614174000',
+        );
+
+        expect(fullSearchUri?.path, '/api/locations/search');
+        expect(fullSearchUri?.queryParameters['query'], 'Hồ Hoàn Kiếm');
+        expect(fullSearchUri?.queryParameters['mode'], 'SEARCH');
+        expect(fullSearchUri?.queryParameters.containsKey('latitude'), isFalse);
+        expect(
+          fullSearchUri?.queryParameters.containsKey('longitude'),
+          isFalse,
+        );
+        expect(
+          fullSearchUri?.queryParameters['sessionId'],
+          '123e4567-e89b-42d3-a456-426614174000',
+        );
+        expect(fullResults.single.name, 'KICA');
+
+        // Bước 4: HTTP 429 được ném thành ApiException kèm statusCode.
+        final rateLimitedRepository = LocationRepository(
+          apiClient: ApiClient(
+            client: MockClient(
+              (_) async => http.Response(
+                jsonEncode({'message': 'Bạn đã gửi quá nhiều yêu cầu'}),
+                429,
+                headers: {'content-type': 'application/json'},
+              ),
+            ),
+          ),
         );
 
         expect(
-          () => repo.searchLocations('Hà Nội'),
+          () => rateLimitedRepository.searchLocations('Hà Nội'),
           throwsA(
-            isA<ApiException>().having((e) => e.statusCode, 'statusCode', 429),
+            isA<ApiException>().having(
+              (e) => e.statusCode,
+              'statusCode',
+              429,
+            ),
           ),
         );
-      },
-    );
+      })();
+    // TC-FE-UNIT-PL-09: resolveTomTomPlace
+    await (() async {
+        Uri? capturedUri;
+        final mockClient = MockClient((request) async {
+          capturedUri = request.url;
+          return http.Response(
+            jsonEncode({
+              'placeId': 'pois:poi-1',
+              'name': 'Bàu Trắng',
+              'formattedAddress': 'Bình Thuận, Việt Nam',
+              'latitude': 11.05,
+              'longitude': 108.43,
+              'provider': 'TOMTOM',
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        });
+        final repo = LocationRepository(apiClient: ApiClient(client: mockClient));
 
-    test('reverseGeocode sends coordinates and parses response', () async {
-      Uri? capturedUri;
-
-      final mockClient = MockClient((request) async {
-        capturedUri = request.url;
-
-        final mockResponse = {
-          'placeId': 'rev_99',
-          'name': 'Vườn Hoa Thành Phố',
-          'formattedAddress': 'Bà Huyện Thanh Quan, Phường 8, Đà Lạt',
-          'latitude': 11.9511,
-          'longitude': 108.4522,
-          'category': 'leisure',
-          'provider': 'LOCATION_IQ',
-        };
-
-        return http.Response(
-          jsonEncode(mockResponse),
-          200,
-          headers: {'content-type': 'application/json'},
+        final result = await repo.resolveTomTomPlace(
+          type: 'pois',
+          id: 'poi-1',
+          sessionId: '123e4567-e89b-42d3-a456-426614174000',
         );
-      });
 
-      final repo = LocationRepository(apiClient: ApiClient(client: mockClient));
+        expect(capturedUri?.path, '/api/locations/providers/tomtom/details');
+        expect(capturedUri?.queryParameters['type'], 'pois');
+        expect(capturedUri?.queryParameters['id'], 'poi-1');
+        expect(result?.latitude, 11.05);
+        expect(result?.longitude, 108.43);
+      })();
+    // TC-FE-UNIT-PL-10: reverseGeocode
+    await (() async {
+        // Bước 1: Thành công trả về địa điểm kèm đường dẫn và tọa độ đã gửi lên.
+        Uri? capturedUri;
 
-      final result = await repo.reverseGeocode(11.9511, 108.4522);
+        final successRepository = LocationRepository(
+          apiClient: ApiClient(
+            client: MockClient((request) async {
+              capturedUri = request.url;
 
-      expect(result, isNotNull);
-      expect(result?.name, 'Vườn Hoa Thành Phố');
-      expect(capturedUri?.path, '/api/locations/reverse-geocode');
-      expect(capturedUri?.queryParameters['latitude'], '11.9511');
-      expect(capturedUri?.queryParameters['longitude'], '108.4522');
-    });
+              final mockResponse = {
+                'placeId': 'rev_99',
+                'name': 'Vườn Hoa Thành Phố',
+                'formattedAddress': 'Bà Huyện Thanh Quan, Phường 8, Đà Lạt',
+                'latitude': 11.9511,
+                'longitude': 108.4522,
+                'category': 'leisure',
+                'provider': 'LOCATION_IQ',
+              };
 
-    test('reverseGeocode returns null when backend returns 404 Not Found (no address at coordinates)', () async {
-      final mockClient = MockClient((request) async {
-        return http.Response(
-          jsonEncode({
-            'message': 'Không tìm thấy thông tin địa điểm tại tọa độ đã chọn',
-          }),
-          404,
-          headers: {'content-type': 'application/json'},
+              return http.Response(
+                jsonEncode(mockResponse),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }),
+          ),
         );
-      });
 
-      final repo = LocationRepository(apiClient: ApiClient(client: mockClient));
+        final result = await successRepository.reverseGeocode(11.9511, 108.4522);
 
-      final result = await repo.reverseGeocode(0.0, 0.0);
-      expect(result, isNull, reason: 'Must return null gracefully on 404');
-    });
+        expect(result, isNotNull);
+        expect(result?.name, 'Vườn Hoa Thành Phố');
+        expect(capturedUri?.path, '/api/locations/reverse-geocode');
+        expect(capturedUri?.queryParameters['latitude'], '11.9511');
+        expect(capturedUri?.queryParameters['longitude'], '108.4522');
 
-    test('reverseGeocode rethrows ApiException on non-404 errors (e.g. 429 rate limit)', () async {
-      final mockClient = MockClient((request) async {
-        return http.Response(
-          jsonEncode({'message': 'Rate limit exceeded'}),
-          429,
-          headers: {'content-type': 'application/json'},
+        // Bước 2: 404 (không tìm thấy địa chỉ) trả về null thay vì ném lỗi.
+        final notFoundRepository = LocationRepository(
+          apiClient: ApiClient(
+            client: MockClient(
+              (_) async => http.Response(
+                jsonEncode({
+                  'message':
+                      'Không tìm thấy thông tin địa điểm tại tọa độ đã chọn',
+                }),
+                404,
+                headers: {'content-type': 'application/json'},
+              ),
+            ),
+          ),
         );
-      });
 
-      final repo = LocationRepository(apiClient: ApiClient(client: mockClient));
+        final nullResult = await notFoundRepository.reverseGeocode(0.0, 0.0);
+        expect(nullResult, isNull, reason: 'Must return null gracefully on 404');
 
-      expect(
-        () => repo.reverseGeocode(11.9, 108.4),
-        throwsA(
-          isA<ApiException>().having((e) => e.statusCode, 'statusCode', 429),
-        ),
-      );
-    });
-  });
+        // Bước 3: Lỗi khác 404 (rate limit 429) được ném lại nguyên vẹn.
+        final rateLimitedRepository = LocationRepository(
+          apiClient: ApiClient(
+            client: MockClient(
+              (_) async => http.Response(
+                jsonEncode({'message': 'Rate limit exceeded'}),
+                429,
+                headers: {'content-type': 'application/json'},
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          () => rateLimitedRepository.reverseGeocode(11.9, 108.4),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.statusCode,
+              'statusCode',
+              429,
+            ),
+          ),
+        );
+      })();
+    },
+  );});
 }

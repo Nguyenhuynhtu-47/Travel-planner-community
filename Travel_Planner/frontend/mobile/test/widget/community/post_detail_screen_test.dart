@@ -96,7 +96,7 @@ void main() {
   }
 
   testWidgets(
-    'public detail renders content and independently fetches root comments',
+    'TC-UI-COMM-34: public detail renders content and independently fetches root comments',
     (tester) async {
       await open(tester);
       expect(find.text('Chuyến đi cuối tuần'), findsOneWidget);
@@ -108,7 +108,7 @@ void main() {
   );
 
   for (final status in [403, 404]) {
-    testWidgets('unavailable post $status never fetches or exposes comments', (
+    testWidgets('TC-UI-COMM-35: unavailable post $status never fetches or exposes comments', (
       tester,
     ) async {
       loadStatus = status;
@@ -121,36 +121,37 @@ void main() {
     });
   }
 
-  testWidgets('transient load failure can retry the same post', (tester) async {
+  testWidgets('TC-UI-COMM-36: [checkpoint] Loi tai co the retry — HTTP 503 roi loi mang: chi "Thử lại" va an o comment; khac phuc loi thi tai lai dung post (gom COMM-36, 37)', (tester) async {
+    // Buoc 1 (ca cu COMM-36): 503 transient
     loadStatus = 503;
     await open(tester);
-    expect(find.text('Nội dung không khả dụng'), findsOneWidget);
-    expect(requests, hasLength(1));
-    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Nội dung không khả dụng'), findsOneWidget, reason: 'TC-UI-COMM-36 buoc 1');
+    expect(requests, hasLength(1), reason: 'TC-UI-COMM-36 buoc 1');
+    expect(find.byType(TextField), findsNothing, reason: 'TC-UI-COMM-36 buoc 1');
     loadStatus = 200;
     await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
-    expect(find.text('Chuyến đi cuối tuần'), findsOneWidget);
-    expect(requests.where((r) => r.url.path.endsWith('/9')), hasLength(2));
-  });
+    expect(find.text('Chuyến đi cuối tuần'), findsOneWidget, reason: 'TC-UI-COMM-36 buoc 1');
+    expect(requests.where((r) => r.url.path.endsWith('/9')), hasLength(2), reason: 'TC-UI-COMM-36 buoc 1');
 
-  testWidgets('network load failure can retry without exposing comments', (
-    tester,
-  ) async {
+    // Buoc 2 (ca cu COMM-37): loi mang
+    requests.clear();
     networkFailure = true;
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
     await open(tester);
-    expect(find.text('Thử lại'), findsOneWidget);
-    expect(requests, hasLength(1));
-    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Thử lại'), findsOneWidget, reason: 'TC-UI-COMM-37 buoc 2');
+    expect(requests, hasLength(1), reason: 'TC-UI-COMM-37 buoc 2');
+    expect(find.byType(TextField), findsNothing, reason: 'TC-UI-COMM-37 buoc 2');
     networkFailure = false;
     await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
-    expect(find.text('Chuyến đi cuối tuần'), findsOneWidget);
-    expect(requests.where((r) => r.url.path.endsWith('/9')), hasLength(2));
-    expect(requests.last.url.path, endsWith('/comments/roots'));
+    expect(find.text('Chuyến đi cuối tuần'), findsOneWidget, reason: 'TC-UI-COMM-37 buoc 2');
+    expect(requests.where((r) => r.url.path.endsWith('/9')), hasLength(2), reason: 'TC-UI-COMM-37 buoc 2');
+    expect(requests.last.url.path, endsWith('/comments/roots'), reason: 'TC-UI-COMM-37 buoc 2');
   });
 
-  testWidgets('like and unlike call matching endpoints and update the count', (
+  testWidgets('TC-UI-COMM-38: like and unlike call matching endpoints and update the count', (
     tester,
   ) async {
     await open(tester);
@@ -166,7 +167,7 @@ void main() {
     expect(requests.last.url.path, '/api/community/posts/9/likes');
   });
 
-  testWidgets('guest cannot send a like request', (tester) async {
+  testWidgets('TC-UI-COMM-39: guest cannot send a like request', (tester) async {
     await open(tester, signedIn: false);
     await tester.tap(find.text('Thích').first);
     await tester.pumpAndSettle();
@@ -174,7 +175,7 @@ void main() {
     expect(find.text('2'), findsOneWidget);
   });
 
-  testWidgets('comment submission trims text, updates count and clears input', (
+  testWidgets('TC-UI-COMM-40: comment submission trims text, updates count and clears input', (
     tester,
   ) async {
     await open(tester);
@@ -192,7 +193,7 @@ void main() {
   });
 
   testWidgets(
-    'failed comment retains input and does not increment displayed count',
+    'TC-UI-COMM-41: failed comment retains input and does not increment displayed count',
     (tester) async {
       commentStatus = 403;
       await open(tester);
@@ -208,7 +209,7 @@ void main() {
     },
   );
 
-  testWidgets('reply targets the selected parent and preserves root thread', (
+  testWidgets('TC-UI-COMM-42: reply targets the selected parent and preserves root thread', (
     tester,
   ) async {
     roots = [

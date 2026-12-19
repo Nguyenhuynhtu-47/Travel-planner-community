@@ -5,80 +5,95 @@ import 'package:mobile/features/notifications/data/notification_repository.dart'
 import 'package:mobile/features/notifications/presentation/notification_unread_count_notifier.dart';
 
 void main() {
-  test('coalesces unread count requests from multiple mounted bells', () async {
-    final repository = _DelayedNotificationRepository();
-    final notifier = NotificationUnreadCountNotifier(repository: repository);
-
-    final first = notifier.refresh('user-1', 'token-1');
-    final second = notifier.refresh('user-1', 'token-1');
-
-    expect(repository.requestCount, 1);
-    repository.response.complete(6);
-    await Future.wait([first, second]);
-
-    expect(notifier.count, 6);
-    expect(notifier.accountKey, 'user-1');
-    notifier.dispose();
-  });
-
-  test('clears the previous account count on account switch', () async {
-    final repository = _DelayedNotificationRepository();
-    final notifier = NotificationUnreadCountNotifier(repository: repository);
-
-    final first = notifier.refresh('user-1', 'token-1');
-    repository.response.complete(8);
-    await first;
-    final nextResponse = Completer<int>();
-    repository.nextResponse = nextResponse;
-
-    final second = notifier.refresh('user-2', 'token-2');
-    expect(notifier.accountKey, 'user-2');
-    expect(notifier.count, 0);
-    nextResponse.complete(2);
-    await second;
-    expect(notifier.count, 2);
-    notifier.dispose();
-  });
-
   test(
-    'forced realtime refresh reloads a recently cached unread count',
+    'TC-FE-UNIT-NOT-04: Nạp số unread — Nhiều chuông cùng hỏi thì gộp thành một request, chỉ refresh forced mới đọc lại khi cache còn hạn',
     () async {
-      final repository = _DelayedNotificationRepository();
-      final notifier = NotificationUnreadCountNotifier(repository: repository);
-      final first = notifier.refresh('user-1', 'token-1');
-      repository.response.complete(4);
-      await first;
+      // Bước 1: Hai lần refresh liên tiếp cùng tài khoản chỉ gọi API một lần.
+      final coalescedRepository = _DelayedNotificationRepository();
+      final coalescedNotifier = NotificationUnreadCountNotifier(
+        repository: coalescedRepository,
+      );
+
+      final first = coalescedNotifier.refresh('user-1', 'token-1');
+      final second = coalescedNotifier.refresh('user-1', 'token-1');
+
+      expect(coalescedRepository.requestCount, 1);
+      coalescedRepository.response.complete(6);
+      await Future.wait([first, second]);
+
+      expect(coalescedNotifier.count, 6);
+      expect(coalescedNotifier.accountKey, 'user-1');
+      coalescedNotifier.dispose();
+
+      // Bước 2: Refresh thông thường tận dụng cache, forced refresh gọi API lại.
+      final realtimeRepository = _DelayedNotificationRepository();
+      final realtimeNotifier = NotificationUnreadCountNotifier(
+        repository: realtimeRepository,
+      );
+      final cached = realtimeNotifier.refresh('user-1', 'token-1');
+      realtimeRepository.response.complete(4);
+      await cached;
 
       final realtimeResponse = Completer<int>();
-      repository.nextResponse = realtimeResponse;
-      final refresh = notifier.refresh('user-1', 'token-1', force: true);
-      expect(repository.requestCount, 2);
+      realtimeRepository.nextResponse = realtimeResponse;
+      final refresh = realtimeNotifier.refresh(
+        'user-1',
+        'token-1',
+        force: true,
+      );
+      expect(realtimeRepository.requestCount, 2);
       realtimeResponse.complete(7);
       await refresh;
 
-      expect(notifier.count, 7);
-      notifier.dispose();
+      expect(realtimeNotifier.count, 7);
+      realtimeNotifier.dispose();
     },
   );
 
-  test('late unread count from a logged-out account cannot replace the new account', () async {
-    final repository = _DelayedNotificationRepository();
-    final notifier = NotificationUnreadCountNotifier(repository: repository);
-    final oldAccountRefresh = notifier.refresh('user-1', 'token-1');
-    final newAccountResponse = Completer<int>();
-    repository.nextResponse = newAccountResponse;
+  test(
+    'TC-FE-UNIT-NOT-05: Đổi tài khoản — Số unread của tài khoản cũ bị xóa khi chuyển và kết quả muộn không ghi đè tài khoản mới',
+    () async {
+      // Bước 1: Đổi tài khoản reset count về 0 và chỉ giữ kết quả của tài khoản mới.
+      final switchRepository = _DelayedNotificationRepository();
+      final switchNotifier = NotificationUnreadCountNotifier(
+        repository: switchRepository,
+      );
 
-    final newAccountRefresh = notifier.refresh('user-2', 'token-2');
-    repository.response.complete(99);
-    await oldAccountRefresh;
-    expect(notifier.accountKey, 'user-2');
-    expect(notifier.count, 0);
+      final previousAccount = switchNotifier.refresh('user-1', 'token-1');
+      switchRepository.response.complete(8);
+      await previousAccount;
+      final nextResponse = Completer<int>();
+      switchRepository.nextResponse = nextResponse;
 
-    newAccountResponse.complete(3);
-    await newAccountRefresh;
-    expect(notifier.count, 3);
-    notifier.dispose();
-  });
+      final nextAccount = switchNotifier.refresh('user-2', 'token-2');
+      expect(switchNotifier.accountKey, 'user-2');
+      expect(switchNotifier.count, 0);
+      nextResponse.complete(2);
+      await nextAccount;
+      expect(switchNotifier.count, 2);
+      switchNotifier.dispose();
+
+      // Bước 2: Kết quả của tài khoản đã logout về muộn bị bỏ qua, chỉ nhận kết quả mới.
+      final lateRepository = _DelayedNotificationRepository();
+      final lateNotifier = NotificationUnreadCountNotifier(
+        repository: lateRepository,
+      );
+      final oldAccountRefresh = lateNotifier.refresh('user-1', 'token-1');
+      final newAccountResponse = Completer<int>();
+      lateRepository.nextResponse = newAccountResponse;
+
+      final newAccountRefresh = lateNotifier.refresh('user-2', 'token-2');
+      lateRepository.response.complete(99);
+      await oldAccountRefresh;
+      expect(lateNotifier.accountKey, 'user-2');
+      expect(lateNotifier.count, 0);
+
+      newAccountResponse.complete(3);
+      await newAccountRefresh;
+      expect(lateNotifier.count, 3);
+      lateNotifier.dispose();
+    },
+  );
 }
 
 class _DelayedNotificationRepository extends NotificationRepository {

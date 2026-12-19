@@ -124,8 +124,11 @@ class _CommentsRepository extends CommentsRepository {
 
 void main() {
   test(
-    'root pagination appends pages and stops at the server last page',
+    'TC-FE-UNIT-COMM-01: [checkpoint] Tải danh sách bình luận gốc - gom 5 ca (01,02,03,04,05)',
     () async {
+    // TC-FE-UNIT-COMM-01: Tải danh sách bình luận gốc
+    await (() async {
+      // Bước 1: loadMore trước khi load trả về danh sách rỗng; phân trang dừng đúng trang cuối.
       final repository = _CommentsRepository()
         ..itineraryPages[0] = [ItineraryComment(commentId: 1, content: 'first')]
         ..itineraryPages[1] = [
@@ -142,84 +145,77 @@ void main() {
       expect(notifier.hasMore, isFalse);
       await notifier.loadMore();
       expect(notifier.comments, hasLength(2));
-    },
-  );
 
-  test('load preserves API status and retry clears stale errors', () async {
-    final repository = _CommentsRepository()
-      ..failure = ApiException(statusCode: 403, message: 'Private itinerary');
-    final notifier = CommentsNotifier(itineraryId: 7, repository: repository);
-    addTearDown(notifier.dispose);
-    await notifier.load();
-    expect(notifier.errorStatusCode, 403);
-    expect(notifier.errorMessage, 'Private itinerary');
-    expect(notifier.isLoading, isFalse);
-    repository.failure = null;
-    await notifier.load(refresh: true);
-    expect(notifier.errorMessage, isNull);
-    expect(notifier.errorStatusCode, isNull);
-  });
+      // Bước 2: lỗi API được giữ nguyên status; retry sau khi hết lỗi xóa error cũ.
+      final failingRepository = _CommentsRepository()
+        ..failure = ApiException(statusCode: 403, message: 'Private itinerary');
+      final retryNotifier = CommentsNotifier(
+        itineraryId: 7,
+        repository: failingRepository,
+      );
+      addTearDown(retryNotifier.dispose);
+      await retryNotifier.load();
+      expect(retryNotifier.errorStatusCode, 403);
+      expect(retryNotifier.errorMessage, 'Private itinerary');
+      expect(retryNotifier.isLoading, isFalse);
+      failingRepository.failure = null;
+      await retryNotifier.load(refresh: true);
+      expect(retryNotifier.errorMessage, isNull);
+      expect(retryNotifier.errorStatusCode, isNull);
+    })();
+    // TC-FE-UNIT-COMM-02: Gửi bình luận
+    await (() async {
+      // Bước 1: Nội dung trống, thiếu token hoặc token rỗng => không có thao tác ghi nào.
+      final guardRepository = _CommentsRepository();
+      final guardNotifier = CommentsNotifier(
+        itineraryId: 7,
+        repository: guardRepository,
+      );
+      addTearDown(guardNotifier.dispose);
+      expect(await guardNotifier.submit('  ', 'token'), isFalse);
+      expect(await guardNotifier.submit('text', null), isFalse);
+      expect(await guardNotifier.updateComment(1, 'text', ''), isFalse);
+      expect(await guardNotifier.updateComment(1, ' ', 'token'), isFalse);
+      expect(await guardNotifier.deleteComment(1, null), isFalse);
+      expect(guardRepository.writes, 0);
 
-  test('unexpected failures leave load and submit flags reusable', () async {
-    final repository = _CommentsRepository()..failure = StateError('offline');
-    final notifier = CommentsNotifier(itineraryId: 7, repository: repository);
-    addTearDown(notifier.dispose);
-    await notifier.load();
-    expect(notifier.errorMessage, contains('Không thể tải bình luận'));
-    expect(await notifier.submit('new', 'token'), isFalse);
-    expect(notifier.submitError, contains('Không thể gửi bình luận'));
-    expect(notifier.isSubmitting, isFalse);
-    repository.failure = null;
-    expect(await notifier.submit(' new ', 'token'), isTrue);
-    expect(notifier.comments.single.content, 'new');
-  });
+      // Bước 2: Lỗi bất ngờ vẫn cho phép load/submit lại sau khi hết lỗi.
+      final failureRepository = _CommentsRepository()
+        ..failure = StateError('offline');
+      final failureNotifier = CommentsNotifier(
+        itineraryId: 7,
+        repository: failureRepository,
+      );
+      addTearDown(failureNotifier.dispose);
+      await failureNotifier.load();
+      expect(failureNotifier.errorMessage, contains('Không thể tải bình luận'));
+      expect(await failureNotifier.submit('new', 'token'), isFalse);
+      expect(failureNotifier.submitError, contains('Không thể gửi bình luận'));
+      expect(failureNotifier.isSubmitting, isFalse);
+      failureRepository.failure = null;
+      expect(await failureNotifier.submit(' new ', 'token'), isTrue);
+      expect(failureNotifier.comments.single.content, 'new');
 
-  test('blank content or missing authentication never writes', () async {
-    final repository = _CommentsRepository();
-    final notifier = CommentsNotifier(itineraryId: 7, repository: repository);
-    addTearDown(notifier.dispose);
-    expect(await notifier.submit('  ', 'token'), isFalse);
-    expect(await notifier.submit('text', null), isFalse);
-    expect(await notifier.updateComment(1, 'text', ''), isFalse);
-    expect(await notifier.updateComment(1, ' ', 'token'), isFalse);
-    expect(await notifier.deleteComment(1, null), isFalse);
-    expect(repository.writes, 0);
-  });
-
-  test(
-    'an in-flight submit prevents duplicate writes and disposal is safe',
-    () async {
-      final repository = _CommentsRepository()
+      // Bước 3: Submit đang chờ không cho phép ghi trùng và dispose an toàn.
+      final pendingRepository = _CommentsRepository()
         ..pendingWrite = Completer<ItineraryComment>();
-      final notifier = CommentsNotifier(itineraryId: 7, repository: repository);
-      final pending = notifier.submit('first', 'token');
-      expect(notifier.isSubmitting, isTrue);
-      expect(await notifier.submit('second', 'token'), isFalse);
-      notifier.dispose();
-      repository.pendingWrite!.complete(
+      final pendingNotifier = CommentsNotifier(
+        itineraryId: 7,
+        repository: pendingRepository,
+      );
+      final pending = pendingNotifier.submit('first', 'token');
+      expect(pendingNotifier.isSubmitting, isTrue);
+      expect(await pendingNotifier.submit('second', 'token'), isFalse);
+      pendingNotifier.dispose();
+      pendingRepository.pendingWrite!.complete(
         ItineraryComment(commentId: 1, content: 'first'),
       );
       expect(await pending, isTrue);
-      expect(repository.writes, 1);
-    },
-  );
-
-  test('activity submit prepends a root and increases loaded total', () async {
-    final repository = _CommentsRepository();
-    final notifier = CommentsNotifier.forActivity(
-      activityId: 8,
-      repository: repository,
-    );
-    addTearDown(notifier.dispose);
-    await notifier.load();
-    expect(await notifier.submit('activity comment', 'token'), isTrue);
-    expect(notifier.comments.first.content, 'activity comment');
-    expect(notifier.totalElements, 1);
-  });
-
-  test(
-    'direct reply updates root count and survives collapsed thread refresh',
-    () async {
+      expect(pendingRepository.writes, 1);
+    })();
+    // TC-FE-UNIT-COMM-03: Trả lời trong thread
+    await (() async {
+      // Bước 1: Reply trực tiếp cập nhật replyCount, giữ preview khi thread đóng và nạp lại danh sách trả lời.
       final repository = _CommentsRepository();
       final notifier = CommentsNotifier(itineraryId: 7, repository: repository);
       addTearDown(notifier.dispose);
@@ -234,12 +230,48 @@ void main() {
       expect(notifier.replies[5]!.map((item) => item.commentId), [20, 8]);
       expect(notifier.hasLoadedReplies(5), isTrue);
       expect(notifier.repliesHaveMore(5), isTrue);
-    },
-  );
 
-  test(
-    'editing updates a loaded reply and deleting retains its tombstone',
-    () async {
+      // Bước 2: Reply của reply gửi đến đúng cha trực tiếp và không tạo root mới.
+      final nestedRepository = _CommentsRepository();
+      final nestedNotifier = CommentsNotifier(
+        itineraryId: 1,
+        repository: nestedRepository,
+      );
+      nestedNotifier.comments.add(
+        ItineraryComment(commentId: 5, content: 'root', replyCount: 1),
+      );
+      await nestedNotifier.loadReplies(5);
+      expect(
+        await nestedNotifier.submit(
+          'deeper reply',
+          'token',
+          parentCommentId: 8,
+        ),
+        isTrue,
+      );
+      expect(nestedRepository.repliedTo, 8);
+      expect(nestedNotifier.comments.map((comment) => comment.commentId), [5]);
+      expect(nestedNotifier.replies[5]!.last.parentCommentId, 8);
+      nestedNotifier.dispose();
+
+      // Bước 3: Trang reply kế tiếp khử phần trùng lặp và giữ thứ tự của server.
+      final pagingRepository = _CommentsRepository();
+      final pagingNotifier = CommentsNotifier(
+        itineraryId: 1,
+        repository: pagingRepository,
+      );
+      await pagingNotifier.loadReplies(5);
+      await pagingNotifier.loadReplies(5);
+      expect(pagingRepository.lastReplyPage, 1);
+      expect(
+        pagingNotifier.replies[5]!.map((comment) => comment.commentId),
+        [8, 9],
+      );
+      pagingNotifier.dispose();
+    })();
+    // TC-FE-UNIT-COMM-04: Sửa và xóa bình luận
+    await (() async {
+      // Bước 1: Sửa reply đã tải hiển thị nội dung đã trim; xóa để lại tombstone và trừ replyCount của root.
       final repository = _CommentsRepository();
       final notifier = CommentsNotifier(itineraryId: 7, repository: repository);
       addTearDown(notifier.dispose);
@@ -256,95 +288,82 @@ void main() {
       expect(notifier.comments.single.replyCount, 0);
       expect(await notifier.deleteComment(99, 'token'), isTrue);
       expect(notifier.comments, hasLength(1));
-    },
-  );
 
-  test(
-    'root deletion preserves its thread and edit errors preserve content',
-    () async {
-      final repository = _CommentsRepository();
-      final notifier = CommentsNotifier(itineraryId: 7, repository: repository);
-      addTearDown(notifier.dispose);
-      notifier.comments.add(
+      // Bước 2: Xóa root giữ lại thread; lỗi sửa/xóa báo phản hồi và không khóa cờ submit.
+      final rootRepository = _CommentsRepository();
+      final rootNotifier = CommentsNotifier(
+        itineraryId: 7,
+        repository: rootRepository,
+      );
+      addTearDown(rootNotifier.dispose);
+      rootNotifier.comments.add(
         ItineraryComment(commentId: 5, content: 'root', replyCount: 2),
       );
-      await notifier.loadReplies(5);
-      expect(await notifier.deleteComment(5, 'token'), isTrue);
-      expect(notifier.comments.single.deleted, isTrue);
-      expect(notifier.comments.single.replyCount, 2);
-      expect(notifier.replies[5], hasLength(1));
-      repository.failure = StateError('offline');
-      expect(await notifier.updateComment(5, 'edited', 'token'), isFalse);
-      expect(notifier.submitError, contains('Không thể sửa'));
-      expect(await notifier.deleteComment(5, 'token'), isFalse);
-      expect(notifier.submitError, contains('Không thể xóa'));
-      expect(notifier.isSubmitting, isFalse);
-    },
-  );
+      await rootNotifier.loadReplies(5);
+      expect(await rootNotifier.deleteComment(5, 'token'), isTrue);
+      expect(rootNotifier.comments.single.deleted, isTrue);
+      expect(rootNotifier.comments.single.replyCount, 2);
+      expect(rootNotifier.replies[5], hasLength(1));
+      rootRepository.failure = StateError('offline');
+      expect(await rootNotifier.updateComment(5, 'edited', 'token'), isFalse);
+      expect(rootNotifier.submitError, contains('Không thể sửa'));
+      expect(await rootNotifier.deleteComment(5, 'token'), isFalse);
+      expect(rootNotifier.submitError, contains('Không thể xóa'));
+      expect(rootNotifier.isSubmitting, isFalse);
 
-  test('reply and submit API errors expose server feedback without corrupting lists', () async {
-    final repository = _CommentsRepository()
-      ..failure = ApiException(statusCode: 429, message: 'Please wait');
-    final notifier = CommentsNotifier(itineraryId: 7, repository: repository);
-    addTearDown(notifier.dispose);
-    await notifier.loadReplies(5);
-    expect(notifier.errorMessage, 'Please wait');
-    expect(notifier.loadingReplies, isEmpty);
-    expect(await notifier.submit('text', 'token'), isFalse);
-    expect(notifier.submitError, 'Please wait');
-    expect(notifier.comments, isEmpty);
-    repository.failure = StateError('offline');
-    await notifier.loadReplies(5);
-    expect(notifier.errorMessage, contains('Không thể tải câu trả lời'));
-  });
-
-  test(
-    'reply to a reply keeps its immediate parent and does not create a root',
-    () async {
-      final repository = _CommentsRepository();
-      final notifier = CommentsNotifier(itineraryId: 1, repository: repository);
-      notifier.comments.add(
-        ItineraryComment(commentId: 5, content: 'root', replyCount: 1),
+      // Bước 3: Lỗi API có statusCode phô thông báo của server cho load replies và submit.
+      final apiErrorRepository = _CommentsRepository()
+        ..failure = ApiException(statusCode: 429, message: 'Please wait');
+      final apiErrorNotifier = CommentsNotifier(
+        itineraryId: 7,
+        repository: apiErrorRepository,
       );
-      await notifier.loadReplies(5);
+      addTearDown(apiErrorNotifier.dispose);
+      await apiErrorNotifier.loadReplies(5);
+      expect(apiErrorNotifier.errorMessage, 'Please wait');
+      expect(apiErrorNotifier.loadingReplies, isEmpty);
+      expect(await apiErrorNotifier.submit('text', 'token'), isFalse);
+      expect(apiErrorNotifier.submitError, 'Please wait');
+      expect(apiErrorNotifier.comments, isEmpty);
+      apiErrorRepository.failure = StateError('offline');
+      await apiErrorNotifier.loadReplies(5);
       expect(
-        await notifier.submit('deeper reply', 'token', parentCommentId: 8),
-        isTrue,
+        apiErrorNotifier.errorMessage,
+        contains('Không thể tải câu trả lời'),
       );
-      expect(repository.repliedTo, 8);
-      expect(notifier.comments.map((comment) => comment.commentId), [5]);
-      expect(notifier.replies[5]!.last.parentCommentId, 8);
-      notifier.dispose();
+    })();
+    // TC-FE-UNIT-COMM-05: Bình luận theo hoạt động
+    await (() async {
+      // Bước 1: Activity submit chèn root lên đầu và tăng totalElements đã tải.
+      final repository = _CommentsRepository();
+      final notifier = CommentsNotifier.forActivity(
+        activityId: 8,
+        repository: repository,
+      );
+      addTearDown(notifier.dispose);
+      await notifier.load();
+      expect(await notifier.submit('activity comment', 'token'), isTrue);
+      expect(notifier.comments.first.content, 'activity comment');
+      expect(notifier.totalElements, 1);
+
+      // Bước 2: Hai activity dùng chung repository nhưng danh sách độc lập theo activityId.
+      final scopedRepository = _CommentsRepository()
+        ..activityRoots[1] = [ItineraryComment(commentId: 1, content: 'A')]
+        ..activityRoots[2] = [ItineraryComment(commentId: 2, content: 'B')];
+      final a = CommentsNotifier.forActivity(
+        activityId: 1,
+        repository: scopedRepository,
+      );
+      final b = CommentsNotifier.forActivity(
+        activityId: 2,
+        repository: scopedRepository,
+      );
+      await a.load();
+      await b.load();
+      expect(a.comments.single.commentId, 1);
+      expect(b.comments.single.commentId, 2);
+      a.dispose();
+      b.dispose();
+    })();
     },
-  );
-
-  test('reply pagination deduplicates overlapping items and preserves server order', () async {
-    final repository = _CommentsRepository();
-    final notifier = CommentsNotifier(itineraryId: 1, repository: repository);
-    await notifier.loadReplies(5);
-    await notifier.loadReplies(5);
-    expect(repository.lastReplyPage, 1);
-    expect(notifier.replies[5]!.map((comment) => comment.commentId), [8, 9]);
-    notifier.dispose();
-  });
-
-  test('activity notifier is scoped to its activity', () async {
-    final repository = _CommentsRepository()
-      ..activityRoots[1] = [ItineraryComment(commentId: 1, content: 'A')]
-      ..activityRoots[2] = [ItineraryComment(commentId: 2, content: 'B')];
-    final a = CommentsNotifier.forActivity(
-      activityId: 1,
-      repository: repository,
-    );
-    final b = CommentsNotifier.forActivity(
-      activityId: 2,
-      repository: repository,
-    );
-    await a.load();
-    await b.load();
-    expect(a.comments.single.commentId, 1);
-    expect(b.comments.single.commentId, 2);
-    a.dispose();
-    b.dispose();
-  });
-}
+  );}
