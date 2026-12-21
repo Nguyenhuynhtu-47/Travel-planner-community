@@ -111,19 +111,38 @@ class ExploreFilter {
 class ExploreNotifier extends ChangeNotifier {
   final ExploreRepository _repository;
   List<ItineraryCategory> categories = const [];
+  bool isLoadingCategories = false;
+  String? categoriesError;
+  bool _disposed = false;
   String? get selectedCategoryName => categories
       .where((category) => category.categoryId == _filter.categoryId)
       .map((category) => category.name)
       .firstOrNull;
 
   Future<void> loadCategories({String? token}) async {
+    if (_disposed || isLoadingCategories) return;
+    isLoadingCategories = true;
+    notifyListeners();
     try {
-      categories = await _repository.getActiveCategories(token: token);
-    } on ApiException {
-      categories = const [];
+      final result = await _repository.getActiveCategories(token: token);
+      if (_disposed) return;
+      categories = result;
+      categoriesError = null;
+    } catch (_) {
+      if (_disposed) return;
+      categoriesError = 'Không tải được danh mục.';
     } finally {
-      notifyListeners();
+      if (!_disposed) {
+        isLoadingCategories = false;
+        notifyListeners();
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 
   ExploreStatus _status = ExploreStatus.initial;
