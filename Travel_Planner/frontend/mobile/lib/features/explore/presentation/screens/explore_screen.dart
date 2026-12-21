@@ -144,6 +144,10 @@ class _ExploreScreenState extends State<ExploreScreen>
 
   void _onAuthChanged() {
     _exploreNotifier.loadUserFavorites(token: widget.authNotifier.token);
+    if (widget.authNotifier.isAuthenticated &&
+        _exploreNotifier.categoriesError != null) {
+      _exploreNotifier.loadCategories(token: widget.authNotifier.token);
+    }
   }
 
   void _onScroll() {
@@ -910,33 +914,64 @@ class _ExploreScreenState extends State<ExploreScreen>
           title: 'Khám phá theo danh mục',
           subtitle: 'Lựa chọn danh mục lịch trình bạn quan tâm',
         ),
-        SizedBox(
-          height: 90,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: _exploreNotifier.categories.length,
-            itemBuilder: (context, index) {
-              final category = _exploreNotifier.categories[index];
-              final item = ItineraryCategoryItem(
-                title: category.name,
-                icon: ItineraryCategoryIconRegistry.resolve(category.iconCode),
-              );
-              final isSelected =
-                  _exploreNotifier.filter.categoryId == category.categoryId;
-              return ItineraryCategoryCard(
-                item: item,
-                isSelected: isSelected,
-                onTap: () {
-                  _exploreNotifier.setQuickCategory(
-                    isSelected ? null : category.categoryId,
-                    token: widget.authNotifier.token,
-                  );
-                },
-              );
-            },
+        if (_exploreNotifier.categories.isEmpty &&
+            _exploreNotifier.isLoadingCategories)
+          const SizedBox(
+            height: 90,
+            child: Center(child: CircularProgressIndicator()),
           ),
-        ),
+        if (_exploreNotifier.categoriesError != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Expanded(child: Text(_exploreNotifier.categoriesError!)),
+                TextButton(
+                  onPressed: _exploreNotifier.isLoadingCategories
+                      ? null
+                      : () => _exploreNotifier.loadCategories(
+                          token: widget.authNotifier.token,
+                        ),
+                  child: const Text('Thử lại'),
+                ),
+              ],
+            ),
+          ),
+        if (_exploreNotifier.categories.isEmpty &&
+            !_exploreNotifier.isLoadingCategories &&
+            _exploreNotifier.categoriesError == null)
+          const SizedBox(
+            height: 90,
+            child: Center(child: Text('Chưa có danh mục.')),
+          ),
+        if (_exploreNotifier.categories.isNotEmpty)
+          SizedBox(
+            height: 90,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: _exploreNotifier.categories.length,
+              itemBuilder: (context, index) {
+                final category = _exploreNotifier.categories[index];
+                final item = ItineraryCategoryItem(
+                  title: category.name,
+                  icon: ItineraryCategoryIconRegistry.resolve(category.iconCode),
+                );
+                final isSelected =
+                    _exploreNotifier.filter.categoryId == category.categoryId;
+                return ItineraryCategoryCard(
+                  item: item,
+                  isSelected: isSelected,
+                  onTap: () {
+                    _exploreNotifier.setQuickCategory(
+                      isSelected ? null : category.categoryId,
+                      token: widget.authNotifier.token,
+                    );
+                  },
+                );
+              },
+            ),
+          ),
       ],
     );
   }
