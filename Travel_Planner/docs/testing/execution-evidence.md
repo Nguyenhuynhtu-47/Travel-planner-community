@@ -48,7 +48,7 @@ Báo cáo offline đơn lẻ trên máy dev (chưa gồm nhóm MySQL/E2E):
 
 ## 3. Bằng chứng CI (cần bổ sung trước bảo vệ)
 
-- [ ] URL Actions run xanh cuối cùng (backend job + flutter job + security job).
+- [x] URL Actions run xanh: https://github.com/Nguyenhuynhtu-47/Travel-planner-community/actions/runs/50417724855 — commit 4e97872, pull_request, hoàn tất 2026-12-19 00:39Z (~6,5 phút), 5/5 job success: Backend tests+coverage+JAR, Flutter mobile, Flutter web, Secrets/HIGH-CRITICAL scan, Java static analysis. Lần chạy đầu fail ở clean package do Maven Central 429 (hạ tầng), re-run tự động xanh. Bảng coverage in ở bước report-only trong log job Backend + Summary tab.
 - [x] Bước "Coverage summary in job log" đã dry-run thành công trên máy dev (exit 0, in bảng 4 report offline/mysql/e2e/combined vào log + GITHUB_STEP_SUMMARY); chờ attached vào run CI thật.
 - [ ] Danh sách artefact: `backend-tests-coverage-jar`, `flutter-mobile-tests-coverage-build`, `flutter-web-tests-coverage-build`.
 - [ ] Tỉ lệ test pass = 100% ở run chốt (rubric TC2.5 Mức 5).
