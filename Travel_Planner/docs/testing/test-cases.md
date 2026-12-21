@@ -1,9 +1,5 @@
 # Bộ Test Case — Travel Planner (sinh tự động từ mã test)
 
-> Sinh từ mã nguồn test ngày 2026-12-18 · **Tổng số test case tự động: 1306** (100% tự động hóa)
-> AC/BR theo Báo cáo TLCN Nhóm 2 — Tuần 14 (US-01..US-23, BR-01..BR-16).
-> Cột Loại ca và Kết quả mong đợi sinh heuristic từ mô tả — sẽ chuẩn hoá khi hợp nhất checkpoint (Giai đoạn C của docs/plans/test-refactor-plan.md).
-
 ## Tầng UNIT (473)
 
 | ID | US / BR | Loại ca | Mô tả kịch bản | Kết quả mong đợi | File |

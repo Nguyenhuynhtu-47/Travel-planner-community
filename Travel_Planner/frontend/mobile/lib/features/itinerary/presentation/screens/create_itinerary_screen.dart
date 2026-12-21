@@ -59,7 +59,9 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
   bool _isSubmitting = false;
   List<ItineraryCategory> _categories = const [];
   int? _selectedCategoryId;
-  bool _isLoadingCategories = true;
+  bool _isLoadingCategories = false;
+  String? _categoriesError;
+  bool _retriedCategoriesOnStep3 = false;
 
   late final ItineraryCrudRepository _repository;
   late final ImagePickerService _imagePickerService;
@@ -75,13 +77,35 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
   }
 
   Future<void> _loadCategories() async {
+    if (!mounted || _isLoadingCategories) return;
+    setState(() => _isLoadingCategories = true);
     try {
       final categories = await _repository.getActiveCategories(
         token: widget.authNotifier.token,
       );
-      if (mounted) setState(() { _categories = categories; _isLoadingCategories = false; });
+      if (!mounted) return;
+      setState(() {
+        _categories = categories;
+        _categoriesError = null;
+      });
     } catch (_) {
-      if (mounted) setState(() => _isLoadingCategories = false);
+      if (!mounted) return;
+      setState(() => _categoriesError = 'Không tải được danh mục.');
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingCategories = false);
+        _retryCategoriesOnStep3();
+      }
+    }
+  }
+
+  void _retryCategoriesOnStep3() {
+    if (_currentStep == 2 &&
+        _categoriesError != null &&
+        !_isLoadingCategories &&
+        !_retriedCategoriesOnStep3) {
+      _retriedCategoriesOnStep3 = true;
+      _loadCategories();
     }
   }
 
@@ -118,6 +142,7 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
     } else if (_currentStep == 1) {
       if (_step2Key.currentState?.validate() == true) {
         setState(() => _currentStep = 2);
+        _retryCategoriesOnStep3();
       }
     }
   }
@@ -818,10 +843,30 @@ class _CreateItineraryScreenState extends State<CreateItineraryScreen> {
               validator: (value) => value == null ? 'Vui lòng chọn danh mục lịch trình' : null,
               onChanged: _isLoadingCategories ? null : (value) => setState(() => _selectedCategoryId = value),
             ),
-            if (!_isLoadingCategories && _categories.isEmpty)
+            if (_categoriesError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _categoriesError!,
+                        style: const TextStyle(color: AppColors.error),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _isLoadingCategories ? null : _loadCategories,
+                      child: const Text('Thử lại'),
+                    ),
+                  ],
+                ),
+              ),
+            if (!_isLoadingCategories &&
+                _categories.isEmpty &&
+                _categoriesError == null)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: Text('Không tải được danh mục. Hãy thử tải lại màn hình.', style: TextStyle(color: AppColors.error)),
+                child: Text('Chưa có danh mục.'),
               ),
             const SizedBox(height: 18),
 

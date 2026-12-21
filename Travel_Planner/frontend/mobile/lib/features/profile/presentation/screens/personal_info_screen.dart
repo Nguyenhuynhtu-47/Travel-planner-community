@@ -550,7 +550,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Flexible(
+          Expanded(
             child: Text(
               label,
               style: const TextStyle(
@@ -563,14 +563,43 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
           const SizedBox(width: 12),
           Expanded(
             flex: 2,
-            child: Text(
-              value?.toString() ?? 'Chưa cập nhật',
-              textAlign: TextAlign.end,
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
-              ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final text = value?.toString() ?? 'Chưa cập nhật';
+                const style = TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                );
+                var textWidth = constraints.maxWidth;
+                if (label == 'Email' && textWidth > 0) {
+                  final textScaler = MediaQuery.textScalerOf(context);
+                  final painter = TextPainter(
+                    text: TextSpan(
+                      text: text,
+                      style: DefaultTextStyle.of(context).style.merge(style),
+                    ),
+                    textDirection: Directionality.of(context),
+                    textScaler: textScaler,
+                  )..layout(maxWidth: textWidth);
+                  final lines = painter.computeLineMetrics();
+                  final characterWidth = textScaler.scale(style.fontSize!);
+                  if (lines.length > 1 &&
+                      lines.last.width <= characterWidth * 1.5) {
+                    textWidth = (textWidth - characterWidth * 2)
+                        .clamp(1.0, textWidth)
+                        .toDouble();
+                  }
+                  painter.dispose();
+                }
+                return Align(
+                  alignment: Alignment.centerRight,
+                  child: SizedBox(
+                    width: textWidth,
+                    child: Text(text, textAlign: TextAlign.right, style: style),
+                  ),
+                );
+              },
             ),
           ),
         ],

@@ -88,6 +88,7 @@ public class SecurityConfig {
                 .requestMatchers("/ws", "/ws/**").permitAll()
                 .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/google", "/api/auth/verify-email", "/api/auth/resend-verification", "/api/auth/forgot-password", "/api/auth/verify-reset-otp", "/api/auth/reset-password").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/itineraries", "/api/itineraries/recommendations", "/api/itineraries/{id:[0-9]+}").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/itinerary-categories").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/itineraries/{id:[0-9]+}/places", "/api/itineraries/{id:[0-9]+}/places/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/itineraries/{id:[0-9]+}/comments").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/comments/{commentId:[0-9]+}/replies").permitAll()
