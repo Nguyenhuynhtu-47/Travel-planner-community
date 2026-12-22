@@ -14623,3 +14623,11 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 
 - Removed sections 6 and 7 from docs/testing/execution-evidence.md at the owner's request. Preserved sections 1 through 5, test results, coverage values and original evidence files.
 - Documentation-only edit; no tests or builds were run.
+
+## 2026-12-22 - Patch embedded Tomcat after the CI vulnerability gate failed
+
+- On branch `feat/continuous-deployment`, HEAD `67984d3`, inspected CI run `50989976806` and its security report: Trivy flagged `org.apache.tomcat.embed:tomcat-embed-core:11.0.25` for `CVE-2026-118028`; the four other CI jobs succeeded. The newly committed documentation and jscpd evidence were not the reported dependency target.
+- Changed only the existing `tomcat.version` property in `backend/pom.xml` from `11.0.25` to `11.0.30`. Apache's security page lists additional fixes after 11.0.29, so the patch stays within the existing 11.0.x line. Maven Central provided core, EL and WebSocket artifacts at 11.0.30.
+- Validation with Java 22: `mvnw.cmd -B -ntp -Dincludes=org.apache.tomcat.embed:* dependency:tree` succeeded and resolved all three embedded Tomcat modules to 11.0.30. `mvnw.cmd -B -ntp test` passed 536/536 offline invocations with zero failures, errors or skips.
+- `mvnw.cmd -B -ntp -DskipTests package` completed with BUILD SUCCESS and produced the executable JAR. The existing explicit Surefire skip configuration caused this command to run the same 536 tests again; they passed. No test source or selector was changed.
+- No API, database, Flutter, workflow or security-gate changes were made. MySQL/E2E profiles and release APK builds were not run. No usable local Trivy executable was found, so a fresh vulnerability scan and the complete CI result remain unverified until the owner pushes the patch. No commit, push, workflow trigger or deployment was performed.
