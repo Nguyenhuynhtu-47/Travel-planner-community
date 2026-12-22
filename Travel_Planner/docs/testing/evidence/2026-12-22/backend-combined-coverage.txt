@@ -1,0 +1,34 @@
+Travel Planner — backend-combined-coverage
+HEAD: 3df954767e9dc20a3e9aa55a7a0b268b3cd4e3b6
+Branch: feat/continuous-deployment
+Started UTC: 2026-12-22T01:56:51.285Z
+Started UTC+7: 08:56:51 22/12/26
+Working directory: D:\TLCN\Travel_Planner\Travel_Planner\backend
+Command: & .\mvnw.cmd -B -ntp org.jacoco:jacoco-maven-plugin:0.8.16:merge@merge-executed org.jacoco:jacoco-maven-plugin:0.8.16:report@report-combined
+
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -------------------< Travel_Planner:Travel_Planner >--------------------
+[INFO] Building  0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- jacoco:0.8.16:merge (merge-executed) @ Travel_Planner ---
+[INFO] Loading execution data file D:\TLCN\Travel_Planner\Travel_Planner\backend\target\jacoco-e2e.exec
+[INFO] Loading execution data file D:\TLCN\Travel_Planner\Travel_Planner\backend\target\jacoco-mysql.exec
+[INFO] Loading execution data file D:\TLCN\Travel_Planner\Travel_Planner\backend\target\jacoco-offline.exec
+[INFO] Writing merged execution data to D:\TLCN\Travel_Planner\Travel_Planner\backend\target\jacoco-combined.exec
+[INFO] 
+[INFO] --- jacoco:0.8.16:report (report-combined) @ Travel_Planner ---
+[INFO] Loading execution data file D:\TLCN\Travel_Planner\Travel_Planner\backend\target\jacoco-combined.exec
+[INFO] Analyzed bundle '' with 266 classes
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  3.588 s
+[INFO] Finished at: 2026-12-22T08:56:58+07:00
+[INFO] ------------------------------------------------------------------------
+
+Completed UTC: 2026-12-22T01:56:58.629Z
+Completed UTC+7: 08:56:58 22/12/26
+Exit code: 0
