@@ -1,0 +1,22 @@
+Travel Planner — Fresh execution summary
+HEAD: 3df954767e9dc20a3e9aa55a7a0b268b3cd4e3b6
+Branch: feat/continuous-deployment
+Started UTC: 2026-12-22T01:41:00.480Z
+Completed UTC: 2026-12-22T01:57:00.801Z
+Timezone: Asia/Ho_Chi_Minh (UTC+7)
+
+Backend offline: 536/536 PASS; failures=0; errors=0; skipped=0; exit=0; log=backend-offline.txt
+Backend MySQL disposable: 232/232 PASS; failures=0; errors=0; skipped=0; exit=0; log=backend-mysql-tests.txt
+Backend HTTP E2E: 2/2 PASS; failures=0; errors=0; skipped=0; exit=0; log=backend-e2e.txt
+Flutter Mobile: 477/477 PASS; failures=0; errors=0; skipped=0; exit=0; log=flutter-mobile-test-coverage.txt
+Flutter Web Admin: 122/122 PASS; failures=0; errors=0; skipped=0; exit=0; log=flutter-web-test-coverage.txt
+
+Total executed: 1369; total passed: 1369; all standard suites passed: true
+Mobile analyze exit: 0
+Web analyze exit: 0
+Backend combined coverage: 89.7339% lines; 70.7277% branches
+Mobile line coverage: 71.6079%
+Web line coverage: 84.8702%
+
+Manual SMTP and real-device manual cases were not executed. These are local results, not a new CI execution.
+Test source, application source, dependencies and CI configuration were not changed.

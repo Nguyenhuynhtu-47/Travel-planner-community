@@ -14593,3 +14593,33 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Validation: `mvnw.cmd -Dtest=ItineraryCategoryServiceTest,*Security*Test,*Auth*Test test` passed 23/23 offline tests and compiled 452 application sources plus 103 test sources with Java 22. `mvnw.cmd -Dtest=CommunityControllerApiTest test` passed 8/8 additional HTTP/security regression tests using the production security chain. `git diff --check` passed. Compiler deprecation/unchecked and Mockito dynamic-agent warnings did not fail either Maven run.
 - Limits: MySQL-tagged authentication API tests were excluded by the existing offline Maven configuration. No existing test directly exercises anonymous category HTTP access or the newly added retry branches; no test was added or changed, as requested. Targeted JaCoCo output is not evidence of full-suite coverage. No release APK build, device verification, Production request trace or full CI pipeline was performed.
 - Next: after an owner-authorized backend deployment and new release APK installation, verify guest categories on a clean launch, retry recovery after a connection failure, preservation of form input and selected category, and continued protection of category administration.
+
+## 2026-12-22 - Fresh automated test execution and TXT evidence
+
+- Ran the existing standard Backend and Flutter suites on branch `feat/continuous-deployment`, HEAD `3df954767e9dc20a3e9aa55a7a0b268b3cd4e3b6`, without changing application code, test sources, dependencies, selectors or CI settings.
+- Backend results: offline 536/536, MySQL disposable 232/232, HTTP E2E 2/2; Flutter results: mobile 477/477, web 122/122. Analyze exit codes: mobile 0, web 0. Total runtime test invocations: 1369/1369.
+- Fresh Backend merged coverage: 89.73% lines and 70.73% branches. Flutter line coverage: mobile 71.61%, web 84.87%. Coverage uses only this execution batch; historical data is not counted as a new pass.
+- Used the unmodified disposable harness with MySQL 8.0.36 on loopback/tmpfs; per-run records document identity checks, test totals and container cleanup. Docker Desktop was initially stopped and was started for this authorized test run.
+- Updated `docs/testing/execution-evidence.md` and the evidence index. At the owner's explicit request, human-readable TXT transcripts are stored under `docs/testing/evidence/2026-12-22/`; structured XML/JSON/CSV/LCOV and collection helpers are under `artifacts/test-execution/20261222/`. Archived the previous Execution Evidence before replacing stale summary rows.
+- Manual SMTP and real-device manual tests were not executed. No release APK/Web production build, CI trigger, commit, push or deployment was performed; the Backend harness invokes its existing Maven verify lifecycle. Local test success is not labeled as a new CI result.
+
+## 2026-12-22 - Restore Execution Evidence Markdown formatting
+
+- Restored compact Markdown tables in `docs/testing/execution-evidence.md` after an editor formatting change; preserved all test counts, coverage values, timestamps and evidence links.
+- Confirmed coverage percentages are recorded in `evidence/2026-12-22/test-summary.txt`; individual runner transcripts do not automatically print percentages because JaCoCo and Flutter export coverage to CSV/XML and LCOV. Preserved the original execution transcripts.
+- Checked Markdown table column counts and `git diff --check`. No tests, builds or coverage collection were rerun; no application code, test sources or configuration changed.
+
+## 2026-12-22 - Remove external reference from test evidence
+
+- Removed the external example repository reference from Execution Evidence and its local report generator at the owner's request. Preserved all measured results and original test transcripts.
+- Rechecked coverage numerators and denominators directly from the saved JaCoCo CSV and Flutter LCOV files. No tests or builds were rerun.
+
+## 2026-12-22 - Allow the jscpd evidence log in Git
+
+- Added an owner-authorized exception in the root .gitignore for Travel_Planner/docs/quality/jscpd/application-combined.log; other log ignore rules remain unchanged.
+- Verified Git lists the evidence log as untracked and git diff --check passes. No staging, commit or push was performed.
+
+## 2026-12-22 - Remove historical comparison sections from Execution Evidence
+
+- Removed sections 6 and 7 from docs/testing/execution-evidence.md at the owner's request. Preserved sections 1 through 5, test results, coverage values and original evidence files.
+- Documentation-only edit; no tests or builds were run.

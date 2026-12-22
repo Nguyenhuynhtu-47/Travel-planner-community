@@ -1,0 +1,24 @@
+Travel Planner — environment
+HEAD: 3df954767e9dc20a3e9aa55a7a0b268b3cd4e3b6
+Branch: feat/continuous-deployment
+Started UTC: 2026-12-22T01:48:42.890Z
+Started UTC+7: 08:48:42 22/12/26
+Working directory: D:\TLCN\Travel_Planner
+Command: & java -version
+& flutter.bat --version
+& docker info --format '{{.ServerVersion}}'
+$PSVersionTable.PSVersion.ToString()
+
+java version "22.0.2" 2024-07-16
+Java(TM) SE Runtime Environment (build 22.0.2+9-70)
+Java HotSpot(TM) 64-Bit Server VM (build 22.0.2+9-70, mixed mode, sharing)
+Flutter 3.47.7 • channel stable • https://github.com/flutter/flutter.git
+Framework • revision abaf9c5237 (2 months ago) • 2026-10-08 09:51:21 -0700
+Engine • hash d8a2d6c768c334d53e16277f837970ffa1e2de81 (revision deb287481e) (2 months ago) • 2026-10-07 17:09:12.000Z
+Tools • Dart 3.13.5 • DevTools 2.60.0
+29.2.1
+5.1.26100.10248
+
+Completed UTC: 2026-12-22T01:48:53.018Z
+Completed UTC+7: 08:48:53 22/12/26
+Exit code: 0
