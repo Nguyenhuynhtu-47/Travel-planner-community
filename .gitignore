@@ -44,3 +44,4 @@ Thumbs.db
 # Local-only working artifacts (owner request 2026-12-19): execution plans and scratch logs never ship to GitHub
 Travel_Planner/docs/plans/
 *.log
+!Travel_Planner/docs/quality/jscpd/application-combined.log
