@@ -14648,3 +14648,10 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Repeated the CI Trivy filesystem command with version `0.77.0`. The current backend POM no longer reports `CVE-2026-59414`; `io.jsonwebtoken:jjwt-impl:0.12.6` still reports HIGH `CVE-2026-142242` without a listed patched version, so the security gate remains unsuccessful.
 - The filesystem scan also reports older dependencies in a Git-ignored measurement snapshot under `artifacts/5.4-measurement/`; that snapshot is not tracked for checkout by CI. Scan reports were stored outside the repository in the system temporary directory.
 - No environment files, workflow, security exclusions or application source were changed in this update. MySQL/E2E tests were not run; no commit, push or deployment was performed.
+
+## 2026-12-25 - Update CI/CD JDK distribution to Zulu
+
+- Changed four `actions/setup-java` distribution inputs in `.github/workflows/ci-pipeline.yml` and the Android JDK input in `.github/workflows/cd-pipeline.yml` from `temurin` to `zulu`, following the owner-provided Adoptium API HTTP 403 outage log.
+- Preserved Java 22 for Backend and security jobs, Java 17 for Android, the pinned action SHA, caches, test commands and deployment configuration. No environment files or application source were changed.
+- Validation: both workflow files parsed successfully as YAML, and an exact comparison confirmed that their only changes are the five distribution values. The Azul metadata API returned standard Linux x64 JDK packages for Java 22 and 17. No JDK was installed locally and no tests/builds were rerun for this workflow-only update.
+- GitHub runner installation and complete CI/CD execution remain unverified until a new run. No commit, push or deployment was performed.
