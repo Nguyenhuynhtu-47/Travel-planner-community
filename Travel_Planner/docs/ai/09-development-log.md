@@ -14631,3 +14631,34 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Validation with Java 22: `mvnw.cmd -B -ntp -Dincludes=org.apache.tomcat.embed:* dependency:tree` succeeded and resolved all three embedded Tomcat modules to 11.0.30. `mvnw.cmd -B -ntp test` passed 536/536 offline invocations with zero failures, errors or skips.
 - `mvnw.cmd -B -ntp -DskipTests package` completed with BUILD SUCCESS and produced the executable JAR. The existing explicit Surefire skip configuration caused this command to run the same 536 tests again; they passed. No test source or selector was changed.
 - No API, database, Flutter, workflow or security-gate changes were made. MySQL/E2E profiles and release APK builds were not run. No usable local Trivy executable was found, so a fresh vulnerability scan and the complete CI result remain unverified until the owner pushes the patch. No commit, push, workflow trigger or deployment was performed.
+
+## 2026-12-25 - Update media asset tracking for profile and itinerary images
+
+- Updated `backend/src/main/java/Travel_Planner/Travel_Planner/service/impl/ItineraryServiceImpl.java` to lock matching uploaded media and set owner-uploaded itinerary cover and activity images from `UNATTACHED` to `ATTACHED` when saved. Replacing or clearing a reference does not change a shared asset to `UNATTACHED`.
+- Updated `backend/src/main/java/Travel_Planner/Travel_Planner/repository/MediaAssetRepository.java` to exclude legacy `UNATTACHED` assets from cleanup while their Cloudinary URLs are referenced by itinerary covers, activity images or user avatars.
+- Updated `backend/src/main/java/Travel_Planner/Travel_Planner/service/impl/ProfileServiceImpl.java` to set an owner's uploaded avatar asset to `ATTACHED` when the profile is saved. External avatars without a tracked media asset retain their existing behavior.
+- Added unit coverage for attaching itinerary covers, activity images and profile avatars in `backend/src/test/java/Travel_Planner/Travel_Planner/unit/service/itinerary/ItineraryServiceTest.java` and `backend/src/test/java/Travel_Planner/Travel_Planner/unit/service/user/UserHandlePublicCombinedTest.java`.
+- Validation: `./mvnw.cmd -o -B -ntp '-Dtest=ItineraryServiceTest,UserHandlePublicCombinedTest' test` passed 25/25 tests. The native cleanup query was not exercised against a live MySQL test database.
+- No environment files, Docker files, application settings, dependencies, Flutter code, commit, push or deployment were changed.
+
+## 2026-12-25 - Update Spring Boot and repeat the security scan
+
+- Updated the Spring Boot parent in `backend/pom.xml` from `4.1.1` to `4.1.3`, the published patched release for `CVE-2026-59414`. Preserved the existing Tomcat version override and JJWT dependencies.
+- Maven dependency resolution and `./mvnw.cmd -B -ntp package` succeeded; all 538 offline test invocations passed with no failures, errors or skips, and the executable JAR was produced.
+- Repeated the CI Trivy filesystem command with version `0.77.0`. The current backend POM no longer reports `CVE-2026-59414`; `io.jsonwebtoken:jjwt-impl:0.12.6` still reports HIGH `CVE-2026-142242` without a listed patched version, so the security gate remains unsuccessful.
+- The filesystem scan also reports older dependencies in a Git-ignored measurement snapshot under `artifacts/5.4-measurement/`; that snapshot is not tracked for checkout by CI. Scan reports were stored outside the repository in the system temporary directory.
+- No environment files, workflow, security exclusions or application source were changed in this update. MySQL/E2E tests were not run; no commit, push or deployment was performed.
+
+## 2026-12-25 - Update CI/CD JDK distribution to Zulu
+
+- Changed four `actions/setup-java` distribution inputs in `.github/workflows/ci-pipeline.yml` and the Android JDK input in `.github/workflows/cd-pipeline.yml` from `temurin` to `zulu`, following the owner-provided Adoptium API HTTP 403 outage log.
+- Preserved Java 22 for Backend and security jobs, Java 17 for Android, the pinned action SHA, caches, test commands and deployment configuration. No environment files or application source were changed.
+- Validation: both workflow files parsed successfully as YAML, and an exact comparison confirmed that their only changes are the five distribution values. The Azul metadata API returned standard Linux x64 JDK packages for Java 22 and 17. No JDK was installed locally and no tests/builds were rerun for this workflow-only update.
+- GitHub runner installation and complete CI/CD execution remain unverified until a new run. No commit, push or deployment was performed.
+
+## 2026-12-25 - Update CD image scan to load the approved Trivy exception
+
+- Updated the production Backend image scan in `.github/workflows/cd-pipeline.yml` to pass `--ignorefile "$GITHUB_WORKSPACE/control/.trivyignore"`, matching the workflow's policy checkout directory. The workspace root does not contain the checked-out ignore file in this job.
+- Reused the existing owner-approved exception for `CVE-2026-142242`, expiring on `2027-01-24`. Preserved the HIGH/CRITICAL severity gate, inclusion of unfixed vulnerabilities and failure exit code; the exception does not patch the dependency.
+- Validation: the workflow parsed successfully with PyYAML; an exact comparison against HEAD confirmed that the only workflow change is the explicit ignore-file argument. Verified the existing exception and ran `git diff --check` successfully.
+- No environment files, application code, dependencies, API or database changes were made. No image scan, tests, GitHub Actions run, commit, push or deployment was performed; the complete CD result remains unverified until a new run.

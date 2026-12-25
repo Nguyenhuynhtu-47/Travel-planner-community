@@ -9,6 +9,7 @@ import Travel_Planner.Travel_Planner.exception.UnauthorizedException;
 import Travel_Planner.Travel_Planner.model.*;
 import Travel_Planner.Travel_Planner.model.enums.CommentStatus;
 import Travel_Planner.Travel_Planner.model.enums.ItineraryStatus;
+import Travel_Planner.Travel_Planner.model.enums.MediaAssetStatus;
 import Travel_Planner.Travel_Planner.model.enums.UserStatus;
 import Travel_Planner.Travel_Planner.model.enums.Visibility;
 import Travel_Planner.Travel_Planner.repository.*;
@@ -48,6 +49,7 @@ public class ItineraryServiceImpl implements ItineraryService {
     private final FriendshipService blockAccess;
     private final ItineraryAccessGrantService accessGrantService;
     private final ItineraryCategoryRepository itineraryCategoryRepository;
+    private final MediaAssetRepository mediaAssetRepository;
 
     private static final ThreadLocal<Runnable> testFaultInjector = new ThreadLocal<>();
 
@@ -92,7 +94,6 @@ public class ItineraryServiceImpl implements ItineraryService {
                 itineraryPlaceRepository, blockAccess, null);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public ItineraryServiceImpl(
             ItineraryRepository itineraryRepository,
             RatingRepository ratingRepository,
@@ -108,6 +109,28 @@ public class ItineraryServiceImpl implements ItineraryService {
             ItineraryAccessGrantService accessGrantService,
             ItineraryCategoryRepository itineraryCategoryRepository
     ) {
+        this(itineraryRepository, ratingRepository, itineraryDayRepository, activityRepository, userRepository,
+                placeRepository, favoriteRepository, savedItineraryRepository, commentRepository,
+                itineraryPlaceRepository, blockAccess, accessGrantService, itineraryCategoryRepository, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public ItineraryServiceImpl(
+            ItineraryRepository itineraryRepository,
+            RatingRepository ratingRepository,
+            ItineraryDayRepository itineraryDayRepository,
+            ActivityRepository activityRepository,
+            UserRepository userRepository,
+            PlaceRepository placeRepository,
+            FavoriteRepository favoriteRepository,
+            SavedItineraryRepository savedItineraryRepository,
+            CommentRepository commentRepository,
+            ItineraryPlaceRepository itineraryPlaceRepository,
+            FriendshipService blockAccess,
+            ItineraryAccessGrantService accessGrantService,
+            ItineraryCategoryRepository itineraryCategoryRepository,
+            MediaAssetRepository mediaAssetRepository
+    ) {
         this.itineraryRepository = itineraryRepository;
         this.ratingRepository = ratingRepository;
         this.itineraryDayRepository = itineraryDayRepository;
@@ -121,6 +144,7 @@ public class ItineraryServiceImpl implements ItineraryService {
         this.blockAccess = blockAccess;
         this.accessGrantService = accessGrantService;
         this.itineraryCategoryRepository = itineraryCategoryRepository;
+        this.mediaAssetRepository = mediaAssetRepository;
     }
 
     public ItineraryServiceImpl(
@@ -681,6 +705,7 @@ public class ItineraryServiceImpl implements ItineraryService {
                 .build();
 
         itinerary = itineraryRepository.save(itinerary);
+        attachOwnedMedia(request.getCoverImage(), user);
 
         List<ItineraryDay> days = new ArrayList<>();
         for (int i = 1; i <= request.getTotalDays(); i++) {
@@ -750,7 +775,12 @@ public class ItineraryServiceImpl implements ItineraryService {
         itinerary.setTitle(request.getTitle().trim());
         itinerary.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
         itinerary.setLocation(request.getLocation().trim());
-        itinerary.setCoverImage(request.getCoverImage() != null && !request.getCoverImage().isBlank() ? request.getCoverImage().trim() : null);
+        String nextCoverImage = request.getCoverImage() != null && !request.getCoverImage().isBlank()
+                ? request.getCoverImage().trim() : null;
+        if (!Objects.equals(itinerary.getCoverImage(), nextCoverImage)) {
+            attachOwnedMedia(nextCoverImage, itinerary.getUser());
+        }
+        itinerary.setCoverImage(nextCoverImage);
         itinerary.setCategory(requireActiveCategory(request.getCategoryId()));
         if (request.getVisibility() != null) {
             itinerary.setVisibility(request.getVisibility());
@@ -1013,6 +1043,7 @@ public class ItineraryServiceImpl implements ItineraryService {
                 request.getLocationName(), request.getLocationAddress(), request.getLatitude(),
                 request.getLongitude(), request.getPlaceId(), request.getLocationProvider(), false, false);
         activity.setImageUrl(validateActivityImageUrl(request.getImageUrl()));
+        attachOwnedMedia(activity.getImageUrl(), itinerary.getUser());
 
         activity = activityRepository.save(activity);
         synchronizeItineraryBudget(itinerary);
@@ -1056,7 +1087,11 @@ public class ItineraryServiceImpl implements ItineraryService {
                 request.getLocationName(), request.getLocationAddress(), request.getLatitude(),
                 request.getLongitude(), request.getPlaceId(), request.getLocationProvider(), true, request.isLocationCleared());
         if (request.getImageUrl() != null) {
-            activity.setImageUrl(validateActivityImageUrl(request.getImageUrl()));
+            String nextImageUrl = validateActivityImageUrl(request.getImageUrl());
+            if (!Objects.equals(activity.getImageUrl(), nextImageUrl)) {
+                attachOwnedMedia(nextImageUrl, itinerary.getUser());
+            }
+            activity.setImageUrl(nextImageUrl);
         }
 
         activity = activityRepository.save(activity);
@@ -1522,5 +1557,18 @@ public class ItineraryServiceImpl implements ItineraryService {
             throw new BadRequestException("Đường dẫn ảnh hoạt động không hợp lệ");
         }
         return imageUrl;
+    }
+
+    private void attachOwnedMedia(String imageUrl, User owner) {
+        if (mediaAssetRepository == null || imageUrl == null || imageUrl.isBlank() || owner == null) return;
+        for (MediaAsset asset : mediaAssetRepository.findBySecureUrlForUpdate(imageUrl.trim())) {
+            if (asset.getUploadedBy() == null || !Objects.equals(asset.getUploadedBy().getUserId(), owner.getUserId())) continue;
+            if (asset.getStatus() == MediaAssetStatus.DELETING || asset.getStatus() == MediaAssetStatus.DELETED) {
+                throw new BadRequestException("Ảnh đã hết hạn hoặc đang được xóa; vui lòng tải ảnh lên lại");
+            }
+            if (asset.getStatus() == MediaAssetStatus.UNATTACHED) {
+                asset.setStatus(MediaAssetStatus.ATTACHED);
+            }
+        }
     }
 }

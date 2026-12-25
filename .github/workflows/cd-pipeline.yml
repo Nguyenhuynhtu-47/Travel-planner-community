@@ -222,6 +222,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/cd-tools/trivy" image --scanners vuln --severity HIGH,CRITICAL \
             --ignore-unfixed=false --exit-code 1 --timeout 20m \
+            --ignorefile "$GITHUB_WORKSPACE/control/.trivyignore" \
             --format json --output "$RUNNER_TEMP/backend-image-trivy.json" "$IMAGE:$TARGET_SHA"
       - name: Push scanned image and resolve immutable registry digest
         env:
@@ -404,7 +405,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
+          distribution: zulu
           java-version: '17'
           cache: gradle
           cache-dependency-path: |

@@ -23,8 +23,15 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
 
     Optional<MediaAsset> findByCloudinaryPublicId(String cloudinaryPublicId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT ma FROM MediaAsset ma WHERE ma.secureUrl = :secureUrl")
+    List<MediaAsset> findBySecureUrlForUpdate(@Param("secureUrl") String secureUrl);
+
     @Query(value = "SELECT media_asset_id FROM media_assets " +
-            "WHERE ((status = 'UNATTACHED' AND created_at < :unattachedCutoff) " +
+            "WHERE ((status = 'UNATTACHED' AND created_at < :unattachedCutoff " +
+            "        AND NOT EXISTS (SELECT 1 FROM itineraries i WHERE i.cover_image = media_assets.secure_url) " +
+            "        AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.image_url = media_assets.secure_url) " +
+            "        AND NOT EXISTS (SELECT 1 FROM users u WHERE u.avatar = media_assets.secure_url)) " +
             "    OR (status = 'DELETING' AND (locked_at IS NULL OR locked_at < :leaseCutoff) AND (next_retry_at IS NULL OR next_retry_at <= :now))) " +
             "AND dead_lettered_at IS NULL AND retry_count < 5 " +
             "ORDER BY media_asset_id ASC LIMIT :limit FOR UPDATE SKIP LOCKED",

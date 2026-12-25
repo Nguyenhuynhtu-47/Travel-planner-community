@@ -162,12 +162,16 @@ class FriendshipPrivacyServiceTest {
 
         assertEquals(FriendshipStatus.ACCEPTED, relation.getStatus());
         verify(socialNotifications).friendRequestAccepted(recipient, sender, relation);
+
+        // TC-UNIT-SOC-05 bước 2: chấp nhận kết bạn mở cả hội thoại PENDING và DECLINED.
+        for (var status : List.of(Travel_Planner.Travel_Planner.model.enums.ConversationStatus.PENDING,
+                Travel_Planner.Travel_Planner.model.enums.ConversationStatus.DECLINED)) {
+            reset(users, friendships, blocks, settings, events, socialNotifications, conversations);
+            acceptingFriendshipImmediatelyUnlocksExistingConversation(status);
+        }
     }
 
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.EnumSource(value = Travel_Planner.Travel_Planner.model.enums.ConversationStatus.class,
-            names = {"PENDING", "DECLINED"})
-    void acceptingFriendshipImmediatelyUnlocksExistingConversation(
+    private void acceptingFriendshipImmediatelyUnlocksExistingConversation(
             Travel_Planner.Travel_Planner.model.enums.ConversationStatus status) {
         Friendship relation = relation(FriendshipStatus.PENDING, 1);
         var thread = new Travel_Planner.Travel_Planner.model.Conversation();
@@ -187,10 +191,10 @@ class FriendshipPrivacyServiceTest {
 
         service.accept(56L, "recipient");
 
-        assertEquals(FriendshipStatus.ACCEPTED, relation.getStatus());
-        assertTrue(thread.isAccepted());
-        assertNull(thread.getRequester());
-        assertNull(thread.getRequestDeclinedAt());
+        assertEquals(FriendshipStatus.ACCEPTED, relation.getStatus(), "TC-UNIT-SOC-05 bước 2: " + status);
+        assertTrue(thread.isAccepted(), "TC-UNIT-SOC-05 bước 2: " + status);
+        assertNull(thread.getRequester(), "TC-UNIT-SOC-05 bước 2: " + status);
+        assertNull(thread.getRequestDeclinedAt(), "TC-UNIT-SOC-05 bước 2: " + status);
         verify(events).publishEvent(argThat((Object value) -> value instanceof Travel_Planner.Travel_Planner.service.CommittedChatEvent event
                 && "MESSAGE_REQUEST_ACCEPTED".equals(event.payload().getType())
                 && Long.valueOf(20L).equals(event.payload().getConversationId())));
@@ -208,6 +212,12 @@ class FriendshipPrivacyServiceTest {
         assertEquals(56L, relation.getFriendshipId());
         verify(socialNotifications).friendRequest(sender, recipient, relation);
         verify(friendships, never()).save(any());
+
+        // TC-UNIT-SOC-06 bước 2: quyền gửi lại lời mời bị từ chối tại 0, 23 và 25 giờ.
+        for (int hoursAgo : new int[]{0, 23, 25}) {
+            reset(users, friendships, blocks, settings, events, socialNotifications, conversations);
+            relationshipContextAllowsRejectedFriendRequestRetryImmediately(hoursAgo);
+        }
     }
 
     @Test
@@ -249,15 +259,14 @@ class FriendshipPrivacyServiceTest {
         verify(friendships, never()).save(any());
     }
 
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(ints = {0, 23, 25})
-    void relationshipContextAllowsRejectedFriendRequestRetryImmediately(int hoursAgo) {
+    private void relationshipContextAllowsRejectedFriendRequestRetryImmediately(int hoursAgo) {
         Friendship relation = relation(FriendshipStatus.REJECTED, hoursAgo);
         when(users.findById(1)).thenReturn(Optional.of(sender));
         when(users.findById(2)).thenReturn(Optional.of(recipient));
         when(friendships.findByUserLow_UserIdAndUserHigh_UserId(1, 2)).thenReturn(Optional.of(relation));
 
-        assertTrue(service.relationshipContext(1, 2).isCanSendFriendRequest());
+        assertTrue(service.relationshipContext(1, 2).isCanSendFriendRequest(),
+                "TC-UNIT-SOC-06 bước 2: hoursAgo=" + hoursAgo);
     }
 
     private Friendship relation(FriendshipStatus status, int hoursAgo) {
