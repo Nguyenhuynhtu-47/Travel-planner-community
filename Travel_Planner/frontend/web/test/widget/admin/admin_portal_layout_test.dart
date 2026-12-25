@@ -648,10 +648,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Nhật ký hoạt động'), findsWidgets);
 
-      // Switch to Implemented Settings Screen
-      await tester.tap(find.text('Cài đặt'));
-      await tester.pumpAndSettle();
-      expect(find.text('Cài đặt hệ thống'), findsWidgets);
+      // Settings navigation is hidden in the sidebar.
+      // await tester.tap(find.text('Cài đặt'));
+      // await tester.pumpAndSettle();
+      // expect(find.text('Cài đặt hệ thống'), findsWidgets);
     });
   });
 }
