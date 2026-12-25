@@ -43,7 +43,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
+          distribution: zulu
           java-version: '22'
       - name: Cache static analysis Maven dependencies with a previous-POM fallback
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -83,7 +83,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
+          distribution: zulu
           java-version: '22'
           cache: maven
           cache-dependency-path: Travel_Planner/backend/pom.xml
@@ -160,7 +160,7 @@ jobs:
         if: matrix.module == 'mobile'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
+          distribution: zulu
           java-version: '17'
           cache: gradle
           cache-dependency-path: |
@@ -211,7 +211,7 @@ jobs:
       - name: Set up Java and restore the shared Maven dependency cache
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
+          distribution: zulu
           java-version: '22'
           cache: maven
           cache-dependency-path: Travel_Planner/backend/pom.xml
@@ -250,7 +250,7 @@ jobs:
         if: always()
         run: |
           echo '## Security gates' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Gitleaks: all fetched history, blocking, redacted. Trivy: HIGH/CRITICAL blocking, including unfixed findings; no custom exclusions.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Gitleaks: all fetched history, blocking, redacted. Trivy: HIGH/CRITICAL blocking, including unfixed findings; temporary CVE exceptions are documented in the repository .trivyignore file.' >> "$GITHUB_STEP_SUMMARY"
           echo 'Trivy checks Maven POM and both pubspec.lock files plus supported repository configurations. It does not prove complete Android Gradle/plugin, Flutter SDK or Maven test/plugin dependency coverage.' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload redacted security reports even on failure
         if: always()

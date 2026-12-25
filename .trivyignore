@@ -1,0 +1,6 @@
+# Temporary risk acceptance requested by the project owner on 2026-12-25.
+# JJWT jjwt-impl 0.13.0: CVE-2026-142242, HIGH.
+# Trivy currently lists no patched version; upgrading from 0.12.6 did not clear it.
+# This exception does not establish that the application is unaffected or patched.
+# Review and remove when an upstream patch is available; expires after 30 days.
+CVE-2026-142242 exp:2027-01-24

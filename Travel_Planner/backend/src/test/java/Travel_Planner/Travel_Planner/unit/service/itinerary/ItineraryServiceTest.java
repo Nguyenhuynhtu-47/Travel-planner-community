@@ -1,6 +1,7 @@
 package Travel_Planner.Travel_Planner.unit.service.itinerary;
 
 import Travel_Planner.Travel_Planner.dto.request.*;
+import Travel_Planner.Travel_Planner.dto.response.ActivityResponse;
 import Travel_Planner.Travel_Planner.exception.*;
 import Travel_Planner.Travel_Planner.model.*;
 import Travel_Planner.Travel_Planner.model.enums.*;
@@ -36,6 +37,7 @@ class ItineraryServiceTest {
     @Mock UserRepository users;
     @Mock ItineraryCategoryRepository categories;
     @Mock CommentRepository comments;
+    @Mock MediaAssetRepository mediaAssets;
     ItineraryServiceImpl service;
     User owner;
     Itinerary trip;
@@ -43,8 +45,7 @@ class ItineraryServiceTest {
 
     @BeforeEach void setUp() {
         service = new ItineraryServiceImpl(itineraries, ratings, days, activities,
-                users, places, favorites,
-                saved, comments, null, null, null, categories);
+                users, places, favorites, saved, comments, null, null, null, categories, mediaAssets);
         owner = User.builder().userId(1).username("owner").status(UserStatus.ACTIVE).build();
         trip = Itinerary.builder().itineraryId(10).user(owner).totalDays(2).status(ItineraryStatus.ACTIVE)
                 .visibility(Visibility.PUBLIC).budget(new BigDecimal("100.00")).build();
@@ -103,12 +104,18 @@ class ItineraryServiceTest {
         when(itineraries.save(any())).thenAnswer(i -> { Itinerary t = i.getArgument(0); t.setItineraryId(10); return t; });
         when(days.save(any())).thenAnswer(i -> i.getArgument(0));
         var request = CreateItineraryRequest.builder().title("  Weekend  ").location("  Hanoi  ")
-                .categoryId(7L).totalDays(2).budget(new BigDecimal("999")).build();
+                .categoryId(7L).totalDays(2).budget(new BigDecimal("999"))
+                .coverImage(" https://res.cloudinary.com/demo/image/upload/cover.jpg ").build();
+        MediaAsset coverAsset = MediaAsset.builder().uploadedBy(owner).secureUrl("https://res.cloudinary.com/demo/image/upload/cover.jpg")
+                .status(MediaAssetStatus.UNATTACHED).build();
+        when(mediaAssets.findBySecureUrlForUpdate(coverAsset.getSecureUrl())).thenReturn(List.of(coverAsset));
         var response = service.createItinerary(request, "owner");
         assertEquals(BigDecimal.ZERO, response.getBudget(), "TC-UNIT-ITN-01 bước 4");
         assertEquals("PRIVATE", response.getVisibility());
         assertEquals("Weekend", response.getTitle());
         assertEquals("Hanoi", response.getLocation());
+        assertEquals(coverAsset.getSecureUrl(), response.getCoverImage());
+        assertEquals(MediaAssetStatus.ATTACHED, coverAsset.getStatus(), "TC-UNIT-ITN-01 bước 4");
         assertEquals(List.of(1, 2), response.getDays().stream().map(d -> d.getDayNumber()).toList());
         var captor = org.mockito.ArgumentCaptor.forClass(ItineraryDay.class);
         verify(days, times(2)).save(captor.capture());
@@ -379,6 +386,26 @@ class ItineraryServiceTest {
         order.verify(activities).flush();
         order.verify(activities).sumCostByItineraryId(10);
         order.verify(itineraries).save(trip);
+
+        // TC-UNIT-ITN-06 bước 5: ảnh đã upload của chủ lịch trình được gắn khi lưu hoạt động.
+        String imageUrl = "https://res.cloudinary.com/demo/image/upload/activity.jpg";
+        MediaAsset asset = MediaAsset.builder().uploadedBy(owner).secureUrl(imageUrl)
+                .status(MediaAssetStatus.UNATTACHED).build();
+        when(mediaAssets.findBySecureUrlForUpdate(imageUrl)).thenReturn(List.of(asset));
+        doAnswer(invocation -> {
+            Activity savedActivity = invocation.getArgument(0);
+            savedActivity.setActivityId(31);
+            savedActivity.getContentObject().setObjectId(31L);
+            return savedActivity;
+        }).when(activities).save(any());
+        when(activities.sumCostByItineraryId(10)).thenReturn(BigDecimal.ZERO);
+
+        ActivityResponse response = service.addActivity(10, 20,
+                CreateActivityRequest.builder().name("Visit").imageUrl(imageUrl).build(), "owner");
+
+        assertEquals(imageUrl, response.getImageUrl(), "TC-UNIT-ITN-06 bước 5");
+        assertEquals(MediaAssetStatus.ATTACHED, asset.getStatus(), "TC-UNIT-ITN-06 bước 5");
+        verify(mediaAssets).findBySecureUrlForUpdate(imageUrl);
     }
 
     @Test
