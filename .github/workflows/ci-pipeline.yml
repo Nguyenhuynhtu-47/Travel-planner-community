@@ -250,7 +250,7 @@ jobs:
         if: always()
         run: |
           echo '## Security gates' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Gitleaks: all fetched history, blocking, redacted. Trivy: HIGH/CRITICAL blocking, including unfixed findings; no custom exclusions.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Gitleaks: all fetched history, blocking, redacted. Trivy: HIGH/CRITICAL blocking, including unfixed findings; temporary CVE exceptions are documented in the repository .trivyignore file.' >> "$GITHUB_STEP_SUMMARY"
           echo 'Trivy checks Maven POM and both pubspec.lock files plus supported repository configurations. It does not prove complete Android Gradle/plugin, Flutter SDK or Maven test/plugin dependency coverage.' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload redacted security reports even on failure
         if: always()

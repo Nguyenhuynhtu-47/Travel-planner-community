@@ -6,21 +6,34 @@ import Travel_Planner.Travel_Planner.exception.BadRequestException;
 import Travel_Planner.Travel_Planner.exception.ConflictException;
 import Travel_Planner.Travel_Planner.exception.UnauthorizedException;
 import Travel_Planner.Travel_Planner.model.User;
+import Travel_Planner.Travel_Planner.model.MediaAsset;
+import Travel_Planner.Travel_Planner.model.enums.MediaAssetStatus;
+import Travel_Planner.Travel_Planner.repository.MediaAssetRepository;
 import Travel_Planner.Travel_Planner.repository.UserRepository;
 import Travel_Planner.Travel_Planner.service.ProfileService;
 import Travel_Planner.Travel_Planner.service.UserHandleService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Objects;
+
 @Service
 public class ProfileServiceImpl implements ProfileService {
 
     private final UserRepository userRepository;
     private final UserHandleService userHandleService;
+    private final MediaAssetRepository mediaAssetRepository;
 
     public ProfileServiceImpl(UserRepository userRepository, UserHandleService userHandleService) {
+        this(userRepository, userHandleService, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public ProfileServiceImpl(UserRepository userRepository, UserHandleService userHandleService,
+                              MediaAssetRepository mediaAssetRepository) {
         this.userRepository = userRepository;
         this.userHandleService = userHandleService;
+        this.mediaAssetRepository = mediaAssetRepository;
     }
 
     @Override
@@ -46,7 +59,11 @@ public class ProfileServiceImpl implements ProfileService {
         }
 
         user.setFullName(request.getFullName().trim());
-        user.setAvatar(normalize(request.getAvatar()));
+        String nextAvatar = normalize(request.getAvatar());
+        if (!Objects.equals(user.getAvatar(), nextAvatar)) {
+            attachOwnedMedia(nextAvatar, user);
+        }
+        user.setAvatar(nextAvatar);
         user.setPhone(normalize(request.getPhone()));
         user.setAddress(normalize(request.getAddress()));
         user.setBio(normalize(request.getBio()));
@@ -60,6 +77,19 @@ public class ProfileServiceImpl implements ProfileService {
 
     private String normalize(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private void attachOwnedMedia(String imageUrl, User owner) {
+        if (mediaAssetRepository == null || imageUrl == null || imageUrl.isBlank()) return;
+        for (MediaAsset asset : mediaAssetRepository.findBySecureUrlForUpdate(imageUrl.trim())) {
+            if (asset.getUploadedBy() == null || !Objects.equals(asset.getUploadedBy().getUserId(), owner.getUserId())) continue;
+            if (asset.getStatus() == MediaAssetStatus.DELETING || asset.getStatus() == MediaAssetStatus.DELETED) {
+                throw new BadRequestException("Ảnh đã hết hạn hoặc đang được xóa; vui lòng tải ảnh lên lại");
+            }
+            if (asset.getStatus() == MediaAssetStatus.UNATTACHED) {
+                asset.setStatus(MediaAssetStatus.ATTACHED);
+            }
+        }
     }
 
     private UserResponse toResponse(User user) {

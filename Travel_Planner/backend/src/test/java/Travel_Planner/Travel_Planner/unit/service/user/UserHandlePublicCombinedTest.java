@@ -14,9 +14,11 @@ import Travel_Planner.Travel_Planner.exception.UnauthorizedException;
 import Travel_Planner.Travel_Planner.model.Follow;
 import Travel_Planner.Travel_Planner.model.Itinerary;
 import Travel_Planner.Travel_Planner.model.ItineraryCategory;
+import Travel_Planner.Travel_Planner.model.MediaAsset;
 import Travel_Planner.Travel_Planner.model.User;
 import Travel_Planner.Travel_Planner.model.enums.ConversationStatus;
 import Travel_Planner.Travel_Planner.model.enums.ItineraryStatus;
+import Travel_Planner.Travel_Planner.model.enums.MediaAssetStatus;
 import Travel_Planner.Travel_Planner.model.enums.Role;
 import Travel_Planner.Travel_Planner.model.enums.UserStatus;
 import Travel_Planner.Travel_Planner.model.enums.Visibility;
@@ -407,6 +409,26 @@ class UserHandlePublicCombinedTest {
         assertThrows(BadRequestException.class, () -> profileService.updateCurrentProfile("user1",
                 UpdateProfileRequest.builder().fullName("User One").handle("invalid handle with spaces").build()),
                 "TC-UNIT-USER-07 bước 3");
+
+        // TC-UNIT-USER-07 bước 4: avatar đã upload của tài khoản được gắn khi lưu hồ sơ.
+        reset(users);
+        MediaAssetRepository mediaAssets = mock(MediaAssetRepository.class);
+        ProfileServiceImpl avatarService = new ProfileServiceImpl(users, handleService, mediaAssets);
+        User avatarOwner = User.builder().userId(15).username("secret_login").handle("old_handle")
+                .fullName("Nguyen Van A").role(Role.USER).status(UserStatus.ACTIVE).build();
+        String avatarUrl = "https://res.cloudinary.com/demo/image/upload/avatar.jpg";
+        MediaAsset asset = MediaAsset.builder().uploadedBy(avatarOwner).secureUrl(avatarUrl)
+                .status(MediaAssetStatus.UNATTACHED).build();
+        when(users.findByUsername("secret_login")).thenReturn(Optional.of(avatarOwner));
+        when(users.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(mediaAssets.findBySecureUrlForUpdate(avatarUrl)).thenReturn(List.of(asset));
+
+        UserResponse avatarResponse = avatarService.updateCurrentProfile("secret_login",
+                UpdateProfileRequest.builder().fullName("Nguyen Van A").avatar(avatarUrl).build());
+
+        assertEquals(avatarUrl, avatarResponse.getAvatar(), "TC-UNIT-USER-07 bước 4");
+        assertEquals(MediaAssetStatus.ATTACHED, asset.getStatus(), "TC-UNIT-USER-07 bước 4");
+        verify(mediaAssets).findBySecureUrlForUpdate(avatarUrl);
     }
 
     @Test
