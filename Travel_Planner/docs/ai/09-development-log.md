@@ -14655,3 +14655,10 @@ Created the 12 requested Vietnamese planning documents under `docs/plans/notific
 - Preserved Java 22 for Backend and security jobs, Java 17 for Android, the pinned action SHA, caches, test commands and deployment configuration. No environment files or application source were changed.
 - Validation: both workflow files parsed successfully as YAML, and an exact comparison confirmed that their only changes are the five distribution values. The Azul metadata API returned standard Linux x64 JDK packages for Java 22 and 17. No JDK was installed locally and no tests/builds were rerun for this workflow-only update.
 - GitHub runner installation and complete CI/CD execution remain unverified until a new run. No commit, push or deployment was performed.
+
+## 2026-12-25 - Update CD image scan to load the approved Trivy exception
+
+- Updated the production Backend image scan in `.github/workflows/cd-pipeline.yml` to pass `--ignorefile "$GITHUB_WORKSPACE/control/.trivyignore"`, matching the workflow's policy checkout directory. The workspace root does not contain the checked-out ignore file in this job.
+- Reused the existing owner-approved exception for `CVE-2026-142242`, expiring on `2027-01-24`. Preserved the HIGH/CRITICAL severity gate, inclusion of unfixed vulnerabilities and failure exit code; the exception does not patch the dependency.
+- Validation: the workflow parsed successfully with PyYAML; an exact comparison against HEAD confirmed that the only workflow change is the explicit ignore-file argument. Verified the existing exception and ran `git diff --check` successfully.
+- No environment files, application code, dependencies, API or database changes were made. No image scan, tests, GitHub Actions run, commit, push or deployment was performed; the complete CD result remains unverified until a new run.

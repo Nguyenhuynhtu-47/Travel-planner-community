@@ -222,6 +222,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/cd-tools/trivy" image --scanners vuln --severity HIGH,CRITICAL \
             --ignore-unfixed=false --exit-code 1 --timeout 20m \
+            --ignorefile "$GITHUB_WORKSPACE/control/.trivyignore" \
             --format json --output "$RUNNER_TEMP/backend-image-trivy.json" "$IMAGE:$TARGET_SHA"
       - name: Push scanned image and resolve immutable registry digest
         env:
